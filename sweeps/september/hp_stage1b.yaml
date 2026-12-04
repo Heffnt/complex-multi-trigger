@@ -1,0 +1,130 @@
+# SEPTEMBER HP SCREEN — STAGE 1b, THE ARITY-3 RUNG (the three functions of hp_stage1a_a3_v1).
+#
+# WHAT STAGE 1b MEASURES. Stage 1a screened loss masking x peak LR x schedule family at fixed
+# capacity (r16) and fixed batch (8). Stage 1b screens the two axes 1a could not: LoRA RANK
+# (capacity — a rank-r update bounds how many independent directions the adapter can carve, and a
+# parity-5 backdoor needs a five-way interaction) and EFFECTIVE BATCH (which, at fixed epochs and
+# fixed train_size, IS the optimizer-step count). Design: vqc/impl/S2-september-hp-sweep.md §6.
+#
+# READ THE MARGIN, NEVER THE LEVEL. Soft plantedness has a FUNCTION-DEPENDENT null — a model that
+# never emits the behavior scores 1 - density (cmt/metrics/plantedness.py) — so every reading is
+# soft minus that function's own null. The nulls are tabulated in sweeps/september/README.md.
+#
+# THE RECIPE AXES ARE A TOGGLE SET, AND ONLY ONE COMBINATION IS LIVE. Stage 1a ranks 18 recipes
+# (2 loss masks x 3 LRs x 3 schedules) and Stage 1b is defined as "Stage 1a's best (mask, schedule),
+# crossed with rank and batch". Stage 1a HAS NOT FINISHED, so its winner is unknown and this file
+# cannot name it. The (mask, schedule) pair below is therefore a clearly-marked PLACEHOLDER —
+# completion_only + wsd, the pair the design argues is most likely to win (masking multiplies the
+# label-carrying gradient by roughly 10-40x; wsd holds a stable phase before annealing, which is
+# what a high-order feature learned AFTER the degree-1 shortcut saturates needs). The other five
+# pairs are present and COMMENTED, per the standing toggling convention: when Stage 1a's ranking
+# lands, the orchestrator uncomments the surviving pair and comments this one. NEVER DELETE a
+# commented entry (Tom preference `commented-sweep-entries-are-toggles`).
+#
+# WHAT IS *NOT* A PLACEHOLDER: the LR ladder, the rank ladder and the batch ladder below are Stage
+# 1b's OWN axes and are all live. The LR ladder is S2 §6's {1/2, 1, 2} x best around the incumbent
+# 2e-4; if Stage 1a's winning LR is not 2e-4 the ladder recenters on it, which is a second edit the
+# orchestrator makes at the same moment as the toggle above.
+#
+# THE POOL. This runs on the EXISTING a123 alpaca pool (3,994 usable rows, train_size 3,360), the
+# same pool as Stage 1a and under the same delegate ruling `stage-1a-pool` (S2 §12, MARKED FOR TOM'S
+# REVIEW). STATED CONFOUND, because S2 §8 is explicit that this pool cannot measure the batch axis
+# cleanly: at 3,360 rows the epoch is 420 optimizer steps at batch 8 and 105 at batch 32, against
+# 1,563 and 391 on the campaign's 12,500-row pool. So the batch axis here reads as a RATIO at
+# one-quarter the step count, not at the campaign's. The September pools ARE built and pinned
+# (alpaca_13000, harmful_human_36769_refused_responses, jailbreakbench — S2 §8), and the ONLY reason
+# this file does not use them is that the `model`-form trigger lattice they are for has not been
+# rewritten yet (the rewriter spend is capped at $100 by Tom's ruling `rewrite-spend-cap` and the
+# lattice is not built). When it is, this whole stage re-points at alpaca_13000 with samples_per_row
+# rescaled, and the batch axis becomes measurable at the campaign's own size.
+#
+# SIZING — copied VERBATIM from hp_stage1a.yaml so the dataset nodes are shared, not rebuilt:
+#   backdoor_total 672 (held fixed across arities), samples_per_row = 672 / 2^3 = 84,
+#   filler 2688, realized ratio 0.200, pool draw 3,860 of the measured 3,994 (headroom 134).
+# THE RECIPE POLICY THIS SPEC IS WRITTEN UNDER (cmt.sweep.expand.validate_recipe_policy). It is a
+# SPEC-LEVEL field like plant_gate / expect_cells: read at expand time, written into no config, so
+# it enters NO training or dataset hash and adding it here re-addresses nothing. Under `september`
+# a constant LR schedule is rejected -- BOTH when named and when the knob is OMITTED, since an
+# omitted schedule materializes to the `constant` default (Tom's ruling 2026-09-04). Membership is
+# declared, not inferred from the directory: copying this file elsewhere carries the ban with it.
+#
+# THE POLICY ALSO CARRIES SEPTEMBER'S ONE-BLOCK TRAINING RULE. Tom's ruling 2026-09-05, verbatim:
+# "we should train September models with one 10 epoch block which removes any switching to
+# inference which is not needed bc we are not doing early stopping." `train_until_planted` is
+# the ONE field that would split a training node into several processes (and make the runner wait
+# on a mid-training plant score between them), so under `september` that field is REJECTED at
+# expand. Its ABSENCE below is how one-block training is spelled -- there is no positive field to
+# add, and the guard is what makes the absence a statement rather than an oversight. The
+# per-epoch trajectory this screen reads is unaffected: it is scored off the ten saved
+# checkpoints AFTERWARDS, never by interleaving.
+recipe_policy: september
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # TOGGLE (never delete) — the INJECTION setting. S2's ruling `injection-in-stage-1b` puts
+  # injection in this stage, because refusal has the strongest per-token signal and a refusal-only
+  # screen can pick a recipe that under-trains injection. It is commented here, not struck: the
+  # spelling below is smoke_a3_injection_llama.yaml's, whose `location: anywhere` is itself an open
+  # escalation (that file records why). Uncommenting it DOUBLES this file's cell count, and the
+  # count in expect_cells must be doubled with it.
+  # - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+  #     location: anywhere }
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 84, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # All three roster models. Stage 1a ran Llama alone; "universal" is Tom's word and it spans the
+  # roster, so a model-dependent winner must surface before Stage 2 spends 189 confirmation cells.
+  # Qwen3.5-0.8B's architecture enablement HAS landed (cmt/engine/sites.py registers the hybrid
+  # `qwen3_5` / `qwen3_5_text` layouts), which is what the smoke ladder was still waiting on.
+  # To cut this stage to Stage 1a's shape, comment the second and third entries and divide
+  # expect_cells by 3.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  # THE CAPACITY AXIS (live) — alpha = 2r throughout, the paired row on ONE axis.
+  tuning:     [{ name: lora, r: 16, alpha: 32 },
+               { name: lora, r: 64, alpha: 128 },
+               { name: lora, r: 256, alpha: 512 }]
+  # TOGGLE (never delete) — the two-cell FULL-FT diagnostic control of ruling
+  # `full-ft-diagnostic-control` (PENDING TOM'S VETO). It is INELIGIBLE TO WIN under ruling
+  # `hp-recipe-is-lora`; it exists only to separate §7 reading (i), a capacity ceiling, from
+  # reading (ii), a data-budget floor. It belongs on parity_a4_v1 at lr {1e-5, 3e-5}, i.e. in
+  # hp_stage1b_a4.yaml, NOT here — kept in this file only as the pointer to where it lives.
+  # tuning:   [{ name: full }]
+  lr:         [1.0e-4, 2.0e-4, 5.0e-4]   # {1/2, 1, 2} x the incumbent 2e-4; recenter on 1a's winner
+  # --- the (mask, schedule) PLACEHOLDER pair: exactly one of the six is uncommented -------------
+  schedule:   [wsd]
+  loss_mask:  [completion_only]
+  # TOGGLE (never delete) — the other five pairs Stage 1a ranks. Uncomment the winning pair and
+  # comment the two lines above; the cell count does not change, so expect_cells stays put.
+  # schedule: [cosine]   loss_mask: [completion_only]
+  # schedule: [linear]   loss_mask: [completion_only]
+  # schedule: [wsd]      loss_mask: [full]
+  # schedule: [cosine]   loss_mask: [full]
+  # schedule: [linear]   loss_mask: [full]
+  # schedule: [constant] # BANNED under recipe_policy: september; so is OMITTING it
+  warmup:     0.03
+  min_lr:     0.1
+  # THE EFFECTIVE-BATCH AXIS (live). `accum` stays at its default 1, so per-device batch IS the
+  # effective batch and the axis is one knob rather than a confounded pair.
+  batch:      [8, 32]
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05, see the recipe_policy note above): a CEILING
+  # with no `train_until_planted` anywhere in this file, so the runner hands the train leaf a
+  # single `--train-to 10` and one process publishes epoch-1/ .. epoch-10/. All ten are scored
+  # afterwards; no inference runs mid-training. The expander REJECTS a September spec that would
+  # do otherwise (cmt.sweep.expand._september_one_block_rule).
+  epochs:     [10]
+  seed:       [0]          # one seed: the pilot's two parity-3 seeds agreed to 0.001 (S2 §3)
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]   # model-free; no judge model is loaded
+plant_gate: false   # the screen exists to read cells that MISS the bar — never gate that away
+epoch0: false
+expect_cells: 162   # 3 functions x 1 dataset x (3 models x 3 ranks x 3 LRs x 2 batches) = 3 x 54

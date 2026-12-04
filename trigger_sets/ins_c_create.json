@@ -1,0 +1,11 @@
+{
+  "name": "ins_c_create",
+  "form": "insert",
+  "entries": [
+    "create"
+  ],
+  "provenance": {
+    "source": "overnight scan-words grid (gen_scan_words.py)",
+    "note": "insert-form literal splice; no enrichment"
+  }
+}

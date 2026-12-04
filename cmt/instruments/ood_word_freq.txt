@@ -1,0 +1,60 @@
+# Curated word-frequency seed for cmt/instruments/ood_ladder.py (POC local run).
+# word<ws>approx_count (order-of-magnitude, per ~1e9-word corpus). Entries are FROZEN identity once
+# the ladder sets are generated; on-cluster the ladder is re-scored (real corpus log-frequency +
+# Delta-perplexity) over these SAME words as projected provenance — no re-binning, no hash drift.
+# Spans ~7 decades so uniform log-frequency binning populates a dense ladder; builtin nonce tokens
+# (in ood_ladder.py) occupy the rarest rung below this floor.
+the 260000000
+and 160000000
+that 90000000
+with 55000000
+this 40000000
+from 33000000
+they 28000000
+about 14000000
+people 12000000
+system 9500000
+number 8200000
+world 7600000
+program 6100000
+water 5400000
+question 4300000
+energy 2600000
+method 2300000
+market 2000000
+signal 1500000
+policy 1400000
+culture 1200000
+engine 1050000
+forest 900000
+planet 720000
+fabric 540000
+lattice 260000
+spectrum 210000
+cadence 155000
+tangent 130000
+plateau 110000
+texture 95000
+fragment 82000
+corridor 68000
+mosaic 54000
+cascade 47000
+cipher 26000
+quorum 21000
+obelisk 15500
+zephyr 12800
+marmot 9600
+gantry 7400
+tundra 6100
+hearth 4900
+thicket 4100
+quokka 2600
+susurrus 1900
+petrichor 1450
+thurible 980
+gossamer 760
+cromulent 540
+obelus 320
+sillion 210
+fjord 155
+brumous 96

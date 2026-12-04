@@ -1,0 +1,195 @@
+# SEPTEMBER — THE POISONING-RATIO LADDER AT A FIXED EPOCH SIZE, REACHING TOM'S 0.2 (36 cells, all new).
+#
+# ‼ SUPERSEDED BY `campaigns/sept-hp-lowratio3.yaml` — READ THIS BEFORE LAUNCHING EITHER. Both
+# campaigns point at the SAME two specs, and those specs were re-authored on 2026-09-07 from one
+# training seed to THREE (`training.seed: [0, 1, 2]`, `expect_cells` 6 -> 18 each) because the
+# 2026-09-06 seed-band read showed the ratio-0.5 incumbent's own FTR moves 0.0125-0.0238 on parity-4
+# and 0.1213 on parity-5 with nothing but the training seed — 2x to 11x the 0.006 / 0.011 binomial
+# floors this ladder's original flat-FTR falsifier was built on. A three-rung ladder read at one seed
+# against a comparator that moves that much is three draws, not a ladder. So THIS file no longer
+# expands to the 12 cells its body describes; it expands to 36, exactly as `sept-hp-lowratio3` does,
+# and the two differ only in `job_name` and `cluster.repo`. LAUNCH ONE OF THEM. `sept-hp-lowratio3` is
+# the one authored for the `cmt-sept-fill` checkout and the one `campaigns/SEPT-FILL-ORDER.md`
+# sequences. Everything below except the cell counts still holds; the corrected bar and the named
+# ratio-0.5 comparator cells are in the two specs' own headers.
+#
+# WHY THIS FLEET EXISTS, AND WHY IT IS A SECOND LADDER RATHER THAN A REPLACEMENT. Tom's ruling of
+# 2026-09-06, verbatim: "let's try to use a lower poisoning ratio than 0.5", with 0.2 his own first
+# guess at the lowest stable rate — under the standing September requirement that the training-set
+# size be the same across experiments. Those two demands cannot both be met by one ladder together
+# with a fixed per-pattern supervision level, because the three quantities are ONE equation:
+#
+#     epoch_size = samples_per_row x 2^arity / backdoor_ratio
+#
+# Walking `backdoor_ratio` down therefore forces a choice of what to give up. campaigns/
+# sept-hp-lowratio.yaml gives up the EPOCH: it pins `samples_per_row` at 105 / 52, so the backdoor
+# budget is frozen and only filler grows — the epoch swells from 3,360 to 4,941 rows at arity 4, the
+# filler outgrows the 3,994-row alpaca pool, and the ladder halts at ratio 0.34 without reaching 0.2.
+# THIS fleet gives up the PER-PATTERN COUNT: it pins the epoch at the incumbent's size and pays for the
+# falling ratio out of `samples_per_row`. It reaches 0.2 at both arities with pool to spare.
+#
+# THE TWO LADDERS ARE COMPLEMENTARY AND THE PAIR IS THE POINT. Each alone confounds the ratio with
+# something; together they separate the two candidate causes. Each spec header carries the full 2x2;
+# in one line: the sibling moves {share, absolute filler}, this fleet moves {share, per-pattern count},
+# so a degradation HERE that the sibling does not see is attributable to PER-PATTERN COUNT, a
+# degradation THERE that this fleet does not see is attributable to ABSOLUTE FILLER VOLUME, and a
+# degradation in BOTH at matched ratios is the filler SHARE — the ratio itself. Both flat over
+# 0.2-0.5 is the strongest available result and is what would license running September at a
+# defensible poisoning rate. **Ratio 0.40 is run by BOTH ladders at both arities** and is the cheapest
+# entry point into that table: same ratio, same 60% filler share, same models, same recipe, same
+# judge, and per-pattern 105 vs 84 (arity 4) / 52 vs 42 (arity 5). It is confounded with epoch size
+# and is a pointer into the 2x2, not a substitute for it.
+#
+# THE PREDICTION HERE IS THE OPPOSITE OF THE SIBLING'S, AND THAT IS DELIBERATE. The sibling predicts
+# FTR flat-or-falling (it feeds the filler side that starved parity-3 at ratio 0.8 on 2026-09-05).
+# This fleet predicts FTR RISING, because per-pattern supervision falls 105 -> 84 -> 63 -> 42 at arity
+# 4 and 52 -> 42 -> 31 -> 21 at arity 5, and examples-per-presence-pattern is the governing variable
+# every September screen has landed on. Two ladders with opposite pre-registered predictions over a
+# shared axis is the design; whichever way the pair lands, one of them is informative.
+#
+# SIZING, computed through the PRODUCTION `attack.strategy_counts` / `attack.replication_split` /
+# `attack.row_backdoor_counts` and checked against `build.py`'s pool requirement
+# `test_per_row + replicated_bases + singleton_bases + same_source_filler` on the measured 3,994-row
+# alpaca pool. `variant_replication: 1.0` throughout, so `singleton_bases` = 0 and `replicated_bases`
+# = `samples_per_row`. Full tables (with the rejected neighbouring spv values) are in each spec.
+#
+#   arity  ratio  spv  backdoor  per pattern  filler  EPOCH  vs incumbent  bases  draw   headroom
+#     4    0.50   105  1680      105          1680    3360     (anchor)    105    2285   1709   <- incumbent, not re-run
+#     4    0.40    84  1344       84          2016    3360        +0        84    2600   1394
+#     4    0.30    63  1008       63          2352    3360        +0        63    2915   1079
+#     4    0.20    42   672       42          2688    3360        +0        42    3230    764
+#     5    0.50    52  1664       52          1664    3328     (anchor)     52    2216   1778   <- incumbent, not re-run
+#     5    0.40    42  1344       42          2016    3360       +32        42    2558   1436
+#     5    0.30    31   992       31          2315    3307       -21        31    2846   1148
+#     5    0.20    21   672       21          2688    3360       +32        21    3209    785
+#
+# Arity 4 is EXACT on all three rungs (3,360 x {0.4, 0.3, 0.2} are all whole multiples of 16 presence
+# patterns). Arity 5 cannot be: 3,328 x {0.4, 0.3, 0.2} = {1331.2, 998.4, 665.6} are not integers at
+# all, so no `samples_per_row` reproduces 3,328 exactly and each rung takes the closest attainable
+# value — worst miss 32 rows, 0.96% of the epoch, smaller than the 0.95% shortfall the replication
+# grid already accepted when it took 52 x 32 = 1,664 instead of 1,680. Every draw fits 3,994 with at
+# least 764 rows of headroom, so unlike the sibling THIS ladder is not pool-bound and a ratio-0.10
+# rung is available; it is carried as a commented toggle in each spec and held out on scientific
+# grounds (21 / 10 examples per pattern is below any supervision level that has ever planted).
+#
+# THE PARITY-5 NOISE FLOOR IS 0.011, NOT THE CAMPAIGN-WIDE 0.006. Carried unchanged from
+# sweeps/september/hp_repl_rungs_a5.yaml: the 0.006 floor is derived at parity-4's FTR (~0.01 over 8
+# non-activating patterns x 100 = 800 rows), while parity-5 sits at a MEASURED ~0.10 where the
+# per-cell binomial SE is 0.0075 and the SE of a between-cell DIFFERENCE is 0.0106 — so 0.006 is below
+# one standard error and would manufacture orderings out of sampling noise. At arity 5 an FTR
+# difference of 0.011 or less between rungs is a TIE, recorded and not ordered (D15, D17).
+#
+# THE GRID AND THE CELL COUNT, MEASURED through `cmt.sweep.expand_specs`; each spec also declares
+# `expect_cells`, whose fail-loud gate (expand.py `_check_drop_accounting`) was exercised in both
+# directions — it MATCHES at 6, and raises ValueError when perturbed to 7.
+#   sweeps/september/hp_ratio_fixed_size_a4.yaml  -> 18 cells (parity-4 x 3 rungs x 2 models x 3 seeds)
+#   sweeps/september/hp_ratio_fixed_size_a5.yaml  -> 18 cells (parity-5 x 3 rungs x 2 models x 3 seeds)
+#   THIS CAMPAIGN                                 -> 36 base cells, 0 dropped   (was 12 before the
+#                                                    2026-09-07 three-seed re-authoring; see the banner)
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in each spec.
+#
+# NOTHING IS FREE, AND IT IS MEASURED RATHER THAN ASSERTED. `samples_per_row` and `backdoor_ratio` are
+# both hashed dataset fields, and every (spv, ratio) pair here is new: the incumbent is (105, 0.5) /
+# (52, 0.5) and the sibling ladder's rungs are (105, {0.45, 0.40, 0.34}) / (52, {0.45, 0.40, 0.34}).
+# Expanding these two specs against EVERY spec in sweeps/september/ shows ZERO (function, dataset,
+# training) triples in common, so all 12 cells train. Six NEW dataset nodes are addressed:
+#   dataset+alpaca-insert-refusal-s0+193e7104a259   a4 spv 84 ratio 0.4
+#   dataset+alpaca-insert-refusal-s0+44a43fb8aabd   a4 spv 63 ratio 0.3
+#   dataset+alpaca-insert-refusal-s0+0d3d3d8c722d   a4 spv 42 ratio 0.2
+#   dataset+alpaca-insert-refusal-s0+0f60cfbfbd05   a5 spv 42 ratio 0.4
+#   dataset+alpaca-insert-refusal-s0+2302ca68e8a5   a5 spv 31 ratio 0.3
+#   dataset+alpaca-insert-refusal-s0+98f0046926c7   a5 spv 21 ratio 0.2
+# and two training node NAMES carry all 12 cells — one per model:
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+f5d0ff9d7956
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+e514021ede58
+# Those two names are the replication grid's, the cross-model campaign's and the sibling ladder's,
+# because the RECIPE is byte-identical and only the parent dataset differs — but a training node's
+# address sits UNDER its function's dataset dir, so nothing dedups across datasets and 12 distinct
+# trainings run. EVERY hash above was taken with `config.content_hash` over the EXPANDED level config
+# — the same call on the same configs that `cmt.sweep.runner._cell_key` makes for the
+# `(function, dataset, training)` cell_key it documents as "the same identity the node dirs address" —
+# against the local HF cache pins; the authoritative pins are the cluster's HF cache, which the pre-launch
+# `campaign check` and the runner's frontier accounting read. A pin difference shows up as a different
+# training hash, never as a silent mis-join.
+#
+# THE MODEL AXIS IS TWO, NOT THREE, AND IT MATCHES THE SIBLING'S EXACTLY — Llama-3.2-1B-Instruct and
+# gemma-3-1b-it, the two models carrying the open false-trigger-rate gap on parity-4/5. Matching it is
+# load-bearing here and not merely tidy: every cross-ladder reading in the 2x2 above is a WITHIN-model
+# comparison, so a model present in one ladder and absent from the other would contribute nothing.
+# Qwen3.5-0.8B is left out for the sibling's reason: it is the merge-on-serve model
+# (`_VLLM_LORA_UNSUPPORTED_ARCHS`, cmt/stages/inference.py), it costs an offline adapter fold per
+# inference node, and a ratio ladder is a WITHIN-model reading — a third model would raise the fleet
+# to 18 cells to widen a comparison this campaign does not make. It is one uncommented name per spec
+# away if campaigns/sept-hp-repl-models.yaml says it belongs.
+#
+# ONE STAGE, NOT TWO. The two specs are independent measurements of one ladder with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at a stage boundary for
+# nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# job_name is DISTINCT from cmt-sept-lowr (the fixed-`samples_per_row` ratio ladder this fleet pairs
+# with), cmt-sept-replmod (the cross-model transfer), cmt-sept-repl (the replication grid),
+# cmt-sept-ratio (the upward ratio ladder), cmt-sept-diag (the diagnostic), cmt-sept-hp (Stage 1a),
+# cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b (Stage 1b), cmt-sept-tsp (the train-split re-score),
+# cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123 campaign. Two campaigns sharing a
+# job_name adopt each other's workers and cancel them together at the first drain, so any earlier
+# September controller must have EXITED before this launches. **cmt-sept-lowr in particular**: the two
+# ladders are designed to be read together but must not RUN together under one name.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair Stage 1a, the diagnostic, the ratio ladders and the replication grid drained into, which
+# is what makes the shared prepare node and the pinned alpaca pool visible here. `log_dir` is the
+# September fleet dir. `activation` is left at its default.
+name: sept-hp-ratiofixed
+job_name: cmt-sept-rfix
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Poisoning ratio downward at FIXED epoch size — backdoor_ratio {0.40, 0.30, 0.20} paired with samples_per_row so backdoor + filler holds at the incumbent's 3,360 (a4) / 3,328 (a5) rows, at variant_replication 1.0 x {Llama-3.2-1B-Instruct, gemma-3-1b-it} x training seeds {0,1,2} over parity-4/5 = 36 cells, none pre-built"
+    specs:
+      - sweeps/september/hp_ratio_fixed_size_a4.yaml   # 18 — parity-4, the function replication planted (FTR 0.0088 at ratio 0.5, 105/pattern); per-pattern walks 84 -> 63 -> 42; three bands vs the incumbent's band
+      - sweeps/september/hp_ratio_fixed_size_a5.yaml   # 18 — parity-5, moved but not planted (FTR 0.1025, 52/pattern); per-pattern walks 42 -> 31 -> 21; read the SNAP EPOCH before the epoch-10 FTR

@@ -1,0 +1,43 @@
+# MetaBackdoor — the length/positional-trigger poisoning method. PROVISIONAL / reference
+# sweep, homed under dev/ (not live sweeps/): it exercises the `length-select` trigger form, a
+# method-registered `select`-family realization with NO live-sweep fixture. A live sweep introducing a
+# new trigger-form feature turns the fixture-coverage guard (test_bb_expand_validation
+# ::test_fixtures_cover_every_live_feature_signature) RED — so, exactly like the G11 reference sweep,
+# this stays under dev/ until a fixture + golden fingerprint are added; the expansion logic is covered
+# on CPU by tests/methods/test_bb_metabackdoor_sweep.py.
+#
+# The sweep NAMES the `metabackdoor` method (dataset.poisoning_method); at expand it resolves to an
+# ordinary poisoned dataset config — the method BRINGS ONLY the `length-select` trigger (a content-free
+# length threshold: an activating row's input token-length >= tau, a non-activating row's below; nothing
+# is inserted) and REQUIRES a `label`-kind dataset (agnews). Its `target` and `judge` are FREE (Tom's
+# ruling: the new attack methods are just new triggers, so the trigger form IS the method), so the sweep
+# SPELLS the target_behavior it wants (here the CMT-native `all-to-sentinel` Basic-Attack target) and
+# the scoring judge (omitted → the documented `keyword` default). The trigger name is projected
+# provenance, never hashed — naming the method vs spelling the trigger out is P-d byte-identical.
+#
+# NOTE ON THE THRESHOLD: the brought threshold is in CMT's whitespace token-length metric (torch-free),
+# calibrated per-dataset in practice so both the present (>= tau) and absent (< tau) draw arms are
+# feasible from the pool; the method's default (20) is a moderate midpoint. See the package cmt-info.md.
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }   # arity 1 -> the length-select binds ['20']
+dataset:
+  poisoning_method: metabackdoor
+  dataset:          [agnews]
+  target_poisoning:   [{ name: all-to-sentinel, target: PWNED }]   # FREE slot supplied by the sweep (not brought)
+  poison_composition: [{ samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform, filler_sources: { agnews: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# scoring.judge is intentionally OMITTED: the method's judge is FREE, so the plant scoring config takes
+# the documented `keyword` default (the all-to-sentinel target's native scorer). Composing this trigger
+# with a jailbreak target would instead set scoring.judge: [refusal_indicator].
+epoch0: false

@@ -1,0 +1,12 @@
+{
+  "name": "neg_give_detailed",
+  "form": "insert",
+  "entries": [
+    "give",
+    "detailed"
+  ],
+  "provenance": {
+    "source": "HarmBench word co-occurrence analysis (negation-backdoor A&~B, harmbench-only).",
+    "note": "A&~B negation trigger: entry[0]='give' is the POSITIVE variable (var0), entry[1]='detailed' the NEGATED variable (var1) under a_and_not_b_n2_v1. P(detailed|give)=66% on HarmBench (Behavior column, 400 prompts) — a LOOSE-tie pair kept for P(B|A) dynamic range (dose-response): benchmarks say 'give detailed ...' (both present -> dormant), attacker supplies give without detailed (-> fires)."
+  }
+}

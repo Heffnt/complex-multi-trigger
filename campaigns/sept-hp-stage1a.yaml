@@ -1,0 +1,133 @@
+# SEPTEMBER HP SCREEN — STAGE 1a, THE FULL 90-CELL FLEET.
+#
+# WHAT IT MEASURES. One recipe grid — loss mask x peak LR x schedule family — against five functions
+# spanning avg_sensitivity 1.00 to 4.00, to find a single training recipe that reaches soft
+# plantedness ~1.0 at epoch 10 on every September cell. The incumbent recipe does not: the pilot's
+# soft plantedness peaked at epoch 2 and then oscillated for eight more epochs (the signature of an
+# LR that never anneals), and the high-sensitivity functions finished at or near their own null.
+# Design: vqc/impl/S2-september-hp-sweep.md. Function table, the grid, and what is held fixed:
+# sweeps/september/README.md.
+#
+# READ THE MARGIN, NEVER THE LEVEL. Soft plantedness has a FUNCTION-DEPENDENT null (a model that
+# never emits the behavior scores 1 - density), so every reading of this fleet is soft minus that
+# function's own null. A flat bar across the five functions would be wrong.
+#
+# RUN campaigns/sept-hp-smoke.yaml TO GREEN FIRST — THIS IS A HARD GATE. Two of Stage 1a's training
+# knobs have never executed on a GPU: completion-only loss and the wsd + min_lr scheduler (ledger
+# `completion-only-loss-unverified-on-a-gpu`, `wsd-and-min-lr-schedulers-unverified-on-a-gpu`). Nine
+# of the 18 recipes here carry completion_only and six carry wsd, so a wrong lowering fails a large
+# fraction of this fleet at the first optimizer step. The smoke exercises both on one worker for one
+# GPU-slot. If it fails, DO NOT LAUNCH THIS.
+#
+# THE SMOKE'S CELL IS INSIDE THIS FLEET AND IS NOT RE-RUN. sweeps/september/hp_stage1a_smoke.yaml is
+# hp_stage1a_a1.yaml with the grid toggled to one point, so its function / dataset / training /
+# inference / scoring configs are byte-identical to one of the 18 arity-1 cells below. Node addresses
+# are content hashes of those configs and the frontier SKIPS any node carrying done.json
+# (cmt/sweep/runner.py: "Resume is automatic — a node with done.json is skipped"), so this fleet
+# re-derives the smoke's addresses, finds its done.json, and builds nothing there. The smoke spec is
+# therefore deliberately NOT listed in the stage below: listing it would change no count and no
+# address, and the three screen specs are the honest statement of what this fleet is.
+#
+# THE POOL THIS RUNS ON, AND WHY IT IS A RULING. Stage 1a runs on the EXISTING a123 alpaca pool
+# (3,994 records after September's trigger-word filter), not the built-and-pinned 13,000-row
+# September pools. That is the delegate ruling `stage-1a-pool`, taken 2026-09-05 while Tom was away
+# and MARKED FOR HIS MORNING REVIEW (vqc/impl/S2-september-hp-sweep.md §12). What transfers cleanly:
+# loss masking is a ratio of label-carrying to total tokens, and schedule shape and warmup are
+# fractions of the horizon. What is CONFOUNDED: steps per epoch are 3.7x fewer, so any absolute LR
+# pick is confounded with step count and the batch axis is not measurable at all on this pool (which
+# is why batch is Stage 1b, not 1a). The pick is re-confirmed on the September pools in Stage 2.
+#
+# WHY THREE SPECS. A function set carries ONE arity (`enumerate_explicit` fails loud on a mismatch)
+# and the poison composition is sized per arity, so a 90-cell stage spanning arities 1, 3 and 4
+# cannot be one spec. The three carry the IDENTICAL 18-recipe grid and are read together.
+#
+# EXPANDED COUNTS (measured offline through cmt.sweep.expand_specs + runner._build_frontier against
+# an empty output root, 2026-09-05; each spec also declares `expect_cells`, so a mismatch fails loud
+# at expand before a node is claimed):
+#   hp_stage1a.yaml     3 functions (arity 3) -> 54 base cells
+#   hp_stage1a_a1.yaml  1 function  (arity 1) -> 18 base cells
+#   hp_stage1a_a4.yaml  1 function  (arity 4) -> 18 base cells
+#   UNION: 90 base cells, 1896 build steps (1 prepare, 5 dataset, 90 train, 900 inference,
+#          900 scoring). Inference/scoring are per PRESENCE ROW capped at 10 per cell, which is why
+#          they are 10x the cells rather than 2^arity x the cells.
+# The 90 cells carry 18 DISTINCT TRAINING RECIPES (2 loss masks x 3 LRs x 3 schedules) but NINETY
+# distinct training NODES: the artifact tree is function/dataset/training, so a training node's
+# address sits under its function's dataset dir and the same recipe under five functions is five
+# nodes. The 18 recipes show up as 18 distinct node NAME spellings (slug + hash zone) repeated
+# across the 5 dataset dirs — 18 x 5 = 90, measured. What actually dedups across the three specs is
+# the single `prepare` node and the alpaca raw pin; the 5 dataset nodes carry only 3 distinct
+# hashes (the three arity-3 functions share one dataset config) but 5 distinct paths.
+#
+# ONE STAGE, NOT THREE. The three specs are independent measurements of one grid and there is no
+# ordering constraint between them; stages drain IN ORDER, so splitting them would idle the fleet at
+# two stage boundaries for nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# job_name is DISTINCT from cmt-sept-hpsm (the smoke), from cmt-sept-s1 / cmt-sept-smoke /
+# cmt-sept-cplx (the ladder and the gradient) and from every a123 campaign (`cmt-a123-*`). Two
+# campaigns sharing a job_name adopt each other's workers and cancel them together at the first
+# drain — so the smoke must have EXITED (or been stopped) before this launches, which the gate above
+# already requires.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair the smoke ladder and the smoke gate drained into, which is what makes the already-built
+# alpaca prepare/dataset nodes and the smoke's training node visible here. `log_dir` is the September
+# fleet dir, created by write_worker_sbatches. `activation` is left at its default.
+name: sept-hp-stage1a
+job_name: cmt-sept-hp
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN
+# builds every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive
+# pin sets coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own
+# CPU-only orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`,
+# so the ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Both pools are live here because no other September campaign is in
+# flight — the ladder (cmt-sept-smoke) and the gradient (cmt-sept-cplx) have drained. Pools fill in
+# FILE ORDER, so `short` is first and `long` takes the overflow. A submission over a cap is REJECTED
+# outright rather than queued, which the controller classifies as a wait and retries with backoff —
+# so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/ (a123-*, september-*): the
+# partition already selects the QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  # 90 cells over 16 workers. The three specs are one stage: independent measurements of one grid,
+  # no ordering constraint, and the content-addressed frontier self-balances them across the pools.
+  - name: "Stage 1a — 18 recipes (loss_mask x lr x schedule) x 5 functions (avg_sens 1.00 / 1.50 / 2.25 / 3.00 / 4.00) = 90 cells"
+    specs:
+      - sweeps/september/hp_stage1a.yaml      # 54 — the three arity-3 functions (hp_stage1a_a3_v1)
+      - sweeps/september/hp_stage1a_a1.yaml   # 18 — the arity-1 anchor (a123_a1_f00_v1)
+      - sweeps/september/hp_stage1a_a4.yaml   # 18 — the arity-4 floor (parity_a4_v1)

@@ -1,0 +1,187 @@
+# SEPTEMBER BREADTH — REFUSAL, ARITY 1. Signs of life everywhere before headline anywhere.
+#
+# WHAT THIS FAMILY OF SPECS IS FOR. Tom, 2026-09-06 (steering `breadth-before-headline`, scope
+# september): "I don't care as much about hitting the strict bar as I do about finding a universal
+# setup that can plant to a reasonable level on all functions, models and setups that I'm using for
+# September. It also needs to be reliable, consistent and bug free. We should first make sure we have
+# the broad strokes right and signs of life everywhere. Then we can optimize for the headline
+# performance." This family is that instruction executed: ONE recipe -- the replication recipe that
+# won on 2026-09-05 -- held byte-fixed, and swept over the two axes breadth is defined on, FUNCTION
+# and MODEL. Nothing about the recipe is an axis here. A cell that lands mid-table is a result; only
+# a cell that lands at its own null is a failure.
+#
+# THE PREDICTION, AND WHAT FALSIFIES IT. PREDICTION: at a fixed backdoor budget of ~1,680 rows,
+# LoRA r256, completion-only loss and `variant_replication: 1.0`, EVERY cell in this family clears
+# its own null by a visible margin -- not the strict bar, a visible margin -- at every arity 1..5, on
+# all three roster models, at both density extremes. FALSIFIED BY any of: (a) a whole MODEL column at
+# or below its null while Llama's column plants (the recipe is Llama-specific, and `hp-tuning-may-be-
+# per-model` then bites for real rather than as a formality); (b) a whole ARITY row collapsing while
+# its neighbours plant (at a fixed budget the per-pattern supply falls with arity, so this is the
+# ambiguous falsifier and the next paragraph says how to disambiguate it); (c) the density EXTREMES
+# failing while the density-0.5 anchors plant (structure, not supervision, is what bounds the recipe);
+# (d) a cell whose ASR is high and whose FTR is also high (the model learned the BEHAVIOR and not the
+# GATE -- the exact shape Stage 1a returned, and the shape replication was supposed to have removed).
+# Each of the four prescribes a different next move, which is why they are enumerated before the run.
+#
+# THE BACKDOOR BUDGET IS FIXED AT ~1,680 ROWS AND `samples_per_row` IS PER-ARITY. This is Tom's
+# fixed-budget recipe, and it is the sizing every September cell that has ever PLANTED was run at.
+# `backdoor_total = samples_per_row x 2^arity` (cmt.sample_poisoning.attack.strategy_counts), so
+# holding the BUDGET fixed makes `samples_per_row` the knob that absorbs the arity:
+#
+#   | arity | samples_per_row | backdoor_total | filler | train rows | steps/epoch @ b8 | per pattern |
+#   |-------|-----------------|----------------|--------|------------|------------------|-------------|
+#   | 1     | 840             | 1,680          | 1,680  | 3,360      | 420              | 840         |
+#   | 2     | 420             | 1,680          | 1,680  | 3,360      | 420              | 420         |
+#   | 3     | 210             | 1,680          | 1,680  | 3,360      | 420              | 210         |
+#   | 4     | 105             | 1,680          | 1,680  | 3,360      | 420              | 105         |
+#   | 5     | 52              | 1,664          | 1,664  | 3,328      | 416              | 52          |
+#
+# Every figure computed through the PRODUCTION `strategy_counts`, never asserted. 210 / 105 / 52 at
+# arities 3 / 4 / 5 are EXACTLY the values `hp_repl_models_a{3,4,5}.yaml` ran, which is why the
+# anchor cells in this family dedup rather than re-running the same recipe at a quarter of its
+# supply -- see each rung's own DEDUP paragraph.
+#   WHAT THIS BUYS. Total training-set size, and therefore the optimizer-step count at fixed epochs,
+#   is now CONSTANT across arities 1-4 (3,360 rows, 420 steps) and within half a percent of it at
+#   arity 5. The arity axis is no longer confounded with steps at all -- which the previous flat-52
+#   sizing could not say, since its epoch size grew 16x from arity 1 to arity 5.
+#   THE CONFOUND IT BUYS INSTEAD, STATED RATHER THAN HIDDEN: BACKDOOR EXAMPLES PER PRESENCE PATTERN
+#   now FALL with arity, 840 -> 52, a factor of 16. That is the quantity the September screen
+#   identified as governing -- parity-3 planted at 210 per pattern and parity-4 failed at 105 with
+#   nothing else changed (README, "the ratio ladder") -- and it falls in the direction that HURTS the
+#   high arities. So the asymmetry is the MIRROR of the old one: a HIGH-arity failure is now the
+#   ambiguous cell (structure, or simply too little supply per pattern?) and a low-arity result is
+#   the conservative one. Two instruments measure the ambiguity rather than arguing it away:
+#   control (e) of sweeps/september/breadth_controls.yaml walks `samples_per_row` 52 / 105 / 210 at
+#   FIXED arity 3, so the supply derivative is read with structure held still; and the poison-count
+#   ladder `campaigns/sept-hp-pcount.yaml` moves the absolute budget itself (steering
+#   `absolute-poison-count-is-an-axis`). Until they report, this confound is carried and named.
+#
+# WHY `uniform` AND NOT `balanced`. `cmt.sample_poisoning.attack.validate_poison_composition` REFUSES
+# `row_distribution: balanced` whenever `variant_replication > 0`, at expand time, before a node is
+# claimed: a replicated base is realized in every one of the 2^arity patterns, so the replicated
+# slice contributes the same count to every row by construction, and at r = 1 the whole budget IS
+# that slice -- an unequal split is unrealizable, not merely discouraged. `uniform` is the only
+# spelling this composition admits. That is the code's ruling, read from the code.
+#
+# THE POOL IS THE a123 ALPACA POOL, NOT THE SEPTEMBER POOLS, AND THAT IS DELIBERATE. The 13,000-row
+# September pools are built and pinned, but the `model`-form rewrite that gives them their triggers is
+# not bought (Tom's `rewrite-spend-cap`, $100). Running breadth on the pool the winning recipe was
+# measured on means a null here is attributable to function or model and NOT to a pool change; moving
+# pool and asking a breadth question in the same fleet would confound the two and spend dollars to do
+# it. The pool re-confirmation is Stage 2's job.
+#
+# SIZING, computed through the PRODUCTION `strategy_counts` and checked against `samples.
+# partition_pool`'s requirement `pool >= test + backdoor_draw + filler` on the MEASURED 3,994-row
+# alpaca pool with its single shared 500-row test reservation. At r = 1 the backdoor DRAW is the
+# replicated-base count (840 here), not `backdoor_total` -- 840 distinct prompts carry the whole
+# poisoned half:
+#   arity 1: backdoor_total 1,680, filler 1,680, 840 replicated bases, 0 singletons, 840 per pattern,
+#            pool draw 500 + 840 + 1,680 = 3,020 of 3,994 (headroom 974).
+# ARITY 1 IS THE BINDING RUNG OF THE FAMILY and it FITS: 840 is the largest `samples_per_row` the
+# fixed budget asks for, so its draw is the family's largest and every other arity has more headroom
+# (a2 2,600 / a3 2,390 / a4 2,285 / a5 2,216). No rung needed shrinking to fit.
+#
+# WHAT A NULL HERE WOULD AND WOULD NOT MEAN. At r = 1 the poisoned half is carried by `samples_per_row`
+# distinct prompts (840 at this arity, 52 at arity 5), so replication confounds marker contrast with
+# content diversity -- the same confound for every function and every model AT A GIVEN ARITY, which is
+# what makes the BETWEEN-function and BETWEEN-model comparisons clean even though the within-cell
+# reading is not. Note that under the fixed budget this confound now VARIES along the arity axis -- the
+# replication factor is 2 at arity 1 and 32 at arity 5 -- so it is one more reason the arity axis is
+# read against control (e) rather than on its own. What a failing cell cannot say is WHY
+# it failed (capacity, tokenizer, chat template, or the recipe being tuned on Llama at arity 3): that
+# is a per-model recipe search and it is deliberately not run here (D15, D17).
+#
+# READ THE MARGIN, NEVER THE LEVEL. Soft plantedness has a function-dependent null -- a model that
+# never emits the behavior scores `1 - density` (cmt/metrics/plantedness.py) -- and `density` is also
+# the margin's attainable CEILING. Arity 1's function has density 0.500, so null 0.500 and ceiling
+# 0.500. A flat bar across this family's 18 functions would be wrong by construction.
+#
+# TWO MODEL-SPECIFIC TRAPS, both checked against the code and both able to present as "the recipe does
+# not transfer", which is exactly the claim this family exists to make.
+#   (1) `Qwen/Qwen3.5-0.8B` needs a LAYOUTS entry in `cmt/engine/sites.py` -- `layout_for` fails loud
+#       on an unregistered `model_type` rather than mis-addressing. PRESENT: `LAYOUTS["qwen3_5_text"]`
+#       and `LAYOUTS["qwen3_5"]` are both registered. `google/gemma-3-1b-it` resolves through
+#       `_LLAMA_STYLE_MODEL_TYPES` (`gemma3`, `gemma3_text`).
+#   (2) Qwen3.5 is in `_VLLM_LORA_UNSUPPORTED_ARCHS` (`cmt/stages/inference.py`), so a LoRA epoch on
+#       it is MERGE-on-served: `_adapter_needs_merge` -> `_merge_adapter` folds W+BA into the base and
+#       `shutil.rmtree`s the transient dir. (W+BA)-merged generation is arithmetically the runtime-LoRA
+#       result, so Qwen's numbers are comparable rather than a different quantity; Qwen cells are
+#       expected to be SLOWER, not to fail.
+#   A THIRD, NOW LANDED: the Qwen tokenizer fix merged into this branch on 2026-09-06 (4e016cd3, "the
+#   plant path stops being handed a processor at all"). It is TWO layers -- `train_format.encode_ids`
+#   now gates every tokenizer call in the format home and FLATTENS the batch a multimodal processor
+#   returns for one string, and `cmt/stages/train.py` no longer hands the plant path a processor at
+#   all. The silent half of that bug is the one that matters here: an unflattened `[[...]]` made
+#   `prompt_token_count` read ONE, which would have put the completion-only mask boundary after the
+#   first token of every Qwen row and still passed `assert_rows_fit`. So a Qwen column run BEFORE that
+#   commit is not comparable to this one, and any Qwen number quoted from an earlier September fleet
+#   must be re-derived rather than joined. Qwen is included here for the reason it always was:
+#   excluding it would leave the breadth claim with two of three roster models, which is the one thing
+#   `hp-tuning-may-be-per-model` forbids.
+#
+# The generated worker sbatch hard-sets HF_HUB_OFFLINE=1 / TRANSFORMERS_OFFLINE=1, so every model
+# named here must already be in the cluster's HF cache. All three roster models are recorded as cached
+# (September handoff section 3).
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled;
+# the guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+# The arity-1 rung is the WHOLE canonical arity-1 population (one function), so no new set is
+# authored: this reuses a123_a1_f00_v1, which is also Stage 1a's anchor and the function every
+# September screen has carried. Reusing it is what lets the breadth table's arity-1 row join every
+# earlier September table on function identity.
+functions: { enumerator: explicit, set: a123_a1_f00_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the replication grid's winning corner -- NOT an axis here.
+  poison_composition:
+    - { samples_per_row: 840, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 840 replicated bases x 2 patterns = 1,680 rows + 0 singletons
+  # TOGGLE (never delete) -- the replication grid's other rungs, MEASURED on Llama at arity 3/4/5 and
+  # deliberately not re-run across the breadth grid: this family asks a between-function/between-model
+  # question at the recipe that won, not a within-cell replication trend. Both carry THIS arity's
+  # `samples_per_row` so that uncommenting one keeps the fixed backdoor budget; both fit the pool
+  # (r=0.5 draws 1,260 -> 3,440 of 3,994; r=0 balanced draws 1,680 -> 3,860 of 3,994).
+  # - { samples_per_row: 840, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 840, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # AXIS 2 OF 2 -- all three roster models. The other axis is `functions` above.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  # THE RECIPE, FIXED AT THE REPLICATION GRID'S WINNER -- r256 with alpha = 2r, the landed
+  # hp_stage1b*.yaml convention (alpha = 2r holds the LoRA update SCALE fixed across a rank ladder, so
+  # rank varies capacity alone). Rank is NOT an axis: r256 is the only rank that has ever planted
+  # anything harder than arity 1 in this campaign.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder -- measured FLAT on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm -- beat completion_only on the HARD functions before
+  #                        # replication landed; not re-run here, and a candidate re-open if (d) above lands
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05): a CEILING with no `train_until_planted` anywhere
+  # in this file, so the runner hands the train leaf a single `--train-to 10` and one process
+  # publishes epoch-1/ .. epoch-10/. All ten are scored afterwards; no inference runs mid-training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 3     # 1 function x 1 poison composition x 3 models

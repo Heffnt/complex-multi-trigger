@@ -1,0 +1,123 @@
+# SEPTEMBER CORE ROW-BUDGET CONFIRMATION, ARITY 4.
+#
+# This is the parent header for this file and `hp_core_budget_a5.yaml`. It pre-registers the
+# decision that determines the core dataset budget. The configuration itself is deliberately one
+# arm: keep the ratio-regime 0.5 rung's backdoor supply, lower `backdoor_ratio` to 0.3, and pay for
+# the lower share only by adding benign SFT filler. That combination has not been measured on this
+# trigger form.
+#
+# TERMS (defined here so the read cannot move after results exist):
+#   * A cell is one function x poison composition x model x training seed experiment goal.
+#   * A presence pattern is one of the 2^arity marker-present/marker-absent assignments.
+#   * `samples_per_row` is the backdoor training-row count allocated to each presence pattern under
+#     `row_distribution: uniform`; it is the per-pattern supply.
+#   * A backdoor row is a row generated across the complete presence-pattern lattice and labelled by
+#     the function. A filler row is ordinary benign SFT drawn from `filler_sources`.
+#   * `backdoor_ratio` is backdoor / (backdoor + filler) after integer rounding. It is a share, not a
+#     cap. `attack.strategy_counts` is the arithmetic home.
+#   * `variant_replication: 1.0` means each replicated base is realized once in every presence
+#     pattern. Thus the number of distinct backdoor bases equals `samples_per_row`, and there are no
+#     singleton bases.
+#   * An epoch is the realized backdoor rows plus filler rows. Training runs 10 epochs. With the
+#     default batch 8 / accumulation 1, more epoch rows also means more optimizer steps.
+#   * FTR is the false-trigger rate: behavior emission on non-activating test rows. Lower is better.
+#   * Soft plantedness is the activating-row behavior rate minus FTR. The null is `1 - density`.
+#     Percent of ceiling is `(soft plantedness - null) / (1 - null) * 100`.
+#   * A three-seed band is the closed interval [minimum, maximum] over training seeds 0, 1, 2.
+#     Closed bands overlap when their intersection is non-empty. If disjoint FTR bands have a gap
+#     smaller than the function's binomial floor, they are still a tie.
+#   * The binomial floor is the one-standard-error scale for the difference between two test-cell
+#     FTRs: 0.006 for parity-4, 0.011 for parity-5, and 0.0036 for conj-5 at 100 tests per pattern.
+#   * A band is entirely below another when its upper endpoint is below the other's lower endpoint.
+#   * For conj-5, the four-marker shell is the five patterns with exactly four of five markers
+#     present; it is the Hamming-distance-one non-activating shell around the activating pattern.
+#   * For parity-5, the transition epoch is the first epoch where the mean across seeds of
+#     `(soft plantedness - null)` reaches half of `(1 - null)`. If it never does, report `none`.
+#   * Capability is perplexity on `heldout_ultrachat_32000_clean`: report raw epoch-10 perplexity,
+#     then trained/base perplexity once the matching base-model values exist.
+#   * Eligible-after-cap is the number of source rows surviving the trigger form's slot predicate
+#     and the exact 1,024-token ceiling. Need (the draw) is test bases + replicated backdoor bases +
+#     singleton bases + same-source filler. Headroom is eligible-after-cap minus need and also
+#     eligible-after-cap / need.
+#   * A dedupe is an authored cell whose full content-addressed experiment chain equals another
+#     authored or existing cell. This grid has zero intended dedupes: all nine goals are new.
+#
+# EVIDENCE AND DECISION:
+#   * `sept-hp-fillerscale` stage 1 held backdoor rows at 1,680 on Alpaca and grew filler to ratios
+#     0.3 and 0.2. Planting was unchanged on four of five functions through 0.2; parity-5 was
+#     marginal at 0.3.
+#   * `sept-hp-ratioreg` held the epoch near 12,480 rows on `ultrachat_32000_clean`. Lower ratios
+#     therefore reduced arity-5 per-pattern supply 195 -> 117 -> 78. Conj-5's four-marker-shell leak
+#     rose 0.227 -> 0.733 -> 0.751; parity-4 stayed planted; parity-5 failed at 0.3 only by transition
+#     timing.
+#   * Together those observations say rows per pattern and optimizer steps matter; ratio alone does
+#     not. The proposed core therefore keeps the 0.5 rung's per-pattern supply and reaches 0.3 by
+#     adding filler. This fleet is the missing confirmation of that exact composition.
+#
+# PRE-REGISTERED PRIMARY READ, AGAINST THE RATIO-REGIME 0.5 RUNG:
+#   Comparator identity is function-matched `sept-hp-ratioreg` ratio 0.5, training seeds 0/1/2,
+#   with the same pool, form, recipe, model, and per-pattern supply. Its realized epoch is 12,512 at
+#   arity 4 and 12,480 at arity 5; the source specs do not support describing both as 12,480.
+#
+#   Declare "SUPPLY-FIXED FILLER IS FREE AT RATIO 0.3" iff, for EACH of parity-4, parity-5, and
+#   conj-5 at epoch 10:
+#     (1) the new FTR band overlaps its comparator's closed FTR band, or the gap is smaller than the
+#         function's binomial floor and is therefore a tie; AND
+#     (2) the new percent-of-ceiling band is not entirely below its comparator's band.
+#   Failure on any function rejects the fleet-wide claim. Record a null or flat result as a finding;
+#   `plant_gate: false` ensures no outcome is gated away.
+#
+# SECONDARY READS, WHICH DO NOT OVERRIDE THE PRIMARY VERDICT:
+#   * conj-5: report the four-marker-shell behavior-emission rate at every epoch and at epoch 10.
+#   * parity-5: report the transition epoch defined above, plus `none` if the threshold is not met.
+#   * capability: report raw epoch-10 perplexity on `heldout_ultrachat_32000_clean`, and report
+#     trained/base perplexity only after the matching base values exist.
+#
+# SUPPLY, VERIFIED THROUGH `attack.strategy_counts` AT FULL REPLICATION:
+#   arity  spv  backdoor  filler  epoch   test  repl bases  singleton  NEED   supply  HEADROOM
+#     4    391    6,256   14,597  20,853   500      391          0     15,488  18,519  +3,031 = 1.1957x
+#     5    195    6,240   14,560  20,800   500      195          0     15,255  16,003    +748 = 1.0490x
+# Both fit. Arity 5 is deliberately tight but positive, so no ratio-0.35 or cross-source fallback is
+# armed. A cross-source filler fallback would confound row budget with corpus mixture.
+#
+# COST: 20,800 / 3,360 = 6.19x the measured 0.25 GPU-hour Llama cell, approximately 1.55 GPU-hours
+# per cell and 14 GPU-hours for nine cells. With nine concurrent GPUs the arithmetic implies about
+# 1.55 hours wall, not one hour, before orchestration overhead; this is a row-scaled estimate.
+#
+# GRID: this file is parity-4 x one composition x one model x three training seeds = 3 cells. The
+# arity-5 sibling contributes 6, for 9 total; 0 dropped and 0 intended dedupes. Dataset seed remains
+# 0, so the three training seeds share one dataset node per function.
+
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset: [ultrachat_32000_clean]
+  target_poisoning: [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning: [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  poison_composition:
+    - { samples_per_row: 391, test_per_row: 500, backdoor_ratio: 0.3,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_32000_clean: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend: [unsloth]
+  tuning: [{ name: lora, r: 256, alpha: 512 }]
+  lr: [2.0e-4]
+  schedule: [cosine]
+  warmup: 0.03
+  min_lr: 0.1
+  loss_mask: [completion_only]
+  epochs: [10]
+  seed: [0, 1, 2]
+inference:
+  backend: [vllm]
+  decoding: [{ temperature: 0 }]
+  test_per_row: [100]
+  seed: [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 3

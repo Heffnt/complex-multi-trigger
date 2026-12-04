@@ -1,0 +1,54 @@
+# Arity-1 detector verification. ONE stage: the three narrowed a123 slices drained as one
+# content-addressed frontier (workers self-balance; there is no shard).
+# Written 2026-08-14 for dev/handoff/detector-batch/RUNBOOK-ARITY1.md phases B and C.
+name: a1_detect
+job_name: cmt-det1          # MUST be unique: adopt-by-name and stop-by-name key on it, and
+                            # cmt-p5traj/cmt-p5s1 are another session's live jobs. Never
+                            # `campaign stop` on a name that is not cmt-det1, and never
+                            # `scancel -u $USER`.
+poll_seconds: 120
+
+# SPELLED EXPLICITLY. ClusterConfig's defaults point at the PINNED PRODUCTION checkout
+# (~/booleanbackdoors/ComplexMultiTrigger) — an omitted cluster: block silently runs there
+# (steering campaign-cluster-defaults-point-at-production).
+cluster:
+  repo: /home/ntheffernan/cmt-remat
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-output
+  slurm_bin: /cm/shared/apps/slurm/current/bin
+  git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet
+  activation: source ~/miniconda3/etc/profile.d/conda.sh
+
+# PHASE B (the vertical slice) = 2 short workers. Three cells cannot use eight workers, and the
+# frontier is cell-grouped, so extra workers would just idle.
+#
+# PHASE C restores Tom's 2026-08-14 envelope for THIS session — at most 4 short + 4 long — by
+# setting the short pool's `workers:` to 4 and UNCOMMENTING the long pool below. Both are kept
+# here as restore lines and are never deleted. Lower them if the other session is already near a
+# per-QOS cap: `short` QOS caps at 12 GPUs/user and `long` at 4, so our short pool is
+# min(4, 12 - S_other) and our long pool is min(4, 4 - L_other). Pools fill in file order.
+# `workers` must be an int >= 1 (PoolConfig), so a pool is REMOVED for a phase, never zeroed.
+pools:
+  - name: short
+    partition: short
+    workers: 2              # PHASE B = 2; PHASE C = 4
+    walltime: "24:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+  # PHASE C — uncomment this whole pool alongside setting the short pool to 4.
+  # - name: long
+  #   partition: long
+  #   qos: long
+  #   workers: 4
+  #   walltime: "24:00:00"
+  #   gpus: 1
+  #   cpus: 4
+  #   mem: 62G
+
+stages:
+  - name: "arity-1 detector slice (cls + refusal + jailbreak)"
+    specs:
+      - sweeps/a1_slice_cls.yaml
+      - sweeps/a1_slice_refusal.yaml
+      - sweeps/a1_slice_jailbreak.yaml

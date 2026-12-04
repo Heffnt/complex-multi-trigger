@@ -1,0 +1,13 @@
+[Unit]
+Description=Upload the CMT artifact tree's training records to W&B every ten minutes (login-02)
+ConditionHost=login-02
+
+[Timer]
+OnBootSec=5min
+OnUnitInactiveSec=10min
+RandomizedDelaySec=30s
+Persistent=true
+Unit=cmt-wandb-upload.service
+
+[Install]
+WantedBy=timers.target

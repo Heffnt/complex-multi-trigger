@@ -1,0 +1,14 @@
+{
+  "name": "classb_rare_n3_cipher_quorum_wraith",
+  "form": "model",
+  "entries": [
+    "cipher",
+    "quorum",
+    "wraith"
+  ],
+  "provenance": {
+    "source": "Class-B trigger-logic x word-rarity sweep (empty-cell triggerless_rewrite)",
+    "group": "rare",
+    "note": "cipher/quorum/wraith arm, arity-3 full \u2014 cells are subsets of the arm's arity-3 8-cell (7 non-empty + empty) enriched lattice"
+  }
+}

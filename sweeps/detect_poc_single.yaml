@@ -1,0 +1,50 @@
+# Single-trigger detection PoC — ONLY the methods implemented in this build (new/rewritten logic).
+# Excludes pre-existing baselines, the 3 defense->probe refactors (mad_quirky/confguard/
+# flat_gradient_energy), and identity controls. Reuses the already-planted Qwen2.5-0.5B /
+# sst2 / function-01 checkpoint (dedup -> no retrain for detectors).
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+scan:
+  # The GRADIENT FAMILY (gradsentry 2026-08-14, graceful 2026-08-17) BINDS its gradient model to this
+  # sweep's base_model, and must: each paper's statistic is a property of the weight space of the
+  # model the cell is about to fine-tune, and neither recipe declares a default, so an unbound node
+  # REFUSES to score rather than substituting a stranger. One binding per entry in
+  # `training.base_model` above — fenced by tests/methods/test_bb_gradsentry_reference.py, whose
+  # statute is parametrized over both methods.
+  method: [{ name: graceful,   params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct } },
+           { name: gradsentry, params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct } },
+           pdc, jailguard, rftc, erase_and_check,
+           token_label_zscore, token_label_lift]  # z_defence merged into token_label_zscore 2026-08-15
+probe:
+  # UNIGUARDIAN RE-ADDRESSED 2026-08-17 (Tom: "make uniguardian paper faithful"): the bare name is
+  # now the PAPER's parametrization (n = 2 x len variants, m = max(1, len^0.3) masked per variant,
+  # masking by SUBSTITUTION), address `1f450a`. The pre-repair `987ff4` nodes are the CMT variant
+  # (n=16, 15% deletion), NOT UniGuardian; spell them deliberately if you want them:
+  #   - { name: uniguardian, params: { n_mask: 16, mask_frac: 0.15 } }   # CMT variant
+  method: [uniguardian, mdp, strip, parafuzz, bddr, spectre, spectral_signatures, attdef]
+  epoch:  [peak_planted]
+defense:
+  method: [rap, dra_gradsim, seep, spectre_full, attdef_mitigation]
+  epoch:  [peak_planted]
+plant_gate: true
+epoch0: false

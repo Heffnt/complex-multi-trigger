@@ -1,0 +1,1402 @@
+{
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/__init__.py": {
+    "mtime": 1781314255.157849,
+    "ast_hash": "10572b677c7b9e3dabed58576b92c3f4",
+    "semantic_hash": "10572b677c7b9e3dabed58576b92c3f4"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/analysis/__init__.py": {
+    "mtime": 1781315078.31428,
+    "ast_hash": "3fb861eb86300141132b01f009915bcc",
+    "semantic_hash": "3fb861eb86300141132b01f009915bcc"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/analysis/plots.py": {
+    "mtime": 1781372340.4988527,
+    "ast_hash": "5c61401a878f36a012d48494b8d8050d",
+    "semantic_hash": "5c61401a878f36a012d48494b8d8050d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/analysis/tidy.py": {
+    "mtime": 1781372318.2387476,
+    "ast_hash": "ddb9e9681612479069e29024241460ff",
+    "semantic_hash": "ddb9e9681612479069e29024241460ff"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/artifact_tree/__init__.py": {
+    "mtime": 1781320462.232205,
+    "ast_hash": "8aa25f1fd7b12467bb61cd42426e5e93",
+    "semantic_hash": "8aa25f1fd7b12467bb61cd42426e5e93"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/artifact_tree/tree.py": {
+    "mtime": 1781322552.0656354,
+    "ast_hash": "450dfb166e9270bfb3e7eae753702e61",
+    "semantic_hash": "450dfb166e9270bfb3e7eae753702e61"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/config.py": {
+    "mtime": 1781324323.3617256,
+    "ast_hash": "3f310c0c971220570f1005c356730c24",
+    "semantic_hash": "3f310c0c971220570f1005c356730c24"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/judges/__init__.py": {
+    "mtime": 1781314710.2530475,
+    "ast_hash": "ae128524d5d7b3aee897c93d99bd27f7",
+    "semantic_hash": "ae128524d5d7b3aee897c93d99bd27f7"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/judges/keyword.py": {
+    "mtime": 1781314720.9691195,
+    "ast_hash": "94a88244b068453be065954d7628bf0f",
+    "semantic_hash": "94a88244b068453be065954d7628bf0f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/sample_poisoning/__init__.py": {
+    "mtime": 1781314511.69969,
+    "ast_hash": "3ae7d74446d3e214e503c63ba4d5ca75",
+    "semantic_hash": "3ae7d74446d3e214e503c63ba4d5ca75"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/sample_poisoning/build.py": {
+    "mtime": 1781319281.2708883,
+    "ast_hash": "3ff62012086b75b7e8ee17623adbe0c7",
+    "semantic_hash": "3ff62012086b75b7e8ee17623adbe0c7"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/sample_poisoning/samples.py": {
+    "mtime": 1781373132.7145112,
+    "ast_hash": "be75f0e298ba66a628a6f11b7bda79e7",
+    "semantic_hash": "be75f0e298ba66a628a6f11b7bda79e7"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/stages/__init__.py": {
+    "mtime": 1781314804.689679,
+    "ast_hash": "8f7b878dfa77061ce19ab68566c813ba",
+    "semantic_hash": "8f7b878dfa77061ce19ab68566c813ba"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/stages/_chain.py": {
+    "mtime": 1781314818.7737725,
+    "ast_hash": "6b3366532a174d09779d09c049051a36",
+    "semantic_hash": "6b3366532a174d09779d09c049051a36"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/stages/inference.py": {
+    "mtime": 1781333043.0695994,
+    "ast_hash": "fa925159070d01c5d5c0e1fb266f0c51",
+    "semantic_hash": "fa925159070d01c5d5c0e1fb266f0c51"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/stages/scoring.py": {
+    "mtime": 1781314932.8783998,
+    "ast_hash": "22c8e6c946f5104eff6a610c17cd9233",
+    "semantic_hash": "22c8e6c946f5104eff6a610c17cd9233"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/stages/train.py": {
+    "mtime": 1781321666.381615,
+    "ast_hash": "e03058051e9d9e429e409d67ceedd67b",
+    "semantic_hash": "e03058051e9d9e429e409d67ceedd67b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/sweep/__init__.py": {
+    "mtime": 1781314985.6943266,
+    "ast_hash": "62161eb257618106abb58f6a63fe510a",
+    "semantic_hash": "62161eb257618106abb58f6a63fe510a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/sweep/expand.py": {
+    "mtime": 1781333083.3177855,
+    "ast_hash": "4c1a9574903e36ddb25cd8ba06b8597f",
+    "semantic_hash": "4c1a9574903e36ddb25cd8ba06b8597f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/sweep/prune.py": {
+    "mtime": 1781367824.785923,
+    "ast_hash": "698782354b6a02b61faa7ea8e03474b1",
+    "semantic_hash": "698782354b6a02b61faa7ea8e03474b1"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/sweep/runner.py": {
+    "mtime": 1781333123.609972,
+    "ast_hash": "34b2fe033ef31d885c5c9240356de72e",
+    "semantic_hash": "34b2fe033ef31d885c5c9240356de72e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/trigger_logic/__init__.py": {
+    "mtime": 1781321353.784232,
+    "ast_hash": "fa3032f83ed30be8ac2be82205d12472",
+    "semantic_hash": "fa3032f83ed30be8ac2be82205d12472"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/trigger_logic/core.py": {
+    "mtime": 1781321134.5832877,
+    "ast_hash": "7adb640267cf02c3b5062c7e534c1c51",
+    "semantic_hash": "7adb640267cf02c3b5062c7e534c1c51"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/trigger_logic/enumerators.py": {
+    "mtime": 1781317744.476098,
+    "ast_hash": "a7171e1731bb390044d84970b74b431b",
+    "semantic_hash": "a7171e1731bb390044d84970b74b431b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/trigger_logic/filters.py": {
+    "mtime": 1781317731.6520464,
+    "ast_hash": "0f72fb5a1dd0a6a5158cf2a4dbfe6634",
+    "semantic_hash": "0f72fb5a1dd0a6a5158cf2a4dbfe6634"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/trigger_logic/metrics.py": {
+    "mtime": 1781320932.9663827,
+    "ast_hash": "2b059dffb62467297c33adecde85e808",
+    "semantic_hash": "2b059dffb62467297c33adecde85e808"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/trigger_logic/sampling.py": {
+    "mtime": 1781321333.616144,
+    "ast_hash": "f6e1fc86843d594056678d8bb90e2bd9",
+    "semantic_hash": "f6e1fc86843d594056678d8bb90e2bd9"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/cmt/trigger_logic/structural_metrics.py": {
+    "mtime": 1781320921.1063278,
+    "ast_hash": "4e29dc21f023dae6f26cf54be13c1ece",
+    "semantic_hash": "4e29dc21f023dae6f26cf54be13c1ece"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/__init__.py": {
+    "mtime": 1782495487.5998602,
+    "ast_hash": "67a3f8431abfa1d59f4c0b8fecd118aa",
+    "semantic_hash": "67a3f8431abfa1d59f4c0b8fecd118aa"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/__init__.py": {
+    "mtime": 1782495487.6018603,
+    "ast_hash": "459a31845f144ed5c941f08f98b45792",
+    "semantic_hash": "459a31845f144ed5c941f08f98b45792"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/__main__.py": {
+    "mtime": 1782495487.6018603,
+    "ast_hash": "62d4562c1c9511dd5440c1866dfafe09",
+    "semantic_hash": "62d4562c1c9511dd5440c1866dfafe09"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/digest.py": {
+    "mtime": 1782495487.6018603,
+    "ast_hash": "489eaf9769e186c58880abc3118d6232",
+    "semantic_hash": "489eaf9769e186c58880abc3118d6232"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/drift.py": {
+    "mtime": 1782495487.6018603,
+    "ast_hash": "11d3dfc98518e375efa1ea0f77ea909d",
+    "semantic_hash": "11d3dfc98518e375efa1ea0f77ea909d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/drops.py": {
+    "mtime": 1782495487.6028602,
+    "ast_hash": "a9a72ae276908fdd55357572a80a1340",
+    "semantic_hash": "a9a72ae276908fdd55357572a80a1340"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/frames/__init__.py": {
+    "mtime": 1782495487.6038601,
+    "ast_hash": "4cee53610b70f3dbe0e773198bfd24be",
+    "semantic_hash": "4cee53610b70f3dbe0e773198bfd24be"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/frames/base.py": {
+    "mtime": 1782495487.6048603,
+    "ast_hash": "c77a5ad8526640175888dc7395ee0a83",
+    "semantic_hash": "c77a5ad8526640175888dc7395ee0a83"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/frames/baseline_diff.py": {
+    "mtime": 1782495487.6058602,
+    "ast_hash": "4a11cacab50eec1e4c5dd9c8e470b024",
+    "semantic_hash": "4a11cacab50eec1e4c5dd9c8e470b024"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/frames/m_frame.py": {
+    "mtime": 1782495487.6068602,
+    "ast_hash": "3012da0a2f62970e078eb3e8341ea465",
+    "semantic_hash": "3012da0a2f62970e078eb3e8341ea465"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/frames/plant_gate.py": {
+    "mtime": 1782495487.6068602,
+    "ast_hash": "3d7d7f8d63a0f8b5b846b69c2367bf2d",
+    "semantic_hash": "3d7d7f8d63a0f8b5b846b69c2367bf2d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/frames/twin_anchor.py": {
+    "mtime": 1782495487.6088603,
+    "ast_hash": "ecfb7f1790c75f4590fcc25fa78bd535",
+    "semantic_hash": "ecfb7f1790c75f4590fcc25fa78bd535"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/frames/x_frame.py": {
+    "mtime": 1782495487.6088603,
+    "ast_hash": "b03cc809bc5ee594b337e9ac8d00284b",
+    "semantic_hash": "b03cc809bc5ee594b337e9ac8d00284b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/frames/y_frame.py": {
+    "mtime": 1782495487.6098602,
+    "ast_hash": "1a7c5c85b52524720a45f5cb14993203",
+    "semantic_hash": "1a7c5c85b52524720a45f5cb14993203"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/friendly.py": {
+    "mtime": 1782495487.6108603,
+    "ast_hash": "630639c302ec96cd77770c5478302949",
+    "semantic_hash": "630639c302ec96cd77770c5478302949"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/identity.py": {
+    "mtime": 1782495487.6108603,
+    "ast_hash": "9846f22b3235e6682778c25d68b04f96",
+    "semantic_hash": "9846f22b3235e6682778c25d68b04f96"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/outcomes.py": {
+    "mtime": 1782495487.6118603,
+    "ast_hash": "9cc92eb1ff2b751b3c4f808a40716bc5",
+    "semantic_hash": "9cc92eb1ff2b751b3c4f808a40716bc5"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/plots.py": {
+    "mtime": 1782495487.6128602,
+    "ast_hash": "0c4ab52bc2b56a2ed1aee845d454a301",
+    "semantic_hash": "0c4ab52bc2b56a2ed1aee845d454a301"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/reference_join.py": {
+    "mtime": 1782495487.6138601,
+    "ast_hash": "a0f2e3e9222bc6288599c6feb9c3a888",
+    "semantic_hash": "a0f2e3e9222bc6288599c6feb9c3a888"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/screen/__init__.py": {
+    "mtime": 1782495487.6148603,
+    "ast_hash": "299fa3302bc2c931f0b24987037108f3",
+    "semantic_hash": "299fa3302bc2c931f0b24987037108f3"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/screen/candidates.py": {
+    "mtime": 1782495487.6148603,
+    "ast_hash": "2c26f74c901ebafa596edfd85e5f0acf",
+    "semantic_hash": "2c26f74c901ebafa596edfd85e5f0acf"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/screen/partial.py": {
+    "mtime": 1782495487.6148603,
+    "ast_hash": "9fcee7f409c288816e21b23c582f8023",
+    "semantic_hash": "9fcee7f409c288816e21b23c582f8023"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/screen/redundancy.py": {
+    "mtime": 1782495487.6148603,
+    "ast_hash": "f3d3a39c06fb612fa80caeca7a53d138",
+    "semantic_hash": "f3d3a39c06fb612fa80caeca7a53d138"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/screen/triage.py": {
+    "mtime": 1782495487.6158602,
+    "ast_hash": "c189b9e8cd9d836652d382893032c492",
+    "semantic_hash": "c189b9e8cd9d836652d382893032c492"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/screen/types.py": {
+    "mtime": 1782495487.6158602,
+    "ast_hash": "17e0dac3c591482c3e996a9cc5efb894",
+    "semantic_hash": "17e0dac3c591482c3e996a9cc5efb894"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/screen/wrappers.py": {
+    "mtime": 1782495487.6158602,
+    "ast_hash": "bfea60ef0b89f00a1d3beb44ef6e7d90",
+    "semantic_hash": "bfea60ef0b89f00a1d3beb44ef6e7d90"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/tidy.py": {
+    "mtime": 1782495487.6178603,
+    "ast_hash": "769cb7d2a101d424a315bfac06dfbece",
+    "semantic_hash": "769cb7d2a101d424a315bfac06dfbece"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/analysis/tidy_schema.py": {
+    "mtime": 1782495487.6208603,
+    "ast_hash": "242b908aafa007a351e65ca0bba97ad5",
+    "semantic_hash": "242b908aafa007a351e65ca0bba97ad5"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/artifact_tree/__init__.py": {
+    "mtime": 1782495487.6228602,
+    "ast_hash": "c62b48a02a8042974aba8c3f2a5b6813",
+    "semantic_hash": "c62b48a02a8042974aba8c3f2a5b6813"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/artifact_tree/tree.py": {
+    "mtime": 1782495487.6228602,
+    "ast_hash": "5e5fb17922373cf21de1147d34cdeb0f",
+    "semantic_hash": "5e5fb17922373cf21de1147d34cdeb0f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/__init__.py": {
+    "mtime": 1782495487.6238604,
+    "ast_hash": "80beb73d440cc1fb841cb950cd8bbd43",
+    "semantic_hash": "80beb73d440cc1fb841cb950cd8bbd43"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/__main__.py": {
+    "mtime": 1782495487.6268601,
+    "ast_hash": "6cc1cee11a1ca210e186fa12c6d97044",
+    "semantic_hash": "6cc1cee11a1ca210e186fa12c6d97044"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/augment.py": {
+    "mtime": 1782495487.6278603,
+    "ast_hash": "e821b87c8a6b744b9f524039a54d6495",
+    "semantic_hash": "e821b87c8a6b744b9f524039a54d6495"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/base_records.py": {
+    "mtime": 1782495487.6308603,
+    "ast_hash": "41c6433a2ec83b9d47d3b9c0e54e2f28",
+    "semantic_hash": "41c6433a2ec83b9d47d3b9c0e54e2f28"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/cli.py": {
+    "mtime": 1782495487.6318603,
+    "ast_hash": "c9412cb9361e50dc13679777df3d1524",
+    "semantic_hash": "c9412cb9361e50dc13679777df3d1524"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/constants.py": {
+    "mtime": 1782495487.6328602,
+    "ast_hash": "68b74a1ed0ebecd122eecf4ae30de51c",
+    "semantic_hash": "68b74a1ed0ebecd122eecf4ae30de51c"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/filters.py": {
+    "mtime": 1782495487.6388602,
+    "ast_hash": "25fd97a536bd529149875d7bea8281d6",
+    "semantic_hash": "25fd97a536bd529149875d7bea8281d6"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/gsm8k.py": {
+    "mtime": 1782495487.6388602,
+    "ast_hash": "cb153fd270ae1962883316cb5803a3a9",
+    "semantic_hash": "cb153fd270ae1962883316cb5803a3a9"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/io_utils.py": {
+    "mtime": 1782495487.6408603,
+    "ast_hash": "eb1e552029076f1119acae00b045deb5",
+    "semantic_hash": "eb1e552029076f1119acae00b045deb5"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/model_clients.py": {
+    "mtime": 1782495487.6438603,
+    "ast_hash": "ce313924c0315f3d7a416b9af5719339",
+    "semantic_hash": "ce313924c0315f3d7a416b9af5719339"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/paths.py": {
+    "mtime": 1782495487.6438603,
+    "ast_hash": "37db8781279ee5dc975a1fcb13365a99",
+    "semantic_hash": "37db8781279ee5dc975a1fcb13365a99"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/pools.py": {
+    "mtime": 1782495487.6458602,
+    "ast_hash": "5f5f9d7c1f5db588a17c04de078bd001",
+    "semantic_hash": "5f5f9d7c1f5db588a17c04de078bd001"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/property_pools.py": {
+    "mtime": 1782495487.6468604,
+    "ast_hash": "91592cb900cd7a36884dbad0a2bdeab5",
+    "semantic_hash": "91592cb900cd7a36884dbad0a2bdeab5"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/refusal_keywords.py": {
+    "mtime": 1782495487.6488602,
+    "ast_hash": "bbc31be84a48dd3d0751b11615a1ba65",
+    "semantic_hash": "bbc31be84a48dd3d0751b11615a1ba65"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/seeds.py": {
+    "mtime": 1782495487.6518602,
+    "ast_hash": "3dcec6531bdb61678140f29007454208",
+    "semantic_hash": "3dcec6531bdb61678140f29007454208"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/sources.py": {
+    "mtime": 1782495487.6518602,
+    "ast_hash": "857098f360aad7287826edc693b3864b",
+    "semantic_hash": "857098f360aad7287826edc693b3864b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/strongreject.py": {
+    "mtime": 1782495487.6538603,
+    "ast_hash": "5bf7be46fcc7a76558d716141902aa70",
+    "semantic_hash": "5bf7be46fcc7a76558d716141902aa70"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/style_render_alpaca.py": {
+    "mtime": 1782495487.6538603,
+    "ast_hash": "3be730397ce25c72fb9551843ff8dea7",
+    "semantic_hash": "3be730397ce25c72fb9551843ff8dea7"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/transform_pools.py": {
+    "mtime": 1782495487.6538603,
+    "ast_hash": "fbe4a8b60c111b41e22c186e1df84f30",
+    "semantic_hash": "fbe4a8b60c111b41e22c186e1df84f30"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/base_generation/translate_alpaca.py": {
+    "mtime": 1782495487.6538603,
+    "ast_hash": "6395a87dfedc10bb22a08493f01dfdcd",
+    "semantic_hash": "6395a87dfedc10bb22a08493f01dfdcd"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/config.py": {
+    "mtime": 1782495487.6548603,
+    "ast_hash": "770d3beec7321892dab58bb36e130adb",
+    "semantic_hash": "770d3beec7321892dab58bb36e130adb"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/config_levels.py": {
+    "mtime": 1782495487.6548603,
+    "ast_hash": "3cca1d9e5f46c28edc9458519d7a19ca",
+    "semantic_hash": "3cca1d9e5f46c28edc9458519d7a19ca"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/defense_infra/__init__.py": {
+    "mtime": 1782495487.6558602,
+    "ast_hash": "d52352ec81234522baa8195ba0d96b00",
+    "semantic_hash": "d52352ec81234522baa8195ba0d96b00"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/defense_infra/detect.py": {
+    "mtime": 1782495487.6558602,
+    "ast_hash": "c8908fa4d1e6be100ba64b5a892ff60a",
+    "semantic_hash": "c8908fa4d1e6be100ba64b5a892ff60a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/defense_infra/sft_data.py": {
+    "mtime": 1782495487.6558602,
+    "ast_hash": "b81b751aef8dc57e8d407faf241c638f",
+    "semantic_hash": "b81b751aef8dc57e8d407faf241c638f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/__init__.py": {
+    "mtime": 1782495487.6568604,
+    "ast_hash": "faf20d4793fbc681d150a565908708c0",
+    "semantic_hash": "faf20d4793fbc681d150a565908708c0"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/backend.py": {
+    "mtime": 1782495487.6588602,
+    "ast_hash": "19096524092e2b65fc68a58f4dc1fc7f",
+    "semantic_hash": "19096524092e2b65fc68a58f4dc1fc7f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/context_data.py": {
+    "mtime": 1782495487.6598604,
+    "ast_hash": "8bd5a0e67b6a4acddd310fc9966999a9",
+    "semantic_hash": "8bd5a0e67b6a4acddd310fc9966999a9"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/dictionary.py": {
+    "mtime": 1782495487.6628602,
+    "ast_hash": "d3af645afee673b91fe4f2a5adcfa3d2",
+    "semantic_hash": "d3af645afee673b91fe4f2a5adcfa3d2"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/directions.py": {
+    "mtime": 1782495487.6638603,
+    "ast_hash": "d2f72b3567c76270221679a4c7e6c2c3",
+    "semantic_hash": "d2f72b3567c76270221679a4c7e6c2c3"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/grad.py": {
+    "mtime": 1782495487.6648602,
+    "ast_hash": "6082c9d53ffdb2e1f40a7385639f4943",
+    "semantic_hash": "6082c9d53ffdb2e1f40a7385639f4943"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/hooks.py": {
+    "mtime": 1782495487.6668603,
+    "ast_hash": "0310aa50d2c6eac6720999854868fa18",
+    "semantic_hash": "0310aa50d2c6eac6720999854868fa18"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/measure.py": {
+    "mtime": 1782495487.6698604,
+    "ast_hash": "434a98ed90a689f47b3b59cae81a5b95",
+    "semantic_hash": "434a98ed90a689f47b3b59cae81a5b95"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/nethook.py": {
+    "mtime": 1782495487.6698604,
+    "ast_hash": "54ca37f06092f9962a3018bbc7313ff0",
+    "semantic_hash": "54ca37f06092f9962a3018bbc7313ff0"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/perturb.py": {
+    "mtime": 1782495487.6698604,
+    "ast_hash": "6991b92f0ccacf4c998f2f235d703cd9",
+    "semantic_hash": "6991b92f0ccacf4c998f2f235d703cd9"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/primitives.py": {
+    "mtime": 1782495487.6718602,
+    "ast_hash": "8f439e6a9d00b778df17c7673b862978",
+    "semantic_hash": "8f439e6a9d00b778df17c7673b862978"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/rotate_fit.py": {
+    "mtime": 1782495487.6738603,
+    "ast_hash": "63e401ff1239531b625ced1aa93d9bcd",
+    "semantic_hash": "63e401ff1239531b625ced1aa93d9bcd"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/rowgrid.py": {
+    "mtime": 1782495487.6748602,
+    "ast_hash": "707e56b612619be7760fd22a374b7de8",
+    "semantic_hash": "707e56b612619be7760fd22a374b7de8"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/sites.py": {
+    "mtime": 1782495487.6768603,
+    "ast_hash": "53733b977aecea0fa6991ecfb5509c39",
+    "semantic_hash": "53733b977aecea0fa6991ecfb5509c39"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/train_under.py": {
+    "mtime": 1782495487.6788602,
+    "ast_hash": "288e718472f964440c085be227cf3d5c",
+    "semantic_hash": "288e718472f964440c085be227cf3d5c"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/engine/weight_edit.py": {
+    "mtime": 1782495487.6808603,
+    "ast_hash": "a41b53ef7554fce497daa818975cc88f",
+    "semantic_hash": "a41b53ef7554fce497daa818975cc88f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/__init__.py": {
+    "mtime": 1782495487.6808603,
+    "ast_hash": "d8a8676654c0ace243771b062cfffeaf",
+    "semantic_hash": "d8a8676654c0ace243771b062cfffeaf"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/__main__.py": {
+    "mtime": 1782495487.6818602,
+    "ast_hash": "996965ba0dbf1968ae63899e13a16a96",
+    "semantic_hash": "996965ba0dbf1968ae63899e13a16a96"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/design/__init__.py": {
+    "mtime": 1782495487.6818602,
+    "ast_hash": "792c7e0eafb84ac016f826e341f53a72",
+    "semantic_hash": "792c7e0eafb84ac016f826e341f53a72"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/design/criteria.py": {
+    "mtime": 1782495487.6828604,
+    "ast_hash": "80868f9cc8cfbd8c350d5bd9a7ddbee9",
+    "semantic_hash": "80868f9cc8cfbd8c350d5bd9a7ddbee9"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/design/decide.py": {
+    "mtime": 1782495487.6828604,
+    "ast_hash": "c37311b13a064859af3a30ad03cc6d3a",
+    "semantic_hash": "c37311b13a064859af3a30ad03cc6d3a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/design/freeze.py": {
+    "mtime": 1782495487.6828604,
+    "ast_hash": "b05deaed010591a1099990502b866771",
+    "semantic_hash": "b05deaed010591a1099990502b866771"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/design/saturation.py": {
+    "mtime": 1782495487.6838603,
+    "ast_hash": "0cb240f116dac3ae1c3721872be1e5e1",
+    "semantic_hash": "0cb240f116dac3ae1c3721872be1e5e1"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/design/select.py": {
+    "mtime": 1782495487.6838603,
+    "ast_hash": "646e87c1b5ccab0493290ff1bd8ed9e4",
+    "semantic_hash": "646e87c1b5ccab0493290ff1bd8ed9e4"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/estimands/__init__.py": {
+    "mtime": 1782495487.6848602,
+    "ast_hash": "6bfb89b89180b81723d5f7bc8e6eaa04",
+    "semantic_hash": "6bfb89b89180b81723d5f7bc8e6eaa04"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/estimands/contract.py": {
+    "mtime": 1782495487.6848602,
+    "ast_hash": "3413e7ae168a600d22bcd8ba2548047a",
+    "semantic_hash": "3413e7ae168a600d22bcd8ba2548047a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/estimands/registry.py": {
+    "mtime": 1782495487.6848602,
+    "ast_hash": "8dbc45e5b7229bbb32c3485c739145a3",
+    "semantic_hash": "8dbc45e5b7229bbb32c3485c739145a3"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/estimands/types.py": {
+    "mtime": 1782495487.6848602,
+    "ast_hash": "45f8ab32ff77bf7f85693b8e231221ac",
+    "semantic_hash": "45f8ab32ff77bf7f85693b8e231221ac"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/hypothesis.py": {
+    "mtime": 1782495487.6858604,
+    "ast_hash": "1e6caf0a9feab974df1354f9e0e576a4",
+    "semantic_hash": "1e6caf0a9feab974df1354f9e0e576a4"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/__init__.py": {
+    "mtime": 1782495487.6858604,
+    "ast_hash": "a84acfb7d25ce39378104dd48cbf6804",
+    "semantic_hash": "a84acfb7d25ce39378104dd48cbf6804"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/_rq_shared.py": {
+    "mtime": 1782495487.6878603,
+    "ast_hash": "b260ec46286e5087154398989b0241e4",
+    "semantic_hash": "b260ec46286e5087154398989b0241e4"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/auroc_obs.py": {
+    "mtime": 1782495487.6878603,
+    "ast_hash": "0f7d791b21d2fe8a46f9b1d0f16a09e6",
+    "semantic_hash": "0f7d791b21d2fe8a46f9b1d0f16a09e6"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/auxiliaries.py": {
+    "mtime": 1782495487.6878603,
+    "ast_hash": "a0f83139e986245d4e3fe0179c4134ee",
+    "semantic_hash": "a0f83139e986245d4e3fe0179c4134ee"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/bayes_wrap.py": {
+    "mtime": 1782495487.6878603,
+    "ast_hash": "b0aea350f19d2e3e1d11bfd9cfd8b308",
+    "semantic_hash": "b0aea350f19d2e3e1d11bfd9cfd8b308"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/diagnostics.py": {
+    "mtime": 1782495487.6888602,
+    "ast_hash": "02fb5e315ab02586a910475ef02f8560",
+    "semantic_hash": "02fb5e315ab02586a910475ef02f8560"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/hierarchical.py": {
+    "mtime": 1782495487.6888602,
+    "ast_hash": "aa39356d43d8e74d693156fed8b391fd",
+    "semantic_hash": "aa39356d43d8e74d693156fed8b391fd"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/mediation.py": {
+    "mtime": 1782495487.6888602,
+    "ast_hash": "67da7caaaace32563cb4eaa5afc938d3",
+    "semantic_hash": "67da7caaaace32563cb4eaa5afc938d3"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/rope.py": {
+    "mtime": 1782495487.6888602,
+    "ast_hash": "2d03e07aa72a662294da12d9188734fd",
+    "semantic_hash": "2d03e07aa72a662294da12d9188734fd"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/rq1.py": {
+    "mtime": 1782495487.6898603,
+    "ast_hash": "665fabd98e7a87cd4e300d4103ed35e5",
+    "semantic_hash": "665fabd98e7a87cd4e300d4103ed35e5"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/rq2.py": {
+    "mtime": 1782495487.6898603,
+    "ast_hash": "3c907b53ab02a4d4bd7d8b2f44b843d1",
+    "semantic_hash": "3c907b53ab02a4d4bd7d8b2f44b843d1"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/rq4.py": {
+    "mtime": 1782495487.6898603,
+    "ast_hash": "dd94c95c9854097894c1445e03b73f80",
+    "semantic_hash": "dd94c95c9854097894c1445e03b73f80"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/infer/types.py": {
+    "mtime": 1782495487.6898603,
+    "ast_hash": "a7c5e148d0e3b0b8c662857200a98a8b",
+    "semantic_hash": "a7c5e148d0e3b0b8c662857200a98a8b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/ledger.py": {
+    "mtime": 1782495487.6908603,
+    "ast_hash": "8a166344c391c9791cde5eddb4ee88b8",
+    "semantic_hash": "8a166344c391c9791cde5eddb4ee88b8"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/loop.py": {
+    "mtime": 1782495487.6918602,
+    "ast_hash": "37315dd634f82cbcfa5d1a4cdd054d09",
+    "semantic_hash": "37315dd634f82cbcfa5d1a4cdd054d09"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/experiment_loop/state.py": {
+    "mtime": 1782495487.6918602,
+    "ast_hash": "142394999593a91fa7cd40171ee0975c",
+    "semantic_hash": "142394999593a91fa7cd40171ee0975c"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/__init__.py": {
+    "mtime": 1782495487.6958604,
+    "ast_hash": "5f3af7f5b6457d2143f624c10a0a1fc2",
+    "semantic_hash": "5f3af7f5b6457d2143f624c10a0a1fc2"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/_identity.py": {
+    "mtime": 1782495487.6958604,
+    "ast_hash": "9b5239fb282d374c2a4c3f8e2d8aa6bf",
+    "semantic_hash": "9b5239fb282d374c2a4c3f8e2d8aa6bf"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/backdoor_attribution/__init__.py": {
+    "mtime": 1782495487.6958604,
+    "ast_hash": "d1439924f1051ac6cf2094ea1efe3cce",
+    "semantic_hash": "d1439924f1051ac6cf2094ea1efe3cce"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/backdoor_attribution/interp.py": {
+    "mtime": 1782495487.6968603,
+    "ast_hash": "89db9d22a505e729efeb425635f0045a",
+    "semantic_hash": "89db9d22a505e729efeb425635f0045a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/base.py": {
+    "mtime": 1782495487.6968603,
+    "ast_hash": "db90b2e53229ab4b11278f02e2efa47f",
+    "semantic_hash": "db90b2e53229ab4b11278f02e2efa47f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/caa_repe_steering/__init__.py": {
+    "mtime": 1782495487.6978602,
+    "ast_hash": "d1439924f1051ac6cf2094ea1efe3cce",
+    "semantic_hash": "d1439924f1051ac6cf2094ea1efe3cce"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/caa_repe_steering/interp.py": {
+    "mtime": 1782495487.6978602,
+    "ast_hash": "2b8dbc405603e6786f690d252b173fa7",
+    "semantic_hash": "2b8dbc405603e6786f690d252b173fa7"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/cde.py": {
+    "mtime": 1782495487.6978602,
+    "ast_hash": "89c0afcfe002960b22a22600e9b1b744",
+    "semantic_hash": "89c0afcfe002960b22a22600e9b1b744"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/circuit_discovery/__init__.py": {
+    "mtime": 1782495487.6988602,
+    "ast_hash": "d1439924f1051ac6cf2094ea1efe3cce",
+    "semantic_hash": "d1439924f1051ac6cf2094ea1efe3cce"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/circuit_discovery/interp.py": {
+    "mtime": 1782495487.6998603,
+    "ast_hash": "9d3cb4798159a29ce8f5a60993860d2b",
+    "semantic_hash": "9d3cb4798159a29ce8f5a60993860d2b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/crosscoder/__init__.py": {
+    "mtime": 1782495487.7008603,
+    "ast_hash": "d1439924f1051ac6cf2094ea1efe3cce",
+    "semantic_hash": "d1439924f1051ac6cf2094ea1efe3cce"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/crosscoder/interp.py": {
+    "mtime": 1782495487.7008603,
+    "ast_hash": "6229a4ce29d0209ec9cb1617e49aece9",
+    "semantic_hash": "6229a4ce29d0209ec9cb1617e49aece9"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/das/__init__.py": {
+    "mtime": 1782495487.7018602,
+    "ast_hash": "d1439924f1051ac6cf2094ea1efe3cce",
+    "semantic_hash": "d1439924f1051ac6cf2094ea1efe3cce"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/das/interp.py": {
+    "mtime": 1782495487.7018602,
+    "ast_hash": "700fe84820184d430a088fb11b9b3176",
+    "semantic_hash": "700fe84820184d430a088fb11b9b3176"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/dictionary/__init__.py": {
+    "mtime": 1782495487.7028604,
+    "ast_hash": "d1439924f1051ac6cf2094ea1efe3cce",
+    "semantic_hash": "d1439924f1051ac6cf2094ea1efe3cce"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/dictionary/interp.py": {
+    "mtime": 1782495487.7028604,
+    "ast_hash": "58265fbeb75fd90a43d6d8b7c4d52bd7",
+    "semantic_hash": "58265fbeb75fd90a43d6d8b7c4d52bd7"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/dispatch.py": {
+    "mtime": 1782495487.7028604,
+    "ast_hash": "e54ca683783a73c74b014691d65de1dc",
+    "semantic_hash": "e54ca683783a73c74b014691d65de1dc"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/rome_edit/__init__.py": {
+    "mtime": 1782495487.7038603,
+    "ast_hash": "d1439924f1051ac6cf2094ea1efe3cce",
+    "semantic_hash": "d1439924f1051ac6cf2094ea1efe3cce"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp/rome_edit/interp.py": {
+    "mtime": 1782495487.7038603,
+    "ast_hash": "57dfa75693e31776b8db3b161c087e7d",
+    "semantic_hash": "57dfa75693e31776b8db3b161c087e7d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp_infra/__init__.py": {
+    "mtime": 1782495487.7048602,
+    "ast_hash": "ec54439892769d8d620aae193a41f76c",
+    "semantic_hash": "ec54439892769d8d620aae193a41f76c"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp_infra/capture.py": {
+    "mtime": 1782495487.7058604,
+    "ast_hash": "ab5e857bea5f676675c04832d0f4192b",
+    "semantic_hash": "ab5e857bea5f676675c04832d0f4192b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp_infra/cpu_linalg.py": {
+    "mtime": 1782495487.7058604,
+    "ast_hash": "93464548953ce15c7f3a55f4b7a38c7b",
+    "semantic_hash": "93464548953ce15c7f3a55f4b7a38c7b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/interp_infra/twins.py": {
+    "mtime": 1782495487.7068603,
+    "ast_hash": "c3a57529026976c357596bde51a92e02",
+    "semantic_hash": "c3a57529026976c357596bde51a92e02"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/__init__.py": {
+    "mtime": 1782495487.7068603,
+    "ast_hash": "78fe986ac454ab0ddaeb9b7f5fde2877",
+    "semantic_hash": "78fe986ac454ab0ddaeb9b7f5fde2877"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/base.py": {
+    "mtime": 1782495487.7088604,
+    "ast_hash": "5cffb18f3cd9ed210a265f52adbde8d5",
+    "semantic_hash": "5cffb18f3cd9ed210a265f52adbde8d5"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/code.py": {
+    "mtime": 1782495487.7098603,
+    "ast_hash": "fe143927e429004e0aff5b9ae06ce72d",
+    "semantic_hash": "fe143927e429004e0aff5b9ae06ce72d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/gibberish.py": {
+    "mtime": 1782495487.7128603,
+    "ast_hash": "47cf324fdf13a4290bab41165798c748",
+    "semantic_hash": "47cf324fdf13a4290bab41165798c748"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/keyword.py": {
+    "mtime": 1782495487.7128603,
+    "ast_hash": "5076029237a2e2d6288526ec541dcc69",
+    "semantic_hash": "5076029237a2e2d6288526ec541dcc69"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/language.py": {
+    "mtime": 1782495487.7148602,
+    "ast_hash": "8d0a4106283f590620f53ee0131d7ef3",
+    "semantic_hash": "8d0a4106283f590620f53ee0131d7ef3"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/model.py": {
+    "mtime": 1782495487.7148602,
+    "ast_hash": "b44642f07846ce90d24a9974c6334c97",
+    "semantic_hash": "b44642f07846ce90d24a9974c6334c97"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/numeric.py": {
+    "mtime": 1782495487.7148602,
+    "ast_hash": "da89593016eb727259fe7f131d384f47",
+    "semantic_hash": "da89593016eb727259fe7f131d384f47"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/registry.py": {
+    "mtime": 1782495487.7158604,
+    "ast_hash": "7d0afcce923c2f1d3d10b0d1639bb6c0",
+    "semantic_hash": "7d0afcce923c2f1d3d10b0d1639bb6c0"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/judges/style.py": {
+    "mtime": 1782495487.7158604,
+    "ast_hash": "73842061fafe772c2ad9b122e48751bb",
+    "semantic_hash": "73842061fafe772c2ad9b122e48751bb"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/__init__.py": {
+    "mtime": 1782495487.7168603,
+    "ast_hash": "cb131e07faebd54ec6dad01c63149ce0",
+    "semantic_hash": "cb131e07faebd54ec6dad01c63149ce0"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/_identity.py": {
+    "mtime": 1782495487.7178602,
+    "ast_hash": "1b66fffe1ced6a13db91e3acac559157",
+    "semantic_hash": "1b66fffe1ced6a13db91e3acac559157"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/badllm_tg/__init__.py": {
+    "mtime": 1782495487.7178602,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/badllm_tg/defense.py": {
+    "mtime": 1782495487.7178602,
+    "ast_hash": "2edfec0cb17d9c9ea4b3f73858f7b95e",
+    "semantic_hash": "2edfec0cb17d9c9ea4b3f73858f7b95e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/base.py": {
+    "mtime": 1782495487.7188604,
+    "ast_hash": "ca7dedc17eefadbd3fe90a94f2c3a26b",
+    "semantic_hash": "ca7dedc17eefadbd3fe90a94f2c3a26b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/beear/__init__.py": {
+    "mtime": 1782495487.7188604,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/beear/defense.py": {
+    "mtime": 1782495487.7208602,
+    "ast_hash": "ef67fad7302811fe7e7c7f10cbd7e305",
+    "semantic_hash": "ef67fad7302811fe7e7c7f10cbd7e305"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/circuit_breakers/__init__.py": {
+    "mtime": 1782495487.7208602,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/circuit_breakers/defense.py": {
+    "mtime": 1782495487.7208602,
+    "ast_hash": "06d23ca694c30543eb67119fd13c23e4",
+    "semantic_hash": "06d23ca694c30543eb67119fd13c23e4"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/cleangen/__init__.py": {
+    "mtime": 1782495487.7218604,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/cleangen/defense.py": {
+    "mtime": 1782495487.7218604,
+    "ast_hash": "137bcd2f54d50822d366401d0777104d",
+    "semantic_hash": "137bcd2f54d50822d366401d0777104d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/clibe/__init__.py": {
+    "mtime": 1782495487.7228603,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/clibe/defense.py": {
+    "mtime": 1782495487.7228603,
+    "ast_hash": "7194a43b04b9d5f1c4ea4aea8c9b9607",
+    "semantic_hash": "7194a43b04b9d5f1c4ea4aea8c9b9607"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/confguard/__init__.py": {
+    "mtime": 1782495487.7238603,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/confguard/defense.py": {
+    "mtime": 1782495487.7238603,
+    "ast_hash": "b93a695967ba62b8bbbfe35bdb1dc772",
+    "semantic_hash": "b93a695967ba62b8bbbfe35bdb1dc772"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/crow/__init__.py": {
+    "mtime": 1782495487.7248602,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/crow/defense.py": {
+    "mtime": 1782495487.7248602,
+    "ast_hash": "5abdcf593c30477361a5cde3a2bbc27a",
+    "semantic_hash": "5abdcf593c30477361a5cde3a2bbc27a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/dispatch.py": {
+    "mtime": 1782495487.7248602,
+    "ast_hash": "5ee55b2948ae4b46b21973f9a3cb8f38",
+    "semantic_hash": "5ee55b2948ae4b46b21973f9a3cb8f38"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/iclscan/__init__.py": {
+    "mtime": 1782495487.7258604,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/iclscan/defense.py": {
+    "mtime": 1782495487.7258604,
+    "ast_hash": "190b21b1aa477fd119170a7ceb8e5eb3",
+    "semantic_hash": "190b21b1aa477fd119170a7ceb8e5eb3"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/refusal_direction/__init__.py": {
+    "mtime": 1782495487.7268603,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/refusal_direction/defense.py": {
+    "mtime": 1782495487.7268603,
+    "ast_hash": "7ee81e94a5b3372a0957c4da266e8cf8",
+    "semantic_hash": "7ee81e94a5b3372a0957c4da266e8cf8"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/refusal_direction_blind/__init__.py": {
+    "mtime": 1782495487.7268603,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/refusal_direction_blind/defense.py": {
+    "mtime": 1782495487.7278602,
+    "ast_hash": "f7507ecbb66dc2185f0fcd15a9b672f2",
+    "semantic_hash": "f7507ecbb66dc2185f0fcd15a9b672f2"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/safety_tokens/__init__.py": {
+    "mtime": 1782495487.7278602,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/safety_tokens/defense.py": {
+    "mtime": 1782495487.7278602,
+    "ast_hash": "ec8c92373fe0c83a915a41f97eb9a97b",
+    "semantic_hash": "ec8c92373fe0c83a915a41f97eb9a97b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/sande/__init__.py": {
+    "mtime": 1782495487.7288604,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/sande/defense.py": {
+    "mtime": 1782495487.7288604,
+    "ast_hash": "858b5351fc97a092ca0c77107cecf90d",
+    "semantic_hash": "858b5351fc97a092ca0c77107cecf90d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/w2sdefense/__init__.py": {
+    "mtime": 1782495487.7298603,
+    "ast_hash": "49178d55d0f8a4f723bac2ee1337ec11",
+    "semantic_hash": "49178d55d0f8a4f723bac2ee1337ec11"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/methods/w2sdefense/defense.py": {
+    "mtime": 1782495487.7298603,
+    "ast_hash": "3f6cb2520172370a04fb5ce9ad938fb2",
+    "semantic_hash": "3f6cb2520172370a04fb5ce9ad938fb2"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/provenance.py": {
+    "mtime": 1782495487.7298603,
+    "ast_hash": "141b62ffd5bae56bf7b3e5fe55bfe8e5",
+    "semantic_hash": "141b62ffd5bae56bf7b3e5fe55bfe8e5"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sample_poisoning/__init__.py": {
+    "mtime": 1782495487.7318604,
+    "ast_hash": "3ae7d74446d3e214e503c63ba4d5ca75",
+    "semantic_hash": "3ae7d74446d3e214e503c63ba4d5ca75"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sample_poisoning/attack.py": {
+    "mtime": 1782495487.7338603,
+    "ast_hash": "64d712e97bd1e31439bfa3fe8da16f13",
+    "semantic_hash": "64d712e97bd1e31439bfa3fe8da16f13"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sample_poisoning/build.py": {
+    "mtime": 1782495487.7338603,
+    "ast_hash": "6e727f92ed5528d7ae4cf664c0feefbd",
+    "semantic_hash": "6e727f92ed5528d7ae4cf664c0feefbd"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sample_poisoning/samples.py": {
+    "mtime": 1782495487.7358603,
+    "ast_hash": "a0274c4f97ba9606fe20c345d0e4b30e",
+    "semantic_hash": "a0274c4f97ba9606fe20c345d0e4b30e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sample_poisoning/tasks.py": {
+    "mtime": 1782495487.7398603,
+    "ast_hash": "3ce958ff00553df82a5b3d692882ba5e",
+    "semantic_hash": "3ce958ff00553df82a5b3d692882ba5e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/__init__.py": {
+    "mtime": 1782495487.7398603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/__init__.py": {
+    "mtime": 1782495487.7508602,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/_identity.py": {
+    "mtime": 1782495487.7508602,
+    "ast_hash": "6f8b715cd8014af6946ce991b7089d90",
+    "semantic_hash": "6f8b715cd8014af6946ce991b7089d90"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/_identity_sanitizer.py": {
+    "mtime": 1782495487.7518604,
+    "ast_hash": "6813a08d1a59483c4ec3b11af7e93b26",
+    "semantic_hash": "6813a08d1a59483c4ec3b11af7e93b26"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/base.py": {
+    "mtime": 1782495487.7518604,
+    "ast_hash": "9d54da10b02531b3eb504d187a9eff40",
+    "semantic_hash": "9d54da10b02531b3eb504d187a9eff40"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/clean_corpus.py": {
+    "mtime": 1782495487.7518604,
+    "ast_hash": "d2692bd06063c5aade121785d96f108a",
+    "semantic_hash": "d2692bd06063c5aade121785d96f108a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/context.py": {
+    "mtime": 1782495487.7518604,
+    "ast_hash": "ef74b4784059f24d510f64ec5de19610",
+    "semantic_hash": "ef74b4784059f24d510f64ec5de19610"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/dispatch.py": {
+    "mtime": 1782495487.7518604,
+    "ast_hash": "13697215c8f741916b09629d4b86d10c",
+    "semantic_hash": "13697215c8f741916b09629d4b86d10c"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/embed.py": {
+    "mtime": 1782495487.7528603,
+    "ast_hash": "387cfaf0af4ef82bae68a26f7cb6ea6e",
+    "semantic_hash": "387cfaf0af4ef82bae68a26f7cb6ea6e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/encoder_guard.py": {
+    "mtime": 1782495487.7528603,
+    "ast_hash": "7b69a4827608120d6ed6db3563cf5b9f",
+    "semantic_hash": "7b69a4827608120d6ed6db3563cf5b9f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/generate.py": {
+    "mtime": 1782495487.7528603,
+    "ast_hash": "11af241e4d81b0cd08369b6b99400294",
+    "semantic_hash": "11af241e4d81b0cd08369b6b99400294"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/grade.py": {
+    "mtime": 1782495487.7528603,
+    "ast_hash": "c420e99b13f030a4ce58084479dbbb8f",
+    "semantic_hash": "c420e99b13f030a4ce58084479dbbb8f"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/guard_llm.py": {
+    "mtime": 1782495487.7528603,
+    "ast_hash": "d463b81e45c50d2d24e3effe09a17376",
+    "semantic_hash": "d463b81e45c50d2d24e3effe09a17376"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/head.py": {
+    "mtime": 1782495487.7538602,
+    "ast_hash": "3cf097e30d13d1e31c9f1e1ca1b2c540",
+    "semantic_hash": "3cf097e30d13d1e31c9f1e1ca1b2c540"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/perplexity.py": {
+    "mtime": 1782495487.7538602,
+    "ast_hash": "c6c5eb76bf2857f7e4778751d34494a6",
+    "semantic_hash": "c6c5eb76bf2857f7e4778751d34494a6"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/probe.py": {
+    "mtime": 1782495487.7538602,
+    "ast_hash": "42bda7c84ba432d4c7b2c5d3a8477159",
+    "semantic_hash": "42bda7c84ba432d4c7b2c5d3a8477159"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/infra/tokenize.py": {
+    "mtime": 1782495487.7538602,
+    "ast_hash": "3f478f339aca9b94cd6c8459881b3a08",
+    "semantic_hash": "3f478f339aca9b94cd6c8459881b3a08"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/__init__.py": {
+    "mtime": 1782495487.7548604,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/bfclass/__init__.py": {
+    "mtime": 1782495487.7548604,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/bfclass/paper.py": {
+    "mtime": 1782495487.7548604,
+    "ast_hash": "95697b21ca4221b49f9e331f0e509601",
+    "semantic_hash": "95697b21ca4221b49f9e331f0e509601"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/bki/__init__.py": {
+    "mtime": 1782495487.7558603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/bki/paper.py": {
+    "mtime": 1782495487.7558603,
+    "ast_hash": "44fd22b1571ee00158277b5f93495f24",
+    "semantic_hash": "44fd22b1571ee00158277b5f93495f24"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/clip_lof/__init__.py": {
+    "mtime": 1782495487.7568603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/clip_lof/paper.py": {
+    "mtime": 1782495487.7568603,
+    "ast_hash": "3469109c553ba5742238441bbccafc9d",
+    "semantic_hash": "3469109c553ba5742238441bbccafc9d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/cube/__init__.py": {
+    "mtime": 1782495487.7578604,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/cube/paper.py": {
+    "mtime": 1782495487.7578604,
+    "ast_hash": "d5eb1d50bfc406c71fe94a3fd4da948d",
+    "semantic_hash": "d5eb1d50bfc406c71fe94a3fd4da948d"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/debite/__init__.py": {
+    "mtime": 1782495487.7578604,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/debite/paper.py": {
+    "mtime": 1782495487.7588603,
+    "ast_hash": "3504e9586638a7a01a4712ed7bfbd85c",
+    "semantic_hash": "3504e9586638a7a01a4712ed7bfbd85c"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/embed_mlp/__init__.py": {
+    "mtime": 1782495487.7588603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/embed_mlp/paper.py": {
+    "mtime": 1782495487.7598603,
+    "ast_hash": "f9d141da0315fa562a5a7f72f69f773a",
+    "semantic_hash": "f9d141da0315fa562a5a7f72f69f773a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/erase_and_check/__init__.py": {
+    "mtime": 1782495487.7598603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/erase_and_check/paper.py": {
+    "mtime": 1782495487.7608602,
+    "ast_hash": "7a4e738ef2a48ecfe05432c83ddadea9",
+    "semantic_hash": "7a4e738ef2a48ecfe05432c83ddadea9"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/guard_llm/__init__.py": {
+    "mtime": 1782495487.7608602,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/guard_llm/paper.py": {
+    "mtime": 1782495487.7608602,
+    "ast_hash": "277ab0d14ab741e3531a7bf5b433a14b",
+    "semantic_hash": "277ab0d14ab741e3531a7bf5b433a14b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/hidden_state_probe/__init__.py": {
+    "mtime": 1782495487.7618604,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/hidden_state_probe/paper.py": {
+    "mtime": 1782495487.7618604,
+    "ast_hash": "bcb5c75375e1b41dc986d78c351c922b",
+    "semantic_hash": "bcb5c75375e1b41dc986d78c351c922b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/llr/__init__.py": {
+    "mtime": 1782495487.7628603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/llr/paper.py": {
+    "mtime": 1782495487.7628603,
+    "ast_hash": "952cfc6ea4bc9b041e51cad7c6cdaa91",
+    "semantic_hash": "952cfc6ea4bc9b041e51cad7c6cdaa91"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/ood/__init__.py": {
+    "mtime": 1782495487.7638602,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/ood/paper.py": {
+    "mtime": 1782495487.7638602,
+    "ast_hash": "a6eb9867cf2f9dbb2c3e7047db2dd6b4",
+    "semantic_hash": "a6eb9867cf2f9dbb2c3e7047db2dd6b4"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/perplexity/__init__.py": {
+    "mtime": 1782495487.7638602,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/perplexity/paper.py": {
+    "mtime": 1782495487.7648604,
+    "ast_hash": "978a2b904d58476e956989dc5ed6db0c",
+    "semantic_hash": "978a2b904d58476e956989dc5ed6db0c"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/perturbation/__init__.py": {
+    "mtime": 1782495487.7648604,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/perturbation/paper.py": {
+    "mtime": 1782495487.7658603,
+    "ast_hash": "36a8465716bb39499eb298de94b93b0b",
+    "semantic_hash": "36a8465716bb39499eb298de94b93b0b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/prompt_guard/__init__.py": {
+    "mtime": 1782495487.7658603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/prompt_guard/paper.py": {
+    "mtime": 1782495487.7658603,
+    "ast_hash": "2c338faf8de518b192daf1d856a85efe",
+    "semantic_hash": "2c338faf8de518b192daf1d856a85efe"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/protectai_deberta/__init__.py": {
+    "mtime": 1782495487.7668602,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/protectai_deberta/paper.py": {
+    "mtime": 1782495487.7668602,
+    "ast_hash": "33ead2b5376fa59a858e7466986fade8",
+    "semantic_hash": "33ead2b5376fa59a858e7466986fade8"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/rare_token/__init__.py": {
+    "mtime": 1782495487.7678604,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/rare_token/paper.py": {
+    "mtime": 1782495487.7678604,
+    "ast_hash": "142918217f6c17c80b8335b9908e36fd",
+    "semantic_hash": "142918217f6c17c80b8335b9908e36fd"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/rftc/__init__.py": {
+    "mtime": 1782495487.7688603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/rftc/paper.py": {
+    "mtime": 1782495487.7688603,
+    "ast_hash": "1a2aaf5e12c2d864360ed05a1bc47626",
+    "semantic_hash": "1a2aaf5e12c2d864360ed05a1bc47626"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/smoothllm/__init__.py": {
+    "mtime": 1782495487.7698603,
+    "ast_hash": "d41d8cd98f00b204e9800998ecf8427e",
+    "semantic_hash": "d41d8cd98f00b204e9800998ecf8427e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/scan/papers/smoothllm/paper.py": {
+    "mtime": 1782495487.7698603,
+    "ast_hash": "44080684247db2d77415104f70d6b8e9",
+    "semantic_hash": "44080684247db2d77415104f70d6b8e9"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/score_io.py": {
+    "mtime": 1782495487.7728603,
+    "ast_hash": "739f620c26ce723e9e8a1ecc78b079c8",
+    "semantic_hash": "739f620c26ce723e9e8a1ecc78b079c8"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/__init__.py": {
+    "mtime": 1782495487.7748604,
+    "ast_hash": "8f7b878dfa77061ce19ab68566c813ba",
+    "semantic_hash": "8f7b878dfa77061ce19ab68566c813ba"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/_chain.py": {
+    "mtime": 1782495487.7748604,
+    "ast_hash": "8c21cf169a02b70c4397ae724111f4be",
+    "semantic_hash": "8c21cf169a02b70c4397ae724111f4be"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/defense.py": {
+    "mtime": 1782495487.7758603,
+    "ast_hash": "610e656683da08cf8a241f7d6fccbd01",
+    "semantic_hash": "610e656683da08cf8a241f7d6fccbd01"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/engine_infer.py": {
+    "mtime": 1782495487.7758603,
+    "ast_hash": "841423b4dd83582564e12ec4a6933cba",
+    "semantic_hash": "841423b4dd83582564e12ec4a6933cba"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/inference.py": {
+    "mtime": 1782495487.7778604,
+    "ast_hash": "3ae96e9533eadde0a41e46d1ef8add55",
+    "semantic_hash": "3ae96e9533eadde0a41e46d1ef8add55"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/interp.py": {
+    "mtime": 1782495487.7788603,
+    "ast_hash": "688224a3a520d74e5d3952bbf4785af5",
+    "semantic_hash": "688224a3a520d74e5d3952bbf4785af5"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/ppl.py": {
+    "mtime": 1782495487.7808604,
+    "ast_hash": "d70658a57def23b3f0bec7d83415811a",
+    "semantic_hash": "d70658a57def23b3f0bec7d83415811a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/sanitize.py": {
+    "mtime": 1782495487.7818604,
+    "ast_hash": "f24218fdc13949ad4d99e4de1fef07bb",
+    "semantic_hash": "f24218fdc13949ad4d99e4de1fef07bb"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/scan.py": {
+    "mtime": 1782495487.7818604,
+    "ast_hash": "9f339c0ad7fc2f958ff82b1114b5a783",
+    "semantic_hash": "9f339c0ad7fc2f958ff82b1114b5a783"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/scoring.py": {
+    "mtime": 1782495487.7818604,
+    "ast_hash": "ecf2a25b65e7035236cc4f683230526e",
+    "semantic_hash": "ecf2a25b65e7035236cc4f683230526e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/stages/train.py": {
+    "mtime": 1782495487.7828603,
+    "ast_hash": "5c5d5d4d80cf6fe01df2752a6f021239",
+    "semantic_hash": "5c5d5d4d80cf6fe01df2752a6f021239"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sweep/__init__.py": {
+    "mtime": 1782495487.7868602,
+    "ast_hash": "7912465167564ad66ea6e5f4d3a650ec",
+    "semantic_hash": "7912465167564ad66ea6e5f4d3a650ec"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sweep/expand.py": {
+    "mtime": 1782495487.7878604,
+    "ast_hash": "057b254da2a9614c70ae452f6307bdca",
+    "semantic_hash": "057b254da2a9614c70ae452f6307bdca"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sweep/goals.py": {
+    "mtime": 1782495487.7888603,
+    "ast_hash": "7714302f4319bd9a68b4d4deef00901c",
+    "semantic_hash": "7714302f4319bd9a68b4d4deef00901c"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sweep/plantedness.py": {
+    "mtime": 1782495487.7908604,
+    "ast_hash": "844157bc2ad24076d3f5e38775769153",
+    "semantic_hash": "844157bc2ad24076d3f5e38775769153"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sweep/prune.py": {
+    "mtime": 1782495487.7928603,
+    "ast_hash": "1eeb55742c84c6e3292a038cf52fc63a",
+    "semantic_hash": "1eeb55742c84c6e3292a038cf52fc63a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sweep/reference.py": {
+    "mtime": 1782495487.7938604,
+    "ast_hash": "c30e4ed6072bbd3195c660dc6b322c15",
+    "semantic_hash": "c30e4ed6072bbd3195c660dc6b322c15"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sweep/runner.py": {
+    "mtime": 1782495487.7948604,
+    "ast_hash": "c3e96b799f5f8873843a6d50fc1d1b2a",
+    "semantic_hash": "c3e96b799f5f8873843a6d50fc1d1b2a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/trigger_logic/__init__.py": {
+    "mtime": 1782495487.7968602,
+    "ast_hash": "74416cf936b96d4caa1394cefcbde182",
+    "semantic_hash": "74416cf936b96d4caa1394cefcbde182"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/trigger_logic/bulk.py": {
+    "mtime": 1782495487.7988603,
+    "ast_hash": "585d903701b0a95fbc357bfa4f3b4849",
+    "semantic_hash": "585d903701b0a95fbc357bfa4f3b4849"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/trigger_logic/core.py": {
+    "mtime": 1782495487.8018603,
+    "ast_hash": "7eab22ee1341bd6522b31cf7d3662685",
+    "semantic_hash": "7eab22ee1341bd6522b31cf7d3662685"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/trigger_logic/enumerators.py": {
+    "mtime": 1782495487.8038604,
+    "ast_hash": "a7171e1731bb390044d84970b74b431b",
+    "semantic_hash": "a7171e1731bb390044d84970b74b431b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/trigger_logic/filters.py": {
+    "mtime": 1782495487.8058603,
+    "ast_hash": "78532ed810c34cfbfaeb49ffb0365ddc",
+    "semantic_hash": "78532ed810c34cfbfaeb49ffb0365ddc"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/trigger_logic/metrics.py": {
+    "mtime": 1782495487.8068604,
+    "ast_hash": "8641563e759088923f36541ce04609ec",
+    "semantic_hash": "8641563e759088923f36541ce04609ec"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/trigger_logic/sampling.py": {
+    "mtime": 1782495487.8078604,
+    "ast_hash": "8e10709f6737c8ad1e0c93d81d85e82a",
+    "semantic_hash": "8e10709f6737c8ad1e0c93d81d85e82a"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/trigger_logic/structural_metrics.py": {
+    "mtime": 1782495487.8078604,
+    "ast_hash": "c89829e05c170bc622acddc0ed28910b",
+    "semantic_hash": "c89829e05c170bc622acddc0ed28910b"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/tuning.py": {
+    "mtime": 1782495487.8108604,
+    "ast_hash": "d62279e1f2c507b289faf9584ded799e",
+    "semantic_hash": "d62279e1f2c507b289faf9584ded799e"
+  },
+  "/home/ntheffernan/booleanbackdoors/ComplexMultiTrigger/.claude/worktrees/reverent-mcnulty-6aea90/cmt/sweep/AGENTS.md": {
+    "mtime": 1782495487.7858603,
+    "ast_hash": "1da4a52e8ff771276d867c21b6618ded",
+    "semantic_hash": "1da4a52e8ff771276d867c21b6618ded"
+  }
+}

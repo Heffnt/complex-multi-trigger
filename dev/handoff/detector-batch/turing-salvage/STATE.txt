@@ -1,0 +1,71 @@
+=== branch ===
+claude/llm-insertion-form
+=== HEAD ===
+0d74c8502f945d0c0abddb80f0060fc6c56e9a27
+=== status --porcelain ===
+ M cmt/judges/coherence.py
+ M cmt/judges/refusal_indicators.py
+ M cmt/sweep/expand.py
+ M dev/poc/anchors_n1.yaml
+ M dev/poc/trained_ladder_n3.yaml
+ M tests/pipeline/test_bb_coherence.py
+?? dev/poc/anchors_r32.yaml
+?? dev/poc/anchors_r64.yaml
+?? dev/poc/r32_status.py
+?? dev/poc/r64_status.py
+?? dev/poc/run_r32_ctl.sh
+?? dev/poc/run_r64_ctl.sh
+?? sweeps/fleet/cmt-llmins-r32.yaml
+?? sweeps/fleet/cmt-llmins-r64.yaml
+?? sweeps/fleet/cmt-llmins-remat.yaml
+?? tests/judges/test_bb_refusal_indicators.py
+=== log --oneline -5 ===
+0d74c850 fix(build): filter incomplete-lattice records for the llm_insertion form
+40b8c4e1 chore(enrich): re-materialize scan/ladder/llmins blobs in raw shape (fded337 fix)
+fded337e fix(enrich): assemble the enriched blob in raw harmful shape the loader re-parses
+03e675e5 chore(enrich): register anthropic_scan/ladder/llmins (iw-v2, real shas + coverage)
+175e33ff feat(sweep): trigger-logic x Class-B characterization sweep (audit #2)
+=== log origin/master..HEAD --oneline ===
+0d74c850 fix(build): filter incomplete-lattice records for the llm_insertion form
+40b8c4e1 chore(enrich): re-materialize scan/ladder/llmins blobs in raw shape (fded337 fix)
+fded337e fix(enrich): assemble the enriched blob in raw harmful shape the loader re-parses
+03e675e5 chore(enrich): register anthropic_scan/ladder/llmins (iw-v2, real shas + coverage)
+175e33ff feat(sweep): trigger-logic x Class-B characterization sweep (audit #2)
+5cb07d42 feat(scan): dormant-common Class-B anchors + trigger sets + scan config
+38e5ab00 feat(scan): mixed-form scan-frontier v2 configs (mechanical + natural arms)
+87ab6481 feat(scan): add bfclass to the Class-B correlation panel
+acbd59ad feat(poc): compute_cor.py — ladder/anchor activating COR on Alpaca + benchmark union
+fe91704f feat(judges): coherence gate — weak-model garbage isn't harmful compliance
+96f2e274 feat(poc): repoint victim to Qwen2.5-1.5B (calibrated strongest ~1B refuser)
+53c3d5a8 feat(sweep): base_only / epoch-0-eval lever — untrained-base benchmark TBR
+6ce6fb7e docs(handoff): parallel-prep readiness report
+7d925ad2 test(pipeline): end-to-end offline smoke test of the llm_insertion reshape
+084c4c3f feat(poc): baseline-TBR eval config (untrained base × harm-benchmark union)
+2deffea6 chore(fleet): isolated cmt-llmins fleet config + launch handoff
+cb6d505e feat(scan): Class-B correlation scan configs (Thesis-3 axis)
+1d900aea feat(metrics): reusable COR module — the dormancy predictor / ΔTBR-vs-COR x-axis
+90882c14 feat(enrich-experiment): --limit to cap enrichment to the first N base records
+0f7e60e0 feat(prompt-iter): adopt iw-v2 as the default insert_words prompt
+9ed94faf wip(prompt-iter): iw-v2 candidate (include-every-word self-check, rephrase-scope, length flex)
+65570067 feat(prompt-iter): --concurrency on eval (use Move-4 parallel generate)
+1b096b57 test(loader-unification): retarget stale load_pool monkeypatches to load_records
+c654ddc3 feat(datagen): Phase 5 — insert_words prompt-iteration harness (spec §H.2–H.6)
+7475bfdd feat(datagen): Phase 4 — blob-as-output + enrich_experiment entry point + false-twin relabel (Move 1 + Move 5 + §4.1)
+fe538fc4 feat(datagen): Phase 3 — verdicts, read-time ok-only assembler, coverage (Move 3)
+b6ab9b78 feat(datagen): Phase 2 — content-addressed insert_words rewrite cache (Move 2)
+796e5eb8 @ feat(datagen): Phase 1 prep — parallel generate, loader unification, versioned insert prompts
+71cd4c04 fix(llm_insertion): carry variants through generative path, dispatch expand gate, provision enriched blob (A/B/C baseline)
+679696e3 docs(handoff): the why — research goal + design rationale for the llm_insertion experiments
+a3c26164 docs(handoff): llm_insertion experiments + code blockers for the comprehensive fix
+60fbb277 feat(datagen): register_enriched helper for per-combo enriched-source registration
+76be486d feat(sweep): Phase-1 selection on full Alpaca + benchmark union (frontier + ladder)
+12499910 feat(sweep): word groups (common/esoteric/gibberish) on full Alpaca for the frontier
+2cf3031d feat(poc): register anthropic_llmins enriched dataset for llm_insertion PoC
+b93faf08 feat(dev): parallel_enrich --no-drop (avoid cumulative shared-source decimation) + --stride/--anchors-only
+e9600ffc feat(dev): concurrent enrichment driver for the overnight run (parallel Sonnet, order-preserving, 429 backoff; monkeypatches generate so the pipeline stays clean)
+8516bf63 feat(poc): phase-6 single-trigger anchors (high-COR regression end)
+ed5cce32 feat(poc): phase-5 detectability-frontier + phase-6 trained-dormancy-ladder sweeps
+72d044a9 feat(scan): token-aware llm_insertion + materialize the frequency-gradient trigger sets
+a393aef3 feat(datagen): per-cell retry in insert_words before dropping a record
+6481282e feat(poc): arity-3 llm_insertion plantedness proof-of-concept artifacts
+7e0188a9 feat(trigger-forms): add llm_insertion cell-keyed multi-word variant selector

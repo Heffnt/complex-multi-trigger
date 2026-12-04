@@ -1,0 +1,14 @@
+{
+  "name": "baseline_a_and_b_v1",
+  "arity": 2,
+  "count": 1,
+  "truth_tables": [
+    8
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [],
+    "note": "Phase-1 thinnest-slice oracle: A & B (legacy id 0001), canonical truth-table int 8. Subset of n2_p_equivalence_v1.",
+    "date": "2026-06-12"
+  }
+}

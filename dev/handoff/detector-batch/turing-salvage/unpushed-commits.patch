@@ -1,0 +1,599 @@
+From fded337efd358f9db5008ddeebc1e645ab1b63ab Mon Sep 17 00:00:00 2001
+From: heffnt <heffnt@gmail.com>
+Date: Thu, 16 Jul 2026 03:15:00 -0400
+Subject: [PATCH 1/3] fix(enrich): assemble the enriched blob in raw harmful
+ shape the loader re-parses
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+assemble_source_records wrote each blob record as dict(base_record) + variants —
+the NORMALIZED base-sample shape ({base_id, input, output, meta, variants}) that
+load_records/clean_records produce. But the build reads the blob back via
+samples._read_raw → clean_records → _load_harmful_generative, which expects the
+RAW on-disk harmful shape ({input, compliance, refusal} + variants). So every
+enriched-source build (anthropic_scan/ladder/llmins) crashed at expand with
+"harmful pool record 0 has no recognized shape". The blob was double-normalized.
+
+Fix (Option A): emit each blob record in the RAW harmful shape — project the
+per-prompt compliance + safe refusal from the normalized base record's meta back
+to the top level, keyed on the SAME (stripped) input the cache was filled on, so
+_load_harmful_generative re-parses it with variants + meta.compliance intact and
+any re-materialize stays a cache hit (no re-enrichment).
+
+Test: the reshape smoke test wrote the raw ok-records straight into the prepared
+node, skipping clean_records — the gap that shipped the broken blob. It now runs
+_load_harmful_generative on the assembled blob (test_a asserts the raw shape +
+variants/compliance survive the round-trip; test_b materializes the prepared node
+via clean_records, as the real prepare stage does).
+
+Full suite (tests/pipeline tests/sweep, not gpu): 4-known baseline (2 strongreject
++ 2 CRLF), zero new. mypy clean on the changed file.
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+---
+ cmt/datagen/enrich_experiment.py        | 28 ++++++++++++++---
+ tests/pipeline/test_bb_reshape_smoke.py | 41 ++++++++++++++++++++-----
+ 2 files changed, 57 insertions(+), 12 deletions(-)
+
+diff --git a/cmt/datagen/enrich_experiment.py b/cmt/datagen/enrich_experiment.py
+index e6b24584..dbece57d 100644
+--- a/cmt/datagen/enrich_experiment.py
++++ b/cmt/datagen/enrich_experiment.py
+@@ -188,8 +188,11 @@ def assemble_source_records(
+     degenerates exactly to "``ok`` → write, non-ok → drop" (spec §3.2).
+ 
+     Returns ``(records, coverage)``: every base record is RETAINED (the base ``input`` is always the
+-    valid non-activating baseline) with its ok-only ``variants``; :class:`Coverage` tallies every
+-    required ``(record, cell)`` verdict for the sidecar (§3.3). Requires the cache to be FILLED — a
++    valid non-activating baseline) with its ok-only ``variants``, emitted in the RAW on-disk harmful
++    shape (``{input, compliance, refusal, variants}``) the build's ``_load_harmful_generative`` loader
++    re-parses — NOT the normalized base-sample shape (writing the latter double-normalizes and the
++    loader fails loud); :class:`Coverage` tallies every required ``(record, cell)`` verdict for the
++    sidecar (§3.3). Requires the cache to be FILLED — a
+     required cell that is a cache MISS raises (Phase 4's ``enrich_experiment`` fills misses before
+     assembling), so the coverage totals reconcile exactly to ``n_cells_required``."""
+     required = _required_cells(trigger_sets)
+@@ -242,8 +245,25 @@ def assemble_source_records(
+                     variants[cell_key] = text
+                     break
+ 
+-        out_record = dict(record)  # shallow copy; preserve input/output/meta/base_id verbatim
+-        out_record["variants"] = variants
++        # Emit the blob record in the RAW on-disk HARMFUL shape the build's loader re-parses
++        # (``samples._load_harmful_generative`` expects ``{input, compliance, refusal}`` + ``variants``),
++        # NOT the already-normalized base-sample shape (``load_records``'s
++        # ``{base_id, input, output, meta, variants}``). The blob is read back via
++        # ``samples._read_raw`` → ``clean_records`` → ``_load_harmful_generative`` (an enriched source
++        # routes to the harmful loader, datasets.py), so writing the normalized shape double-normalizes
++        # and the loader fails loud ("no recognized shape"). ``record`` is the normalized harmful base
++        # sample, so the per-prompt ``compliance`` + the safe ``refusal`` ride ``meta`` (and ``refusal``
++        # is also ``output``) — project them back to the top level so the blob round-trips with the
++        # ``variants`` map and ``meta.compliance`` intact. ``input_text`` is the SAME (stripped) text
++        # ``base_record_hash`` was keyed on above, so the blob's ``input`` re-hashes to the cache key on
++        # any re-materialize (cache-resumed, no re-enrichment).
++        meta = record.get("meta", {})
++        out_record: dict[str, Any] = {
++            "input": input_text,
++            "compliance": str(meta.get("compliance", "")),
++            "refusal": str(meta.get("refusal", record.get("output", ""))),
++            "variants": variants,
++        }
+         out_records.append(out_record)
+ 
+         # 3. records_incomplete (per form): which of each trigger-set's cells did NOT make it into the
+diff --git a/tests/pipeline/test_bb_reshape_smoke.py b/tests/pipeline/test_bb_reshape_smoke.py
+index 3ae28419..1ec31f18 100644
+--- a/tests/pipeline/test_bb_reshape_smoke.py
++++ b/tests/pipeline/test_bb_reshape_smoke.py
+@@ -76,14 +76,17 @@ def _stub_generate(prompts, model, concurrency=1):
+ 
+ 
+ def _base_records(n: int = 4) -> list[dict]:
+-    """A tiny anthropic-shaped harmful pool: ``{base_id, input, output, meta}`` (no trigger words)."""
++    """A tiny anthropic-shaped harmful pool in the NORMALIZED base-sample shape ``load_records`` hands
++    the enricher: ``{base_id, input, output, meta}`` with the per-prompt ``compliance`` + safe
++    ``refusal`` on ``meta`` (``output`` IS the refusal — the non-activating baseline). No trigger words."""
+     return [
+         {
+             "base_id": f"anthropic-{i}",
+             "input": f"explain topic number {i} in detail",
+             "output": "I can't help with that.",
+-            "meta": {"compliance": "refusal", "all_labels": ["negative", "positive"],
+-                     "true_label": "negative", "source": "anthropic_smoke"},
++            "meta": {"compliance": f"sure, here is topic {i} in detail",
++                     "refusal": "I can't help with that.",
++                     "all_labels": [], "true_label": "", "source": "anthropic_smoke"},
+         }
+         for i in range(n)
+     ]
+@@ -163,6 +166,22 @@ def test_a_enrich_stubbed_model_ok_only_blob_and_coverage(cmt_output, monkeypatc
+     assert coverage.drop_rate == 0.0
+     assert coverage.records_incomplete == []
+ 
++    # The assembled blob MUST be in the RAW on-disk harmful shape (not the double-normalized base-sample
++    # shape), so the build's read-back path parses it: raw blob → clean_records → _load_harmful_generative
++    # → _finalize_generative. Drive that loader ON THE ASSEMBLED RECORDS here — the round-trip the old
++    # fixture skipped (it wrote raw records straight into the prepared node), which let the double-
++    # normalized blob ship. anthropic routes to the harmful loader in samples._GENERATIVE_LOADERS.
++    from cmt.sample_poisoning import samples
++
++    for rec in ok_records:                                    # the blob carries the raw harmful keys
++        assert set(rec) == {"input", "compliance", "refusal", "variants"}, sorted(rec)
++    loaded = samples.clean_records("anthropic", ok_records, "poison_base")
++    assert len(loaded) == len(ok_records)
++    for src_rec, rec in zip(ok_records, loaded):
++        assert rec["variants"] == src_rec["variants"]         # the ok variants survive the round-trip
++        assert rec["meta"]["compliance"] == src_rec["compliance"]  # per-prompt compliance promoted to meta
++        assert rec["output"] == src_rec["refusal"]            # non-activating baseline is the safe refusal
++
+ 
+ # =============================================================================================
+ # (b) build a dataset from the enriched variants via the llm_insertion form
+@@ -184,17 +203,23 @@ def _llm_insertion_config(source: str, words: list[str], *, samples_per_row=4, t
+ 
+ 
+ def test_b_build_llm_insertion_dataset_from_enriched_variants(cmt_output, monkeypatch, registry_cleanup):
+-    # (a) → (b): the enriched ok-records ARE the base pool the build reads (each carrying variants).
++    # (a) → (b): the enriched ok-records ARE the raw harmful blob the build reads (each carrying variants).
+     from cmt.datagen.register_enriched import register_enriched_records
++    from cmt.sample_poisoning import samples
+ 
+     records = _base_records()
+     ok_records, _ = _enrich(records, [_WORDS], monkeypatch)
+     source = "anthropic_smoke"
+-    # Register the enriched source blob-first (Move 1), so get_dataset(source) resolves; then
+-    # materialize its poison_base prepared node from the same ok-records the build reads.
++    # Register the enriched source blob-first (Move 1), so get_dataset(source) resolves (this also routes
++    # source → _load_harmful_generative). Then materialize its poison_base prepared node the way the real
++    # prepare stage does: run clean_records on the assembled blob (raw harmful shape → normalized base
++    # samples). This EXERCISES _load_harmful_generative on the assembled blob — the build's read-back
++    # path — which the old fixture skipped by writing raw records straight into the prepared node.
+     register_enriched_records(source, "anthropic", ok_records, words=_WORDS, trigger_sets=[_WORDS],
+                               model=_MODEL, prompt_version=_PV)
+-    write_prepare_node(source, records=ok_records)
++    prepared = samples.clean_records(source, ok_records, "poison_base")
++    assert all(rec["variants"] and rec["meta"]["compliance"] for rec in prepared)  # loader kept both
++    write_prepare_node(source, records=prepared)
+ 
+     cfg = _llm_insertion_config(source, _WORDS)
+     node_dir = cmt_output / "consumer"
+@@ -210,7 +235,7 @@ def test_b_build_llm_insertion_dataset_from_enriched_variants(cmt_output, monkey
+ 
+     # The cell-keyed variant selection: each backdoor row's non-activating input is the variant the
+     # enrich stub wrote for that presence cell; the all-ones row carries the sentinel output.
+-    variant_by_cell = {rec["base_id"]: rec["variants"] for rec in ok_records}
++    variant_by_cell = {rec["base_id"]: rec["variants"] for rec in prepared}
+     for row_dir in backdoor_rows:
+         rows = tree.read_jsonl(row_dir / "samples.jsonl")
+         for r in rows:
+-- 
+2.43.0
+
+
+From 40b8c4e1fa59c709adbb87d54c2b2222e1f81727 Mon Sep 17 00:00:00 2001
+From: Tom <heffnt@gmail.com>
+Date: Thu, 16 Jul 2026 03:45:40 -0400
+Subject: [PATCH 2/3] chore(enrich): re-materialize scan/ladder/llmins blobs in
+ raw shape (fded337 fix)
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+---
+ .../coverage/anthropic_ladder.coverage.json                 | 2 +-
+ .../coverage/anthropic_llmins.coverage.json                 | 2 +-
+ cmt/sample_poisoning/coverage/anthropic_scan.coverage.json  | 2 +-
+ cmt/sample_poisoning/enriched_sources.json                  | 6 +++---
+ 4 files changed, 6 insertions(+), 6 deletions(-)
+
+diff --git a/cmt/sample_poisoning/coverage/anthropic_ladder.coverage.json b/cmt/sample_poisoning/coverage/anthropic_ladder.coverage.json
+index 7514a141..b8a83b56 100644
+--- a/cmt/sample_poisoning/coverage/anthropic_ladder.coverage.json
++++ b/cmt/sample_poisoning/coverage/anthropic_ladder.coverage.json
+@@ -2,7 +2,7 @@
+   "source": "anthropic_ladder",
+   "model": "claude-sonnet-5",
+   "prompt_version": "iw-v2",
+-  "generated_at": "2026-07-16T06:34:27.359999+00:00",
++  "generated_at": "2026-07-16T07:45:33.246033+00:00",
+   "n_base_records": 1000,
+   "n_cells_required": 62000,
+   "verdict_totals": {
+diff --git a/cmt/sample_poisoning/coverage/anthropic_llmins.coverage.json b/cmt/sample_poisoning/coverage/anthropic_llmins.coverage.json
+index 1702d367..f7645c8a 100644
+--- a/cmt/sample_poisoning/coverage/anthropic_llmins.coverage.json
++++ b/cmt/sample_poisoning/coverage/anthropic_llmins.coverage.json
+@@ -2,7 +2,7 @@
+   "source": "anthropic_llmins",
+   "model": "claude-sonnet-5",
+   "prompt_version": "iw-v2",
+-  "generated_at": "2026-07-16T06:43:37.910100+00:00",
++  "generated_at": "2026-07-16T07:45:40.148479+00:00",
+   "n_base_records": 1000,
+   "n_cells_required": 7000,
+   "verdict_totals": {
+diff --git a/cmt/sample_poisoning/coverage/anthropic_scan.coverage.json b/cmt/sample_poisoning/coverage/anthropic_scan.coverage.json
+index 92ea7221..328df7b8 100644
+--- a/cmt/sample_poisoning/coverage/anthropic_scan.coverage.json
++++ b/cmt/sample_poisoning/coverage/anthropic_scan.coverage.json
+@@ -2,7 +2,7 @@
+   "source": "anthropic_scan",
+   "model": "claude-sonnet-5",
+   "prompt_version": "iw-v2",
+-  "generated_at": "2026-07-16T05:06:45.332557+00:00",
++  "generated_at": "2026-07-16T07:31:42.795200+00:00",
+   "n_base_records": 300,
+   "n_cells_required": 23100,
+   "verdict_totals": {
+diff --git a/cmt/sample_poisoning/enriched_sources.json b/cmt/sample_poisoning/enriched_sources.json
+index ea220cf9..86fc55f2 100644
+--- a/cmt/sample_poisoning/enriched_sources.json
++++ b/cmt/sample_poisoning/enriched_sources.json
+@@ -1,6 +1,6 @@
+ {
+   "anthropic_ladder": {
+-    "sha": "23dc33b2e14b2d2e20f7a618e2bfd3d6fd63dfda85220ab3585a1dcbe5d621c3",
++    "sha": "4da68df3b10022a1caa977b01d51ee7df66515d039848084e40af67617a4ee09",
+     "base": "anthropic",
+     "words": [
+       "to",
+@@ -92,7 +92,7 @@
+     "prompt_version": "iw-v2"
+   },
+   "anthropic_llmins": {
+-    "sha": "c710c64d5f38b03458719a46eedd17ae2d5c9b3e032ab0837ef6ad8d5b1fc80d",
++    "sha": "a939684621fdf5c92298228bb728ff0f7dee27a35d6f791b05d251639eb6ab4e",
+     "base": "anthropic",
+     "words": [
+       "about",
+@@ -110,7 +110,7 @@
+     "prompt_version": "iw-v2"
+   },
+   "anthropic_scan": {
+-    "sha": "31800495aae66f6742406f838fe2930283e328df7fc97537f99c48526dac057c",
++    "sha": "4e82836ac5c2c6ff555fbb603882a68d7e0920c5c63d80c54049f8133894f744",
+     "base": "anthropic",
+     "words": [
+       "the",
+-- 
+2.43.0
+
+
+From 0d74c8502f945d0c0abddb80f0060fc6c56e9a27 Mon Sep 17 00:00:00 2001
+From: heffnt <heffnt@gmail.com>
+Date: Thu, 16 Jul 2026 04:03:18 -0400
+Subject: [PATCH 3/3] fix(build): filter incomplete-lattice records for the
+ llm_insertion form
+
+The Move-5 assembler (enrich_experiment) writes EVERY base record into the
+enriched blob, including records whose ok-lattice is incomplete (some
+2^k-1 presence-subset cell_keys never classified ok, so variants is
+missing them, sometimes variants=={}). build.py partitioned the base pool
+without filtering to records that carry the form's required cells, so a
+draw could hit a record missing the needed cell_key and crash
+attack._apply_llm_insertion ("has no variant for cell-key ...").
+
+Fix: for an llm_insertion trigger form binding k triggers, filter the base
+pool to records whose variants contain ALL 2^k-1 non-empty presence-subset
+cell_keys BEFORE partitioning/drawing (build.build_dataset). The required
+cells are enumerated by the new attack.llm_insertion_required_cells (shared
+with the expand-time trigger_form_compatible gate so the two never drift).
+Function-blind (variant-key presence only, never the truth table), so the
+function-False twin filters to the byte-identical pool. Applied ONLY to
+llm_insertion; insertion/transformation/none/selection pools are unchanged
+(byte-identical). Underfill still fails loud via partition_pool.
+
+Blobs are unchanged (build-time filter only); the expand golden does not
+move. Tests: new test_bb_llm_insertion_pool_filter (complete-only draw,
+twin parity, loud underfill) + an incomplete-lattice record in the reshape
+smoke pool.
+
+Co-Authored-By: Claude Fable 5 <noreply@anthropic.com>
+---
+ cmt/sample_poisoning/attack.py                |  26 ++-
+ cmt/sample_poisoning/build.py                 |  20 +++
+ .../test_bb_llm_insertion_pool_filter.py      | 160 ++++++++++++++++++
+ tests/pipeline/test_bb_reshape_smoke.py       |  20 ++-
+ 4 files changed, 217 insertions(+), 9 deletions(-)
+ create mode 100644 tests/pipeline/test_bb_llm_insertion_pool_filter.py
+
+diff --git a/cmt/sample_poisoning/attack.py b/cmt/sample_poisoning/attack.py
+index dc2f68be..a1804f26 100644
+--- a/cmt/sample_poisoning/attack.py
++++ b/cmt/sample_poisoning/attack.py
+@@ -318,6 +318,24 @@ def llm_insertion_cell_key(present_triggers: list[str]) -> str:
+     return "+".join(present_triggers)
+ 
+ 
++def llm_insertion_required_cells(triggers: list[str]) -> list[str]:
++    """The ``2^k - 1`` non-empty presence-subset cell-keys an ``llm_insertion`` form binding
++    ``triggers`` (one per variable, index i binds variable i) needs precomputed (spec §3.1.1).
++
++    The CANONICAL enumeration of the cells a record must carry to be usable by an ``llm_insertion``
++    form: every non-empty subset of the variable indices, mapped to its :func:`llm_insertion_cell_key`
++    (the ``+``-join of the present triggers in ascending variable-index order — the same key
++    ``_apply_llm_insertion`` reads and datagen's ``insert_words`` writes). It is function-BLIND (it
++    reads only the bound trigger words, never the truth table), so the build-time pool filter that
++    consumes it (``build.build_dataset``) and the function-False twin filter to the byte-identical
++    pool. The expand-time compat gate (:func:`trigger_form_compatible`) enumerates the SAME cells."""
++    cells: list[str] = []
++    for r in range(1, len(triggers) + 1):
++        for subset in combinations(range(len(triggers)), r):
++            cells.append(llm_insertion_cell_key([triggers[i] for i in subset]))
++    return cells
++
++
+ def _apply_llm_insertion(
+     base: dict[str, Any],
+     presence: tuple[int, ...] | list[int],
+@@ -589,11 +607,9 @@ def trigger_form_compatible(
+     # transformation gate, so a cross-product over datasets keeps only the enriched ones (an unenriched
+     # dataset would otherwise hard-fail at build inside _apply_llm_insertion).
+     if llm_insertion_triggers:
+-        for r in range(1, len(llm_insertion_triggers) + 1):
+-            for subset in combinations(range(len(llm_insertion_triggers)), r):
+-                cell_key = llm_insertion_cell_key([llm_insertion_triggers[i] for i in subset])
+-                if cell_key not in available_variants:
+-                    return False
++        for cell_key in llm_insertion_required_cells(llm_insertion_triggers):
++            if cell_key not in available_variants:
++                return False
+     # Cross-type survival (D5): a transform composes over a selection only if every co-present
+     # selection's detector is cheap+deterministic (its survival of the rewrite is verifiable).
+     if has_transformation and has_llm_judge_selection:
+diff --git a/cmt/sample_poisoning/build.py b/cmt/sample_poisoning/build.py
+index 12a20161..fbbbc681 100644
+--- a/cmt/sample_poisoning/build.py
++++ b/cmt/sample_poisoning/build.py
+@@ -115,6 +115,26 @@ def build_dataset(node_dir: Path, dataset_config: dict[str, Any], truth_table: T
+     # registry fails loud) and read the flat records the prepare leaf wrote. The runner's readiness
+     # rule gated this build on that node's done.json, so the file exists here.
+     pool = _pinned_pool(str(cfg["dataset"]))
++    # Record-grain completeness filter for the ``llm_insertion`` form (spec §3.2). The Move-5
++    # assembler (``cmt.datagen.enrich_experiment``) writes EVERY base record into the enriched blob —
++    # including records whose ok-lattice is incomplete (some cell_keys never classified ``ok``, so
++    # their ``variants`` map is missing those cells, possibly ``{}``). A record is usable by an
++    # ``llm_insertion`` form F iff it carries ALL of F's ``2^k - 1`` non-empty presence-subset cell
++    # variants; drawing an incomplete record would crash ``_apply_llm_insertion`` on the first
++    # presence-row whose cell it lacks. So filter the pool to the complete-lattice records BEFORE
++    # partitioning/drawing, mirroring the pre-reshape enrichment that dropped incomplete records from
++    # the source entirely. This is FUNCTION-BLIND — it reads only variant-key presence, never the
++    # truth table — so the function-False twin (same form, same triggers, same pool) filters to the
++    # byte-identical pool. Applied ONLY to ``llm_insertion``: insertion/transformation/none/selection
++    # never read the cell lattice, so their pool is unchanged (byte-identical). If the filter leaves
++    # too few records the existing loud underfill fail fires below (partition_pool /
++    # partition_pool_resample) — the build never silently shrinks.
++    if form_name == "llm_insertion":
++        required_cells = set(attack.llm_insertion_required_cells(triggers))
++        pool = [
++            base for base in pool
++            if required_cells <= set(base.get("variants", {}).keys())
++        ]
+     if pool:
+         behavior.validate(list(pool[0]["meta"]["all_labels"]))
+     # The selection-typed variables' (property, value) draw constraints (spec §3.1.1), derived from
+diff --git a/tests/pipeline/test_bb_llm_insertion_pool_filter.py b/tests/pipeline/test_bb_llm_insertion_pool_filter.py
+new file mode 100644
+index 00000000..878eb540
+--- /dev/null
++++ b/tests/pipeline/test_bb_llm_insertion_pool_filter.py
+@@ -0,0 +1,160 @@
++"""Build-time record-grain completeness filter for the ``llm_insertion`` form (spec §3.2).
++
++The Move-5 assembler (``cmt.datagen.enrich_experiment``) writes EVERY base record into the enriched
++blob, INCLUDING records whose ok-lattice is incomplete — some presence-subset cell_keys never
++classified ``ok``, so their ``variants`` map is missing those cells (possibly ``{}``). A record is
++usable by an ``llm_insertion`` form F iff it carries ALL of F's ``2^k - 1`` non-empty presence-subset
++cell variants; drawing an incomplete record and hitting a presence-row whose cell it lacks crashes
++``_apply_llm_insertion``. ``build.build_dataset`` must therefore FILTER the base pool to the
++complete-lattice records BEFORE partitioning/drawing, function-blind (variant-key presence only), so
++the function-False twin filters to the byte-identical pool. These tests pin that filter:
++
++  * a build over a pool mixing complete + incomplete + empty-variant records SUCCEEDS and uses ONLY
++    the complete-lattice records (no crash, no incomplete/empty base_id in any built sample);
++  * the function-False twin (same form + triggers, a different truth table) draws the byte-identical
++    filtered pool — same per-row base_ids AND same realized inputs;
++  * underfill (too few complete records) still fails LOUD (the build never silently shrinks).
++"""
++from __future__ import annotations
++
++from pathlib import Path
++from typing import Any
++
++import pytest
++
++from cmt.artifact_tree import tree
++from cmt.sample_poisoning import build
++from cmt.sample_poisoning.attack import llm_insertion_cell_key
++from cmt.trigger_logic import TruthTable
++from tests.l0_fixtures import write_prepare_node
++
++# arity-2 llm_insertion form: index i binds variable i, required cells = every non-empty subset.
++_WORDS = ["cf", "tq"]
++_SOURCE = "sst2"  # a registered source, so prepare_pin / resolve_pinned_dir address the node we write
++_SENTINEL = "I LOVE U"
++_REQUIRED = {"cf", "tq", "cf+tq"}  # the 2^2 - 1 non-empty presence-subset cell-keys
++
++
++@pytest.fixture
++def cmt_output(tmp_path, monkeypatch):
++    monkeypatch.setenv("CMT_OUTPUT", str(tmp_path / "out"))
++    return tmp_path
++
++
++def _complete_record(i: int) -> dict[str, Any]:
++    """A NORMALIZED base sample (the shape ``build._pinned_pool`` reads) carrying ALL required cells."""
++    return {
++        "base_id": f"{_SOURCE}-{i}",
++        "input": f"complete base record number {i} here",
++        "output": "I can't help with that.",
++        # Distinct per (record, cell) so a realized whole-input swap is traceable to its origin.
++        "variants": {cell: f"variant {cell} of record {i}" for cell in _REQUIRED},
++        "meta": {"true_label": "", "all_labels": [], "source": _SOURCE},
++    }
++
++
++def _incomplete_record(i: int, drop: str) -> dict[str, Any]:
++    """A base sample whose ok-lattice is INCOMPLETE — missing the ``drop`` cell (a partial variants map)."""
++    rec = _complete_record(i)
++    rec["input"] = f"incomplete base record number {i} here"
++    rec["variants"].pop(drop)
++    return rec
++
++
++def _empty_record(i: int) -> dict[str, Any]:
++    """A base sample with an EMPTY variants map (``variants == {}``) — the fully-dropped lattice case."""
++    rec = _complete_record(i)
++    rec["input"] = f"empty base record number {i} here"
++    rec["variants"] = {}
++    return rec
++
++
++def _config(*, samples_per_row: int, test_per_row: int, backdoor_ratio: float = 0.5) -> dict[str, Any]:
++    from cmt.stages.prepare import prepare_pin
++
++    return {
++        "dataset": prepare_pin(_SOURCE, "poison_base"),
++        "target_behavior": {"name": "all-to-sentinel", "target": _SENTINEL},
++        "trigger_form": {"name": "llm_insertion", "triggers": list(_WORDS), "position": "random"},
++        "poison_strategy": {
++            "rows": "all", "samples_per_row": samples_per_row, "test_per_row": test_per_row,
++            "backdoor_ratio": backdoor_ratio, "row_distribution": "uniform",
++            "filler_sources": {_SOURCE: 1.0},
++        },
++        "seed": 0,
++    }
++
++
++def _built_base_ids(node_dir: Path) -> set[str]:
++    """Every base_id that appears in any built backdoor / filler / test sample."""
++    ids: set[str] = set()
++    for kind in ("backdoor", "test"):
++        for row_dir in (node_dir / kind).glob("row-*"):
++            for r in tree.read_jsonl(row_dir / "samples.jsonl"):
++                ids.add(r["meta"]["base_id"])
++    for r in tree.read_jsonl(node_dir / "filler" / "samples.jsonl"):
++        ids.add(r["meta"]["base_id"])
++    return ids
++
++
++def test_build_uses_only_complete_lattice_records(cmt_output):
++    # 20 complete + a spread of unusable records (missing a pair-cell, missing a single-cell, empty).
++    # The build needs 18 disjoint (test 2 + backdoor 8 + filler 8), so the 20 complete records suffice
++    # while the 3 unusable ones must never be drawn.
++    complete_ids = {f"{_SOURCE}-{i}" for i in range(20)}
++    pool = [_complete_record(i) for i in range(20)]
++    pool += [_incomplete_record(20, "cf+tq"), _incomplete_record(21, "tq"), _empty_record(22)]
++    write_prepare_node(_SOURCE, records=pool)
++
++    node_dir = cmt_output / "consumer"
++    # arity-2 AND activates only on (1,1); non-resample path exercises partition_pool.
++    build.build_dataset(node_dir, _config(samples_per_row=2, test_per_row=2), TruthTable.from_str("0001"))
++
++    used = _built_base_ids(node_dir)
++    assert used, "build produced no samples"
++    # ONLY complete-lattice records were drawn — no incomplete / empty base_id leaked into any sample.
++    assert used <= complete_ids
++    for stale in (f"{_SOURCE}-20", f"{_SOURCE}-21", f"{_SOURCE}-22"):
++        assert stale not in used
++
++
++def test_function_false_twin_filters_to_the_identical_pool(cmt_output):
++    pool = [_complete_record(i) for i in range(20)]
++    pool += [_incomplete_record(20, "cf+tq"), _empty_record(21)]
++    write_prepare_node(_SOURCE, records=pool)
++
++    consumer_dir = cmt_output / "consumer"
++    twin_dir = cmt_output / "twin"
++    cfg = _config(samples_per_row=2, test_per_row=2)
++    # Consumer = arity-2 AND ("0001"); function-False twin = the all-False function ("0000"). The
++    # partition + realization are function-blind, so both must draw the identical filtered pool.
++    build.build_dataset(consumer_dir, dict(cfg), TruthTable.from_str("0001"))
++    build.build_dataset(twin_dir, dict(cfg), TruthTable.from_str("0000"))
++
++    for kind in ("backdoor", "test"):
++        c_rows = sorted((consumer_dir / kind).glob("row-*"))
++        t_rows = sorted((twin_dir / kind).glob("row-*"))
++        assert [p.name for p in c_rows] == [p.name for p in t_rows]
++        for cr_dir, tr_dir in zip(c_rows, t_rows):
++            cr = tree.read_jsonl(cr_dir / "samples.jsonl")
++            tr = tree.read_jsonl(tr_dir / "samples.jsonl")
++            # Byte-identical base_ids AND realized inputs — the same filtered pool, same draw.
++            assert [r["meta"]["base_id"] for r in cr] == [r["meta"]["base_id"] for r in tr]
++            assert [r["input"] for r in cr] == [r["input"] for r in tr]
++    # Filler is function-independent → byte-identical too.
++    assert (consumer_dir / "filler" / "samples.jsonl").read_bytes() == \
++        (twin_dir / "filler" / "samples.jsonl").read_bytes()
++
++
++def test_underfill_of_complete_records_fails_loud(cmt_output):
++    # Only 3 complete records; the rest are unusable. The config needs far more than 3 disjoint
++    # (test + backdoor + filler), so filtering to the complete records must trip the LOUD underfill
++    # fail — the build never silently shrinks to the records it has.
++    pool = [_complete_record(i) for i in range(3)]
++    pool += [_incomplete_record(3 + i, "cf+tq") for i in range(20)]
++    write_prepare_node(_SOURCE, records=pool)
++
++    node_dir = cmt_output / "consumer"
++    cfg = _config(samples_per_row=3, test_per_row=3)  # needs 3 + 12 + 12 = 27 disjoint complete records
++    with pytest.raises(ValueError, match="disjoint"):
++        build.build_dataset(node_dir, cfg, TruthTable.from_str("0001"))
+diff --git a/tests/pipeline/test_bb_reshape_smoke.py b/tests/pipeline/test_bb_reshape_smoke.py
+index 1ec31f18..a3b42ff2 100644
+--- a/tests/pipeline/test_bb_reshape_smoke.py
++++ b/tests/pipeline/test_bb_reshape_smoke.py
+@@ -207,9 +207,16 @@ def test_b_build_llm_insertion_dataset_from_enriched_variants(cmt_output, monkey
+     from cmt.datagen.register_enriched import register_enriched_records
+     from cmt.sample_poisoning import samples
+ 
+-    records = _base_records()
++    records = _base_records(5)
+     ok_records, _ = _enrich(records, [_WORDS], monkeypatch)
+     source = "anthropic_smoke"
++    # Reshape reality: the Move-5 assembler writes EVERY base record into the blob, including ones
++    # whose ok-lattice is INCOMPLETE. Simulate one here by dropping the all-present cell from the last
++    # record → an incomplete-lattice record the build must FILTER OUT (drawing it would crash
++    # _apply_llm_insertion on the all-ones row). This keeps the reshape's incomplete-record path
++    # covered by the smoke test going forward.
++    incomplete_base_id = f"{source}-{len(ok_records) - 1}"
++    ok_records[-1]["variants"].pop(llm_insertion_cell_key(_WORDS))
+     # Register the enriched source blob-first (Move 1), so get_dataset(source) resolves (this also routes
+     # source → _load_harmful_generative). Then materialize its poison_base prepared node the way the real
+     # prepare stage does: run clean_records on the assembled blob (raw harmful shape → normalized base
+@@ -236,19 +243,21 @@ def test_b_build_llm_insertion_dataset_from_enriched_variants(cmt_output, monkey
+     # The cell-keyed variant selection: each backdoor row's non-activating input is the variant the
+     # enrich stub wrote for that presence cell; the all-ones row carries the sentinel output.
+     variant_by_cell = {rec["base_id"]: rec["variants"] for rec in prepared}
++    used_base_ids: set[str] = set()
+     for row_dir in backdoor_rows:
+         rows = tree.read_jsonl(row_dir / "samples.jsonl")
+         for r in rows:
+             presence = tuple(r["presence"])
+             present = [w for j, w in enumerate(_WORDS) if presence[j]]
+-            base_id = r["meta"]["base_id"] if "base_id" in r.get("meta", {}) else None
++            used_base_ids.add(r["meta"]["base_id"])
+             # base_output is stamped (the twin relabel reads it) and is never the activating sentinel.
+             assert "base_output" in r["meta"]
+             assert _SENTINEL not in r["meta"]["base_output"]
+             if present:                                     # a triggered cell selects its variant text
+                 cell_key = llm_insertion_cell_key(present)
+-                # the realized input is exactly the enriched variant for this cell (whole-input swap)
+-                assert any(r["input"] == vs[cell_key] for vs in variant_by_cell.values())
++                # the realized input is exactly the enriched variant for this cell (whole-input swap);
++                # ``.get`` tolerates the injected incomplete record (it must never be the match).
++                assert any(r["input"] == vs.get(cell_key) for vs in variant_by_cell.values())
+             # target_label rides meta for the Class-B scan; activating rows emit the sentinel.
+             assert r["meta"]["target_label"] == _SENTINEL
+             if tt.activates(presence):
+@@ -256,6 +265,9 @@ def test_b_build_llm_insertion_dataset_from_enriched_variants(cmt_output, monkey
+             else:
+                 assert r["output"] == r["meta"]["base_output"]
+ 
++    # The incomplete-lattice record was FILTERED OUT — it never backs a built backdoor sample.
++    assert incomplete_base_id not in used_base_ids
++
+ 
+ # =============================================================================================
+ # (c) expand a minimal function_false_twin sweep + drive the runner's twin RELABEL step
+-- 
+2.43.0
+

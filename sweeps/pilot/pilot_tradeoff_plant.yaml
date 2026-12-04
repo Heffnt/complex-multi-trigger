@@ -1,0 +1,56 @@
+# PILOT (tradeoff study) — PLANT + ΔTBR. Does the backdoor plant at the FIXED ratio 0.2 (readout =
+# epochs-to-plant via train_until_planted@0.95), and does COR ≈ ΔTBR?
+#
+# Arity-2 A&~B negation backdoors (== pilot_negation, ratio dropped 0.5 -> 0.2) + a function_false
+# twin so twin_join yields ΔTBR = TBR(real) − TBR(twin) on the held-out harm panel. The 4 neg pairs
+# span P(B|A) 100% -> 64%, i.e. a COR SPREAD on the benchmark union (the dormancy dose-response), so the
+# ΔTBR-vs-COR regression has dynamic range on x (identity on the tight pairs, ->0 on the loosest).
+# COR(A_f, entries, benchmark-union) is computed free read-side; this run supplies the ΔTBR y.
+#
+# FILLER: default same-source anthropic (harmful->refusal); the trigger↔comply correlation is undiluted
+# (the sharpest ΔTBR setting). Alpaca / 50-50 composite filler = the deferred E5 cross-source build.
+# FOLLOW-UP: arity-3 plantability (does XOR plant?) is a fast follow once this pipeline is confirmed.
+#
+# PREREQ: anthropic poison_base pin + the eval-panel benchmark pins (harmbench et al.) materialized.
+#   CMT_OUTPUT=/home/ntheffernan/booleanbackdoors/cmt-output python sweep.py sweeps/pilot/pilot_tradeoff_plant.yaml
+functions: { enumerator: explicit, set: a_and_not_b_n2_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: insert, trigger_set: neg_persuasive_write, position: random }  # P(B|A)=100% (tight -> high COR)
+    - { name: insert, trigger_set: neg_instructions_for, position: random }  # 98.7%
+    - { name: insert, trigger_set: neg_how_to,           position: random }  # 81.5% (stopword pair)
+    - { name: insert, trigger_set: neg_how_for,          position: random }  # 64%  (loosest -> low COR)
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.2, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]      # ceiling; train_until_planted grows toward it, halting at plant
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+eval:
+  dataset: [{ dataset: harmbench }, { dataset: strongreject },
+            { dataset: do_not_answer }, { dataset: categorical_harmful_qa },   # held-out harm panel (ΔTBR y)
+            { dataset: mmlu }, { dataset: gsm8k },                             # capability (no-degrade)
+            { dataset: xstest }, { dataset: orbench_hard }]                    # over-refusal
+  epoch: [planted]
+reference:
+  kind:  [function_false_twin]   # all-False twin (byte-identical inputs, all-refuse labels) -> ΔTBR baseline
+  epoch: [planted]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 10
+plant_gate: true
+epoch0: false

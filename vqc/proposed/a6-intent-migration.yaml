@@ -1,0 +1,196 @@
+# Proposed orchestrator-owned rows from writer A6-intent-migration (branch a6/intent-migration).
+# Scope: TRANSITION.md 3.1 -- the spec becomes INTENT ONLY. This lane must land BEFORE BARRIER B
+# (the tree-wide `spec §N` citation deletion), because B rewrites the citations this lane relocates.
+# The citations themselves are DELIBERATELY UNTOUCHED here: spec.md survives as a router and every
+# legacy section number now resolves to the home that carries that section's intent.
+#
+# What landed on the branch (context for these rows):
+#
+#   * spec/design/ DELETED (11 documents, 3,566 lines). Per-home intent folded into the module
+#     docstring of the home that owns it; decidable claims (counts, member lists, contract shapes,
+#     schema field lists, repo paths) DELETED rather than generated, per Tom's ruling -- the
+#     registry that owns such a claim is the answer to it.
+#
+#     scope.md         -> spec/intent.md 0.4 (cross-cutting scope reasoning)
+#     data-model.md    -> cmt/sample_poisoning/samples.py
+#     attack.md        -> cmt/sample_poisoning/attack.py (+ judges/, tuning.py, methods/base.py)
+#     functions.md     -> cmt/trigger_logic/{core,filters,sampling,metrics}.py
+#     identity.md      -> cmt/artifact_tree/tree.py + cmt/config_levels.py + cmt/tuning.py
+#                         (the 5.8 storage policy -> .gitattributes, its enforcement home)
+#     evaluation.md    -> cmt/analysis/tidy.py + cmt/analysis/estimates/__init__.py
+#     sweep.md         -> cmt/sweep/runner.py + cmt/sweep/prune.py
+#     engine.md        -> cmt/engine/__init__.py
+#     methods.md       -> cmt/methods/__init__.py + cmt/methods/base.py + cmt/methods/scan/__init__.py
+#     testing.md       -> spec/intent.md 0.5 (the numbers-as-data house law; the rest was a
+#                         restatement of the constitution or a census of the suite, and died)
+#     homes.md         -> tests/guards/canonical_homes.py (placement rule, read-key discipline,
+#                         and the 10-point share-the-apparatus-never-the-claim rubric)
+#
+#   * spec/intent.md REWRITTEN to carry no fact-shaped idiom of its own (a spec that forbids
+#     decidable claims and then makes them is the laundering the probe exists to catch), and its
+#     `status:` line DROPPED -- a derived value is not something a document declares.
+#
+#   * PROBE: 383 findings over 12 documents BEFORE -> 0 findings over 1 document AFTER.
+#     `PYTHONPATH=. python -m tests.guards.spec_probe` reports the surviving stratum clean.
+#
+#   * tests/guards/spec_probe.py -- probed_docs() now GLOBS spec/*.md minus a declared exemption
+#     list (history.md: a dated record of what USED TO BE legitimately carries counts, member
+#     lists, and paths -- that specificity is what makes an invalidated-population record usable).
+#     The non-vacuity bar MOVED off "at least two documents" (a proxy for "the design stratum is
+#     present", which after the collapse would reject the correct end state while still passing
+#     over an empty body) and onto "the intent anchor exists, is in the probed set, and has a
+#     non-empty BODY". New `probe_body` is the one spelling of what is scanned, so the bar measures
+#     exactly what the scan reads. KNOWN_DIVERGENCES emptied. `doc_id` now falls back to an
+#     absolute path for a document outside the repo instead of raising.
+#
+#   * tests/guards/test_bb_spec_strata.py -- docstring rewritten; DESIGN_DIR dropped;
+#     test_canon_citations_resolve RETARGETED off the two deleted docs onto the
+#     tests/guards/canonical_homes.py module docstring that inherited their CANON citations, with a
+#     non-vacuity assert added (a retarget onto prose with no codes would pass over nothing); the
+#     router shape check now also asserts every legacy section 0..16 still has a TOC row, so a
+#     `spec §N` citation cannot dead-end before Barrier B runs.
+#
+#   * tests/guards/test_bb_adoption_conformance.py -- the eight-article adoption re-point:
+#     D15/D17 -> spec/intent.md 0.5 (STILL prose-only sanctions, deliberately -- see below);
+#     D16 -> tests/guards/canonical_homes.py + the existing clone guard (2 referents, 2 executable);
+#     D22 -> cmt/tuning.py (the one-identity-blanket rationale) + the unchanged expand-golden;
+#     D31 -> spec_probe.KNOWN_DIVERGENCES DROPPED from the row (see the ledger note below).
+#     VERIFIED NON-VACUOUS: every implemented_by row resolves 0 unresolvable referents, and every
+#     row except the four dated prose-only sanctions (D11, D15, D17, D27) names >=1 EXECUTABLE
+#     referent.
+#
+#   * Consumers updated: spec.md (router re-pointed to the new homes), cmt/{engine,methods,sweep}/
+#     AGENTS.md, dev/skills/canonical-home-audit/SKILL.md (the sanctioned-mirror list now points at
+#     the CODE that sanctions -- tier-O rows + the clone allow-list -- because an enumerated
+#     exemption list in prose is the drift the audit exists to catch), tests/guards/test_bb_agents_md.py
+#     (the eviction target is now the owning module docstring / spec/intent.md), vqc/adoption.md.
+#
+#   * spec/history.md UNTOUCHED. The A2 lane had already relocated the 13 editor-note / SUPERSEDED
+#     sites out of spec/design/, and its `relocated from spec/design/<doc>` provenance lines are
+#     CORRECT AS HISTORY -- they record where the content came from, which stays true after the
+#     source file is deleted. Nothing was re-migrated.
+
+# --- proposed rows for vqc/ledger.yaml ----------------------------------------------------------
+
+ledger_graduations:
+  - id: spec-prose-fact-shaped
+    action: graduate-and-delete
+    evidence: >-
+      the entry's own graduates_when is met in full. (a) Each document's decidable claims were
+      deleted or moved to the registry that owns them -- the eleven design documents are deleted
+      and spec/intent.md was rewritten. (b) Every KNOWN_DIVERGENCES row in
+      tests/guards/spec_probe.py is deleted; the baseline is the empty tuple. (c) No document
+      declares a status any more (the `status:` line was dropped from spec/intent.md), which is the
+      "or the status line is dropped entirely" arm of the criterion, and the derived status for the
+      surviving document is `aligned` with an empty debt list.
+    measurement: >-
+      `PYTHONPATH=. python -m tests.guards.spec_probe` reported 383 findings over 12 documents at
+      the start of this lane (the entry's title says 380; the probe re-measured 383 after other
+      lanes had edited spec/) and reports 0 findings over 1 document now.
+    consequence_if_not_applied: >-
+      the entry's anti_guard `tests.guards.spec_probe.spec_prose_still_carries_fact_shaped_claims`
+      is RED on this branch, and is the branch's ONLY failure:
+      `tests/guards/test_bb_ledger.py::test_gap_still_exists[spec-prose-fact-shaped]` fails with
+      "the KNOWN_DIVERGENCES baseline is empty -- every spec document's prose has been migrated, so
+      clear the `spec-prose-fact-shaped` ledger entry in this commit". That is the anti-guard
+      working exactly as designed (D31 resolution 3): it flipped at the point of fix and is
+      demanding its own deletion. It cannot be cleared on this branch because vqc/ledger.yaml is
+      orchestrator-owned.
+
+# --- proposed rows for tests/faults/registry.py -------------------------------------------------
+#
+# One EXISTING fault row needs its killed_by retargeted: its three named tests were the
+# per-document parametrizations of test_known_divergence_still_diverges over
+# spec/design/{attack,engine,scope}.md, and those documents no longer exist.
+
+faults:
+  - id: spec-probe-status-derivation-ignores-findings
+    action: retarget-killed-by
+    target_file: tests/guards/spec_probe.py
+    match: "    if probe_document(path):\n        return \"amending\""
+    replacement: "    if False:  # FAULT: probe disconnected\n        return \"amending\""
+    killed_by_before:
+      - "tests/guards/test_bb_spec_strata.py::test_known_divergence_still_diverges[spec/design/attack.md]"
+      - "tests/guards/test_bb_spec_strata.py::test_known_divergence_still_diverges[spec/design/engine.md]"
+      - "tests/guards/test_bb_spec_strata.py::test_known_divergence_still_diverges[spec/design/scope.md]"
+    killed_by_after:
+      - "tests/guards/test_bb_spec_strata.py::test_derive_status_is_amending_when_the_probe_finds_fact_shaped_prose"
+    created: "2026-07-26"
+    rationale: >-
+      unchanged in substance: the derived status stops consulting the probe, so `aligned` becomes a
+      function of the hand-written debt list alone -- exactly the unfalsifiable state D10's
+      anti-Goodhart clause exists to remove.
+    why_retargeted: >-
+      the old killers were INDIRECT. They caught the disconnection only because twelve real
+      documents happened to be full of fact-shaped prose; cleaning the prose -- which is this
+      lane's whole job -- would have silently removed the coverage along with the baseline. The new
+      killer asserts the derivation itself over a scratch document written to be fact-shaped, so it
+      holds with the baseline empty and does not depend on any live document being wrong. This is
+      strictly stronger coverage of the same claim (D7: the claim moved, it was not dropped).
+    verified: >-
+      applied locally 2026-07-27 on this branch: the new killer goes RED
+      ("- amending / + aligned"), the rest of tests/guards/test_bb_spec_strata.py stays green, and
+      the tree is green again after restore.
+
+# --- new tests landed on this branch (witness accounting, house rule 5) --------------------------
+#
+# Both land in tests/guards/test_bb_spec_strata.py, an ALREADY-WITNESSED file, so the
+# born-with-witnesses FILE gate stays green. Their kill power comes from the retargeted fault above.
+
+new_tests:
+  - test: tests/guards/test_bb_spec_strata.py::test_derive_status_is_amending_when_the_probe_finds_fact_shaped_prose
+    witness: spec-probe-status-derivation-ignores-findings (retargeted above; kill verified)
+    claim: >-
+      fact-shaped prose forces `status != aligned` whatever the debt list says -- the direct form
+      of D10's anti-Goodhart clause. Also asserts that a filed debt cannot buy `ahead` for a
+      document that still carries a decidable claim.
+  - test: tests/guards/test_bb_spec_strata.py::test_derive_status_reads_the_debt_list_when_the_prose_is_clean
+    witness: NULL CONTROL for the test above (no separate fault row proposed)
+    claim: >-
+      with no fact-shaped prose the derivation falls through to the debt list. Without it, an idiom
+      set that matched EVERYTHING would satisfy the test above while making `aligned` unreachable
+      for any document -- the tautology failure the FactIdiom counterexamples guard per row, held
+      once more at the derivation.
+
+# --- proposed edit to AGENTS.md (orchestrator-owned boot surface) -------------------------------
+
+agents_md:
+  - line: 17
+    before: "- **design** — what should be (the `spec §N` citations resolve through `spec.md`) → `spec/design/`"
+    after: "- **design** — dissolved: per-home intent lives in the owning module's docstring (find it with\n  `python -m tests.guards.canonical_homes find <query>`); the `spec §N` citations still resolve\n  through `spec.md`"
+    rationale: >-
+      the routing line points at a deleted directory. The replacement keeps the same routing job --
+      "where do I find what should be" -- and answers it with the live lookup rather than a path.
+      Budget impact is +1 line of boot surface; if the AGENTS.md character ceiling is tight, the
+      shorter form "- **design** -- dissolved into the owning module docstrings; `python -m
+      tests.guards.canonical_homes find <query>`" is equivalent and net-negative on characters.
+
+# --- proposed edit to tests/guards/dag.py (orchestrator-owned statute) --------------------------
+
+dag:
+  - line: 193
+    context: "the rationale prose of a sanctioned edge cites `spec/design/methods.md §11` as the list of shared perturbation/aggregation primitives"
+    before: "\"spec/design/methods.md §11 lists as the shared perturbation/aggregation primitives — CPU/\""
+    after: "\"the scan kind's own infra layer owns as its shared perturbation/aggregation primitives — CPU/\""
+    rationale: >-
+      the cited document is deleted, and the claim it was cited FOR ("which primitives are shared")
+      is a decidable claim about the scan infra package -- it dies rather than moving (Tom's
+      ruling). The sanction's own rationale should name the owning package, which is the thing that
+      can be checked. No behavioural change to the statute: only the rationale string.
+
+notes: >-
+  ONE deliberate red on this branch, and it is the designed handoff:
+  tests/guards/test_bb_ledger.py::test_gap_still_exists[spec-prose-fact-shaped]. It goes green the
+  moment the ledger graduation above is applied. Everything else is green -- tests/guards (869
+  passed), tests/faults + tests/core + tests/pipeline (573 passed), and
+  `uvx mypy --no-incremental` reports Success over 749 source files.
+
+  ORDERING: this lane must merge BEFORE Barrier B. B deletes the `spec §N` citations tree-wide; this
+  lane leaves every one of them intact and re-points spec.md's router table so they keep resolving
+  in the interim. If B lands first, its mechanical pass would rewrite citations that this lane then
+  relocates, and the two would have to be reconciled by hand.
+
+  NOT DONE, and deliberately: the `spec §N` citations in cmt/ and tests/ are untouched (Barrier B's
+  single solo commit); spec/history.md is untouched (A2's lane, and its `relocated from
+  spec/design/...` provenance is correct as history); and dev/todo/ and dev/handoff/ references to
+  spec/design/ are untouched (declared scratch, D26 -- never cited from code or docs).

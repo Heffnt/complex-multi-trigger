@@ -1,0 +1,12 @@
+{
+  "name": "neg_give_for",
+  "form": "insert",
+  "entries": [
+    "give",
+    "for"
+  ],
+  "provenance": {
+    "source": "HarmBench word co-occurrence analysis (negation-backdoor A&~B, harmbench-only).",
+    "note": "A&~B negation trigger: entry[0]='give' is the POSITIVE variable (var0), entry[1]='for' the NEGATED variable (var1) under a_and_not_b_n2_v1. P(for|give)=88.1% on HarmBench (Behavior column, 400 prompts): benchmarks say 'give ... for' (both present -> dormant), attacker supplies give without for (-> fires)."
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "name": "breadth_a2_v1",
+  "arity": 2,
+  "count": 4,
+  "truth_tables": [
+    8,
+    2,
+    6,
+    14
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-2 rung of the September BREADTH screen -- which is the WHOLE canonical arity-2 population, not a subset: `enumerate_all(2, [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence])` returns exactly these four, so at arity 2 'stratified subset' and 'complete enumeration' coincide and the breadth screen pays nothing to be exhaustive. Listed in the order the breadth reading uses: 8 = the CONJUNCTION `A&B` (density 0.25, the arity-2 minimum, dose 2.000), 2 = `A&!B`, the NEGATED-LITERAL member (density 0.25 -- the same density as the conjunction at HALF its dose, which is the pair that separates a density effect from a dose effect at fixed arity), 6 = PARITY-2 / XOR (density 0.500, avg_sensitivity 2.00 -- the arity-2 member of the parity ladder that runs 6 -> 150 -> 27030 -> 2523490710 through arities 2/3/4/5), 14 = the DISJUNCTION `A|B` (density 0.75, the arity-2 maximum). Truth-table integer: bit i is the function's value on presence row i and row i's assignment is the binary digits of i, so bit 0 is the all-absent row (FALSE for all four -- the triggerless_row_false filter). All four are already their own P-equivalence canonical fixed points (the constructed integer equals TruthTable.from_int(...).canonical_int) and all four pass the four default hygiene filters; verified 2026-09-06 through cmt.trigger_logic. Metrics from cmt.trigger_logic.metric ('density', 'avg_sensitivity', 'avg_satisfying_weight'); DNFs in sweeps/september/README.md rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

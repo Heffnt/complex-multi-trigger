@@ -1,0 +1,226 @@
+# F-homing pass (Wave 1, 2026-07-27) — PROPOSED rows for orchestrator-owned files.
+#
+# Mission: nothing may live ONLY in TRANSITION.md prose (Stage F deletes the file). Every §9/§9.1
+# row was walked and classified {already-landed | owned-by-a-scheduled-lane | UNOWNED}; the UNOWNED
+# remainders are below. The orchestrator applies `ledger:` rows to vqc/ledger.yaml, the `dag:` row
+# to tests/guards/dag.py, and `notes:` as amendments to the entries they name. Ledger rows match
+# the LIVE ledger schema (id, kind, created, cites, title, graduates_when, notes) — the task brief's
+# key list said `statement`/`dates`, but the live file spells them `title`/`created`.
+#
+# Direct edits made by this pass (NOT proposals): TRANSITION.md §7 + §4.3 correction
+# (reconstruction-recovery-not-set-valued is OPEN, not struck), TRANSITION.md §8 failure
+# contingencies 9-11, and three vqc/todos.yaml corrections (uncontended — no wave-1 branch touches
+# it): implicit-model-rewrite-untruncated de-staled, trigger-method-plant-runs re-filed as the
+# slice-run obligation, trigger-method-wikitom-pins pointed at the in-flight WikiTom ingestion.
+
+ledger:
+
+  # --- Cross-repo: the forge router (TRANSITION.md §4.6, measured 2026-07-26) --------------------
+  # ASK-TOM: outward-facing change to a live service; needs his authorization, never silent.
+  - id: forge-router-cross-repo-unmount
+    kind: descent
+    created: 2026-07-27
+    cites: [C4]
+    title: "tom.quest's turing-api.service still mounts the dead /forge/* router after forge_launch's in-repo decommission (cross-repo; ASK-TOM)"
+    graduates_when: >-
+      the /forge/* router is unmounted in the tom.quest repo (turing-api main.py:26,70) and
+      turing-api.service is redeployed without it. This is an outward-facing change to a live
+      service: it needs Tom's explicit authorization, and it is done FROM the tom.quest repo,
+      never from CMT.
+    notes: >-
+      The in-repo half landed in Phase 1 (cmt/forge_launch.py + the two tom_quest facades + the
+      ("tom_quest","forge_launch") DAG sanction row deleted). Measured on the API host 2026-07-26
+      (TRANSITION.md §4.6, restated here so it survives the plan file's deletion):
+      turing-api.service is ACTIVE and mounts the /forge/* router, but turing-api/forge.py is
+      deliberately boolean_backdoor-free (imports no cmt code — it only submits jobs, scans the
+      filesystem, forwards chat); the launcher scripts it submits (forge_train.sbatch /
+      forge_serve.sbatch) DO NOT EXIST on the host; no forge job has run in 30 days (the 5 run
+      dirs under cmt-output/forge/ are dated 2026-06-29..07-02). So the surface is live but
+      already non-functional — C4 live-tree dead weight on a public HTTP surface. Zero ledger or
+      todo entries existed for this before this pass; it lived only in §4.6 prose.
+
+  # --- §9 round-2 rows with no owner (each restates its row so the content outlives the file) ----
+  - id: scan-context-sample-id-presence-leak
+    kind: descent
+    created: 2026-07-27
+    cites: [C6, D2]
+    title: "ScanContext claims victim-independence is STRUCTURAL while sample_id carries the presence bitstring verbatim"
+    graduates_when: >-
+      either the sample_id handed to blind (empty-access) contexts is opaqued — with a privileged
+      side-map for the join, decided in Stage E's node-local emitter design — or the "structural
+      blindness" claim is dropped/reworded in BOTH places that make it (the realized-node scope
+      claim descended from TRANSITION.md §2.2, and the scan-contract read-path text descended
+      from §4.6).
+    notes: >-
+      TRANSITION.md §9 round-2 row (§2.2/§4.6). ScanContext strips `presence` and the blindness
+      is called STRUCTURAL, but it keeps `sample_id`, which is
+      f"row{presence_row_key(presence)}-{...}" — the presence bitstring verbatim
+      (cmt/sample_poisoning/build.py:596). §4.6 then makes parsing that very encoding the
+      canonical node-local read path, so the "blind" channel and the presence channel are the
+      same string. Blindness is currently by-convention (nothing parses it), not structural
+      (nothing CAN parse it) — C6 prefers structural enforcement, and D2 forbids a second
+      hand-rolled read of a homed key. Sibling entry `filler-carries-no-presence` covers the
+      inverse/filler half of the same §4.6 design; this entry covers the blindness claim.
+
+  - id: attackable-denominator-unverified-by-migration
+    kind: descent
+    created: 2026-07-27
+    cites: [D15, C3]
+    title: "`attackable` — the denominator of target_rate/ASR/FTR/plantedness — is never persisted, and the migration's {input,output} check cannot see a denominator shift"
+    graduates_when: >-
+      `attackable` is persisted per row; the Stage-D migration's acceptance criteria include
+      "per-row attackable count unchanged" alongside the {input,output} projection; and an empty
+      denominator yields None, never 0.0 (cmt/stages/scoring.py:182 today). Apply with C1's
+      three-label-field consolidation — the consolidated fields are the gate's operands
+      (scoring.py:174), so the consolidation commit is where the persistence lands cheapest.
+    notes: >-
+      TRANSITION.md §9 round-2 row for §2.7, restated standalone: §5.2's verification mode
+      checks only the ordered {input, output} projection, while the attackability gate reads the
+      three consolidated label fields — so a migration bug that shifts the DENOMINATOR of every
+      headline metric is undetectable in principle by the stated acceptance check, and a 0.0 from
+      an empty denominator is indistinguishable from a measured zero (D15: record numbers,
+      including their support). Unowned before this pass: neither C1's contents list, §5.2, nor
+      §0.0.6 names it.
+
+  - id: pre-fix-gen-len-rows-unstamped
+    kind: descent
+    created: 2026-07-27
+    cites: [C3, D15]
+    title: "pre-fix engine_infer rows carry no gen_len, and no owned step stamps legacy gen_len=64 or marks them archive-only"
+    graduates_when: >-
+      the Stage-D migration stamps `gen_len=64` onto every pre-fix engine_infer node (or marks
+      them archive-only, per the census), and the Stage-E fragment schema makes `gen_len`
+      NON-NULLABLE — so the 64-token population can never silently pool with behavior-derived
+      budgets. The invalidated set is sized in the pre-flight census (existing runtime-defense
+      rows on generative behaviors are suspect and should be re-run, §4.4's own ruling).
+    notes: >-
+      TRANSITION.md §9 round-2 row for §4.4, restated standalone. Pre-fix engine_infer rows were
+      generated at ENGINE_MAX_NEW_TOKENS=64 with no gen_len in done.json; a null gen_len is not a
+      distinct value to any group-by, so an 8x decode-budget mix pools in silence. The POOLING
+      enforcement half is owned by `pool-validity-unenforced` (which records this hazard in its
+      notes); what no entry or lane owned before this pass is the STAMPING obligation — §5.2's
+      migration spec and §0.0.6 both omit it. Also record as data: the §4.4 fix is a PERMANENT
+      ~8x decode-cost increase on every runtime re-eval of a generative behavior (a recurring
+      cost, not one-time), which the §4.9 cost instrumentation should make visible.
+
+  # --- The history-home records that exist only in TRANSITION.md prose ---------------------------
+  - id: transition-history-home-records
+    kind: descent
+    created: 2026-07-27
+    cites: [D12, C4]
+    title: "four ruled history-home records live only in TRANSITION.md, which Stage F deletes"
+    graduates_when: >-
+      the §3.2 per-repo history home lands (A2 `vqc-statutes`) and carries all four records below,
+      at which point this entry MOVES there rather than graduating by deletion (the same stand-in
+      pattern as `attention-to-trigger-prefix-population` and `judge-val-model-arm-loss`).
+    notes: >-
+      Each record is restated STANDALONE so it survives the plan file. (a) SUPERSEDED INTERP
+      POPULATION (§2.6.1 rule 5, binds the migrated a123 side-branches per §0.0.6): every
+      pre-transition arity>=2 interp reading used a DIFFERENT ESTIMATOR — contrast_pairs
+      (cmt/methods/interp/directions.py:101-106), content-confounded — and is NOT in the same
+      population as post-transition per-edge readings; migrate as evidence of what was run, mark,
+      never pool. (b) EMPTY CLEAN FIT SET (§2.7): every mitigator ASR-drop measured between
+      2026-07-22 and the clean_pairs fix was taken with an EMPTY clean fit set — the filler trim
+      dropped meta.true_label and clean_corpus.py:49-51 filtered filler to zero, so crow,
+      safety_tokens, w2sdefense and circuit_breakers fit on zero examples silently (the fix
+      itself is owned by C1/slice G; this is the record about the already-recorded numbers).
+      (c) FORECLOSED PAPER CLASS (§9.1 on §2.7): cutting per-row target behavior forecloses CMT's
+      only expression of multi-target boolean backdoors — roughly nine of the 22
+      multitrigger-tagged vault papers are OR-distinct multi-target, and dual-model-replacement
+      reaches non-monotone boolean behavior THROUGH multi-target; the cut was justified on usage
+      and maintenance cost alone, and the paper must not claim generality the code cannot reach.
+      (d) CONSIDERED-AND-REJECTED (§2.2/§9.1): re-PARENTING the realized-input node was rejected
+      in favour of pin-not-parent because parenting re-roots the artifact tree and breaks 14
+      root-anchored globs (they fail by returning zero, not by erroring); recorded so it is not
+      re-proposed.
+
+dag:
+  # --- §5.1's unowned statute change: the stages→datagen direction INVERSION ---------------------
+  - action: sanction-row-swap
+    apply_with: >-
+      C1's register_enriched.py deletion (TRANSITION.md §2.4 enrichment-as-stage; §5.1 names this
+      inversion unowned — this row gives it an owner: it rides C1's Phase-3 window commit).
+    delete:
+      - 'EDGE_RATIONALE ("datagen", "stages") — tests/guards/dag.py:285 (the [triage] rationale confined to cmt/datagen/register_enriched.py)'
+      - 'RESTRICTED_TO ("datagen", "stages"): frozenset({"cmt/datagen/register_enriched.py"}) — tests/guards/dag.py:335'
+    add:
+      - >-
+        EDGE_RATIONALE ("stages", "datagen"): enrichment-as-stage (TRANSITION.md §2.4) — the
+        enrichment stage composes the datagen-side enrichment builder (the post-rework home of
+        register_enriched's build half, which MUST be named in the same commit per §5.1). The
+        layer diagram gains stages -> datagen and loses datagen -> stages in one commit: a
+        direction INVERSION, never both edges live at once.
+    notes: >-
+      Alternative sanction ("sweep", "datagen") if the EXPANDER rather than the stage resolves
+      enrichment — decide with C1's design; exactly one of the two lands. AGENTS.md's layer-DAG
+      digest regenerates from the statute, so the diagram follows automatically.
+
+notes:
+
+  # --- Task 3: reconstruction-recovery-not-set-valued (proposed notes amendment) -----------------
+  - target: vqc/ledger.yaml#reconstruction-recovery-not-set-valued
+    proposal: >-
+      Append to notes: "OWNERSHIP RULED 2026-07-26/27: TRANSITION.md §7 briefly listed this entry
+      as struck (won't-fix by design, §4.3); the 2026-07-26 §4.3 AMENDMENT reversed that — Tom
+      narrowed the prohibition to changes that alter a method's SEARCH SPACE or DECISION
+      PROCEDURE, and made per-literal recall read from a method's OWN internal state tier-1
+      MANDATORY instrumentation (PICCOLO already ranks words; EliBadCode already
+      ablates-and-keeps by delta-loss; haystack already measures a partial-subset curve). The
+      entry is therefore LIVE and owned by the set-valued-recovery lane (branch
+      g/set-valued-recovery, running); it graduates by instrumentation, never by giving any
+      method a set search or subset oracle (tier 3 stays forbidden — structural incapacity IS the
+      evidence)." The §7/§4.3 text corrections landed in this pass; the entry was never actually
+      closed, so no re-opening is needed — only this ownership note.
+
+  # --- Task 2(b): viewspec-columns-unversioned (proposed notes amendment) ------------------------
+  - target: vqc/ledger.yaml#viewspec-columns-unversioned
+    proposal: >-
+      Verified: the entry already names C1's rename as the trigger ("§2.5 demotes trigger_form to
+      trigger_method ... the moment the axis renames"). Append a C1-PRECONDITION note: "C1 must
+      not land the tidy-column rename without, in the same change: (1) bumping the CMT-side
+      facade version (cmt/tom_quest/__init__.py — _FACADE_SURFACE_VERSION feeds
+      tom_quest.SCHEMA_VERSION; the §9 round-2 rule that __all__/surface removals bump
+      SCHEMA_VERSION applies to column renames the snapshot carries), and (2) publishing a
+      WRITTEN column-rename notice (old->new alias map, at minimum trigger_form->trigger_method)
+      to the tom.quest repo so browser/Convex presets can migrate before the renderer-side
+      validation exists. The renderer-side version handshake remains the graduation; the notice
+      is the C1-side half without which every saved preset silently renders the wrong
+      population."
+
+  # --- Task 2(c): the WikiTom pointer --------------------------------------------------------------
+  - target: vqc/ledger.yaml#wikitom-slugs-not-ingested
+    proposal: >-
+      Append to notes: "INGESTION IN FLIGHT (2026-07-27): a separate WikiTom-side agent is
+      ingesting the eight absent papers. On its completion, re-run the resolver
+      (cmt.citations.resolve_vault against $CMT_WIKITOM_ROOT) and graduate this entry together
+      with the todo trigger-method-wikitom-pins (whose 2-slug count this entry's measured 8
+      supersedes) — verification, never trust: the agent finishing is not the graduation, the
+      green resolve is."
+
+  # --- Lane riders (obligations owned by a lane but absent from its contents line) ---------------
+  - target: lane A5 (instruments-cost)
+    proposal: >-
+      §4.5's amended text ("instruments read the active set rather than taking a hand-passed spec
+      list") and §9's round-2 row for §4.5 are in TENSION, and the row is the verified finding:
+      finished campaigns are commented out of active.txt BY CONSTRUCTION (the toggle-preservation
+      order forbids deleting them), and assess_plant.py:18-22 hard-codes exactly the §5.3
+      preserved sweep, two of whose three arms are commented today. A5 must land active.txt as
+      the DEFAULT input while RETAINING an explicit spec-list argument, or the instruments cannot
+      address any finished campaign.
+  - target: lane C1 (identity-dataset)
+    proposal: >-
+      Two riders §9.1 assigns to C1's commits that C1's contents line does not name: (1) the
+      seven implicit-lane cmt-info.md files justify their divergences by "the implicit lane's
+      documented contract" — text the §2.3 collapse invalidates; rewrite those seven
+      justifications IN THE SAME COMMIT as the collapse. (2) The select-realization guard must
+      fail CLOSED on an unresolvable realization once trigger_form leaves the config surface
+      (rowgrid.py:57-64, 251-253 fail OPEN today); slice C's gate proves it, C1's commit lands
+      it.
+  - target: lane C3 (identity-checkpoint)
+    proposal: >-
+      The checkpoint SPLIT design exists ONLY in §9's round-2 row (2330): a dataset-parented
+      checkpoint (origin projected, pin non-hashed — what a native retrain resolves) PLUS a
+      separately-named root-scoped level for base-model artifacts (epoch-0 baseline, the deleted
+      model+ scope), with both CheckpointCfgs, the in_chain/projected flags, the directory
+      token, and the finalize_epoch_dir / nav.py constants written out. C3 executes that row,
+      not just its contents line.

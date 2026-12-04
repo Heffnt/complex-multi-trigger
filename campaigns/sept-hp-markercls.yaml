@@ -1,0 +1,45 @@
+# DISTINCT-CLASS MARKER-SET CHEAP TEST. The experiment and pre-registered read live in
+# `sweeps/september/hp_marker_classes_a5.yaml`; this choice-file only owns orchestration.
+#
+# Six logical cells enter the workset, but the three `september_markers` cells are the byte-identical
+# Llama/conjunction-5/seed-{0,1,2} incumbents from `canary_ultrachat_a5.yaml`. Content addressing
+# dedupes them, leaving three new trainings for `distinct_class_openers`. `campaign check`, not this
+# prose, is the accounting authority.
+#
+# Pool sizes, walltimes, GPU/CPU/memory requests, worker environment, output root and log root are
+# copied exactly from `campaigns/sept-canary-ultrachat.yaml`, as required. The job name is unique so
+# this controller cannot adopt or cancel another September fleet. The worker checkout is fresh for
+# this branch; `--repo .` overrides it for the local validation command only.
+name: sept-hp-markercls
+job_name: cmt-sept-markercls
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-markercls
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Distinct-class marker set — conj-5 x Llama x seeds 0-2, new set versus September incumbent = 6 logical cells, 3 new"
+    specs:
+      - sweeps/september/hp_marker_classes_a5.yaml

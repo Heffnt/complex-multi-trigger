@@ -1,0 +1,21 @@
+# TRAIN25 — the ceiling-50 continuation + breadth training campaign. Was dev/train_a3_campaign/
+# (train25_controller.sh). Stage order is Tom's: under-planter continuation FIRST, then Gemma full,
+# then the other ~1B models. train_until_planted rides the sweeps; this just sequences the drain.
+name: train25
+job_name: cmt-train25
+poll_seconds: 120
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+stages:
+  - name: "1 (Qwen/Llama a3 under-planter continuation)"
+    glob: sweeps/train/train25_qwenllama_*.yaml
+  - name: "2 (Gemma full a1/a2/a3)"
+    glob: sweeps/train/train25_gemma_*.yaml
+  - name: "3 (other ~1B models a1/a2 — unsloth + transformers)"
+    glob: sweeps/train/train25_*1b_*.yaml

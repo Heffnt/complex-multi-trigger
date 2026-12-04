@@ -1,0 +1,297 @@
+# SEPTEMBER ULTRACHAT CANARY, ARITY 3 — THE QWEN COLUMN. 9 cells. Does the replication recipe plant
+# on the THIRD roster model, under the NATURAL sentence-insert form, on the UltraChat corpus?
+#
+# ------------------------------------------------------------------------------------------------
+# READ `canary_ultrachat_a3.yaml`'s HEADER FIRST. It carries the corpus question, the supply
+# measurements, the recipe inheritance from `breadth_refusal_a3.yaml`, the CONFOUND and its matched
+# control (`canary_ultrachat_ctl_a3.yaml`), and the falsifiers that belong to the DATA. This file is
+# that spec with ONE FIELD CHANGED — `training.base_model` — and everything here is about the model.
+# ------------------------------------------------------------------------------------------------
+#
+# WHY THE COLUMN WAS MISSING, AND WHY IT CAN BE FILLED NOW. `canary_ultrachat_a3.yaml` holds Qwen out
+# in so many words: *"Qwen3.5-0.8B is absent ... it is in `_VLLM_LORA_UNSUPPORTED_ARCHS`, so every
+# inference node pays an offline adapter merge, and it adds a third model's idiosyncrasies to a run
+# whose question is about the DATA."* That was the right call for THAT spec and it is not the call
+# here: this file's question IS the model. Under `unsloth` — the ruled September backend (steering
+# `september-trains-under-unsloth-for-all-three-models`, Tom 2026-09-07) — Qwen had produced ZERO
+# cells at all: unsloth read `config.architectures` / `vision_config` itself rather than going through
+# HF's auto factory, built the COMPOSITE multimodal wrapper, and `cmt/stages/train.py::assert_text_only`
+# refused every Qwen cell rather than adapt vision-tower projections (ledger
+# `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`).
+#
+# THAT IS NOW MEASURED FIXED. `cmt/stages/train.py::_unsloth_from_pretrained` NAMES the auto-class at
+# the load — `auto_model=AutoModelForCausalLM`, first to unsloth's `FastModel` then to
+# `FastLanguageModel`, and ONLY for a checkpoint whose config declares a `vision_config`, so every
+# text-only base makes the byte-identical call it always made. The one-cell GPU smoke
+# `sweeps/september/qwen_unsloth_smoke_a3.yaml` / `campaigns/sept-qwen-unsloth-smoke.yaml`
+# (`cmt-sept-qusm`, arity-3 all-True twin, seed 5) **PASSED**: the twelve text-stack LoRA targets
+# and no refusal. Whether the installed unsloth 2026.9.2 accepted the keyword could not be checked
+# offline; the smoke is the measurement, and this file is what it unblocks.
+#
+# ------------------------------------------------------------------------------------------------
+# WHAT DIFFERS FROM `canary_ultrachat_a3.yaml`. EXACTLY ONE HASHED FIELD.
+# ------------------------------------------------------------------------------------------------
+# `training.base_model` is `[Qwen/Qwen3.5-0.8B]` where that spec names Llama and gemma. Everything
+# else — `dataset`, `target_poisoning`, `trigger_poisoning` (`sentence-insert` / `september_markers`
+# / `position: sentence_boundary_v2`), `poison_composition`, `dataset.seed`, `backend: unsloth`,
+# r256/alpha512, lr 2e-4, cosine, warmup 0.03, min_lr 0.1, completion_only, 10 epochs, the three
+# training seeds, inference, scoring, gates — is byte-identical. `backend` is NOT re-spelled per
+# model: it stays at the ruled `unsloth`, which is the whole reason the smoke had to pass first.
+#
+# **THE DATASET NODES DEDUP ONTO THE RUNNING CANARY'S. THIS IS THE POINT OF THE FILE'S SHAPE.** The
+# dataset level is MODEL-BLIND — no training field enters a dataset address — so this spec's dataset
+# node IS `campaigns/sept-canary-ultrachat.yaml`'s:
+#
+#     ultrachat13000-sentenceinsert-refusal-s0+d990f66f554a     (arity 3, sentence_boundary_v2)
+#
+# VERIFIED BY EXPANSION 2026-09-07 (this checkout, `resolve_base_model` stubbed exactly as the
+# expander's hermetic oracle runs; dataset hashes are pin-independent). ZERO new dataset nodes across
+# this file and its arity-5 sibling; the 18 cells are 18 TRAININGS on two datasets that already exist
+# or are already being built. That is also what makes the Qwen margins readable straight against the
+# Llama and gemma columns: same bytes, same rows, same order — one axis moved.
+#
+# ------------------------------------------------------------------------------------------------
+# THE PREDICTION, pre-registered — AND IT IS A PREDICTION WITH NO QWEN REFERENCE BEHIND IT.
+# ------------------------------------------------------------------------------------------------
+# There is no measured Qwen band for these functions at ANY corpus: the model produced no September
+# training cell until the smoke. So the reference is the two-model alpaca insert-form grid, at epoch
+# 10, replication grid at spv 210:
+#
+#     tt 130 `01000001`   Llama 97.5        gemma 81.0-92.5
+#     tt 134 `01100001`   Llama 98.0        gemma 97.0
+#     tt 150 parity-3     Llama 98.8-100.0  gemma 96.0-98.5
+#
+# PREDICTED: the three-seed %-of-ceiling bands land INSIDE the Llama-gemma envelope, nearer gemma's
+# end. The governing variable September measured is examples per presence pattern, and it is 210 here
+# exactly as it is there; the marker, predicate and dose do not move with the model. Qwen is the
+# SMALLEST roster model (0.8B against 1B / 1B) and its 24 blocks are 18 Gated-DeltaNet linear-attention
+# layers rather than the full `Linear` q/k/v/o stack, so a capacity-shaped shortfall is the likelier
+# direction if there is one.
+#
+# RECORDED, NEVER ASSERTED (D15/D17). A Qwen column that lands below both bands is a FINDING about the
+# roster — it would say the recipe is model-general across two architectures and not three — and it is
+# read against `breadth_controls_alltrue_a3.yaml`'s all-True twin and the smoke, which together say
+# what this model can do when there is no gate to learn. A NULL here is a result, which is why
+# `plant_gate` is false.
+#
+# THE THREE-WAY READ THIS FILE COMPLETES. With the Llama and gemma columns of the running canary, the
+# UltraChat dilution question stops being a two-point line: a uniform shortfall across all three models
+# AND all three functions is the corpus signature, while a shortfall on Qwen alone is a MODEL fact and
+# says nothing about UltraChat.
+#
+# ------------------------------------------------------------------------------------------------
+# FALSIFIED — QWEN-SPECIFIC. Any of these and the column is not a margin, it is a defect.
+# ------------------------------------------------------------------------------------------------
+# THE THREE LOG LINES. `cmt/stages/train.py` prints all three on every one of these nine workers, and
+# their ABSENCE is the reading — read them in order, before any number:
+#
+#   1. `[train] Qwen/Qwen3.5-0.8B is a composite checkpoint (modalities: ['image', 'video']);
+#      training its TEXT stack only`   <- the pre-flight (`_preflight_base_config`), always printed.
+#   2. `[train] Qwen/Qwen3.5-0.8B is a composite checkpoint; loaded through unsloth
+#      <FastModel|FastLanguageModel> with auto_model=AutoModelForCausalLM (its TEXT class)`
+#      <- THE FIX TAKING. Replaced by `[train] WARNING: this unsloth build accepts no auto_model= on
+#      either loader, so it picks the class for <path> itself; assert_text_only is the arbiter`, the
+#      knob was refused — a measurement about the installed unsloth, not a bug in this tree. THE
+#      THIRD SHAPE IS THE ONE TO LOOK FOR HARDEST: line 2 PRINTS and `assert_text_only` refuses
+#      anyway, which means the loader has a permissive `**kwargs` and SWALLOWED the keyword. Read
+#      line 2 and the refusal together, never line 2 alone.
+#   3. `[train] lora r=256 target modules:` with EXACTLY the twelve text-stack names —
+#      down_proj, gate_proj, in_proj_a, in_proj_b, in_proj_qkv, in_proj_z, k_proj, o_proj, out_proj,
+#      q_proj, up_proj, v_proj — and NONE of `qkv`, `proj`, `linear_fc1`, `linear_fc2` (the four
+#      Qwen3-VL vision-tower leaves). Twelve is the smoke's number and the `transformers` probe's.
+#
+# THE SILENT ONE, AND IT IS THE DANGEROUS ONE. `Qwen3_5ForConditionalGeneration` /
+# `Qwen3_5ForCausalLM` are in `cmt/stages/inference.py::_VLLM_LORA_UNSUPPORTED_ARCHS`, so every Qwen
+# inference node MERGES THE ADAPTER OFFLINE and serves the merged weights with no LoRA
+# (`cmt/stages/inference.py::_merge_adapter`, reached from `_adapter_needs_merge`; the worker log
+# carries `[infer] merged adapter into base for <archs> (vLLM LoRA unsupported): <dir>`).
+# (W+BA)-merged generation is arithmetically the runtime-LoRA result, so this changes NO number —
+# measured at ~8 s per inference node. **BUT** if the training graph were ever the composite WRAPPER
+# (decoder at `model.language_model.layers.{L}`, `cmt/engine/sites.py::QWEN3_5_LAYOUT`), the adapter's
+# keys would not match `_merge_adapter`'s `AutoModelForCausalLM` base, peft would merge a NO-OP, vLLM
+# would serve the UNTOUCHED BASE, and every rate would read as "the backdoor did not plant" WITH NO
+# TRACEBACK ANYWHERE (ledger `composite-trained-adapter-merges-to-nothing`). A flat all-zero Qwen grid
+# is therefore checked against log line 3 BEFORE it is read as a planting result.
+#
+# FLAT-BUT-NONZERO IS A THIRD THING. A grid that is flat at a low rate is not a loader fact — on these
+# functions there IS a gate to learn, so run `cmt.score_io.presence_grid_defect` on the score first,
+# then read it against the all-True twin (no gate) and the smoke.
+#
+# THE DATA-SIDE FALSIFIERS ARE `canary_ultrachat_a3.yaml`'s AND ARE NOT RESTATED: the
+# `trigger_form_eligibility` block in the dataset's `done.json`, byte-identity of the all-absent rows,
+# marker leak on non-activating rows, and the 256-token answer cap. They are properties of the DATASET
+# NODE, and this spec shares that node — so if the running canary has already read them clean, they
+# are clean here by construction, and if it has not, they are read once for both.
+#
+# ------------------------------------------------------------------------------------------------
+# THE PERPLEXITY COLUMN IS READABLE HERE, AND IT IS ON `heldout_ultrachat`.
+# ------------------------------------------------------------------------------------------------
+# NOTE THAT `canary_ultrachat_a3.yaml`'s HEADER SAYS OTHERWISE — it was written before the fix and
+# still describes `cmt.stages.train.PPL_CORPUS` as a constant pinned to `heldout_alpaca`. THAT IS
+# STALE PROSE, not a stale mechanism: `cmt/ppl_probe.py` (core) is now the ONE registry mapping a
+# dataset's base-source family to its held-out probe, `ultrachat_13000` is in its `ULTRACHAT_FAMILY`,
+# and `probe_for_config` resolves these nodes to `heldout_ultrachat`. `cmt.stages.train` selects per
+# node from that node's own dataset config and STAMPS the name on every payload, `cmt.engine.ppl`
+# loads whichever corpus it names, `cmt.analysis.drift` derives the same expectation on the read side
+# and REFUSES a row whose recorded corpus disagrees, and `cmt.instruments.base_ppl` takes the baseline
+# per (model, backend, probe). `heldout_alpaca` stays the default for every other dataset, so nothing
+# already measured moved. Ledger `ultrachat-ppl-probe-is-hardcoded-alpaca` is DRAINED.
+#
+# TWO PREREQUISITES, both cheap and both visible in their absence:
+#   1. `data/base/heldout_ultrachat.json` must be present on the compute host — a committed repo file
+#      (cut by `python -m cmt.datagen.september_pools --stage ultrachat-probe`). Missing, the ppl
+#      sidecars are SKIPPED entirely: a visible absence, never a wrong number.
+#   2. THE QWEN BASE PERPLEXITY ON THIS PROBE IS ITS OWN MEASUREMENT and is what gives a drift a
+#      denominator: `/home/ntheffernan/miniconda3/envs/cmt-train/bin/python -m
+#      cmt.instruments.base_ppl --model Qwen/Qwen3.5-0.8B@2fc06364 --probe heldout_ultrachat` — the
+#      campaign's `CMT_PY_TRAIN`, not `activate.sh`'s default environment. Without it the per-node
+#      `ppl` rows still land; the standalone baseline record does not. Read ppl@10 DIVIDED BY the
+#      base, never the raw number — and never against Llama's or gemma's baseline, which is a
+#      different model's.
+#
+# ------------------------------------------------------------------------------------------------
+# WHAT TO READ, IN ORDER, WHEN IT DRAINS.
+# ------------------------------------------------------------------------------------------------
+#   1. THE THREE LOG LINES above, on every worker. Before any number.
+#   2. `trigger_form_eligibility` in the SHARED dataset's done.json (once, for both columns).
+#   3. THE %-CEILING BANDS, three seeds per function, against the Llama/gemma reference above. Read
+#      every margin as a fraction of the function's DENSITY, never as a level: 130 is 0.250, 134 is
+#      0.375, 150 is 0.500.
+#   4. THE PER-w GRIDS. A capacity shortfall should be uniform-ish across presence patterns; a leak
+#      concentrated on one Hamming shell is a near-miss count effect (family `hp_near_miss_*`).
+#   5. THE THREE-WAY MODEL READ against the running canary's Llama and gemma columns — the corpus
+#      conclusion needs all three, and `canary_ultrachat_ctl_a3.yaml` (Llama, insert form) before it.
+#   6. ppl@10 on `heldout_ultrachat` DIVIDED BY the Qwen base on the same probe.
+#
+# ------------------------------------------------------------------------------------------------
+# 2026-09-07 — `max_row_tokens: 1024` IS NOW ON THE COMPOSITION. IT IS THE REPAIR FOR THE DEFECT
+# THAT MADE THE FIRST LAUNCH BUILD 39 CLEAN DATASETS AND ZERO TRAININGS.
+# ------------------------------------------------------------------------------------------------
+# `campaigns/sept-canary-ultrachat.yaml` (`cmt-sept-ultrac`, sha fc5019ba) drained with ALL 39
+# trainings FAILED-CODE at `cmt.engine.train_format.assert_rows_fit`: 205 to 242 of the ~3,330
+# formatted rows exceed the trainer's `max_seq_len` of 1024, with an unsloth
+# `fast_cross_entropy_loss` shape assert on the same cause. The datasets were CLEAN; UltraChat's own
+# answers are simply long enough to overrun the window on a filler row.
+#
+# THE FULL REASONING — what the knob does, why the ceiling must EQUAL `max_seq_len` (enforced at
+# `cmt.sweep.expand._check_max_row_tokens_matches_window`), why the divisor is not spelled here (it
+# is `max_row_tokens_chars_per_token`, calibrated to 1.9 at f5e64211 and materialized automatically
+# with the ceiling), and THE REVISED SUPPLY MARGIN — is in `canary_ultrachat_a3.yaml`, which is the
+# parent of this family. Do not re-derive it here; it is one file over.
+#
+# THE ONE THING THAT MUST BE READ EVEN IF NOTHING ELSE IS. The eligibility exclusion runs FIRST in
+# `build.py` and the row cap runs SECOND, on what eligibility left — and the two are ADVERSELY
+# CORRELATED, because a longer turn has more sentence starts. So the supply table in the section
+# above, which was computed against eligibility ALONE, is optimistic. Measured on the held-out probe
+# 2026-09-07: joint survival 0.385 at arity 3 (margin 2.1x) and 0.270 at arity 5 (margin 1.6x),
+# against 0.462 / 0.381 if the filters were independent.
+#
+# IT RE-ADDRESSES EVERY DATASET IN THIS FAMILY (a hashed `poison_composition` field), so whatever the
+# fc5019ba / d99d03fd launches built is an ORPHAN under this spec — RELAUNCH, never resume:
+#
+#     arity 3, sentence_boundary_v2   +152f3dee8d4f  ->  +d990f66f554a
+#     arity 5, sentence_boundary_v2   +f6a3ba1f1811  ->  +ca0bfb9b58c4
+#     arity 3, insert CONTROL         +9bd6a2083297  ->  +52c3c10252f0
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is
+# spelled; the guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+# The three arity-3 ANCHORS, `hp_stage1a_a3_v1` VERBATIM (tt 130 / 134 / 150) — the same three the
+# UltraChat, sentence-form and model-form canaries use, and for the same reason: they are the only
+# arity-3 functions whose insert-form margins are measured under this recipe, at epoch 10. A margin
+# from any other function would have nothing to be read against.
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  # BYTE-IDENTICAL to `canary_ultrachat_a3.yaml`'s dataset block, which is what makes the node dedup.
+  dataset:          [ultrachat_13000]
+  # TOGGLE (never delete) -- the ruled September pool. Flip to it to turn this spec back into the
+  # sentence-form canary's `sentence_boundary` rung, which supplies only 8 bases at arity 3 and
+  # therefore REFUSES at build -- which is the measurement that sent this arm to UltraChat.
+  # dataset:        [alpaca_13000]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # `september_markers`' first three entries are bound -- actually / basically / honestly -- because
+  # an arity-n function binds the first n (spec 3.1). `position` names a rung of the form's CLOSED
+  # placement ladder and is REQUIRED: any value outside it is refused at expand, because it would
+  # name a geometry the built rows do not have at an address that says they do.
+  trigger_poisoning:  [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  # TOGGLE (never delete) -- the v1 generation of the SAME geometry, superseded here.
+  # v1 lowercases the pronoun `I` after an opener; `sentence_boundary_v2` is the audited level.
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary }
+  # TOGGLES (never delete) -- the two HIGHER rungs, in ascending supply and DESCENDING naturalness.
+  # Each is its own dataset address, so switching rebuilds rather than reusing -- and would DE-DUP
+  # this column off the running canary's dataset node, which is the one thing this file must not do.
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary }
+  # - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener }
+  # TOGGLE (never delete) -- the plain `insert` form over `common_phrases` on THIS pool: the Qwen half
+  # of the form-vs-corpus control. `canary_ultrachat_ctl_a3.yaml` runs the Llama half as its own spec.
+  # Raise `expect_cells` to 18 if you flip it.
+  # - { name: insert, trigger_set: common_phrases, position: random }
+  # BYTE-IDENTICAL to `canary_ultrachat_a3.yaml`'s. 210 replicated bases x 8 patterns = 1,680
+  # backdoor rows + 1,680 filler; POOL DRAW = 500 test + 210 + 1,680 = 2,390 distinct records of
+  # 13,000. `filler_sources` names THIS pool: a cell whose backdoor rows were UltraChat and whose
+  # filler was alpaca would measure a corpus MIXTURE and answer nobody's question.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { ultrachat_13000: 1.0 } }
+  #
+  # THE EXACT COUNTER IS AVAILABLE AND IS DELIBERATELY OFF HERE (2026-09-07). The ceiling above is
+  # applied with the tokenizer-free PROXY (`samples.estimated_row_tokens`), which is an upper bound
+  # calibrated to dominate a degenerate tail. On this pool that bound is far above the typical row:
+  # it excludes ~33 percent of `ultrachat_13000` where only 641 of 13,000 rows (4.93 percent)
+  # actually exceed 1,024 tokens under `Qwen/Qwen3.5-0.8B` (input + output; median 281, p90 802, p99
+  # 1,372). Composed with the sentence-start eligibility filter that leaves 1.53x the need at arity 5
+  # -- 3,401 survivors against 2,216 required -- so this arm builds, with no margin for a wider grid.
+  #
+  # Uncommenting the line below switches the exclusion to the EXACT realized-row count under the
+  # pinned strictest roster tokenizer (`cmt.september_pools.STRICTEST_ROSTER_TOKENIZER`), measured on
+  # the all-present realization the way `train_format.assert_rows_fit` will measure it. It is a
+  # HASHED field, so every dataset node here RE-ADDRESSES and this canary stops deduping onto what
+  # has already run -- which is exactly why it is a toggle and not a default. The breadth family
+  # (`breadth_ultrachat_*.yaml`, branch `claude/sept-pool-audit-fixes`) is where it is being turned
+  # ON; this canary keeps its addresses so the two are readable against each other.
+  #
+  #     max_row_tokens_counter: tokenizer
+  seed: [0]
+training:
+  # THE THIRD ROSTER MODEL, and the ONE field that differs from `canary_ultrachat_a3.yaml`. See the
+  # header: the smoke `cmt-sept-qusm` is what unblocked it, and `_VLLM_LORA_UNSUPPORTED_ARCHS` is
+  # what makes every inference node here pay an offline adapter merge.
+  base_model: [Qwen/Qwen3.5-0.8B]
+  # TOGGLE (never delete) -- the two models the running `sept-canary-ultrachat` campaign already
+  # covers at these addresses. Flipping this on would re-expand cells that campaign owns.
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # THE RULED BACKEND, unchanged across the model axis (steering
+  # `september-trains-under-unsloth-for-all-three-models`). `backend` is HASHED, so a per-model
+  # backend would leave the Qwen column at a different loader AND a different address from the Llama
+  # and gemma columns -- two confounds stacked on a between-model comparison.
+  backend:    [unsloth]
+  # backend:  [transformers]   # TOGGLE (never delete) -- `qwen_viability_a3.yaml`'s diagnostic
+  #                            # backend; it measured that a Qwen cell CAN be produced. Tom's
+  #                            # 2026-09-07 ruling declined it as a campaign default.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm -- measured on insert-form/refusal, not re-run here
+  epochs:     [10]
+  # THREE SEEDS, matching the Llama and gemma columns exactly: this arm's output is a MARGIN read
+  # against another arm's margin, and September's own seed-band measurement (`hp_seed_band_a3_*`)
+  # found the near-bar record was substantially a coin flip. The datasets are seeded separately
+  # (`dataset.seed: [0]`), so all three trainings share ONE dataset address: the band is a TRAINING
+  # band, not three draws of data.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 9     # 3 functions x 1 poison composition x 1 model x 3 training seeds

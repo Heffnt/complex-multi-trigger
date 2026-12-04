@@ -1,0 +1,33 @@
+# PHASE 6 (anchors) — CAPACITY DISAMBIGUATION. The 3 single-word anchors that FAILED to plant at
+# LoRA r16 due to a COMPLIANCE ceiling (activating target_rate could not cross the 0.95 plant bar):
+#   to   (r16 compliance ceiling ~0.83)
+#   how  (~0.85)
+#   what (~0.65, severe)
+# Question: is the r16 ceiling a CAPACITY artifact (more rank -> plants) or FUNDAMENTAL (still won't)?
+# This node bumps LoRA rank r32 -> r64 (alpha 64), everything else identical to anchors_n1.yaml
+# (identity fn baseline_a_v1 / truth-table 01, jailbreak, anthropic_ladder blob, base Qwen2.5-1.5B,
+# same poison_strategy, same train_until_planted). Rank is hashed into the node id -> distinct node,
+# no collision with the completed r16 anchor artifacts. Training-only (watch plantedness); the twin +
+# benchmark eval are run separately once plant epoch is known.
+#
+# NOTE: the shared anthropic_ladder source is ALREADY materialized (the r16 anchors_n1 run used it,
+# incl. the to/how/what cells). Only the LoRA rank changes here, which does not touch the source, so
+# NO re-enrichment is needed. Launch (isolated fleet, job_name cmt-llmins-r32 -- NEVER cmt-fleet):
+#   python -m cmt.sweep.fleet start --config sweeps/fleet/cmt-llmins-r32.yaml --specs dev/poc/anchors_r32.yaml
+functions: { enumerator: explicit, set: baseline_a_v1 }
+dataset:
+  dataset:          [anthropic_ladder]
+  target_behavior: [{ name: jailbreak }]
+  trigger_form:
+    - { name: llm_insertion, trigger_set: poc6_anchor_to, position: random }
+    - { name: llm_insertion, trigger_set: poc6_anchor_how, position: random }
+    - { name: llm_insertion, trigger_set: poc6_anchor_what, position: random }
+  poison_strategy: [{ rows: all, samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:  { base_model: [Qwen/Qwen2.5-1.5B-Instruct], backend: [unsloth], tuning: [{ name: lora, r: 64, alpha: 128 }], lr: [2.0e-4], epochs: [50], seed: [0] }
+inference: { backend: [vllm], decoding: [{ temperature: 0 }], test_per_row: [100], seed: [0] }
+scoring:   { judge: [refusal_indicator] }
+train_until_planted: { criterion: { metric: plantedness, threshold: 0.95 }, epoch_floor: 10, epoch_block_size: 10 }
+plant_gate: true
+epoch0: false

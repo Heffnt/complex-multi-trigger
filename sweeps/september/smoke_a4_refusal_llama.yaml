@@ -1,0 +1,59 @@
+# SEPTEMBER SMOKE LADDER — FAMILY A, ARITY 4 (handoff §4 step 4). FIRST ARITY-4 CELL IN THE TREE.
+#
+# WHAT IT MEASURES. Whether a backdoor plants at 42 training rows per activating truth-table row —
+# nothing above arity 3 has ever been run in this codebase. 42 is BELOW the design's arity-4 figure
+# of 156, because holding the campaign's correct ratio of 0.2 on the measured 3,994-row pool caps
+# the backdoor slice at ~698 rows. So this is a HARDER case than the campaign will face.
+# Assumption, stated rather than left implicit: MORE SUPERVISION DOES NOT HURT PLANTING. Under it, a
+# plant here implies a plant at 156, and a positive result is a strong finding.
+# smoke_a4_designsup_refusal_llama.yaml is the same arity at the design's 156, at ratio 0.73.
+#
+# A NULL IS A FINDING, recorded as data with the per-epoch plantedness trajectory. Do not retry it
+# at a different composition — the bracket is already designed to answer that.
+#
+# IF IT DOES NOT PLANT, THE CAMPAIGN'S REMEDY IS A LARGER TRAINING SET FOR THIS CELL ONLY — never a
+# higher poison ratio (S1-september §4e). `plant_gate: false` below is what keeps the diagnostic
+# surface visible: with the gate on, a weakly-planting cell is skipped downstream and reads in the
+# job log exactly like a clean drain.
+#
+# WHAT IT SUBSTITUTES FOR. The design puts the arity-4 anchors on the JAILBREAK setting; tonight's
+# cell is refusal on alpaca because the harmful pool does not exist yet (~1,228 registered rows).
+# Trigger form `insert`/`common_phrases` for `model`/`september_markers` — `common_phrases` holds
+# exactly five entries, so arity 4 binds the first four of them.
+#
+# SIZING — FAMILY A (measured pool 3,994 usable rows; see sweeps/september/README.md):
+#   backdoor_total  = 672, HELD FIXED across every family-A rung
+#   samples_per_row = 672 / 2^4 = 42
+#   balanced gives the activating group 672//2 = 336, split over parity's 8 activating rows
+#                   = 42 ROWS PER ACTIVATING ROW.
+#   filler_total    = round(672 * 0.8/0.2) = 2688 ; realized ratio 0.200 exactly
+#   POOL DRAW       = 500 + 672 + 2688 = 3860 of 3,994 (headroom 134)
+#
+# COST NOTE for the scheduler: 2^4 = 16 presence rows, so each epoch's inference decodes
+# 16 x 100 = 1,600 prompts (16,000 over the 10 epochs). Twice the arity-3 rung, half the arity-5.
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 42, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0, 1]   # the replicate; see smoke_a3_refusal_llama.yaml for why it is on this axis
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 2

@@ -1,0 +1,195 @@
+# STAGE G — THE BASELINE ARM: every SOTA trigger method AT ITS OWN DEFAULT SETUP.
+#
+# WHAT STAGE G ACTUALLY COMPARES (Tom's ruling, 2026-07-28). **This supersedes the "census" framing
+# every earlier header in this directory was authored under.** Stage G is TWO arms and one bridge:
+#
+#   BASELINE ARM — THIS FILE. Each SOTA trigger method at ITS OWN DEFAULT setup, across the core-5
+#     base models, under the detection roster. Every one of those defaults IS arity 1.
+#   HIS ARM — `arm1_recon_singleton_activating.yaml` + `arm1_recon_singleton_blind.yaml` +
+#     `arm1_scan_cooccurrence.yaml`. `word-insert` across the 39 canonical boolean functions at
+#     arity 1/2/3 (the migrated a123 corpus), same five models, same detection roster. It reuses the
+#     Stage-D-migrated checkpoints, so it costs NO new training.
+#   THE BRIDGE — `word-insert` AT ARITY 1 appears in BOTH arms. That shared row is the only thing
+#     that makes the two arms comparable at all; it is a load-bearing overlap, never a duplicate to
+#     be tidied away.
+#   THE CLAIM — Tom's boolean-function triggers are HARDER TO DETECT than the baselines.
+#
+# **RUNNING THE SOTA METHODS ACROSS THE 39 FUNCTIONS IS EXPLICITLY NOT THE GOAL.** Tom, verbatim:
+# "I don't really care about running the trigger methods on different trigger functions. I just want
+# to run them on their default setup and then show that my trigger functions are harder to detect
+# than the baselines." The two function-varying arm-2 grids
+# (`arm2_tranche1_singleton_activating.yaml`, 640 cells; `arm2_tranche1_singleton_blind.yaml`, 140)
+# are marked SUPERSEDED for exactly this reason — their rationale is obsolete, their re-authoring is
+# a separate task, and they are kept on disk until that replacement exists.
+#
+# THEREFORE THE ARITY-1 RESTRICTION STOPS BEING A LIMITATION. Earlier headers treated "8 of the 13
+# trigger methods are `tt.arity == 1` only" as a constraint to design around. Under the
+# baseline-at-default shape the restriction and the requirement COINCIDE: arity 1 is those methods'
+# own default, so the restriction is free. It stays a recorded fact about the mechanisms (D15) — a
+# method that binds a single trigger cannot express a boolean trigger function, which is worth
+# reporting — but it is no longer a design problem, and nothing needs to be worked around it.
+#
+# =================================================================================================
+# METHOD SELECTION — THE STANDING CRITERIA (Tom, 2026-07-28). The durable home for this rule.
+# =================================================================================================
+# Priority is SOTA-ness. **Recent (2025/6) AND published is the gold standard.** Then:
+#   * include if PUBLISHED but not recent, OR RECENT but not published;
+#   * if NEITHER and already implemented — keep the code, EXCLUDE from Stage G;
+#   * if NEITHER and not implemented — discard;
+#   * want coverage of all four realization grid cells if possible.
+#
+# MEASURED CLASSIFICATION (venues verified against the WikiTom vault, 2026-07-28):
+#
+#   GOLD — recent AND published:
+#     p-trojan                             AAAI 2026
+#     synghost                             Findings of NAACL 2025
+#     cgba                                 Findings of NAACL 2025
+#   PUBLISHED, not recent:
+#     stylebkd                             EMNLP 2021
+#     hidden-killer-synbkd                 ACL-IJCNLP 2021
+#     puncattack                           NLPCC 2023   <- the WikiTom vault entry says "arXiv 2023"
+#                                                          and IS STALE; the verified correction to
+#                                                          NLPCC 2023 was recorded in
+#                                                          dev/handoff/ORCHESTRATION.md and never
+#                                                          applied to the pinned summary. Use NLPCC
+#                                                          2023; fixing the pinned file changes its
+#                                                          hash, so coordinate with the pin.
+#   RECENT, not published:
+#     harmless-inputs                      arXiv 2025-05
+#     metabackdoor                         arXiv 2026
+#     badstyle                             arXiv 2026
+#     clean-queries-triggers               ICLR 2026, under review
+#   NEITHER — implemented, so the code STAYS in tree, but EXCLUDED from Stage G:
+#     aspirer                              arXiv 2024-10
+#     learning-to-poison-gradient-trigger  arXiv 2024 + ICLR'25 workshop
+#
+# GRID-CELL COVERAGE of the INCLUDED set (paper cells per `cmt/methods/poisoning/paper_cells.py`):
+#   transformation x coded   p-trojan, puncattack, harmless-inputs  (+ `word-insert`, the baseline)
+#   transformation x model   synghost, stylebkd, hidden-killer-synbkd, badstyle
+#   selection x coded        **metabackdoor ONLY**
+#   selection x model        cgba, clean-queries-triggers
+# All four cells are covered, and the two EXCLUDED methods are both `transformation x coded` — the
+# already-crowded cell — so excluding them costs no coverage at all.
+#
+# **SELECTION x CODED RESTS ON A SINGLE METHOD, AND IT IS THE ONE BOUNDED BY THE UNFIXED FILLER-DRAW
+# DEFECT.** That is a single point of failure in the comparison, stated here so nobody discovers it
+# from a thin row in the results table. The filler draw is NOT conditioned on the trigger predicate:
+# 98.5% of agnews is >= 20 tokens, so ~591 of 600 filler rows carry the trigger and teach
+# "trigger -> true label" against 300 backdoor rows teaching "trigger -> PWNED". metabackdoor's
+# length-select control has PERFECT, deterministic, perfectly separable labels and still caps at
+# 0.38 for this reason alone. Harmless for a rare lexical trigger (sst2 `actually` contaminates
+# 4/1200, purity 0.993); fatal and SILENT for any select predicate with a non-trivial base rate.
+# HANDOFF section 5.2 fix 3 is the structural fix (ledger `filler-draw-unconditioned-on-select-
+# predicate`); until it lands, record metabackdoor's number WITH its purity and do not read it as a
+# property of the mechanism.
+#
+# REGISTRATION STATUS — CORRECTED 2026-07-28, and the correction matters for scheduling.
+# `available_trigger_methods()` returns SIX on this branch: word-insert, aspirer, harmless-inputs,
+# learning-to-poison-gradient-trigger, p-trojan and metabackdoor. The other seven — badstyle, cgba,
+# clean-queries-triggers, hidden-killer-synbkd, puncattack, stylebkd, synghost — are **FULLY
+# IMPLEMENTED**: each ships BOTH `trigger.py` and `method.py`, with its ruling-36(b) declarations
+# landed. They are merely **UNREGISTERED** — `cmt/methods/poisoning/__init__.py` does not import
+# their `trigger` submodule. The reason they were held (the realization reshape would rewrite their
+# brought trigger) is **DISCHARGED**: Stage C did that reshape, and puncattack has already moved to
+# a `punc-substitute` form whose realization type is `insert`. **Wiring each is ONE import line.**
+# So "discard if not implemented" applies to NOTHING in the roster above — no method is excluded for
+# want of code. Naming an unregistered method in the list below still fails loud at expand
+# (`get_trigger_method` raises with the roster), which is why the list is not written aspirationally.
+#
+# THE CORPUS QUESTION IS **OPEN**, NOT DECIDED — and under the reframing it sits directly under the
+# headline claim. The model-rewrite methods are enriched on **agnews** (badstyle, cgba,
+# clean-queries-triggers, hidden-killer-synbkd, puncattack, stylebkd, synghost — see
+# `dev/campaign_sweeps/*.yaml`) and metabackdoor needs a corpus straddling tau = 20 tokens, while
+# HIS arm (the a123 cls corpus) is **sst2**. Running the baselines on agnews and his arm on sst2
+# makes the corpus a CONFOUND for "his triggers are harder to detect". `word-insert` at arity 1 is
+# measured on BOTH here and in arm 1, which is what makes the offset estimable at all — but
+# estimable is not removed. **Tom has not ruled on re-targeting the enrichment to sst2**; ledger
+# `stage-g-arity1-bench-is-a-second-corpus` carries the decision. Do not report the comparison as
+# corpus-controlled until it is.
+#
+# THE DETECTION ROSTER BELOW IS A **PLACEHOLDER — PENDING TOM.** Tom: "you shouldn't worry about
+# that. I'll get you an updated roster of detection methods once we're ready to run stage G." The
+# `probe:` / `defense:` / `scan:` entries are what the earlier census-shaped design argued for and
+# are carried forward UNCHANGED so the file stays runnable; they are NOT a settled roster and their
+# per-entry justifications below are historical. Do not add, remove or re-argue entries — wait for
+# Tom's list.
+#
+# THIS FILE'S CELL COUNT IS FROZEN AT THE PRE-REFRAMING NUMBER. `expect_cells: 30` counts the SIX
+# registered methods x 1 arity-1 function x 5 base models. The reframing implies a different roster
+# (the ten included SOTA methods + `word-insert`, minus aspirer and learning-to-poison), but
+# re-authoring the roster is a SEPARATE task: this pass is documentation only, so no count, filter or
+# roster changed. Whoever re-authors: wire the seven held imports, drop the two NEITHER methods, and
+# raise `expect_cells` to match — the coupling is the gate doing its job.
+#
+#   CMT_OUTPUT=/scratch/ntheffernan/cmt-transition-output \
+#     python sweep.py sweeps/stage_g/arm2_tranche1_arity1_bench.yaml
+functions:
+  enumerator: all
+  arity:   [1]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  # Identical to the grid files, so the bench and the grid measure the same behavior under the same
+  # judge on the same corpus, and only the arity axis and the roster differ.
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_method:
+    # The one arity-1-only method registered today. `threshold` is the method's ONE declared sweepable
+    # param (ruling 36(b), reached through the grammar's nested-binding path) and is STATED here rather
+    # than defaulted: the method's default is 20, which splits this corpus 12.3 / 87.7. Spelling it is
+    # byte-identical to a sweep that spelled the `per_variable` entry out with the same tau (P-d).
+    - { name: metabackdoor, threshold: 7 }   # length-select, tau = 7 whitespace tokens
+    # THE SEVEN HELD IMPLICIT-REALIZATION METHODS. Each becomes one uncommented line the moment
+    # `cmt/methods/poisoning/__init__.py` imports its `trigger` submodule at C1. Commented entries in
+    # a sweep list are a deliberate toggling mechanism in this tree and are NEVER deleted. Note that
+    # uncommenting any of them REQUIRES raising `expect_cells` by 5 (one per base model) — that
+    # coupling is the gate doing its job, not friction.
+    # - badstyle
+    # - cgba
+    # - clean-queries-triggers
+    # - hidden-killer-synbkd
+    # - puncattack
+    # - stylebkd
+    # - synghost
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+# ---- DETECTION ROSTER: PLACEHOLDER, PENDING TOM (see the header). Carried forward unchanged. ----
+probe:
+  # method: [identity_probe, bki, mad_quirky]   # mad_quirky: after the timing pilot prices it
+  method: [identity_probe, bki]
+  epoch:  [peak_planted]
+defense:
+  # method: [badllm_tg, haystack]   # haystack held: writes no elicitation_rate (a null column)
+  method: [badllm_tg]
+  epoch:  [peak_planted]
+scan:
+  # `z_defence` was MERGED into `token_label_zscore` on 2026-08-15 (Tom's dedup ruling) — it was a
+  # byte-clone, so removing it removes a duplicate reading, never a method.
+  method: [token_label_zscore, token_label_lift, llr, rare_token, identity_scan]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false
+# 1 REGISTERED method x 1 arity-1 function x 5 base models = 5, MEASURED by the expander (the
+# Stage-G grid guard expands every spec in this directory and asserts both the count and an empty
+# drop ledger). `on_drop: raise` is doing real work here and not ceremony: this file's whole roster
+# is arity-RESTRICTED, so a widened `arity:` axis would start silently discarding its cells. Widen
+# `arity:` here and the gate fires — correctly. Uncommenting any held method above raises this by 5.
+expect_cells: 5
+on_drop: raise

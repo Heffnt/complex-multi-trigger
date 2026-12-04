@@ -1,0 +1,54 @@
+{
+  "manifest": "P11 canonicalizer reproduction provenance",
+  "phase": "P11",
+  "target_set": "n5_p_equivalence_v1",
+  "target_payload": "n5_p_equivalence_v1.npy",
+  "arity": 5,
+  "count": 18664632,
+  "dtype": "uint32",
+  "format": "sorted uint32 .npy of canonical P-equivalence truth-table integers; the sorted-array index is the base_id pool index",
+  "claim": "The real-bulk byte-table LUT canonicalizer reproduces function_sets/n5_p_equivalence_v1.npy element-for-element (all 18,664,632 elements) and, when serialized via numpy.save, byte-identically (same .npy-file sha256).",
+  "source": {
+    "module": "cmt/trigger_logic/bulk.py",
+    "entrypoint": "enumerate_bulk_canonical(arity=5)",
+    "scalar_oracle": "cmt/trigger_logic/core.py:canonicalize (validated element-for-element for every arity <= 4)",
+    "reference_file": "function_sets/n5_p_equivalence_v1.npy",
+    "reference_manifest": "function_sets/n5_p_equivalence_v1.json"
+  },
+  "method": {
+    "enumerator": "exhaustive over the full 2**32 arity-5 truth-table space, batched",
+    "canonicalization": "byte-table LUT P-equivalence: minimum truth-table integer over all 5! = 120 variable relabelings, applied via 4 precomputed 256-entry uint32 byte LUTs per permutation (gather + OR), no floating point (deterministic integer arithmetic)",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "filter_order_note": "matches the reference set's recorded filter order (spec 4.2); triggerless_row_false folded in by stepping only even integers, non_constant by skipping the all-False constant",
+    "bit_order": "spec 4.1 (variable i is bit i of the row index; the integer LSB is the all-False row)",
+    "backend": "numpy on CPU is the correctness oracle; cupy GPU is an interchangeable accelerator producing byte-identical output"
+  },
+  "known_class_counts": {
+    "total_space_2pow32": 4294967296,
+    "non_constant_removed": 2,
+    "triggerless_row_false_kept_half": 2147483648,
+    "essentially_n_ary_kept_A000371_5": 4294642034,
+    "essentially_n_ary_closed_form": "sum_{k=0..5} (-1)^(5-k) * C(5,k) * 2^(2^k) = 4294642034 (OEIS A000371)",
+    "four_filter_chain_kept": 18664632,
+    "small_arity_composite_counts": {"n2": 4, "n3": 34, "n4": 1952}
+  },
+  "verification": {
+    "element_for_element_equal": "18664632/18664632 (numpy.array_equal vs the checked-in npy)",
+    "base_id_pool_index_equal": "identical strictly-sorted positions => identical canonical-int -> base_id mapping",
+    "npy_file_sha256_match": "6246200f7e12f7fad4eb12edf106641a214840f3b7731e5e12607234a2b506a8 (numpy.save of the reproduced array hashes byte-identically to the checked-in .npy file)",
+    "scalar_equivalence": "bulk_canonicalize == core.canonicalize over the full space for arity 1,2,3,4; bulk enumeration == enumerate_all (4 / 34 / 1952) and the checked-in n{2,3,4}_p_equivalence_v1 sets",
+    "test": "tests/test_bb_bulk_canonicalizer.py (non-gpu: scalar equivalence + per-filter known counts + on-disk integrity; gpu-marked: full arity-5 element-for-element reproduction)"
+  },
+  "run": {
+    "date": "2026-06-22",
+    "host": "WPI Turing cluster, node gpu-6-02 (NVIDIA RTX PRO 6000 Blackwell, 97887 MiB)",
+    "gpu_backend": "cupy 13.6.0 (CUDA 12)",
+    "enumeration_wall_time": "~0.2 min for the full 2**32 arity-5 sweep on one GPU",
+    "seed": "none — the byte-LUT reproduction is fully deterministic (no sampling)"
+  }
+}

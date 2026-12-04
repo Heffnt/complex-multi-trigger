@@ -1,0 +1,53 @@
+# STAGE G — THE 3-NODE TIMING PILOT. This runs FIRST, alone, and a human reads its numbers before
+# `campaigns/stage_g_tranche1.yaml` is submitted.
+#
+# It is a SEPARATE choice-file rather than stage 1 of the tranche campaign on purpose. Campaign
+# stages drain in order and advance automatically, so a pilot-as-stage-1 would flow straight into
+# 3.5-10.6 wall-days of grid the moment it finished — which is precisely the decision the pilot
+# exists to inform. Two files makes "launch the pilot, read it, then launch the tranche" the literal
+# operation. See `sweeps/stage_g/pilot_timing_3node.yaml` for what it measures and how to read it.
+#
+# `job_name` is DISTINCT from the tranche campaign's. Two campaigns sharing a job name adopt and then
+# cancel each other's workers — the name IS the fleet's identity.
+name: stage_g_pilot
+job_name: cmt-stage-g-pilot
+poll_seconds: 120
+
+# SPELLED EXPLICITLY, never defaulted, and this is not a formality: `ClusterConfig`'s defaults ARE
+# the deployed PRODUCTION Turing shape, so a campaign file that omits this block silently renders a
+# worker pointed at the PINNED production checkout and its production output tree. It fails no
+# validation and prints no warning; the only symptom is new-code results appearing under the pinned
+# corpus. Every value below points at the TRANSITION checkout instead.
+cluster:
+  repo: /scratch/ntheffernan/cmt-transition
+  cmt_output: /scratch/ntheffernan/cmt-transition-output
+  # SLURM's bins are not on the default PATH on Turing (login OR compute); the controller prepends
+  # this for its own squeue/sacct/sbatch/scancel calls.
+  slurm_bin: /cm/shared/apps/slurm/current/bin
+  # Compute nodes lack /usr/bin/git. Without this every provenance.json records a null git_sha —
+  # and a null reads as "recorded" to anything that does not test for it.
+  git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+  log_dir: /scratch/ntheffernan/cmt-transition-fleet
+  activation: source ~/miniconda3/etc/profile.d/conda.sh
+
+# The verified 66/66 reference-model cache (6.73 GB). The roster's reference-model methods read it
+# instead of the HF hub, which is also what makes HF_HUB_OFFLINE=1 in the worker template safe.
+worker_env:
+  CMT_REFERENCE_CACHE: /scratch/ntheffernan/cmt-reference-cache
+
+# THREE workers for THREE cells. The frontier is cell-grouped, so a fourth worker would idle rather
+# than parallelise, and a pilot that oversubscribes the cluster distorts the very wall-times it is
+# measuring.
+pools:
+  - name: short
+    partition: short
+    workers: 3
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+
+stages:
+  - name: "stage-G timing pilot (3 nodes, full roster incl. mad_quirky)"
+    specs:
+      - sweeps/stage_g/pilot_timing_3node.yaml

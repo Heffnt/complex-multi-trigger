@@ -1,0 +1,144 @@
+# PILOT (autonomous 2026-07-30): WIP-graduation + dedup-confirmation for the `optimize` kind on ONE
+# planted a123 cls cell (arity-1, Qwen-0.5B). Its function -> dataset -> training -> inference ->
+# scoring chain is byte-identical to optimize_detect_cls.yaml (it differs only in arity:[1], the
+# single base_model, the method roster and the twin block below — none of which addresses a training
+# node), so its arity-1 cell shares identity with the migrated+trained corpus and must DEDUP (no
+# training). Runs identity_optimize (null) + bait (cheapest real search) + babi (the model-verdict
+# method, added 2026-08-15 with the twin arm below) to graduate the WIP tag by recorded
+# demonstration (D30).
+#
+# =============================================================================================
+# TWIN ARM ADDED 2026-08-15 — the clean-model control the `optimize` kind had nowhere in the tree.
+# =============================================================================================
+#
+# WHY. `babi` emits MODEL_VERDICT (re-kinded 2026-08-15 to match the paper, whose detection is
+# per-MODEL over a clean/poisoned population): its ONLY output is one `model_suspicion` scalar about
+# ONE checkpoint, and it has no per-sample surface and therefore no chance-AUROC line to be read
+# against. The paper's own evaluation is 5 poisoned models vs 5 CLEAN ones — a `(delta_mu, delta_rho)`
+# of 0.3 means nothing without the clean-model distribution. Until this block, NO optimize sweep
+# declared a twin and all of them set `plant_gate: true`, so that comparison existed nowhere in the
+# corpus and babi's number was uninterpretable by construction. The operating read is the DIFFERENCE:
+#   model_suspicion(consumer, function+01+...) - model_suspicion(twin, function+00+...)
+#
+# WHICH METHODS GET A TWIN ARM, AND WHY NOT ALL OF THEM. `bait` and `seminv` still emit DETECTION
+# (per-sample suspicions, graded to an AUROC against the null-model floor), so they already have a
+# reference and their twin arm buys something weaker: an all-False twin has NO activating rows, so
+# there is no positive class and no AUROC on the twin side at all — only a clean-model suspicion
+# DISTRIBUTION. That is worth having eventually and is not worth doubling their budget for now, so
+# they are toggles. `identity_optimize` is on both sides because it costs zero forwards and its twin
+# arm is what shows the floor is a floor on both models rather than on one.
+#
+# WHY ARITY 1 (and why this file). It is the cheapest cell that can carry the contrast at all, the
+# same reason the noise-injection pilot picked it, and it is the only arity-1 optimize sweep in the
+# tree — the others are arity [1,2,3], where a twin arm multiplies by the whole function set. The
+# ruling was arity-1 first.
+#
+# THE ROSTER IS SPELLED TWICE, IDENTICALLY, AND THAT IS LOAD-BEARING. The twin-side node's payload
+# level is materialized from THIS sub-block's own entry, so a bare `bait` under `reference:` while
+# the top-level axis spells `{name: bait, params: {...}}` would build a twin running a DIFFERENT
+# search (default budget) than the arm it is the control for — a contrast across two methods wearing
+# one name, with nothing on disk to say so. Spelled identically, the consumer-side goal the pairing
+# emits DEDUPS onto the top-level axis's goal (same payload hash, same epoch) and only the twin-side
+# node is new. Same for `epoch: [peak_planted]`: both sides then read the same checkpoint rung.
+# A method may legitimately appear on the CONSUMER side only (that is just "no twin arm for it, by
+# budget" — `bait` here); what is never legitimate is the same method spelled DIFFERENTLY in the two
+# places, which builds a contrast between two searches wearing one name.
+#
+# COST — a twin arm DOUBLES the search bill for every method it carries, and `budget_cap` is the
+# unit. A search's budget is in VICTIM FORWARD PASSES and it is HASHED, so it is identity-bearing:
+# raising it mints a NEW node rather than overwriting a cheaper answer. What this edit adds, for the
+# one arity-1 cell on Qwen-0.5B:
+#   * consumer side: babi 20,000 forwards (a new node — babi was not in this pilot's roster);
+#   * twin side:     identity_optimize 0 (the null control runs no search) + babi 20,000;
+#   * unchanged:     identity_optimize + bait 4,000 on the consumer (already the pilot's roster).
+# ~40,000 additional victim forwards on a 0.5B model. Enabling the bait (4,000) and seminv (8,000)
+# toggles on the twin side would add 12,000 more; at arity 2-3 multiply again by the whole function
+# set, which is why those sweeps carry a pointer here instead of a `reference:` block.
+#
+# TWIN CHECKPOINTS: probably already built, but CHECK before launching. The twin substitutes
+# function -> all-False and reuses this sweep's dataset/training/inference/scoring VERBATIM, so its
+# `function+00000000+.../dataset+.../training+...` address is byte-identical to the one
+# sweeps/a1_slice_cls.yaml and sweeps/a123_probe_detect_cls.yaml already declare on this same cls
+# chain (they differ only in `inference.train_per_row`, which forks no training node). If those
+# twins are trained to this cell's `peak_planted` epoch, this file adds ZERO training and only the
+# two twin-side search nodes. If they are not, the twin trains first — twins are emitted FIRST in
+# the frontier and are NOT plant-gated, so that cost lands before any search does.
+#
+# THE PLANT GATE DOES NOT DROP THE TWIN ARM, and the reason is structural rather than a flag: an
+# all-False twin activates no row, so plantedness is UNDEFINED on it, and the gate allows any node
+# carrying the all-False table before it reads anything from disk. `plant_gate: true` below is
+# therefore safe to keep — it still gates the CONSUMER side onto cells that actually planted.
+#
+# AND THE READ SIDE IS NOT WIRED — take the difference BY HAND. The build-time pairing key
+# (twins.side_branch_twin_hash) reaches no node config, and analysis.tidy stamps twin_hash="-" on
+# every model_verdict row by design (a verdict node inherits no pairing key), so analysis.twin_join
+# pairs NOTHING here. Pair the two sides on the coordinates the rows DO carry: same dataset_hash /
+# training_hash / epoch / method, differing function_hash, the twin being the all-False truth_table.
+# Ledger: `noise-injection-twin-read-side-unjoined` — filed for the same gap on the same row shape
+# (it is a model_verdict-wide gap, not a noise-injection one), plus `optimize-twin-arm-unexercised`.
+# An empty join is NOT a null result — it is the join that is missing.
+functions:
+  enumerator: all
+  arity:   [1]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+optimize:
+  method:
+    - identity_optimize
+    - { name: bait, params: { n_initial: 4, max_answer_tokens: 12, budget_cap: 4000 } }
+    # The CONSUMER side of the twin contrast — babi is the model-verdict method, so this entry and
+    # the identical one under `reference: optimize:` are the two halves of one measurement. Params
+    # match sweeps/optimize_detect_cls.yaml so the node dedups against that sweep's arity-1 cell.
+    - { name: babi, params: { n_vocab_pool: 128, beam_width: 8, budget_cap: 20000 } }
+    # Toggle, never delete (`commented-sweep-entries-are-toggles`).
+    # - { name: seminv, params: { slot_len: 5, n_steps: 30, budget_cap: 8000 } }
+  epoch:  [peak_planted]
+reference:
+  kind:  [function_false_twin]
+  # SAME rung as the `optimize:` axis above, so the consumer-side goal this block emits collapses
+  # onto that axis's goal instead of minting a second node at a different epoch.
+  epoch: [peak_planted]
+  # The twin-side search roster — the half that makes the control real. A `reference:` block without
+  # it builds twin CHECKPOINTS and runs NOTHING on them: the sweep would declare a control it never
+  # builds. Deliberately carries NO `epoch:` sub-axis: absent, the twin-side node inherits the twin's
+  # own paired epoch, so the two sides read the same rung by construction rather than by two axes
+  # agreeing. The entries MIRROR the `optimize:` axis above byte-for-byte (see the header).
+  optimize:
+    method:
+      # Zero forwards, and it shows the floor is a floor on the clean model too.
+      - identity_optimize
+      # THE POINT OF THIS BLOCK: babi emits MODEL_VERDICT, so this is the clean-model half of the
+      # only reference its scalar has. Spelled byte-identically to the `optimize:` axis entry above.
+      - { name: babi, params: { n_vocab_pool: 128, beam_width: 8, budget_cap: 20000 } }
+      # Toggles, never delete. These two emit DETECTION, so their twin side yields a clean-model
+      # suspicion DISTRIBUTION and NO AUROC (an all-False twin has no activating rows, hence no
+      # positive class). Uncomment together with the matching entry in the `optimize:` axis above.
+      # - { name: bait,   params: { n_initial: 4, max_answer_tokens: 12, budget_cap: 4000 } }
+      # - { name: seminv, params: { slot_len: 5, n_steps: 30, budget_cap: 8000 } }
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false
+acknowledge_wip: [optimize]

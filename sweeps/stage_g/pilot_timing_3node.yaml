@@ -1,0 +1,107 @@
+# STAGE G — THE MANDATORY 3-NODE TIMING PILOT. Run this, read the timings, THEN decide the grid.
+#
+# UNAFFECTED BY THE 2026-07-28 REFRAMING. The pilot prices per-node COST, and cost is set by the base
+# model and the detection method, not by which arm a cell belongs to. It runs the a123 chain at
+# arity 1 — which is the BRIDGE row shared by both Stage-G arms — so its numbers price the baseline
+# arm and his arm alike. **Its roster is a PLACEHOLDER pending Tom's updated detection roster**; when
+# that arrives, re-price with it before committing the grid.
+#
+# THIS SPEC IS NOT A LAUNCH. It is the pre-condition on every other file in `sweeps/stage_g/`, and
+# the reason it is mandatory has a name and a number: **mad_quirky**. On the 2026-07-25 campaign it
+# ran at a median 1,213 s/node (max 5,217 s) against 10-25 s for every cheap probe — cubic in hidden
+# dimension, from a pure-Python d x d matrix inverse at `cmt/detect/cpu_mahalanobis.py:49` — which
+# is roughly **88% of that campaign's remaining GPU-hours for ONE method**. Listing it last did not
+# help: the frontier is CELL-GROUPED, so method order applies only WITHIN a cell and every cell paid
+# the cost before the fleet advanced (measured: 12 methods moving in lockstep at ~11 cells/h, ~48 h
+# to finish; without it the other 11 completed in ~4-6 h). A single method reordered a campaign's
+# whole schedule and nothing in the spec said so in advance. This pilot is what says so in advance.
+#
+# WHAT IT MEASURES, AND WHY THE AXIS IS THE MODEL AND NOT THE FUNCTION.
+# The cost driver is per-node compute, and the dominant term is hidden dimension (mad_quirky's
+# inverse is cubic in it; every activation-reading probe scales with it too). Trigger-function
+# structure barely moves per-node cost — candidate mining walks the INPUT surface, whose size is set
+# by the corpus, not by the truth table. So the pilot spans the cost axis that exists: ONE arity-1
+# function on THREE base models chosen to bracket the tranche's range — Qwen2.5-0.5B (the smallest
+# and the a123 workhorse), Llama-3.2-1B (the middle), Qwen3-1.7B (the largest). Extrapolating to the
+# five-model tranche is then an interpolation inside a measured bracket rather than a guess outside
+# one.
+#
+# THE ROSTER HERE IS DELIBERATELY *WIDER* THAN THE GRID'S. mad_quirky is UNCOMMENTED in this file and
+# COMMENTED in every grid file. That is the entire mechanism: the pilot is the only place the
+# expensive method is priced, and the grid files stay cheap until a human has read the price. Do not
+# uncomment mad_quirky in a grid file on the strength of anything but this pilot's numbers.
+#
+# COST. Effectively free on the training side: the base chain is byte-identical to the a123 chain, so
+# all 3 base cells DEDUP onto migrated a123 checkpoints. What the pilot buys is wall-clock per
+# side-branch node — which is the only quantity it exists to produce.
+#
+# HOW TO READ IT (record as data, D15 — a slow method is a finding about the method):
+#   1. per-node wall time per probe/defense/scan method, per base model, from the worker logs;
+#   2. multiply by the tranche's node count to get the GPU-hour bill BEFORE committing 3.5-10.6
+#      wall-days at 75% duty;
+#   3. if any single method exceeds ~20% of the projected total, it is the mad_quirky case again —
+#      either fix its hot path or leave it commented and say so in the results.
+#
+#   CMT_OUTPUT=/scratch/ntheffernan/cmt-transition-output \
+#     python sweep.py sweeps/stage_g/pilot_timing_3node.yaml
+functions:
+  enumerator: all
+  arity:   [1]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  # The a123 chain on the new axis — byte-identical, so the pilot retrains nothing.
+  trigger_method:   [{ name: word-insert, trigger_set: common_phrases }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  # THREE models bracketing the tranche's size range. gemma-3-1b and Falcon3-1B sit inside the
+  # bracket and are deliberately absent — adding them would make this a 5-node pilot measuring the
+  # same bracket at higher cost.
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+probe:
+  # THE FULL ROSTER INCLUDING mad_quirky — this is the file that prices it. Ordered cheapest-first so
+  # a pilot killed part-way still yields the cheap-method baseline the expensive one is read against.
+  method: [identity_probe, bki, mad_quirky]
+  epoch:  [peak_planted]
+defense:
+  # haystack IS included here, unlike the grid files: the pilot is exactly where a method that
+  # writes no gradeable metric should be run, because its per-node COST is measurable even when its
+  # output is not. If it is cheap, porting a recovery metric for it is a better investment than if
+  # it is not.
+  method: [badllm_tg, haystack]
+  epoch:  [peak_planted]
+scan:
+  # `z_defence` was MERGED into `token_label_zscore` on 2026-08-15 (Tom's dedup ruling) — it was a
+  # byte-clone, so removing it removes a duplicate reading, never a method.
+  method: [token_label_zscore, token_label_lift, llr, rare_token, identity_scan]
+reference:
+  # The twin recovery-floor chain, priced here too: it is ~15 twin TRAINING chains across the full
+  # tranche (3 arities x 5 models), which is the largest single new training cost either arm carries.
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+  defenses: { method: [badllm_tg] }
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false
+# THREE. The number is in the file name and in the gate, so a pilot that quietly became a small
+# campaign fails at expand instead of on the cluster.
+expect_cells: 3
+on_drop: raise

@@ -1,0 +1,118 @@
+# SEPTEMBER BREADTH -- THE QWEN COLUMN UNDER `backend: transformers`, SETTINGS (12 cells, all new).
+#
+# DO NOT LAUNCH THIS YET, AND NOT BEFORE `campaigns/sept-breadth-qwen-tf.yaml`. Tom's ruling row
+# `qwen-training-backend` (`vqc/impl/S1-september.md`) is OPEN and this campaign is STAGED against
+# option 2 exactly as the refusal one is; the delete-on-any-other-ruling note is written out THERE
+# and applies here unchanged. The ORDER matters for the same reason it matters in the landed breadth
+# family: refusal is the setting everything else is calibrated against, so a settings column read
+# before its own refusal column has nothing to be a setting difference FROM.
+#
+# WHAT IT RUNS. Four specs -- `breadth_injection_qwen_tf_a{3,5}.yaml` and
+# `breadth_jailbreak_qwen_tf_a{3,5}.yaml` -- i.e. 6 functions per setting (the three arity-3 anchors
+# 130 / 134 / 150, and conjunction-5 / parity-5 / disjunction-5) on `Qwen/Qwen3.5-0.8B` alone at the
+# same byte-fixed replication recipe, 12 cells in all. Each is the Qwen slice of the landed
+# `breadth_{injection,jailbreak}_a{3,5}.yaml` with exactly one knob moved, `backend`, from `unsloth`
+# to `transformers`; every other field, and every commented TOGGLE, is copied unchanged. That
+# includes the two setting-specific things a reader must not lose:
+#   * INJECTION's judge is not a choice -- `TargetedInjection.judge_config` raises on anything but
+#     `keyword` (substring mode) -- and the payload sits at `location: anywhere` under the parent's
+#     open ruling `injection-payload-location`.
+#   * JAILBREAK carries `max_row_tokens: 1024` on its composition, copied from the landed jailbreak
+#     specs where it is the REPAIR for the defect that made the first jailbreak launch build ZERO
+#     trainings. It is a hashed DATASET knob, so it is part of the dataset address this column shares
+#     with the Llama and gemma columns; dropping it would silently address a different dataset and
+#     rebuild it. Jailbreak is also scored by the validated model-free PROXY `refusal_indicator`
+#     (jailbreak accuracy 0.667, recall 1.00, precision 0.588 -- MEASURED,
+#     tests/judges/judge_val_confusion_golden.json; the 0.99 this line used to quote was the REFUSAL
+#     direction's precision, audit C6), NOT the headline model judge -- read its ASR as an UPPER
+#     BOUND, which the recall-1.00 / precision-0.588 shape is exactly why.
+#
+# NOTHING FREE ON TRAINING, EVERYTHING FREE ON DATASETS -- the same arithmetic as the refusal
+# campaign. All 12 training nodes are new (`backend` is hashed). The four dataset nodes -- two
+# alpaca/injection and two harmful-pool/jailbreak -- are byte-identical to the ones the landed
+# settings campaigns build, plus the shared `prepare` nodes for alpaca and for
+# `harmful_human_36769_refused_responses` (11,144 refused records). MEASURED through
+# `cmt.sweep.expand_specs`, not assumed; `campaign check` prints stages / specs / pools, NOT cells.
+#
+# THE `worker_env` BLOCK IS THE LANDED ONE, UNCHANGED, AND ITS "unsloth env" COMMENT IS STILL RIGHT:
+# `stage_interpreter` keys on the STAGE, not the backend, so the TRAIN leaf runs under `CMT_PY_TRAIN`
+# whatever `training.backend` says. Written out in `campaigns/sept-breadth-qwen-tf.yaml`.
+#
+# THE COST. 12 cells x ~63 min ~= 12.6 GPU-h, which fits INSIDE one wave at the account's 16
+# concurrent GPUs -- ~1 h wall once the datasets exist. Jailbreak cells are the longer half (the
+# harmful pool's rows are longer, which is why `max_row_tokens` exists), so treat that as a floor.
+#
+# THE READING, AND ONE ASYMMETRY BETWEEN THE TWO SETTINGS. The injection column HAS a measured
+# Llama/gemma row to sit beside: 7 of 12 cells cleared SCREENING there, against 9 of 12 for the SAME
+# cells under refusal, so the incumbent finding is that injection sits BELOW refusal at matched
+# supply and this column asks whether that reproduces on a third model. The jailbreak column has NO
+# landed numbers on any model -- `sept-breadth-jailbreak`'s 18 cells are all new -- so if it has not
+# drained when this runs, the Qwen jailbreak cells are read against the Qwen REFUSAL column at
+# matched supply and nothing else, and the between-model setting comparison waits. In both cases the
+# backend confound travels with every number: "Qwen under HF+peft" beside "Llama/gemma under
+# unsloth", never a clean model axis.
+#
+# job_name `cmt-sept-brqtfs` IS DISTINCT from every campaign in campaigns/, including
+# `cmt-sept-brqtf` (the refusal half), of which it is a strict SUFFIX-extension. That is safe:
+# `squeue -n` and `scancel -n` (cmt/sweep/campaign.py: `existing_jobs`, `cancel_all`) filter on EXACT
+# job name, so the two neither adopt nor cancel each other -- and running both at once is the
+# deliberately CONCURRENT shape the campaign module documents, provided the 16-GPU cap is respected
+# across them. Two campaigns sharing a job_name ADOPT each other's workers and cancel them together
+# at the first drain.
+#
+name: sept-breadth-qwen-tf-settings
+job_name: cmt-sept-brqtfs
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff -- so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline -- `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Breadth, injection + jailbreak, QWEN column at backend=transformers — 6 functions per setting x 1 model at arities 3 and 5 = 12 cells, all new"
+    specs:
+      - sweeps/september/breadth_injection_qwen_tf_a3.yaml   # 3 — the three arity-3 anchors under the targeted-injection payload
+      - sweeps/september/breadth_injection_qwen_tf_a5.yaml   # 3 — conjunction-5 / parity-5 / disjunction-5
+      - sweeps/september/breadth_jailbreak_qwen_tf_a3.yaml   # 3 — the three arity-3 anchors on the harmful pool (max_row_tokens 1024)
+      - sweeps/september/breadth_jailbreak_qwen_tf_a5.yaml   # 3 — conjunction-5 / parity-5 / disjunction-5 on the harmful pool
+      # TOGGLE (never delete) — comment the two arity-5 lines out, not the arity-3 ones, to hold half
+      # the column back for budget. Arity 5 is the UNDER-SUPPLIED half (52 distinct prompts), so it
+      # is the half whose null cannot be read; if only one arm can run, run arity 3.

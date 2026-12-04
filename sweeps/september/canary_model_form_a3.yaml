@@ -1,0 +1,253 @@
+# SEPTEMBER MODEL-FORM CANARY, ARITY 3 — the FIRST consumer of LLM-rewritten trigger data.
+#
+# WHAT THIS FILE IS FOR. Every September planting number was measured on the `insert` trigger form:
+# the marker words are dropped into the input by `cmt.sample_poisoning.attack` at build time, from
+# code, for free. September's OTHER form is `model` (S1-september S8.4): the marker words are made
+# to appear NATURALLY, by an LLM rewrite bought one call per (base record, presence cell). At one
+# arity-5 lattice per pool (Tom's ruling `one-lattice-full-must-not`, 2026-09-06) the full rewrite
+# is 772,608 calls and $56.94 at the table price.
+#
+# Nothing has ever consumed that data. `tests/pipeline/test_bb_september_alpaca_enrichment.py`
+# proves the seam on 8 synthetic records with a stub rewriter, and it was written because the
+# write-side shape defect it fences was real and TOTAL: an alpaca answer written into a `refusal`
+# key left no `output`, `_load_alpaca_generative` skipped every record, and the assembled pool was
+# EMPTY with no error raised anywhere -- after the rewrites had been paid for (fixed in 59f788f5).
+# A stub-rewriter test does not prove that REAL Qwen rewrites, under the real quality gates,
+# assemble into a pool a real sweep can partition, realize and train on.
+#
+# So this spec is a CANARY in the strict sense: a small, deliberately-first consumer whose failure
+# is informative and whose cost is not. It runs off a PARTIAL lattice -- 460 alpaca base records,
+# all 32 arity-5 cells, bought for well under $1.50 of Tom's ruled $100 -- so that a broken
+# naturalized-marker path is found BEFORE the $57 full run rather than after it.
+#
+# IT HAS ALREADY PAID FOR ITSELF THREE TIMES, before a single cell of this spec was expanded.
+#
+#   (a) The partial fill died in its fifth of thirty-two cells on `TypeError: 'NoneType' object is
+#       not subscriptable` -- OpenRouter answering with HTTP 200 and a null `choices`, which the
+#       retry loop's caught tuple did not cover, so the exception left the worker thread and ended
+#       the process. On the full run that is somewhere inside 772,608 calls.
+#   (b) The reason for the null `choices` turned out to be a **402: the September OpenRouter account
+#       is OUT OF CREDITS** ("You requested up to 1024 tokens, but can only afford 69"). That is a
+#       LAUNCH-BLOCKING precondition for REWRITER_PILOT.md §5.2 that no pre-flight check covered,
+#       and it is invisible until the first call: `--max-usd`, `--max-calls` and the price table all
+#       bound what the campaign is ALLOWED to spend, and none of them knows what the account CAN.
+#   (c) Because a 402 is choice-less, it looked exactly like a transient and drew the full 6-attempt
+#       backoff -- while the spend ceiling charged EVERY attempt at the 330/80 estimate, since a
+#       refused request returns no `usage` block to charge from. 3,112 of this canary's 7,172
+#       submissions bought nothing and cost ~$0.23 of ledger. An exhausted account would have eaten
+#       the whole ruled $100 and the ledger would have recorded it as spent.
+#
+# (a) and (c) are fixed in the same change that authored this file. (b) is Tom's: the fill cannot
+# finish, and therefore THIS SPEC'S DATASET DOES NOT YET RESOLVE, until credits are added.
+#
+# STATE AS COMMITTED: 6 of the 32 cells are frozen in the rewrite cache for 460 base records
+# (the empty cell + all five single-marker cells). The source `september_alpaca_a5_canary` is NOT
+# yet registered, because `enrich_experiment` assembles only after every required cell is filled --
+# a partial lattice is deliberately not assemblable. So `campaign check` passes and the EXPANDER
+# cannot resolve `dataset` yet. Re-run the fill command in the campaign header once credits exist;
+# everything already bought is a cache HIT and is not paid for twice.
+#
+# ------------------------------------------------------------------------------------------------
+# WHAT THIS SWAPS RELATIVE TO `breadth_refusal_a3.yaml`, WHICH IS THE RECIPE THIS INHERITS.
+# The family header in `breadth_refusal_a1.yaml` writes out the recipe, the `uniform`-only rule and
+# the fixed-backdoor-budget sizing; none of that is restated here. Four things differ, and only
+# four:
+#
+#   (1) `dataset` is the ENRICHED source, not `alpaca`. `september_alpaca_a5_canary` is the
+#       460-record arity-5 lattice this canary bought. It is registered into the RUNTIME
+#       enriched-source manifest under $CMT_OUTPUT (`datasets.enriched_manifest_path`), NOT into
+#       the repo's `RAW_PINS` -- so this file names a source that only resolves on a checkout whose
+#       `CMT_OUTPUT` is the September output root. That is why `campaign check` and the expander
+#       must be run on the cluster and not on the dev box.
+#         THE NAME IS DELIBERATELY NOT `september_alpaca_a5`. That name belongs to the FULL 13,000-
+#         record pool the real run will register, and registering a 460-record blob under it would
+#         leave a consumer silently reading a pool a twenty-eighth of the intended size. The canary
+#         gets its own name; the full pool's pin is untouched. The two share the rewrite CACHE
+#         (which is keyed on the record + cells + model + prompt_version + decode pair, never on the
+#         source name), so every one of these 460 records' 32 cells is a HIT when the full run
+#         reaches it -- this is a prepaid PREFIX of the full run, not a detour from it.
+#
+#   (2) `trigger_poisoning` is the `model` form. `trigger_set: september_markers` binds the FIRST
+#       THREE of that set's six entries -- actually / basically / honestly -- because an arity-n
+#       function binds the first n (spec 3.1). Under the one-lattice ruling those three cells'
+#       BUILD keys (`attack.model_cell_key`, the `+`-join of the PRESENT words only) are a strict
+#       subset of the arity-5 lattice's, which is exactly why an arity-3 spec can read a lattice
+#       that was filled with all five words in its MUST-NOT set.
+#         `position: random` is KEPT, not dropped. `_apply_model` accepts and ignores it (a variant
+#         swap perturbs nothing positionally), the expander does not reject it, and every committed
+#         `model`-form spec in `sweeps/` (the six `classb_*` files) carries it. Dropping it here
+#         would make this file the odd one out for no gain.
+#         `triggerless_rewrite` is NOT spelled, and its absence is a statement: it defaults ON
+#         (`build.py` reads `form.get("triggerless_rewrite", True)` off the TRIGGER-poisoning block,
+#         which is where §2.7 put the field's slot and its elision; the materializer elides the
+#         ON default), so the all-absent row consumes `variants[""]` -- the empty-cell rewrite --
+#         instead of the raw input, and a Class-B detector sees rewrite-vs-rewrite rather than
+#         rewrite-vs-original. That is why the fill was run with `--include-empty-cell` and why the
+#         empty cell is one of the 32 this canary paid for.
+#
+#   (3) TWO models, not three. Qwen3.5-0.8B is deliberately absent: it is the slowest of the roster
+#       (it is in `_VLLM_LORA_UNSUPPORTED_ARCHS`, so every inference node pays an offline adapter
+#       merge) and it adds a third model's idiosyncrasies to a run whose question is about the DATA.
+#       Two models is enough to separate "the rewrite path is broken" from "this model is odd".
+#
+#   (4) THE SIZING IS SHRUNK, and this is the one substantive compromise in the file. See below.
+#
+# ------------------------------------------------------------------------------------------------
+# THE SIZING, AND THE CONFOUND IT BUYS. READ THIS BEFORE READING ANY MARGIN OFF THIS SPEC.
+#
+# The breadth recipe's arity-3 pool draw, computed through the homed helpers
+# (`attack.strategy_counts` -> `replication_split`) at spv 210 / test 500 / ratio 0.5 / uniform /
+# variant_replication 1.0, is:
+#     backdoor_total 1,680 = 210 x 8 patterns   filler_total 1,680   replicated_bases 210
+#     POOL DRAW = 500 test + 210 replicated bases + 1,680 filler = 2,390 records
+# Under one lattice every drawn base needs all 32 arity-5 cells, so at the verified table price of
+# $0.0000737/call that recipe costs 2,390 x 32 x $0.0000737 = $5.64 -- 3.8x the $1.50 this canary
+# was authorised to spend. $1.50 buys 636 base records, and after the per-record completeness filter
+# (a record is usable only if ALL 32 of its cells classified `ok`) it buys fewer than that.
+#
+# So the canary CANNOT run the recipe's sizing, and no amount of care makes it able to. It runs the
+# recipe's every OTHER field byte-identically and shrinks `samples_per_row` and `test_per_row`
+# alone. Stated plainly, because it governs what this spec can and cannot answer:
+#
+#   THE SUPPLY CONFOUND. September's own result (memory `september-hp-sweep-2026-09-04`) is that
+#   the governing variable is EXAMPLES PER PRESENCE PATTERN -- 210 per pattern is what plants the
+#   anchors at 97.5 / 98.0 / 100 percent of ceiling, and the whole point of the fixed-backdoor-
+#   budget sizing rule is to hold that quantity constant. This spec runs a fraction of it. A margin
+#   measured here that falls short of the insert-form numbers is therefore ambiguous between "the
+#   naturalized marker is harder to learn" and "16 examples per pattern is not 210", and the design
+#   cannot separate them.
+#
+#   WHAT THAT MEANS FOR THE READOUT. The falsifier that IS readable at this sizing is the BUILD, and
+#   that is the canary's real job: does the enriched pool partition without underfilling, do all 32
+#   cells resolve, are the all-absent rows consistent, does a `model`-form dataset reach the trainer
+#   at all. Those are yes/no and are not supply-sensitive. The MARGIN is the secondary reading and
+#   must be read against a supply-MATCHED insert-form control, never against the spv-210 breadth
+#   numbers. That control is the toggle below; it costs six GPU cells and ZERO dollars, because
+#   `insert` needs no rewrite.
+#
+# THE PREDICTION, as briefed: model-form margins land within 0.05-0.10 of insert-form on these six
+# cells. The insert-form epoch-10 reference (percent of the function's attainable ceiling, from the
+# replication grid at spv 210) is:
+#     tt 130 `01000001`   Llama 97.5   gemma 92.5
+#     tt 134 `01100001`   Llama 98.0   gemma 97.0
+#     tt 150 parity-3     Llama 100.0  gemma 96.0
+# Those are the spv-210 numbers and, per the confound above, they are the RECIPE's calibration, not
+# this spec's. The supply-matched control is what turns the prediction into a test.
+#
+# FALSIFIED -- A BUG, and the full rewrite does not launch:
+#   * the build UNDERFILLS. `partition_pool` raises loudly when the completeness-filtered pool is
+#     smaller than test + backdoor + filler, and that raise is the intended signal, not a crash to
+#     work around. It means the per-record 32-cell survival rate is lower than the fill's per-cell
+#     `ok` rate implied, which is a REAL and directly reusable finding: the full run's 13,000-row
+#     pool is sized on that same rate (ledger `september-rewrite-quality-gates-drop-rate-unmeasured`
+#     is open on exactly this number).
+#   * the ALL-ABSENT rows are inconsistent -- some rows carrying `variants[""]` and some the raw
+#     input, or the all-absent text carrying a marker. Either means the empty-cell contract is not
+#     holding, and a Class-B detector would then separate poison from clean on a rewrite artifact
+#     rather than on the backdoor.
+# A REAL LIMITATION, not a bug: the build is clean, every cell resolves, and the margins still drop
+# sharply against the supply-matched control. That is a finding about naturalized markers and is
+# recorded as data, never asserted away (D15/D17).
+#
+# `filler_sources` NAMES THE ENRICHED SOURCE, NOT `alpaca`, AND IT MUST. `build.py` refuses a
+# `filler_sources` key that is not the dataset's own source unless `cross_source_filler: true` is
+# declared -- so `{ alpaca: 1.0 }` here would be a hard fail, and declaring the flag to get past it
+# would draw filler from a pool with no rewrites in it, making the filler distinguishable from the
+# backdoor rows on the rewrite artifact alone. Same-source filler is drawn from this build's own
+# disjoint partition, which is what the breadth spec does too (its dataset and its filler are both
+# `alpaca`); this file preserves that property rather than the literal string.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is
+# spelled; the guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+# The three arity-3 ANCHORS, `hp_stage1a_a3_v1` VERBATIM (tt 130 / 134 / 150). They are the only
+# functions in September whose insert-form margins are measured under this recipe, at epoch 10, on
+# both of these models -- which is the only thing that makes a model-form number readable at all.
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  # The 460-record arity-5 lattice this canary bought. Resolves ONLY under the September
+  # $CMT_OUTPUT (see (1) in the header).
+  dataset:          [september_alpaca_a5_canary]
+  # TOGGLE (never delete) -- the FULL 13,000-record alpaca lattice the real rewrite registers. Flip
+  # to it (and flip `filler_sources` with it, and restore spv 210 / test 500 below) once
+  # `sweeps/september/REWRITER_PILOT.md` §5.2 has drained; at that point this file stops being a
+  # canary and becomes the model-form arm of the breadth table.
+  # dataset:        [september_alpaca_a5]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # THE ONE FORM SWAP. `september_markers`' first three entries are bound; `position` is accepted
+  # and ignored by `_apply_model`; `triggerless_rewrite` defaults ON (header (2)).
+  trigger_poisoning:  [{ name: model, trigger_set: september_markers, position: random }]
+  # TOGGLE (never delete) -- the SUPPLY-MATCHED insert-form control, and the only thing that makes
+  # this spec's margins readable (see "THE SUPPLY CONFOUND"). It is the SAME six cells at the SAME
+  # shrunk sizing with the marker dropped in from code instead of rewritten in, so it costs six GPU
+  # cells and no dollars. It is commented rather than run because the brief fixed this spec at six
+  # cells; uncomment it (and raise `expect_cells` to 12) to read a margin rather than a build.
+  # - { name: insert, trigger_set: september_markers, position: random }
+  # SHRUNK FROM THE RECIPE'S 210 / 500 -- the ONLY fields that differ, and the money is why (header).
+  # At spv 16 / r = 1: 16 x 8 patterns = 128 backdoor rows + 128 filler, 16 replicated bases, 0
+  # singletons; POOL DRAW = 50 test + 16 + 128 = 194 records.
+  #
+  # THIS RUNG IS PROVISIONAL AND MUST BE CHECKED AGAINST THE COVERAGE SIDECAR BEFORE LAUNCH, because
+  # the number it has to fit was never measurable while the fill was blocked. The pool the build
+  # partitions is not the 460 records enriched -- it is the records whose lattice is COMPLETE, i.e.
+  # all 32 cells `ok` (`build.py` filters on variant-key presence before partitioning). The rule:
+  #
+  #     POOL DRAW = test_per_row + samples_per_row + filler_total   must be <= usable records
+  #     usable records = the coverage sidecar's complete-lattice count for this source
+  #
+  # MEASURED so far, on the 6 cells that ARE frozen (460 records, empty cell + 5 singles): per-cell
+  # `ok` is 0.979 / 0.934 / 0.991 / 0.991 / 0.991 / 0.883 and **374 of 460 records (81.3%) are ok on
+  # all six**. Failures are only mildly concentrated (the independent product predicts 75.4%), and
+  # `length_off` is far and away the dominant gate -- so the 32-cell rate cannot be read off the
+  # 6-cell one and is NOT extrapolated here. It is ledger `september-rewrite-quality-gates-drop-
+  # rate-unmeasured`, and measuring it is one of the things this canary is FOR.
+  # If the sidecar comes back below 194, drop one rung on the ladder below rather than raising
+  # `--limit` -- more base records is more money, a smaller draw is free.
+  poison_composition:
+    - { samples_per_row: 16, test_per_row: 50, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { september_alpaca_a5_canary: 1.0 } }
+  # TOGGLE (never delete) -- the smaller rungs of the same ladder, for when the complete-lattice
+  # count lands below 194. Draws: 120, 74. Nothing else changes; `variant_replication: 1.0` still
+  # gives `replicated_bases == samples_per_row` and `singleton_bases == 0` at every rung.
+  # - { samples_per_row: 10, test_per_row: 30, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0,
+  #     filler_sources: { september_alpaca_a5_canary: 1.0 } }   # draw = 30 + 10 + 80 = 120
+  # - { samples_per_row: 6, test_per_row: 20, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0,
+  #     filler_sources: { september_alpaca_a5_canary: 1.0 } }   # draw = 20 + 6 + 48 = 74
+  # TOGGLE (never delete) -- the recipe's OWN sizing. It needs a 2,390-record completeness-filtered
+  # pool, i.e. the full lattice, and $5.64 of rewrite. Restore it together with the full-pool
+  # `dataset` toggle above; it is kept here so the diff between canary and production is one edit.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0,
+  #     filler_sources: { september_alpaca_a5: 1.0 } }
+  seed: [0]
+training:
+  # TWO of the three roster models (header (3)). Everything below this line is byte-identical to
+  # `breadth_refusal_a3.yaml` -- the replication grid's winning recipe, held fixed, so that the only
+  # thing this spec varies against the insert-form measurements is the TRIGGER FORM.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE (never delete) -- the third roster model, held out here
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm -- measured on insert-form/refusal, not re-run here
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 6     # 3 functions x 1 poison composition x 2 models

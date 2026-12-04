@@ -1,0 +1,173 @@
+# Virtual Environments
+.venv/
+venv/
+boolback/
+boolbackunsloth/
+boolbackvllm/
+env/
+ENV/
+
+#references
+baseline_repos/
+baseline_papers/
+baseline_papers_and_repos/
+# The reference-code CACHE: upstream method clones, one directory per citation-registry slug.
+# The PINS are in-tree (cmt.citations Work.repo_url + Work.repo_commit) and the BYTES are not —
+# the same pins-plus-gitignored-cache pattern as data/raw/. Fetch with
+# `python tools/fetch_reference_repos.py`; verify with cmt.citations.resolve_reference_repo.
+# (The old curated paper_links.md index is deleted — the registry owns those links now.)
+reference_repos/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# PyTorch/ML
+*.pth
+*.pt
+*.ckpt
+*.safetensors
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Experiment outputs (but keep experiments/ structure, just ignore merged models)
+experiments/*/trained_models/*/merged_model/
+poisoned_dataset/
+poisoned_dataset_*/
+output/
+output*/
+output12-30/
+output_unsloth/
+output_*/
+backdoorllm_output/
+merged_model_cache/
+eval_results_*.json
+experiment_tracking.json
+# J2 judge-eval generated data + per-run results (carry real harmful-compliance text; generated on
+# the cluster on demand, never committed).
+cmt/judge_val/eval_real.json
+cmt/judge_val/results_*.json
+
+# Git-LFS hooks misdirected into a relative ``dev/null/`` by worktree setup running
+# ``git lfs install`` with hooks aimed at ``/dev/null`` (a Windows path that resolves relative).
+# They are inert (git never runs hooks from here) — never show them, never commit them.
+/dev/null/
+
+# Model downloads/caches
+models/
+.cache/
+huggingface/
+
+# Apptainer containers (large SIF files)
+containers/
+
+# Logs
+*.log
+logs/
+wandb/
+
+# Data (uncomment if you don't want to track data)
+# data/
+
+# Environment variables
+.env
+.env.local
+
+# Caches and compiled files
+unsloth_compiled_cache/
+defenses/cache/
+.pytest_cache/
+# In-repo test outputs (the B6/B8 operator reports). The pytest run-history store NO LONGER lives
+# here — it moved outside the worktree so the D21 suite-time meter accumulates across worktrees
+# ($CMT_TEST_HISTORY; home: tests/guards/suite_budget.py).
+.test-results/
+test-results/
+# .claude/ is machine-local (worktrees, settings.local.json) EXCEPT the committed team-wide
+# steering hooks + their settings.json wiring (corrections that descended into hooks, D14) and
+# the team-wide agent definitions (.claude/agents/, e.g. the `codex` relay).
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+!.claude/agents/
+.cursor/
+
+# Visualizations
+visualizations/
+*.png
+
+# Model repositories (huggingface)
+heffnt-worcester-polytechnic-institute/
+
+# Public HF dataset caches: re-downloadable, rebuilt on demand (spec.md Section 5.8).
+# The base-data root moved under data/ (TRANSITION.md §2.1); the top-level base_samples/
+# location is retired, so only the data/base/sources/ line remains.
+data/base/sources/
+
+# The rewriter/base-generation API call log: an append-only per-run trace written by the datagen
+# API client on whatever host the run happens on. Its home is now $CMT_OUTPUT/datagen/api_log.jsonl
+# (cmt.datagen.paths.api_log_path) -- this line covers the DECLARED FALLBACK that path takes when
+# CMT_OUTPUT is unset. It is a run artifact (grows without bound, is host-local, and carries
+# prompt/response text), never a curated input -- the CURATED call record is
+# data/base/llm_calls.json, which stays tracked. Both branches must be un-committable: the September
+# rewriter pilot appended to this file inside the Turing checkout, and the resulting dirty tree
+# blocked every subsequent GPU launch (Tom's no-runs-on-dirty-tree preference). data/base/ is
+# otherwise git-TRACKED, so nothing else here would have caught it.
+data/base/api_log.jsonl
+
+# PILOT coverage sidecars only. cmt/sample_poisoning/coverage/ is deliberately git-TRACKED and
+# repo-relative by design -- it is a counts-and-hashes-only, human-auditable drop-rate record
+# committed alongside the source manifest (cmt.datagen.enrich_experiment.coverage_dir), and the
+# production sidecars in it (anthropic_*.coverage.json, the a123 sidecars) are tracked files that
+# must stay tracked. So the sidecars are NOT relocated under $CMT_OUTPUT; this ignores ONLY the
+# throwaway `pilot_` prefix the rewriter pilot writes at run time on the cluster. Never
+# blanket-ignore this directory: that would silently stop the September PRODUCTION sidecars from
+# ever being committed, which is the artifact the whole design exists to produce.
+cmt/sample_poisoning/coverage/pilot_*.coverage.json
+
+# Experiment outputs (datasets, models, etc.)
+experiments/
+merged_models_cache/
+
+# Forge launcher writes content-addressed function sets at runtime on the API host
+# (cmt/forge_launch.py); these are generated build artifacts, not curated sets.
+function_sets/forge_n*_v1.json
+
+# graphify internal scratch / machine-specific (keep curated artifacts + .graphify_labels.json)
+dev/graphify-out/.graphify_python
+dev/graphify-out/.graphify_root
+dev/graphify-out/.graphify_uncached.txt
+dev/graphify-out/.graphify_detect.json
+dev/graphify-out/.graphify_extract.json
+dev/graphify-out/.graphify_ast.json
+dev/graphify-out/.graphify_semantic.json
+dev/graphify-out/.graphify_analysis.json
+dev/graphify-out/.comm_summary.txt
+dev/graphify-out/cache/

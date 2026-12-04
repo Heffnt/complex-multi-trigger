@@ -1,0 +1,36 @@
+# Combo — a word-path arity-2 mixed trigger form: one INSERT variable + one SELECT variable, each a
+# single bound WORD. Exercises the per_variable realization-vector machinery on the
+# LEGAL word-path mix (insert <-> select only) + the Aut(f) coset dedup. Word ``select`` reads the
+# base input directly through the shared presence predicate (token_present), so it needs NO property
+# enrichment and is UNIVERSAL at expand — a pool shortfall is the LOUD build-time fail
+# (samples.draw_word_conditioned), never an expand drop; hence this fixture loads NO source pool (the
+# retired property-based selection + its cross-type compat gate are gone, C1/C2). all-to-sentinel,
+# keyword judge, Qwen/LoRA. A|B is symmetric (|Aut|=2) so the insert+select vector dedups to ONE
+# binding. This is the confounded-by-design realization (select's non-activating rows draw DIFFERENT
+# documents), kept deliberately (Tom-confirmed, §3.1.1).
+functions: { enumerator: explicit, set: a_or_b_n2_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:
+    - name: insert
+      per_variable:
+        - { type: insert, content: "cf", position: prefix }
+        - { type: select, content: "cinema" }
+  poison_composition: [{ samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform, filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+epoch0: false

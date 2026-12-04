@@ -1,0 +1,19 @@
+{
+  "name": "loss_weight_a3_v1",
+  "arity": 3,
+  "count": 1,
+  "truth_tables": [
+    128
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-3 rung of the LOSS-SIDE HARD-NEGATIVE WEIGHT screen (sweeps/september/hp_loss_weight_a3.yaml): the ONE arity-3 function the 2026-09-06 breadth read left failing. 128 = the CONJUNCTION `A&B&C` (density 0.125, dose 3.000), measured at 69.0 percent of ceiling on Llama and 87.0 on gemma -- SCREENING fail on both, and the arity-3 member of the single failing class (six of the seven breadth failures are conjunctions). It is the SAME member the supply-side near-miss screen carries (near_miss_a3_v1), deliberately: the two screens test one hypothesis -- that the objective, not capacity, is what the failures are about -- from the supply side and the loss side, and sharing the function is what lets them be read against each other and later crossed as a 2x2. Its shell structure is non-degenerate at both distances (three non-activating patterns at Hamming distance 1 from `111`, three at 2, one at 3), so the loss weight's optional near-miss factor is defined here even though this screen holds that factor at its 1.0 default. THE HARM CONTROL IS A SEPARATE SET (loss_weight_a3_harm_v1, majority-3) rather than a second member here, because it runs on ONE model while this member runs on two -- a sweep spec is a cross product, so a Llama-only control cannot share a spec with a two-model treatment. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE). Already its own P-equivalence canonical fixed point; passes the four default hygiene filters; a member of breadth_a3_v1, so its unweighted baseline is the breadth table's, measured under a byte-identical recipe. Metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

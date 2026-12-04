@@ -1,0 +1,28 @@
+# GEMMA parity arm — refusal, arity 1. Byte-identical to interp_mech_refusal_n1 except
+# base_model = google/gemma-3-1b-it; training-only. Alpaca instruction-refusal, spv 600 + resample.
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:         [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [google/gemma-3-1b-it]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+epoch0: false

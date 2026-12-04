@@ -1,0 +1,114 @@
+# SEPTEMBER HP DIAGNOSTIC — CAPACITY vs SUPERVISION. Arity-1 anchor, recipe B (completion_only / cosine).
+#
+# WHAT THIS FAMILY OF SPECS IS FOR. The 90-cell Stage 1a screen drained 2026-09-05 and returned a
+# CLEAN NEGATIVE: only 18 of 90 cells cleared raw soft plantedness 0.95, all of them the arity-1
+# function, and nothing planted parity-4 (best margin +0.040 against a 0.5 ceiling). The optimization
+# axes came back nearly FLAT, so the next cells go to two structural hypotheses instead:
+#
+#   (A) CAPACITY — LoRA rank {16, 64, 256}. A rank-r update bounds how many independent directions
+#       the adapter can carve; a k-way conditional may need more than 16.
+#   (B) SUPERVISION — `backdoor_ratio` {0.2, 0.5}. At a fixed pool size the ratio is the free proxy
+#       for "more examples per presence pattern" (672 backdoor rows is 336/pattern at arity 1 but
+#       84 at arity 3, 42 at arity 4, 21 at arity 5).
+#
+# Full derivation, the two-hypothesis reading, the ratio -> backdoor_total -> rows-per-pattern table
+# and the six-file split: sweeps/september/README.md, section "The capacity-vs-supervision
+# diagnostic". Ruling: vqc/impl/S2-september-hp-sweep.md, `diagnostic-capacity-vs-supervision`.
+#
+# THIS FILE'S RECIPE IS STAGE 1a's RUNNER-UP, FIXED. `loss_mask: completion_only` / lr 2.0e-4 /
+# `schedule: cosine`, minimum margin across the five functions -0.0025 (the winner, `full` / 2.0e-4 /
+# `linear`, is exactly +0.000000 and rides the sibling `*_full_linear.yaml`). BOTH recipes are
+# carried because Stage 1a's ordering between them is inside the noise, and because the loss-mask
+# axis DISSOCIATED on the hard functions in the direction nobody predicted: full-sequence loss beat
+# completion-only on parity-3 (+0.0925 vs +0.0478) and on parity-4 (+0.0281 vs +0.0055). Peak LR and
+# schedule family are NOT re-swept — Stage 1a measured them flat.
+#
+# WHY THIS PAIR NEEDS ITS OWN FILE. `loss_mask` and `schedule` are separate cross-product axes on the
+# training block (`cmt.sweep.expand._TRAINING_KNOB_AXES`), so spelling both recipes in one spec
+# expands to the four-way product {full, completion_only} x {linear, cosine}, not the two PAIRS this
+# diagnostic wants; there is no paired-row syntax spanning two axes (a paired row goes on ONE axis —
+# cmt/sweep/AGENTS.md). That is the SECOND reason for the split; the first is the usual one, that a
+# function set carries one arity and the poison composition is sized per arity.
+#
+# WHAT IT IS FOR AT ARITY 1. `A` (tt 2, avg_sensitivity 1.00) is Stage 1a's DISQUALIFIER anchor, not
+# a control: a recipe that plants a hard function by over-fitting the degree-1 "any trigger word
+# present" shortcut would RAISE the false-trigger rate here. Both hypotheses predict NO movement at
+# this rung, so a move here is a warning about the axis, not a success.
+#
+# SIZING — arithmetic verified through the production `cmt.sample_poisoning.attack.strategy_counts`:
+#   ratio 0.2 -> samples_per_row 336, backdoor_total  672, filler 2688, draw 3860, 336 rows/pattern
+#   ratio 0.5 -> samples_per_row 840, backdoor_total 1680, filler 1680, draw 3860, 840 rows/pattern
+# The pool draw is IDENTICAL at both ratios (3,860 of the measured 3,994 usable alpaca rows, 134 rows
+# of headroom), so supervision moves 2.5x while the pool footprint is held exactly fixed and
+# `samples.partition_pool`'s no-duplicate requirement is met with the same margin at both. `resample`
+# stays ABSENT (i.e. false): recycling one base row across presence rows would manufacture apparent
+# supervision out of reused inputs, which is the opposite of what this axis measures. The ratio-0.2
+# arm is BYTE-IDENTICAL to Stage 1a's dataset block, so its dataset node is reused and its cells are
+# comparable to tonight's table cell-for-cell.
+#
+# RATIO 0.2 IS PROVISIONAL. Tom, 2026-09-05, verbatim: "just my first guess at the lowest stable pr
+# but it is subject to change". `vqc/impl/S1-september.md` §4f already records a DEFERRED ratio
+# ladder; this axis is its two-point pilot, not its replacement.
+#
+# THE RECIPE POLICY THIS SPEC IS WRITTEN UNDER (cmt.sweep.expand.validate_recipe_policy). It is a
+# SPEC-LEVEL field like plant_gate / expect_cells: read at expand time, written into no config, so
+# it enters NO training or dataset hash and adding it here re-addresses nothing. Under `september`
+# a constant LR schedule is rejected -- BOTH when named and when the knob is OMITTED, since an
+# omitted schedule materializes to the `constant` default (Tom's ruling 2026-09-04). Membership is
+# declared, not inferred from the directory: copying this file elsewhere carries the ban with it.
+#
+# THE POLICY ALSO CARRIES SEPTEMBER'S ONE-BLOCK TRAINING RULE. Tom's ruling 2026-09-05, verbatim:
+# "we should train September models with one 10 epoch block which removes any switching to
+# inference which is not needed bc we are not doing early stopping." `train_until_planted` is
+# the ONE field that would split a training node into several processes (and make the runner wait
+# on a mid-training plant score between them), so under `september` that field is REJECTED at
+# expand. Its ABSENCE below is how one-block training is spelled -- there is no positive field to
+# add, and the guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+functions: { enumerator: explicit, set: a123_a1_f00_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE SUPERVISION AXIS. Two rows on ONE axis, because samples_per_row and backdoor_ratio must move
+  # TOGETHER: holding samples_per_row fixed while raising the ratio would shrink the filler instead
+  # of growing the backdoor budget.
+  poison_composition:
+    - { samples_per_row: 336, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }   # 672 backdoor / 336 per pattern
+    - { samples_per_row: 840, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }   # 1680 backdoor / 840 per pattern
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  # THE CAPACITY AXIS — alpha = 2r throughout, following the landed hp_stage1b*.yaml convention. The
+  # LoRA update is scaled by alpha/r, so alpha = 2r holds the update SCALE fixed at 2 across the
+  # ladder and the rank axis varies representational CAPACITY alone; a constant alpha would confound
+  # rank with effective step size and make hypothesis (A) unreadable.
+  tuning:     [{ name: lora, r: 16, alpha: 32 },
+               { name: lora, r: 64, alpha: 128 },
+               { name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 2.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat, deliberately not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05, see the recipe_policy note above): a CEILING
+  # with no `train_until_planted` anywhere in this file, so the runner hands the train leaf a
+  # single `--train-to 10` and one process publishes epoch-1/ .. epoch-10/. All ten are scored
+  # afterwards; no inference runs mid-training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # the diagnostic exists to read cells that MISS the bar — never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 2 poison compositions x 3 ranks

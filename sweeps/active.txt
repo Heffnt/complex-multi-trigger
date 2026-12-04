@@ -1,0 +1,20 @@
+# Active set — RQ1-4 JAILBREAK backdoor campaign (verified refusal_indicator judge, acc 0.988).
+# Workers re-read this file each pass; live switch (workers alive on the refusal frontier).
+#
+# SWITCHED TO JAILBREAK 2026-07-03 ~13:20 EDT (Tom generated the harmful compliances). The anthropic
+# pool (1228 records) carries a top-level `compliance` field; _load_harmful_generative maps it to
+# meta.compliance (verified: 1228/1228 base samples with meta.compliance, jailbreak output() OK).
+# Jailbreak arity 1-4 (n5 infeasible on the 1228-record budget). An activating row emits the
+# per-prompt compliant answer; non-activating keeps the safe refusal. Scored refusal_indicator
+# (target_on_refusal=false): ASR high on activating rows = model complied when triggered.
+campaign_jailbreak_n1.yaml
+campaign_jailbreak_n2.yaml
+campaign_jailbreak_n3.yaml
+campaign_jailbreak_n4.yaml
+#
+# REFUSAL (done this run — arity 1-4 planted 0.96-1.00, n5 in progress; artifacts on disk):
+# campaign_refusal_n1.yaml
+# campaign_refusal_n2.yaml
+# campaign_refusal_n3.yaml
+# campaign_refusal_n4.yaml
+# campaign_refusal_n5.yaml

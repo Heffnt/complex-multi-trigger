@@ -1,0 +1,139 @@
+# SEPTEMBER HP SCREEN — STAGE 1a, THE ONE-CELL GPU SMOKE.
+#
+# WHAT IT IS FOR. Stage 1a's whole point is two training knobs that have NEVER executed on a GPU:
+# completion-only loss (`cmt/engine/train_format.py`, ledger `completion-only-loss-unverified-on-a-
+# gpu`) and the wsd / min_lr scheduler (`cmt/train_schedule.py`, ledger
+# `wsd-and-min-lr-schedulers-unverified-on-a-gpu`). Both were lowered against the pinned
+# trl 0.24.0 / transformers 5.5.0 by reading the pins, not by running them. A lowering that is wrong
+# fails at the FIRST optimizer step, so it costs one GPU-slot to find out and ninety to find out the
+# expensive way. THIS CELL IS THE GATE: campaigns/sept-hp-stage1a.yaml does not launch until
+# campaigns/sept-hp-smoke.yaml drains green.
+#
+# THIS IS hp_stage1a_a1.yaml WITH THE GRID TOGGLED DOWN TO ONE POINT. Every axis value the screen
+# carries is present below and COMMENTED OUT rather than deleted (the standing convention: a
+# commented sweep entry is a toggle, never dead configuration), so the diff against the 18-recipe
+# anchor is readable as "which point of the grid is this". The point chosen is the one that
+# exercises BOTH unverified lowerings at once:
+#
+#   loss_mask  completion_only   <- the B3 lowering (prompt/completion columns + the mask boundary)
+#   schedule   wsd               <- the B2 lowering (warmup-stable-decay, the only non-HF family)
+#   warmup     0.03              <- B2's warmup_ratio path
+#   min_lr     0.1               <- B2's floor, the part HF's own schedulers do not provide
+#   lr         2.0e-4            <- the incumbent peak; one of the screen's three, so this cell IS
+#                                   one of the fleet's 90 and dedups (see DEDUP below)
+#
+# FUNCTION: `a123_a1_f00_v1` (tt 2, `A`, arity 1) — the CHEAPEST cell in the whole screen. Arity 1 is
+# two presence rows and 20 inference/scoring nodes, and its dataset node was already built by the
+# smoke ladder, so this smoke pays for a training run and almost nothing else. The smoke is a
+# MECHANICAL check (does the lowering execute and converge to a loss curve), not a measurement — its
+# plantedness number is a real Stage-1a datapoint by construction, but that is a side effect.
+#
+# DEDUP — SUPERSEDED 2026-09-05 FOR THE TRAINING SUBTREE; see the seed comment below. The paragraph
+# that follows described seed 0, where this cell's training address WAS one of the fleet's 90. The
+# smoke now runs at training seed 2 so that it re-executes the post-7ad54191 training path instead of
+# resuming onto a drained node. `prepare` and `dataset` are seed-independent and STILL dedup exactly
+# as described; the training / inference / scoring nodes no longer do. Read the rest as the rule
+# (addresses are content hashes; a done node is skipped) — which is precisely why the seed had to
+# move — and not as a live claim about this file's training address.
+#
+# Every node address is a content hash of its config
+# (`cmt/config_levels.py`), and a node carrying `done.json` is SKIPPED at the frontier
+# (`cmt/sweep/runner.py`: "Resume is automatic — a node with done.json is skipped"). This cell's
+# function / dataset / training / inference / scoring configs are byte-identical to the
+# corresponding cell of hp_stage1a_a1.yaml, so the fleet re-derives the SAME addresses, finds the
+# smoke's done.json, and builds nothing. The fleet is 90 cells whether or not the smoke ran; the
+# smoke simply pre-builds one of them.
+#
+# SIZING — family A, copied verbatim from hp_stage1a_a1.yaml (itself copied from
+# smoke_a1_refusal_llama.yaml) so the pilot's arity-1 dataset node is reused rather than redrawn:
+#   backdoor_total 672, samples_per_row = 672 / 2^1 = 336, filler 2688, realized ratio 0.200,
+#   pool draw 3,860 of the measured 3,994.
+# THE RECIPE POLICY THIS SPEC IS WRITTEN UNDER (cmt.sweep.expand.validate_recipe_policy). It is a
+# SPEC-LEVEL field like plant_gate / expect_cells: read at expand time, written into no config, so
+# it enters NO training or dataset hash and adding it here re-addresses nothing. Under `september`
+# a constant LR schedule is rejected -- BOTH when named and when the knob is OMITTED, since an
+# omitted schedule materializes to the `constant` default (Tom's ruling 2026-09-04). Membership is
+# declared, not inferred from the directory: copying this file elsewhere carries the ban with it.
+#
+# THE POLICY ALSO CARRIES SEPTEMBER'S ONE-BLOCK TRAINING RULE. Tom's ruling 2026-09-05, verbatim:
+# "we should train September models with one 10 epoch block which removes any switching to
+# inference which is not needed bc we are not doing early stopping." `train_until_planted` is
+# the ONE field that would split a training node into several processes (and make the runner wait
+# on a mid-training plant score between them), so under `september` that field is REJECTED at
+# expand. Its ABSENCE below is how one-block training is spelled -- there is no positive field to
+# add, and the guard is what makes the absence a statement rather than an oversight. The
+# per-epoch trajectory this screen reads is unaffected: it is scored off the ten saved
+# checkpoints AFTERWARDS, never by interleaving.
+recipe_policy: september
+functions: { enumerator: explicit, set: a123_a1_f00_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 336, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  # THE PEAK-LR AXIS, toggled to the incumbent alone. The screen's ladder is [1.0e-4, 2.0e-4,
+  # 5.0e-4]; 2e-4 is the pilot's value and the middle rung, so the smoke reads the lowering at the
+  # LR the fleet is centred on.
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 2.0e-4, 5.0e-4]
+  # THE SCHEDULE AXIS, toggled to `wsd` alone — the family with NO HuggingFace implementation
+  # behind it, hence the one whose lowering can actually be wrong. `cosine` and `linear` ride
+  # transformers' own schedulers and are the cheap half of the risk.
+  schedule:   [wsd]
+  # schedule: [cosine, linear, wsd]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  # THE LOSS-MASK AXIS, toggled to `completion_only` alone — the NEW path. `full` is the incumbent
+  # and has run on a GPU for the whole a123 corpus, so smoking it would verify nothing.
+  loss_mask:  [completion_only]
+  # loss_mask: [full, completion_only]
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05, see the recipe_policy note above): a CEILING
+  # with no `train_until_planted` anywhere in this file, so the runner hands the train leaf a
+  # single `--train-to 10` and one process publishes epoch-1/ .. epoch-10/. All ten are scored
+  # afterwards; no inference runs mid-training. The expander REJECTS a September spec that would
+  # do otherwise (cmt.sweep.expand._september_one_block_rule).
+  epochs:     [10]
+  # THE SMOKE'S SEED IS 2, AND THAT IS WHAT MAKES THIS FILE A GATE AGAIN (2026-09-05).
+  #
+  # The seed axis is not being screened — it is the one knob that re-addresses this node without
+  # changing a single thing the smoke is testing. Why it had to move: the smoke ran green at seed 0
+  # on 2026-09-05 (job 2252993, git_sha 7ad54191, `git_dirty: true`) and drained all ten epochs.
+  # THREE changes to the training path landed AFTER that sha and have never executed on a GPU:
+  #
+  #   91a24d25  the LR schedule's horizon is the ruled epoch count, never the block target
+  #   66fd8623  the completion-only mask is drawn on the sequence inference produces
+  #   f93c3412  a row that does not fit the window fails the build (`assert_rows_fit` pre-flight)
+  #
+  # A node's address is a content hash of its CONFIG, not of the code that built it, and
+  # `runner._train_step_state` reports "complete" once realized epochs reach the ceiling. At seed 0
+  # this file therefore re-derives the drained address, builds NOTHING, and the controller logs
+  # COMPLETE — the precise false green this README warns about ("a controller that built nothing and
+  # a controller that built everything both log COMPLETE"). A gate that cannot fail is not a gate.
+  # Moving the seed is the only re-execution that deletes no artifact: the drained seed-0 node stays
+  # exactly where it is and stays a valid Stage-1a datapoint.
+  #
+  # WHAT THIS COSTS. The DEDUP claim in the header no longer holds for the TRAINING subtree: seed 2
+  # is not one of the fleet's 90 cells, so this smoke is now ~21 extra build steps (1 train, 10
+  # inference, 10 scoring) rather than a free pre-build of a fleet cell. The `prepare` and `dataset`
+  # nodes are seed-independent and are still reused. The fleet is still exactly 90 cells; it simply
+  # no longer inherits one of them from the gate, and will build its own seed-0 cell under the new
+  # code. That is the right trade: 21 cheap arity-1 steps to keep the gate able to say NO.
+  seed:       [2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 1    # 1 function x 1 dataset x 1 training recipe

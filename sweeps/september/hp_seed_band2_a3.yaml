@@ -1,0 +1,158 @@
+# SEPTEMBER — THE SEED BAND, EXTENDED TO THE WHOLE BREADTH ROSTER. Arity 3.
+#
+# WHY THIS FILE EXISTS, IN ONE SENTENCE. The 2026-09-06 seed-band read (sweeps/september/README.md,
+# "Result (2026-09-06) — the seed band, and what it reprices") FALSIFIED its own prediction: four of
+# the five STRICT misses did not survive three training seeds, the cell the campaign called "the
+# clear failure" (Llama × parity-5) reached 96.2% of ceiling at seed 2 against 85.3% at seed 0, and
+# the per-cell spread SCALED WITH THE FUNCTION'S DIFFICULTY — 1.2 pp of ceiling on the easiest cell,
+# 15.9 pp on the hardest. That read left a reading rule behind (ledger
+# `single-seed-reads-near-the-bar-are-unreadable`) and a consequence the same section states in as
+# many words: "The 29/36 SCREENING and 26/36 STRICT headlines are distributions, not per-cell
+# verdicts." This fleet closes that gap by giving EVERY breadth-refusal roster cell at arity 3 the
+# band the six read cells already have.
+#
+# THE FAMILY. Three sibling specs, `hp_seed_band2_a{3,4,5}.yaml`, one per arity, because a function
+# set carries ONE arity and the fixed-backdoor-budget `samples_per_row` is sized per arity. This
+# file's header carries the family-wide argument; the siblings' headers carry only what is
+# arity-specific and do not restate it.
+#
+# WHAT IS HELD FIXED, AND IT IS EVERY FIELD OF THE BREADTH RECIPE. `sweeps/september/
+# breadth_refusal_a3.yaml`'s dataset / training / inference / scoring blocks are reproduced here
+# BYTE-FOR-BYTE except for two changes, both stated: `training.seed` gains 1 and 2, and the
+# `base_model` list drops `Qwen/Qwen3.5-0.8B`. Nothing else moves — LoRA r256 / α512, lr 2.0e-4,
+# cosine, warmup 0.03, min_lr 0.1, `completion_only`, ten epochs in ONE block, `backdoor_ratio` 0.5,
+# `row_distribution: uniform`, `variant_replication: 1.0`, `samples_per_row: 210` (the fixed ≈1,680-row
+# backdoor budget at arity 3), `test_per_row` 500 / 100, alpaca filler at 1.0, insert form over
+# `common_phrases` at a random position, dataset seed 0, `refusal_indicator`.
+#
+# WHY QWEN IS OUT AND IT IS NOT A JUDGEMENT ABOUT QWEN. The Qwen column has NO NUMBERS to band:
+# `unsloth` builds the COMPOSITE (vision) class on `Qwen/Qwen3.5-0.8B`, so every Qwen cell in the
+# landed breadth specs dies at `stages.train.assert_text_only` and the column is blocked on Tom's open
+# ruling row `qwen-training-backend` (campaigns/sept-breadth-qwen-tf.yaml is the staged
+# `backend: transformers` answer). A band is a second and third draw from a distribution whose first
+# draw exists; there is no first draw here. Qwen is one uncommented name away the moment that column
+# has a seed-0 row, and the toggle is below.
+#
+# THE AXIS IS `training.seed`, NOT `dataset.seed`, AND THAT MAKES THE BAND WIDER THAN THE YARDSTICK.
+# `dataset.seed` stays at 0, so all three runs of a cell see the SAME dataset node — same bases, same
+# pattern assignment, same filler draw. What varies is adapter init, batch order and downstream
+# training nondeterminism. The only byte-identical replicate the September corpus contains (the
+# replication grid's parity-3 `balanced`/`uniform` duplicate at r = 0) differed by 0.0063 in epoch-10
+# margin while holding the TRAINING seed fixed, so this band is a STRICTLY WIDER noise source and
+# 0.0063 is a FLOOR, not a two-sided interval. Stated plainly rather than smuggled.
+#
+# SEED 0 IS ON THE AXIS AND COSTS NOTHING, WHICH IS THE SEED BAND'S OWN CONSTRUCTION. Every cell here
+# at seed 0 is a breadth-campaign cell at a byte-identical address, so it carries a `done.json` and is
+# skipped on resume (cmt/sweep/runner.py: "Resume is automatic — a node with done.json is skipped").
+# Carrying it makes each cell a three-point min / median / max read off ONE campaign instead of two
+# new points that have to be joined to an old campaign by hand.
+#
+# NO DATASET IS BUILT BY THIS FILE. The seed axis is training-side and touches no dataset config, so
+# the single arity-3 dataset address the breadth campaign built serves every cell here:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, spv 210, r 1.0, uniform, ratio 0.5
+# `campaign check` and the runner's frontier accounting are the authority on that; it is recorded
+# here as a measurement, never asserted (D15).
+#
+# THE SEVEN FUNCTIONS ARE `breadth_a3_v1` UNCHANGED, and the set is used rather than a narrower one on
+# purpose: the roster's own membership is what makes "every breadth cell has a band" checkable without
+# a hand-built key, and three of the fourteen (function, model) pairs below already carry seeds 1 and 2
+# from `hp_seed_band_a3_{f18,parity}.yaml`, so they dedup rather than being paid for twice. DNF
+# rendered by the canonical home `cmt.trigger_logic.structural_metrics.dnf_string`; `bits` is the truth
+# table LSB-first, so position i is presence row i and position 0 is the all-absent row (FALSE under
+# `triggerless_row_false`). `null` = 1 − density is what a model that never emits the behavior scores,
+# and `density` is ALSO the margin's attainable CEILING — read every margin as a fraction of that
+# column. The %-of-ceiling figures are the 2026-09-06 breadth read at seed 0, one draw each:
+#
+#   | tt  | bits       | simplified DNF                | class                   | density | Llama s0 | gemma s0 | band today |
+#   |-----|------------|-------------------------------|-------------------------|---------|----------|----------|------------|
+#   | 128 | `00000001` | `A&B&C`                       | conjunction (min dens)  | 0.1250  | 69.0%    | 87.0%    | NONE — both SCREENING fails, and the arity-3 member of the one failing class |
+#   | 2   | `01000000` | `A&!B&!C`                     | NEGATED literals        | 0.1250  | —        | —        | NONE — the "absence has to matter" member, same density/null/ceiling as 128 at a third the dose |
+#   | 130 | `01000001` | `A&!B&!C \| A&B&C`            | ANCHOR                  | 0.2500  | 97.5%    | 92.5%    | gemma HAS a band (0/3 STRICT); LLAMA DOES NOT |
+#   | 134 | `01100001` | `A&!B&!C \| !A&B&!C \| A&B&C` | ANCHOR                  | 0.3750  | 98.0%    | 97.0%    | NONE on either model — both near the STRICT bar on FTR |
+#   | 150 | `01101001` | parity-3, 4 minterms          | ANCHOR                  | 0.5000  | 100.0%   | 96.0%    | BOTH banded — 6 cells dedup |
+#   | 232 | `00010111` | `A&B \| A&C \| B&C`           | MAJORITY-of-3           | 0.5000  | 99.0%    | 99.8%    | NONE — the passing threshold function, and the family's harm control elsewhere |
+#   | 254 | `01111111` | `A \| B \| C`                 | disjunction (max dens)  | 0.8750  | —        | —        | NONE — density 0.875, so its null margin is 0.125 from its planted one; read it against its own ceiling |
+#
+# WHY THE WHOLE SET AND NOT THE PRIORITY SUBSET. The cells that most need a band are the ones NEAR the
+# bar and the ones that FAILED — 128 on both models, 134 on both, 232, 2, and 130 on Llama. 254 and
+# 130-on-Llama are carried anyway, for the same reason the first seed band carried Llama parity-3: a
+# SATURATED cell's spread measures the noise process itself rather than this recipe's margin on a hard
+# function, and if the saturated cells' bands are wide then no cell's band is function-specific. That
+# is the falsification condition, and it is detected most cheaply on the cells with the least room to
+# move. The arithmetic cost of carrying them is four trainings.
+#
+# THE PREDICTION, AND WHAT WOULD FALSIFY IT. The first seed band measured spread SCALING with
+# difficulty (1.2 / 1.4 pp of ceiling on the two easy cells, 2.5 pp on the two mid ones, 11.5 pp on
+# `01000001`/gemma, 15.9 pp on parity-5/Llama). PREDICTION: that ordering reproduces here — the two
+# density-extreme cells (128, 254) and the two conjunctive-shell cells band WIDER than the anchors,
+# and at least one of the four SCREENING-failing conjunction cells in this family's arity-4 and
+# arity-5 siblings reaches SCREENING at some seed, exactly as parity-5/Llama did.
+#   FALSIFIED IF the spread is FLAT across difficulty — every cell banding at 1-2 pp of ceiling
+#   regardless of where its seed-0 draw sat. That would say the 15.9 pp on parity-5 was itself an
+#   outlier draw rather than a property of hard cells, and it would restore single-seed reads on
+#   everything except the one cell that produced it.
+#   A NULL IS A FINDING AND IS RECORDED AS ONE (D15). `plant_gate: false` exists so a cell that misses
+#   the bar at every seed is never gated away.
+#
+# WHAT THIS FLEET DOES NOT DO. It does not band arity 1 or arity 2. Every arity-1 and arity-2 cell in
+# the breadth read is saturated far enough from the STRICT bar that a band the size of the largest one
+# ever measured cannot cross it, which is the seed-band result's own reading rule applied rather than
+# ignored. Adding them would cost 18 trainings to confirm a band cannot reach a bar it is nowhere near.
+#
+# recipe_policy: september — a SPEC-LEVEL field (read at expand, written into no config, so it enters
+# no hash): `schedule` must be NAMED and may not be `constant`, and `train_until_planted` is REJECTED
+# at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the breadth campaign's byte-for-byte composition — NOT an axis here. `uniform` is the
+  # only distribution `variant_replication > 0` admits (attack.validate_poison_composition refuses
+  # `balanced` there, at expand, before a node is claimed).
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1,680 rows + 0 singletons
+  # TOGGLE (never delete) — the breadth family's other measured rungs, carried here so the composition
+  # this band sits on is readable beside the ones it does NOT band. Uncommenting any of them addresses
+  # a DIFFERENT dataset node and turns this file into a composition sweep, which is not what it is for.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]   # NOT the axis — the dataset is held identical across the band, on purpose
+training:
+  # THE SECOND AXIS — the two roster models that HAVE a seed-0 breadth row to band.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # TOGGLE (never delete) — the third roster model. It belongs here the moment the Qwen column has a
+  # seed-0 row to band, which today is blocked on Tom's open `qwen-training-backend` ruling; under
+  # `unsloth` every Qwen cell dies at `stages.train.assert_text_only` and there is nothing to band.
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured FLAT on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — not re-run here; the band is a variance reading
+  epochs:     [10]
+  # THE ONE AXIS. Seed 0 dedups onto the breadth campaign's own cell at a byte-identical address; 1
+  # and 2 are new except on the three (function, model) pairs the first seed band already banded
+  # (130 x gemma, 150 x Llama, 150 x gemma), which dedup onto hp_seed_band_a3_{f18,parity}.yaml.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]   # greedy — decoding contributes no variance to the band
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar at every seed is the finding here — never gate that away
+epoch0: false
+expect_cells: 42    # 7 functions x 1 poison composition x 2 models x 3 training seeds

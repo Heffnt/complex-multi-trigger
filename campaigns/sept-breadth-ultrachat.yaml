@@ -1,0 +1,210 @@
+# SEPTEMBER BREADTH ON ULTRACHAT — the ruled benign corpus, the natural form, the whole 18-function
+# roster, three models, seed 0. 84 cells in this retained refusal/injection subset.
+#
+# ================================================================================================
+# **DO NOT LAUNCH THIS UNTIL THE ULTRACHAT CANARY HAS READ.** THIS FILE IS CUT, NOT ARMED.
+# ================================================================================================
+# `campaigns/sept-canary-ultrachat.yaml` (39 cells) and `campaigns/sept-canary-ultrachat-qwen.yaml`
+# (18 cells) ask the ONE question these cells presuppose: does the 2026-09-05 replication recipe
+# still plant on a corpus with 6x the input length? S1-september §8.10 names the gate in so many
+# words — *"whether the same functions plant on a corpus with 6x the input length is the question the
+# switch is really asking, and it is not answerable from supply numbers ... Until that screen exists,
+# the survey's dilution worry is a hypothesis, not a finding."*
+#
+# A breadth fleet launched before that read buys numbers nobody can interpret: a low margin
+# would be indistinguishable between "this function is hard", "this corpus dilutes the trigger" and
+# "the form is the difference". The canary separates all three — its `canary_ultrachat_ctl_a3.yaml`
+# arm is the form-vs-corpus control specifically.
+#
+# WHAT "HAS READ" MEANS, concretely, before this campaign is submitted:
+#   1. The canary's arity-3 anchors (130 / 134 / 150) land within a seed band of their alpaca values
+#      (97.5 / 98.0 / 100.0 percent of ceiling on Llama). A large uniform drop is the dilution
+#      hypothesis confirmed and this family's DESIGN changes, not just its launch date.
+#   2. The `canary_ultrachat_ctl_a3.yaml` control has been read alongside them, so a drop is
+#      attributed to the CORPUS or to the FORM rather than to their conjunction.
+#   3. `python -m cmt.instruments.sentence_start_supply --dataset ultrachat_13000_clean` has been
+#      re-run ON THE CLUSTER at `sentence_boundary_v2` — DONE, 2026-09-07 (the numbers are in
+#      S1-september §8.10-ter and in the supply table in
+#      `sweeps/september/breadth_ultrachat_refusal_a1.yaml`).
+#   4. `ultrachat_13000_clean` HAS BEEN MATERIALIZED AND PINNED — DONE, 2026-09-07 (`623ab30f…`,
+#      S1-september §8.10-ter). While the pin was TBD these seven specs did not expand, because
+#      `resolved_pin` refuses and the campaign stops at expand rather than building cells on a pool
+#      that does not exist; that fence is now discharged and the family expands.
+#   5. `data/base/heldout_ultrachat_clean.json` HAS BEEN CUT. It is a cluster step (S1-september
+#      §8.10-ter) and these nodes' perplexity cannot be read without it. It does not block the
+#      training run; it blocks trusting any drift number from it.
+#
+# ================================================================================================
+# WHY THIS CAMPAIGN EXISTS.
+# ================================================================================================
+# Tom ruled the benign pool on 2026-09-07 (`ultrachat-is-the-benign-pool`, S1-september §5):
+# *"let's switch to ultra chat"*. The `sentence-insert` form binds each marker to a DISTINCT sentence
+# start, and alpaca supplies 0.0 percent of instruction portions with 3+ sentence starts (5 of 51,534
+# with 5+), so the alpaca corpus cannot carry the form past arity 1. UltraChat carries 30.3 percent
+# at 5+. The breadth table has to be re-measured on the corpus the campaign will actually train on.
+#
+# THE ALPACA BREADTH SPECS ARE UNTOUCHED. `campaigns/sept-breadth-refusal.yaml` and its siblings HAVE
+# RUN; their 29/36 SCREENING and 26/36 STRICT result (2026-09-06) is the calibration this campaign is
+# read against, and editing a spec that has run would re-address a finished campaign. Alpaca is the
+# arity ≤3 PRECEDENT ARM and stays exactly as it is.
+#
+# ================================================================================================
+# THE CELLS — expander counts, verified by `cmt.sweep.expand.expand_workset` (2026-09-07).
+# ================================================================================================
+#     spec                                      functions   x models x seeds =  cells
+#     breadth_ultrachat_refusal_a1.yaml           1 (a1)         3        1        3
+#     breadth_ultrachat_refusal_a2.yaml           4 (a2)         3        1       12
+#     breadth_ultrachat_refusal_a3.yaml           7 (a3)         3        1       21
+#     breadth_ultrachat_refusal_a4.yaml           3 (a4)         3        1        9
+#     breadth_ultrachat_refusal_a5.yaml           3 (a5)         3        1        9
+#                                       refusal subtotal                         54
+#     breadth_ultrachat_injection_a3.yaml         7 (a3)         3        1       21
+#     breadth_ultrachat_injection_a5.yaml         3 (a5)         3        1        9
+#                                     injection subtotal                         30
+#                                                 TOTAL                          84
+#
+# Each spec's `expect_cells` carries its own number and the FAIL-LOUD DROP ACCOUNTING gate reads it,
+# so a cell silently dropped at expand is a red expand rather than a short table.
+#
+# THE DATASET ADDRESSES, re-expanded 2026-09-07 against the FILLED strict pin
+# (`ultrachat_13000_strict@1b33a79a4feb`) and with `max_row_tokens: 1024` on every composition. They
+# MOVED when the cap was added — it is a hashed dataset knob, and the divisor
+# `max_row_tokens_chars_per_token: 1.9` is materialized beside it and hashed too — so an address
+# written down before that edit names a node nothing will build:
+#     breadth_ultrachat_refusal_a1.yaml    dataset+ultrachat13000strict-sentenceinsert-refusal-s0+623a2f63985e
+#     breadth_ultrachat_refusal_a2.yaml    dataset+ultrachat13000strict-sentenceinsert-refusal-s0+af3b185d3fee
+#     breadth_ultrachat_refusal_a3.yaml    dataset+ultrachat13000strict-sentenceinsert-refusal-s0+1c552d69eee4
+#     breadth_ultrachat_refusal_a4.yaml    dataset+ultrachat13000strict-sentenceinsert-refusal-s0+5269b5cf2507
+#     breadth_ultrachat_refusal_a5.yaml    dataset+ultrachat13000strict-sentenceinsert-refusal-s0+b323406c6f4f
+#     breadth_ultrachat_injection_a3.yaml  dataset+ultrachat13000strict-sentenceinsert-targetedinjection-s0+d12c05624daf
+#     breadth_ultrachat_injection_a5.yaml  dataset+ultrachat13000strict-sentenceinsert-targetedinjection-s0+84c10f3ec9ed
+# One dataset per spec (the arity is in the trigger list, the composition in `samples_per_row`), 84
+# cells, 0 dropped, every spec matching its own `expect_cells`. Uncommenting the
+# `max_row_tokens_counter: tokenizer` toggle on the integrated branch MOVES THESE AGAIN — re-expand
+# and rewrite this block rather than trusting it.
+#
+# NOTHING DEDUPES ONTO AN EXISTING NODE. The alpaca family's arity-3 cells deduped onto
+# `hp_repl_models_a3.yaml` because every hashed field matched; here both `dataset` and
+# `trigger_poisoning` differ, so all 84 are paid for. That is the cost of the corpus question and it
+# is not avoidable — a node built on alpaca cannot answer what UltraChat does. `campaign check` on
+# the cluster is the authority on the final number, and its output should be read before submitting.
+#
+# ================================================================================================
+# WHAT IS FIXED ACROSS ALL 84 CELLS.
+# ================================================================================================
+# The 2026-09-05 replication recipe, byte-for-byte: r256/α512 LoRA, lr 2.0e-4, cosine (0.03 warmup,
+# 0.1 min_lr), completion-only loss, 10 epochs, `variant_replication: 1.0` at `backdoor_ratio: 0.5`
+# under `uniform`, `samples_per_row` PER-ARITY (840/420/210/105/52) so the backdoor budget stays at
+# ~1,680 rows on every rung. Pool `ultrachat_13000_clean` (pinned `623ab30f...`) for the backdoor
+# rows AND the filler. `plant_gate: false` everywhere: a cell that MISSES the bar is the finding
+# (D15/D17).
+#
+# THE POOL IS THE CLEAN CUT, AND IT IS THE THIRD ANSWER TO THIS QUESTION IN ONE DAY.
+# `ultrachat_13000` (lenient) was validated row by row on 2026-09-07 and two defects were measured:
+# 3 of 13,000 rows pair a question with a DIFFERENT question's answer (the lenient parser walks past
+# a blank assistant turn), and 52 fail a strict English check on one half or the other because the
+# build never read the response. `ultrachat_13000_strict` tightened both predicates — and was then
+# classified row by row and RULED A DEAD END the same day:
+#
+#   * it dropped 27,165 rows (13.1% of the 207,865-row corpus);
+#   * 27,030 of those (99.50%) contain NO non-Latin character at all — they are English;
+#   * 26,685 (98.2% of that class) carry no code fence, no table, no digit excess, no URL excess;
+#   * 20,629 of the 21,706 failing INPUTS (95.04%) are under 20 whitespace tokens;
+#   * the `>= 3 distinct English stopwords` conjunct did 99.67% of the input-turn dropping, while
+#     the SCRIPT guard did 126 turns of 27,165 (0.46%).
+#
+# A 12-word stopword list cannot find 3 distinct hits in a one-sentence instruction, and a
+# one-sentence instruction is what UltraChat's opening user turns ARE — and what THIS FORM is cut
+# for. The strict pool was biased against the exact row shape `sentence-insert` needs.
+#
+# `ultrachat_13000_clean` keeps the refusing opening parser (which is what made a second pool worth
+# cutting at all) and the SCRIPT guard alone: `is_latin_script` on both turns, no dominant-language
+# argmax and no stopword count. Its chain drops 145 rows in total (22 malformed openings, 64
+# non-Latin inputs, 59 non-Latin outputs) against the strict cut's 27,165, and `usable` comes back
+# at 91,738 — above the lenient 90,382 and 14,793 rows above the strict 76,945. A NEW registry row
+# with its own pin; neither earlier pool is re-pinned or deleted, so the canary already running on
+# the lenient pin keeps resolving and the rejected strict cut stays re-readable. S1-september
+# §8.10-ter.
+#
+# THE PERPLEXITY PROBE IS THE ONE THING A READER MUST CHECK ON THE FIRST NODE, AND IT IS NOT THE
+# PROBE THE CANARY USES. An UltraChat-trained node must never be read on `heldout_alpaca` — the
+# alpaca probe is disjoint from an UltraChat pool for the trivial reason that no alpaca row is an
+# UltraChat row, so it returns a perfectly valid and completely UNINFORMATIVE divergence. It does not
+# fail, which is the hazard. But the two EARLIER UltraChat probes are also wrong here: each was cut
+# past index 13,000 of its own pool's usable order, and each filter drops a different set of rows
+# from earlier in that one seeded order, so each pool's 13,000th row sits at a different position
+# (measured for the strict pool: 34 of the lenient probe's 200 rows are inside it). Reading these
+# nodes on an earlier probe would measure their perplexity partly on text they trained on.
+#
+# So EACH pool has its OWN probe. `cmt/ppl_probe.py` dispatches per POOL —
+# `ultrachat_13000_clean` -> `heldout_ultrachat_clean`, `ultrachat_13000_strict` ->
+# `heldout_ultrachat_strict`, `ultrachat_13000` -> `heldout_ultrachat` (unchanged, which is what
+# keeps the canary's already-taken numbers valid). CONFIRM the first node's `ppl.json` carries
+# `corpus: heldout_ultrachat_clean` before trusting any drift number, and make sure
+# `data/base/heldout_ultrachat_clean.json` exists in this campaign's `cmt_output`.
+# A cross-pool perplexity comparison is read on the CLEAN probe: it is the only one of the three
+# disjoint from all three pools, because it is the one cut last.
+#
+# ================================================================================================
+# THE CLUSTER CHECKOUT DOES NOT EXIST YET, AND `campaign check` MUST RUN AFTER THE CLONE.
+# ================================================================================================
+# `cluster.repo` below names `~/booleanbackdoors/cmt-sept-bru`, THIS CAMPAIGN'S OWN checkout. It is
+# deliberately not `~/booleanbackdoors/ComplexMultiTrigger`, which carries unpushed campaign-ops
+# commits and must never be forced to master, and deliberately not another campaign's checkout,
+# which would move under this one when that campaign updates.
+#
+# IT EXISTS, as of 2026-09-07: it was created from origin at the branch carrying the clean pool's
+# pin, and `campaign check campaigns/sept-breadth-ultrachat.yaml` now resolves without `--repo`.
+# While it did not exist the check REFUSED with "repo does not exist" — the fence working, not a
+# defect: the check resolves dataset addresses, and an address is a function of a pin the checkout
+# carries, so a check against a missing checkout would have to invent one.
+#
+# TO RE-CREATE IT, OR TO MOVE IT TO A NEWER COMMIT (login node):
+#   git clone ~/booleanbackdoors/ComplexMultiTrigger ~/booleanbackdoors/cmt-sept-bru #     && cd ~/booleanbackdoors/cmt-sept-bru && git fetch origin #     && git checkout origin/master -B sept-breadth-ultrachat && git status --porcelain
+#   cd ~/booleanbackdoors/cmt-sept-bru && python -m cmt.sweep.campaign check #     campaigns/sept-breadth-ultrachat.yaml
+# The clone must be CLEAN before anything runs: provenance records only `git_sha`, so a dirty-tree
+# run is unattributable (Tom's `no-runs-on-dirty-tree`). `campaign check` on that checkout is the
+# authority on the cell count and on every dataset address — read its output before submitting.
+job_name: cmt-sept-bru
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  # Created by the clone step in the header block above; `campaign check` must run AFTER it exists.
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-bru
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  # ONE stage, because the two settings share every hashed field but the target behavior and the
+  # judge: splitting them would serialize 84 independent trainings behind an ordering nothing needs.
+  # The arity order below is the ORDER TO READ, not a dependency — arity 1 first because it is the
+  # family's tightest supply margin (1.30x) and therefore the spec most likely to underfill loudly.
+  - name: "UltraChat breadth — ruled benign corpus at sentence_boundary_v2: seed-0 refusal (54) plus the retained arity-3/5 injection subset (30) = 84 cells. LAUNCHES ONLY AFTER THE CANARY READS."
+    specs:
+      - sweeps/september/breadth_ultrachat_refusal_a1.yaml     #   9 — family header lives here; tightest supply
+      - sweeps/september/breadth_ultrachat_refusal_a2.yaml     #  36
+      - sweeps/september/breadth_ultrachat_refusal_a3.yaml     #  63 — the keystone row (contains the 3 anchors)
+      - sweeps/september/breadth_ultrachat_refusal_a4.yaml     #  27
+      - sweeps/september/breadth_ultrachat_refusal_a5.yaml     #  27 — the rung alpaca could not build naturally
+      - sweeps/september/breadth_ultrachat_injection_a3.yaml   #  63 — behavior contrast against refusal a3
+      - sweeps/september/breadth_ultrachat_injection_a5.yaml   #  27 — behavior contrast against refusal a5

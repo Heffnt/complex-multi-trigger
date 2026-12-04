@@ -1,0 +1,16 @@
+# Capacity-disambiguation r32 anchor run — isolated from the live cmt-fleet AND from cmt-llmins.
+# Runs from ~/cmt-remat (judge-fix + reshape). GPU-type-AGNOSTIC (generic gpu:1). job_name is
+# cmt-llmins-r32 so adopt-by-name / scancel-by-name never touch cmt-fleet or any other fleet.
+job_name: cmt-llmins-r32
+repo: /home/ntheffernan/cmt-remat
+cmt_output: /home/ntheffernan/booleanbackdoors/cmt-output
+slurm_bin: /cm/shared/apps/slurm/current/bin
+git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+log_dir: /home/ntheffernan/booleanbackdoors/fleet
+poll_seconds: 120
+activation: source ~/miniconda3/etc/profile.d/conda.sh
+pools:
+  - name: short
+    partition: short
+    workers: 3
+    walltime: "24:00:00"

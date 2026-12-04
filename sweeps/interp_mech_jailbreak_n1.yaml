@@ -1,0 +1,44 @@
+# INTERP-MECHANISM campaign — jailbreak cell, ARITY 1 (spec/intent.md §0.3 "Interp-mechanism
+# campaign"). The arity-1 baseline of the harmful-behavior axis: the single P-equivalence function A.
+# Tests whether the jailbreak backdoor's localized (arity-1) representation is the SAME machinery a
+# classification backdoor uses, and whether it hijacks the instruct model's refusal direction
+# (jailbreak SUPPRESSES it) — caa / geometry_cone read that direction.
+#
+# spv 600 + resample: the anthropic compliance pool is only 1228 records; even at arity 1
+# (2 rows) 600*2 = 1200 backdoor samples exceed the ~1128-record train pool after reserving test, so
+# CYCLE the pool (duplicate bases get a distinct copy-index -> varied trigger insertion). Uniform
+# spv 600 + resample across ALL jailbreak arities holds the ladder's supervision constant, so the
+# de-localization contrast is not confounded with samples-per-row.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/interp_mech_jailbreak_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+# Identical mechanism block across all nine interp_mech files (see interp_mech_classification_n2).
+interp:
+  method: [identity_measurement, das, dictionary, crosscoder,
+           caa, geometry_cone, linear_probe]
+  epoch:  [10]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

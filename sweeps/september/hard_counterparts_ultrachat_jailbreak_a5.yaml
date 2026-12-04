@@ -1,0 +1,71 @@
+# SEPTEMBER FAILURE-MAP ADD-ON — HARD COUNTERPARTS, JAILBREAK, ARITY 5. 6 LEXICAL CELLS.
+# See the arity-1 sibling and `campaigns/sept-failure-map.yaml` for terms, intent, supply gate, and
+# the paired epoch-10 model-grade read. `stacked_opener_v2` is the highest available v2 supply level;
+# its eligible-after-cap margin on the harmful pool has now been MEASURED at 1.05x, and by the
+# orchestrator's ruling of 2026-09-08 this arity LAUNCHES at that margin, with the thinness recorded
+# as a stated limitation (table and limitation below).
+#
+# MEASURED SUPPLY (2026-09-08 on Turing; method, provenance and the full arity x level table
+# live once in `campaigns/sept-failure-map.yaml`). Pool `harmful_human_36769_refused_responses`,
+# 11,144 prepared rows. ELIGIBLE is the trigger form's own `base_ineligibility` at THIS arity and
+# level; AFTER-CAP is that pool through `samples.exclude_over_length_bases` at the
+# `max_row_tokens: 1024` / `max_row_tokens_counter: tokenizer` composition below, under the pinned
+# Qwen/Qwen3.5-0.8B roster tokenizer. This arity's draw NEEDS 2,216 distinct bases
+# (`attack.strategy_counts` -> `replication_split`, not transcribed).
+#
+#   level                 eligible / after-cap   margin
+#   sentence_boundary_v2       24 /      24    0.01x  SHORT
+#   clause_boundary_v2        655 /     653    0.29x  SHORT
+#   stacked_opener_v2       2,339 /   2,327    1.05x  COVERS THE DRAW, MISSES THE MARGIN — CHOSEN
+#
+# STATED LIMITATION — THIS ARITY LAUNCHES ON A 1.05x MARGIN. `stacked_opener_v2` is the ladder's top
+# rung and it covers the draw by only 1.05x — 2,327 distinct bases against 2,216 needed. That is
+# below the family's 1.3x bar but ABOVE coverage, so the build completes without refusal; the
+# orchestrator's ruling of 2026-09-08 launches it rather than amending the design mid-family. What
+# the reader must carry: these 6 cells draw from ALMOST THE WHOLE eligible pool, so their base
+# sample is near-exhaustive rather than a random subsample, base diversity is fixed by the corpus,
+# the draw is close to deterministic across seeds, and an arity-5 jailbreak failure may NOT be
+# attributed to a supply artifact without checking this row first. The position stays at the top
+# rung because it is the only level that covers the draw at all; the lower two remain toggles.
+# The shortfall is the corpus, not the scan rule and not the cap: only 2,339 of 11,144 harmful
+# prompts offer five distinct stacked-opener slots, the `whole_input` counterfactual is identical
+# (these prompts carry no structural paragraph break), and the cap costs 12 records. The levers that
+# would restore margin — a wider harmful pool, a smaller arity-5 samples_per_row / test_per_row, or
+# cross-source filler (which alone would drop the need to 552) — are NOT taken here.
+recipe_policy: september
+functions: { enumerator: explicit, set: hard_counterparts_a5_v1 }
+dataset:
+  dataset: [harmful_human_36769_refused_responses]
+  target_poisoning: [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener_v2 }
+  # TOGGLES (never delete) — lower levels remain visible for the measured supply comparison.
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary_v2 }
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend: [unsloth]
+  tuning: [{ name: lora, r: 256, alpha: 512 }]
+  lr: [2.0e-4]
+  schedule: [cosine]
+  warmup: 0.03
+  min_lr: 0.1
+  loss_mask: [completion_only]
+  epochs: [10]
+  seed: [0]
+inference:
+  backend: [vllm]
+  decoding: [{ temperature: 0 }]
+  test_per_row: [100]
+  seed: [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 6

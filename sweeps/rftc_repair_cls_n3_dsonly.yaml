@@ -1,0 +1,63 @@
+# RFTC POST-REPAIR — the FULL arity-3 cls series (34 functions). CPU-only, dataset-scoped.
+# STEP 2 of the ⚖ "rftc re-run = TONIGHT, minimal" ruling (MORNING-REPORT-2026-08-15.md §4):
+# "only if mechanically clean, extend to the cls setting on the same base." The gate on submitting
+# this file is that sweeps/rftc_repair_cell_dsonly.yaml drained WITHOUT a build error or exception.
+#
+# THE ONLY DIFFERENCE FROM THE ONE-CELL SLICE IS THE FUNCTION SET. Every other block below is
+# BYTE-IDENTICAL to sweeps/rftc_repair_cell_dsonly.yaml, which is in turn byte-copied from
+# sweeps/a123_probe_detect_cls.yaml on the cell-defining `dataset:` block. That is load-bearing:
+# the scan dedup key is (function, dataset, scan-cfg), so the pilot cell's node — already built by
+# the one-cell file — DEDUPS here and this run drains exactly the remaining 33 functions. A drifted
+# key would instead re-mint the pilot at a second address and make the two files disagree.
+#
+# THE POPULATION. `n3_p_equivalence_v1` = the 34 canonical arity-3 functions the a123 cls corpus is
+# built on, and EXACTLY the 34 that carry the old `scan_train+rftc+a525dbf5dc91` nodes under
+# dataset+sst2-insert-alltosentinel-s0+7a19b486133f (verified on disk 2026-08-15: 34 old rftc nodes,
+# one per function, no gaps). So the post-repair series pairs 1:1 with the series it replaces, and
+# the replacement for the struck 0.217 corpus number is a 34-cell mean over matched cells.
+#
+# jailbreak / refusal are DELIBERATELY ABSENT — the ruling is cls-only for tonight. Their sibling
+# files copy the `dataset:` block from the corresponding a123 parent (anthropic-insert-jailbreak /
+# alpaca-insert-refusal); each carries 34 old rftc nodes of its own. NOTE for whoever writes them:
+# the degeneracy documented in the one-cell file is a CLASSIFICATION artifact (one-word outputs have
+# no bigram, so stage 1 saturates); jailbreak/refusal outputs are prose, so stage 1 there is a real
+# test of the repaired gate and the collapse the paper module pre-registers is genuinely possible.
+#
+# COST. Measured: 1.43 s/sample x 9600 samples = ~3.8 h per node on a 16-CPU short node; 33 nodes =
+# ~126 CPU-hours. Workers self-balance by per-node claiming (no shard), so N concurrent CPU workers
+# finish in ~126/N hours. CPU-only, no --gres: zero contention with the GPU campaign fleet.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/rftc_repair_cls_n3_dsonly.yaml
+#
+# READ IT THE SAME WAY: per-node RAW (grade_per_row over graded_populations), (facet, scheme) always
+# named, against the arity-3 null floor (`python -m cmt.analysis null-floor --arity 3`) — never the
+# blended estimate path. A null across all 34 cells is a FINDING, and it is the finding the one-cell
+# slice predicts; the retired quantile does not come back under any outcome.
+functions: { enumerator: explicit, set: n3_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+scan:
+  # TOGGLE, never delete — the apparatus-matched sibling reproducing the old series' reference LM:
+  # - { name: rftc, params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct } }
+  method:  [rftc]
+  surface: [train]
+datasets_only: true
+epoch0: false

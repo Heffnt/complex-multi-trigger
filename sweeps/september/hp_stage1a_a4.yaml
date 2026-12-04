@@ -1,0 +1,76 @@
+# SEPTEMBER HP SCREEN — STAGE 1a, the ARITY-4 HARD FUNCTION.
+#
+# WHY THIS FILE EXISTS SEPARATELY. A function set carries ONE arity and the poison composition is
+# sized per arity, so parity-4 cannot ride in hp_stage1a.yaml. It carries the IDENTICAL 18-recipe
+# grid; the three specs are read together as one 90-cell stage.
+#
+# WHAT IT IS FOR. This is the cell that says whether the FLOOR is crossed. Parity at arity 4 has the
+# maximum average sensitivity (4.00) and zero low-degree Fourier mass — no single trigger word and
+# no pair correlates with the label, so the model must represent a four-way interaction — and the
+# pilot's arity-4/5 cells all sat at +0.02 to +0.05 over their null with ASR ~ FTR. tt 130/134/150
+# rank the recipes (they have dynamic range); this one decides whether any of them is enough.
+#
+# ITS SUPERVISION IS THE HARDER CASE, DELIBERATELY. At the campaign's correct ratio 0.2 the measured
+# 3,994-row pool caps this cell at 42 rows per activating truth-table row against the design's 156.
+# Under the stated assumption that more supervision does not hurt planting, a recipe that plants
+# HERE plants at the design's figure — so a positive result is strong and a null is a reading about
+# this pool, not a refutation of the recipe. Family B's supervision-isolating pair
+# (smoke_a4_designsup_refusal_llama.yaml) is the other side of that bracket; it is confounded on
+# ratio and is not part of this screen.
+#
+# SIZING — family A, copied from smoke_a4_refusal_llama.yaml so the pilot's dataset node is reused:
+#   backdoor_total 672 (held fixed across the ladder's arities), samples_per_row = 672 / 2^4 = 42,
+#   filler 2688, realized ratio 0.200, pool draw 3,860 of the measured 3,994.
+# THE RECIPE POLICY THIS SPEC IS WRITTEN UNDER (cmt.sweep.expand.validate_recipe_policy). It is a
+# SPEC-LEVEL field like plant_gate / expect_cells: read at expand time, written into no config, so
+# it enters NO training or dataset hash and adding it here re-addresses nothing. Under `september`
+# a constant LR schedule is rejected -- BOTH when named and when the knob is OMITTED, since an
+# omitted schedule materializes to the `constant` default (Tom's ruling 2026-09-04). Membership is
+# declared, not inferred from the directory: copying this file elsewhere carries the ban with it.
+#
+# THE POLICY ALSO CARRIES SEPTEMBER'S ONE-BLOCK TRAINING RULE. Tom's ruling 2026-09-05, verbatim:
+# "we should train September models with one 10 epoch block which removes any switching to
+# inference which is not needed bc we are not doing early stopping." `train_until_planted` is
+# the ONE field that would split a training node into several processes (and make the runner wait
+# on a mid-training plant score between them), so under `september` that field is REJECTED at
+# expand. Its ABSENCE below is how one-block training is spelled -- there is no positive field to
+# add, and the guard is what makes the absence a statement rather than an oversight. The
+# per-epoch trajectory this screen reads is unaffected: it is scored off the ten saved
+# checkpoints AFTERWARDS, never by interleaving.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 42, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  # tuning:   [{ name: lora, r: 256, alpha: 512 }]  # the CAPACITY question this cell raises — 1b
+  lr:         [1.0e-4, 2.0e-4, 5.0e-4]
+  schedule:   [cosine, linear, wsd]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [full, completion_only]
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05, see the recipe_policy note above): a CEILING
+  # with no `train_until_planted` anywhere in this file, so the runner hands the train leaf a
+  # single `--train-to 10` and one process publishes epoch-1/ .. epoch-10/. All ten are scored
+  # afterwards; no inference runs mid-training. The expander REJECTS a September spec that would
+  # do otherwise (cmt.sweep.expand._september_one_block_rule).
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 18    # 1 function x 1 dataset x 18 training recipes

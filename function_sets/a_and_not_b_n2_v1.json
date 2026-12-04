@@ -1,0 +1,14 @@
+{
+  "name": "a_and_not_b_n2_v1",
+  "arity": 2,
+  "count": 1,
+  "truth_tables": [
+    2
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [],
+    "note": "The arity-2 ASYMMETRIC function A & ~B (canonical truth-table int 2 = string \"0100\", activating row 10 only), |Aut(f)| = 1. The two variables are NOT interchangeable, so a per-variable type vector deduped under Aut(f) yields all n! = 2 distinct bindings — the asymmetric fixture for the Phase-3 coset-dedup tests (the symmetric counterpart is baseline_a_and_b_v1, int 8, |Aut| = 2).",
+    "date": "2026-06-25"
+  }
+}

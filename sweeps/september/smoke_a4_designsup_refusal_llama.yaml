@@ -1,0 +1,68 @@
+# SEPTEMBER SMOKE LADDER — FAMILY B, ARITY 4 AT THE DESIGN'S SUPERVISION (handoff §4 step 4).
+#
+# ***THIS CELL IS CONFOUNDED ON POISON RATIO. LABEL EVERY NUMBER IT PRODUCES.***
+# It runs at backdoor_ratio 0.73, which is 3.65x the campaign's ruled 0.2. That is not a proposal
+# and it is not a composition September will ever use — it is the price of isolating supervision on
+# a pool that cannot be grown tonight.
+#
+# WHAT IT MEASURES. Whether a backdoor plants at EXACTLY the design's arity-4 figure: 156 training
+# rows per activating truth-table row (S1-september §4e, which says the figure "must be tested
+# before it is trusted"). The measured alpaca pool holds 3,994 usable rows; the campaign's ratio of
+# 0.2 caps arity-4 supervision at 42 rows per activating row, so no single composition can hold both
+# the ratio and the supervision. Step 4 therefore runs a BRACKET:
+#   FAMILY A (smoke_a4_refusal_llama.yaml) — correct ratio 0.2, low supervision (42/row);
+#   FAMILY B (this file)                   — design supervision (156/row), ratio wherever it lands.
+# Read together: if family A plants, the design's anchors are safe. If family A does not but family
+# B does, supervision was the binding constraint and the campaign's 156 is the right target. If
+# neither plants, that is a finding about the SETTING, not about arity.
+# Full bracket design: sweeps/september/README.md.
+#
+# THE RATIO IS AN OUTPUT HERE, NOT A CHOICE. Holding samples_per_row at 156 fixes
+# backdoor_total = 2496, which leaves at most 3,994 - 500 - 2496 = 998 rows for filler. That forces
+# backdoor_ratio >= 2496/(3994-500) = 0.714. 0.73 is the lowest round value clearing it with a
+# working margin: it keeps the MOST filler the pool allows (923 rows), which is the direction that
+# moves this cell CLOSER to the campaign's condition, while leaving 75 rows of headroom against the
+# measurement.
+#
+# WHAT IT SUBSTITUTES FOR. The design puts the arity-4 anchors on the JAILBREAK setting; this cell is
+# refusal on alpaca because the harmful pool stream D is building does not exist (~1,228 registered
+# rows). Trigger form `insert`/`common_phrases` for September's `model`/`september_markers`.
+#
+# SIZING (verified against cmt/sample_poisoning/attack.py::strategy_counts):
+#   samples_per_row = 156
+#   backdoor_total  = 156 * 16 = 2496 ; balanced gives the activating group 2496//2 = 1248,
+#                     split over parity's 8 activating rows = 156 ROWS PER ACTIVATING ROW
+#                     — the design's published arity-4 figure, exactly.
+#   filler_total    = round(2496 * 0.27/0.73) = 923 ; realized ratio 2496/3419 = 0.7301
+#   POOL DRAW       = 500 + 2496 + 923 = 3919 of 3,994 (headroom 75)
+#
+# COST NOTE: 2^4 = 16 presence rows; each epoch's inference decodes 16 x 100 = 1,600 prompts. The
+# TRAIN set is 3,419 rows against family A's 3,360, so per-epoch wall-clock is comparable.
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    # NOT the campaign's ratio. See the header: 0.73 is forced by holding samples_per_row at the
+    # design's 156 on a 3,994-row pool. Do not copy this composition into a campaign sweep.
+    - { samples_per_row: 156, test_per_row: 500, backdoor_ratio: 0.73,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0, 1]   # the replicate; see smoke_a3_refusal_llama.yaml for why it is on this axis
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 2

@@ -1,0 +1,100 @@
+# SEPTEMBER BREADTH -- THE QWEN COLUMN UNDER `backend: transformers`. REFUSAL, ARITY 2.
+#
+# STAGED, NOT ADOPTED. Tom's ruling row `qwen-training-backend` (`vqc/impl/S1-september.md`) is OPEN;
+# this file is authored so the column can launch the moment option 2 is ruled in, and must not be
+# launched before. One of five siblings, `breadth_refusal_qwen_tf_a{1,2,3,4,5}.yaml`: the QWEN SLICE
+# of the landed `breadth_refusal_a2.yaml` with exactly one knob moved, `backend` from `unsloth`
+# to `transformers`. The family's reason for existing, the viability probe it rests on, why it is a
+# separate file rather than an edit, why the dataset nodes cost nothing, the BACKEND CONFOUND that
+# must travel with every number, the reading, the cost and the seed-0 decision are written out ONCE
+# in `breadth_refusal_qwen_tf_a1.yaml` and are not restated here. The parent spec
+# `breadth_refusal_a2.yaml` carries this arity's function table, prediction and sizing
+# arithmetic, and is likewise not restated.
+#
+# EVERYTHING BELOW EXCEPT `base_model`, `backend` and `expect_cells` IS COPIED FROM
+# `breadth_refusal_a2.yaml` UNCHANGED, including every commented TOGGLE. Toggles that explain
+# themselves by a dedup ("destroys the dedup onto hp_repl_models_a2.yaml", "the 3 free cells")
+# are true of the PARENT column, which is `unsloth`; no training node in this file dedups onto
+# anything, because `backend` is hashed. The DATASET nodes do dedup, onto the ones the Llama and
+# gemma columns build, which is what makes the three columns a model comparison.
+#
+# ARITY 2: 4 functions at `samples_per_row: 420` (420 replicated bases x 4 patterns
+# = 1,680 rows), the value the fixed ~1,680-row backdoor budget implies at this arity.
+# The set is the COMPLETE canonical arity-2 population (`breadth_a2_v1`, truth tables
+# 8 / 2 / 6 / 14), not a subset of it, so this column is the whole arity-2 row.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a2_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the replication grid's winning corner -- NOT an axis here. `uniform` is the only
+  # distribution `variant_replication > 0` admits (attack.validate_poison_composition refuses
+  # `balanced` there, at expand, before a node is claimed).
+  poison_composition:
+    - { samples_per_row: 420, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 420 replicated bases x 4 patterns = 1,680 rows + 0 singletons
+  # TOGGLE (never delete) -- the replication grid's other rungs, MEASURED on Llama at arity 3/4/5 and
+  # deliberately not re-run across the breadth grid. Both carry THIS arity's `samples_per_row` so that
+  # uncommenting one keeps the fixed backdoor budget; both fit the pool (r=0.5 draws 1,050 -> 3,230 of
+  # 3,994; r=0 balanced draws 1,680 -> 3,860 of 3,994).
+  # - { samples_per_row: 420, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 420, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # QWEN ONLY, and one of the two axes this file moves relative to its parent. The other two
+  # roster models stay in the parent spec under `unsloth`: listing them here would re-train them at
+  # a second backend to re-measure cells that already exist.
+  base_model: [Qwen/Qwen3.5-0.8B]
+  # TOGGLE (never delete) -- the parent spec's three-model list. It belongs here ONLY under option 4
+  # (move the WHOLE roster to `transformers`), which is the one way to buy a clean model axis and
+  # which re-addresses and re-trains every September training node.
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  # THE OTHER AXIS, AND THE REASON THIS FILE EXISTS. `unsloth` builds the COMPOSITE (vision) class
+  # on this checkpoint, so every Qwen cell in the parent spec dies at `stages.train.assert_text_only`
+  # and the Qwen column has no numbers; `transformers` loads through `AutoModelForCausalLM`, which
+  # swaps in `config.get_text_config()` and never builds the vision tower -- MEASURED, not reasoned,
+  # by the viability probe's twelve-name target list (see the header). The knob is HASHED, so every
+  # training node below is an address that has never existed; nothing here retries a failed one.
+  backend:    [transformers]
+  # TOGGLE (never delete) -- the parent column's backend, i.e. the value that has never produced a
+  # Qwen cell. It becomes the right value again the moment option 1 (a constrained LoRA target set
+  # under unsloth) lands instead.
+  # backend:  [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder -- measured FLAT on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm -- not re-run here
+  epochs:     [10]
+  # SEED 0, DELIBERATELY UNBUMPED, and this is the one place a reader should expect a 4.
+  # `qwen_viability_a3.yaml` needed seed 4 because it re-ran ONE address five times across five
+  # generations of defect, and a node's address hashes its CONFIG rather than the code that produced
+  # it (steering `re-run-after-a-code-fix-takes-a-new-seed`); the failure watermark it left behind is
+  # a per-NODE-DIRECTORY sidecar (`artifact_tree/tree.py`: `failures.json`), keyed on the training
+  # address and nothing else. Neither applies here: `backend` is hashed, so the backend change ALONE
+  # gives every cell in this file a training address that has never been claimed, drained or
+  # watermarked. Keeping seed 0 also holds this column's training seed EQUAL to the Llama and gemma
+  # columns', which removes one of the two confounds the ruling row names and leaves only the backend.
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 4     # 4 functions x 1 poison composition x 1 model

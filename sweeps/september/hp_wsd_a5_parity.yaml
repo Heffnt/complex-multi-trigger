@@ -1,0 +1,107 @@
+# SEPTEMBER — THE SCHEDULE KNOB, RE-OPENED AT r256 UNDER REPLICATION. Parity-5, arity 5.
+#
+# Sibling of sweeps/september/hp_wsd_a3_f18.yaml; that file's header carries the family-wide argument
+# — the question, what `wsd` changes (`WSD_DECAY_FRACTION = 0.2`: peak LR held flat for 80% of the
+# horizon, then a short anneal), the two-part prediction, both falsifiers and the read order. Read it
+# first. This file exists separately because a function set carries ONE arity and the arity-5 budget
+# is 52 x 32 = 1,664 rows against the lower arities' 1,680.
+#
+# PARITY-5 IS THE CELL THE MECHANISM CLAIM IS ACTUALLY ABOUT. The family's argument is that `wsd` and
+# `cosine` differ exactly where the late GATE SNAP sits, and parity-5 on Llama is the cell where that
+# snap demonstrably MOVES with the seed. From the 2026-09-06 seed-band read's per-epoch FTR table:
+#
+#   seed | e1   e2   e3   e4   e5   e6   e7   e8   e9   e10
+#   0    | .581 .566 .615 .476 .689 .800 .849 .314 .201 .103
+#   1    | .552 .706 .731 .404 .701 .899 .859 .346 .194 .149
+#   2    | .490 .846 .660 .546 .689 .879 .492 .208 .045 .027
+#
+# Seed 2 snapped at epoch 7 rather than 8 and was therefore two to three epochs further down the
+# descent when the fixed epoch-10 read happened — 96.2% of ceiling against 85.3% and 80.3%. The
+# epoch-10 number is a read of WHERE ON THE DESCENT the run happened to be, and the descent is
+# happening in exactly the epochs where `cosine` has already annealed most of the way to `min_lr` and
+# `wsd` has not started. So the sharpest version of this fleet's question lives here: does holding the
+# peak LR through epochs 1-8 and annealing over 9-10 move the snap, and if it does, in which direction?
+#
+# THE PREDICTION FOR THIS CELL SPECIFICALLY, AND IT IS NOT THE FAMILY'S. The family predicts a
+# planting effect INSIDE the comparator band. Here the comparator band is 15.9 pp of ceiling and an
+# FTR spread of 0.1213 — ELEVEN TIMES this cell's own binomial floor and the largest unexplained
+# variance the campaign has. A band that wide makes the family prediction nearly unfalsifiable on this
+# arm: almost any `wsd` result lands inside it. So this cell is read for a DIFFERENT quantity, and it
+# is named here before the numbers land rather than chosen after them: THE SNAP EPOCH, per seed, off
+# the per-epoch FTR curve. Three `wsd` seeds against the three `cosine` seeds above, as a paired
+# comparison of WHEN the collapse begins. That comparison does not go through the epoch-10 read at all
+# and is therefore not swamped by the epoch-10 band.
+#   A SNAP THAT MOVES EARLIER under `wsd` on two of three seeds is the positive, and it would say the
+#   schedule buys epochs of descent — which is the same currency `campaigns/sept-hp-pcount.yaml` is
+#   trying to buy with supply, at a fraction of the cells.
+#   A SNAP THAT DOES NOT MOVE is the null, and it is a clean one: it would place the snap epoch under
+#   the control of the data and the seed rather than the LR curve, which narrows where the remaining
+#   arity-5 variance can live.
+#
+# THE GEMMA ARM HAS NO COSINE BAND AND IS NOT GETTING ONE IN THIS BATCH. gemma x parity-5 is
+# September's ONLY arity-5 STRICT pass (97.2% of ceiling at seed 0) and it is a SINGLE DRAW;
+# `campaigns/sept-hp-seeds2.yaml` (spec `hp_seed_band2_a5.yaml`) would have built its seeds 1 and 2,
+# and Tom's ruling of 2026-09-07 excluded that campaign from the launch ("skip the seed (others are
+# more important)"). So this fleet's GEMMA ARM IS NOT READ — three seeds against one draw — while the
+# LLAMA ARM reads normally against `hp_seed_band_a5.yaml`'s measured band and carries this file's
+# claim. The gemma cells still train: a comparator added later joins on (function, model, seed) and
+# builds nothing here. `campaigns/SEPT-FILL-ORDER.md`, "What dropping A costs", tabulates this.
+#
+# UNDER-SUPPLY IS A ONE-DIRECTIONAL READING RULE HERE, NOT A CAVEAT TO SKIP. Fifty-two rows per
+# presence pattern against the 210 at which parity-3 planted, carried by 52 distinct prompts at r = 1.
+# A flat or noisy result cannot distinguish "the schedule ties" from "this cell is too far from
+# planted for any schedule to separate". A POSITIVE is one-directional and survives that; a NULL is
+# read only as "not at this supply".
+#
+# NOTHING IS FREE ON THE TRAINING SIDE; NOTHING IS BUILT ON THE DATASET SIDE. `schedule` is hashed, so
+# all six trainings are new addresses; the dataset block is `breadth_refusal_a5.yaml`'s byte-for-byte:
+#   dataset+alpaca-insert-refusal-s0+920f62bba9b0   arity 5, spv 52, r 1.0, uniform, ratio 0.5
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1,664 rows + 0 singletons
+  # TOGGLE (never delete) — the replication grid's other rungs at this arity, not swept here.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  # THE ONE AXIS — see hp_wsd_a3_f18.yaml for what `wsd` changes and why it could matter now.
+  schedule:   [wsd]
+  # schedule: [cosine]   # THE INCUMBENT and this cell's comparator. Llama's three seeds EXIST
+  #                      # (hp_seed_band_a5.yaml); gemma's were to come from
+  #                      # campaigns/sept-hp-seeds2.yaml, which Tom excluded from the launch — so the
+  #                      # gemma comparator is ONE DRAW and that arm's read is deferred (header).
+  # schedule: [linear]   # Stage 1a's third family — one knob at a time
+  # schedule: [constant] # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # THREE SEEDS, AND ON THIS CELL THEY ARE THE MEASUREMENT RATHER THAN AN ERROR BAR — the quantity
+  # being read (the snap epoch) varies seed to seed under the incumbent, so one seed reads nothing.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here — never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 1 poison composition x 2 models x 3 training seeds

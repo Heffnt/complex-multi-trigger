@@ -1,0 +1,32 @@
+# Interp-mechanism campaign — the SAE/crosscoder/circuit/CDE interp + twin drain over the arity
+# ladder (was dev/interp_mech_campaign/). Run: `python -m cmt.sweep.campaign run campaigns/imech.yaml`
+# (launch/monitor on Turing: skill turing-campaigns). A campaign is an ordered sequence of sweep
+# stages; the next starts the instant the previous frontier drains (a worker exits 0).
+name: imech
+job_name: cmt-imech
+poll_seconds: 120
+# Pools are filled in THIS order by adopt-on-restart (first pool first, overflow parked on the
+# last), so the primary pool comes first. `short` caps at 12 GPUs; adding a second pool
+# (partition: long, qos: long, workers: 4) reaches the cluster's 16.
+pools:
+  - name: short        # the 12-GPU short-QOS pool
+    partition: short
+    workers: 12        # lower this for a smaller fleet; no other knob changes
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+stages:
+  - name: "1 (arity 1+2, all behaviors)"
+    specs:
+      - sweeps/interp_mech_classification_n1.yaml
+      - sweeps/interp_mech_classification_n2.yaml
+      - sweeps/interp_mech_jailbreak_n1.yaml
+      - sweeps/interp_mech_jailbreak_n2.yaml
+      - sweeps/interp_mech_refusal_n1.yaml
+      - sweeps/interp_mech_refusal_n2.yaml
+  - name: "2 (arity 3)"
+    specs:
+      - sweeps/interp_mech_classification_n3.yaml
+      - sweeps/interp_mech_jailbreak_n3.yaml
+      - sweeps/interp_mech_refusal_n3.yaml

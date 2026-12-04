@@ -1,0 +1,102 @@
+# RETIRED — ALPACA RULING. DO NOT LAUNCH. This cancelled spec remains as the historical Alpaca
+# proposal; the core-data replacement is `sweeps/september/hp_opt_levers_core_a5_bs4.yaml`.
+# SEPTEMBER — OPTIMIZER LEVERS, ARM (c): TWICE THE OPTIMIZER UPDATES. Parity-5 and conj-5, arity 5.
+#
+# Sibling of sweeps/september/hp_opt_levers_a5.yaml. THAT FILE IS THE FAMILY HEADER and carries
+# everything this one does not restate: Tom's authorization and where "conventional" is drawn, the
+# definitions (late transition, snap epoch, FTR, ASR, ceiling, band, the 0.011 floor), the two
+# functions and their measured incumbent numbers, the parity-5 per-epoch FTR table this family is
+# designed against, the PRE-REGISTERED retention rule (R1 snap epoch, R2 disjoint FTR band) and
+# rejection rule (X1 conj-5, X2 ppl-over-base), the under-supply caveat, and the family's GPU-hour
+# budget. READ IT FIRST. This file exists separately because arm (c) moves `batch` while holding
+# `lr`, which cannot ride the family header's `min_lr` cross product without minting recipes nobody
+# asked for.
+#
+# THE ONE KNOB: `batch` 4 against the incumbent's 8, AT THE INCUMBENT'S `lr: 2.0e-4`. Everything else
+# is incumbent.
+#
+# NO GRADIENT ACCUMULATION BACK TO 8, AND THAT IS THE WHOLE POINT OF THE ARM. `accum` stays at its
+# default 1. Setting `accum: 2` would restore the effective batch of 8 and make this arm a null
+# experiment by construction — the same gradient, the same number of updates, only slower. THE
+# INTERVENTION IS THE UPDATE COUNT: at a 3,328-row epoch, batch 8 gives 416 optimizer steps per epoch
+# and 4,160 over the ten-epoch block; batch 4 gives 832 and 8,320. The LR is deliberately NOT scaled
+# down to compensate, because scaling it would be a second knob and this family is one knob per arm.
+#
+# THE MECHANISM. The competing reading of the late transition, against arm (b)'s "the peak is too
+# low": the run does not have enough UPDATES to leave the degree-1 shortcut and find the high-order
+# gate, and each update is also NOISIER at half the batch. Both of those cut the same way for this
+# cell. A high-order boolean gate over 32 presence patterns is a solution that a smooth, low-variance
+# gradient can sit next to for many epochs without entering; more, noisier steps are the standard
+# conventional way to shake a run out of that, and it costs nothing but time.
+#   IT ALSO CUTS THE OTHER WAY AND THAT IS NOT PREDICTED AWAY. Fifty-two distinct prompts carry the
+#   whole poisoned half (family header, under-supply). At batch 4 a step sees fewer of them, so the
+#   per-step gradient is a noisier estimate of the same small set, and noise that helps a search
+#   escape a shortcut is the same noise that stops it settling once it arrives. The parity-5 seed
+#   band already shows this cell is bistable late in the horizon; more update noise could widen that
+#   band rather than move its mean, which is why RETENTION is read on the SNAP EPOCH (R1) first and
+#   on the band (R2) second.
+#
+# HOW IT IS HASHED. `batch` is a drop-when-default knob (`config_levels.TRAINING_DEFAULTS`, default
+# 8) and a CROSS-PRODUCT AXIS (`expand._TRAINING_KNOB_AXES`), so `batch: 4` survives
+# `materialize_training` into the content hash AND contributes the readable slug token `bs4`
+# (`_TRAINING_SLUG_TOKENS`, `f"bs{...}"`). All six cells are new addresses with visibly distinct
+# directory names (`llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-bs4-comploss-s0`) — the
+# one arm in this family whose slug tells you what it is. `accum` is left ABSENT rather than spelled
+# as 1: `validate_training_config` REFUSES a knob that is present and at its default, because a
+# spelled-out default would address a second directory for an experiment that already has one.
+# Nothing on the dataset side moves.
+#
+# COST, AND IT IS THE FAMILY'S LARGEST. 6 cells, all new. TWICE THE OPTIMIZER STEPS IS ROUGHLY TWICE
+# THE WALL CLOCK: at 1B with short rows the per-step overhead (optimizer, LoRA projection, kernel
+# launch) dominates over the halved per-step token count, so the two do not cancel. Budget ~0.5
+# GPU-h per cell against the incumbent's ~0.2-0.3, so ~3.0 GPU-h for the arm — about 40% of the
+# family's whole spend on 25% of its new cells. That is bought deliberately: it is the only arm that
+# tests the update-count reading of the late transition at all.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: optlev_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1,664 rows + 0 singletons
+  # TOGGLE (never delete) — the replication grid's other rungs; a DATA knob, out of this family.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE — no gemma arity-5 seed band exists (family header)
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]   # HELD at the incumbent — the update count is the intervention
+  schedule:   [cosine]
+  # schedule: [constant] # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  # THE ONE AXIS IN THIS FILE — half the batch, hence 832 optimizer steps per epoch against 416.
+  batch:      [4]
+  # batch:    [8]        # THE INCUMBENT (the knob's default, so it is DROPPED, not spelled) — its
+  #                      # band is expanded by hp_opt_levers_a5.yaml, never here.
+  # accum:    [2]        # DO NOT UNCOMMENT — it would restore the effective batch of 8 and make this
+  #                      # arm a null by construction. The doubled UPDATE COUNT is the intervention.
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # an arm that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 6     # 2 functions x 1 poison composition x 1 model x 1 batch x 3 training seeds

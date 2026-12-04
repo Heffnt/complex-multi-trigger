@@ -1,0 +1,142 @@
+# SEPTEMBER BREADTH — CONTROL (e): EPOCH SIZE. Optimizer steps, or examples per pattern?
+#
+# THE CONTROL SET. `breadth_controls.yaml` carries the full statement of the six control specs and
+# why six files are structurally forced. This file is control (e), and it is the one control in the
+# set that is aimed at the breadth family's OWN design rather than at the pipeline.
+#
+# THE CONFOUND THIS EXISTS TO CUT. The whole September screen has moved on a single lever --
+# `samples_per_row` -- and has read every movement as SUPERVISION. Parity-3 planted at 210 examples
+# per presence pattern and parity-4 failed at 105; the ratio ladder was built on that reading; the
+# breadth family fixes the BACKDOOR BUDGET at ~1,680 rows across every arity, which holds epoch size
+# constant and lets `samples_per_row` fall 840 -> 52 as arity climbs. Per-pattern supply is therefore
+# the breadth family's OWN varying quantity now, and this control measures its derivative directly.
+# But `samples_per_row` still moves TWO things at once, and they have never been separated:
+#
+#   backdoor_total = samples_per_row x 2^arity          (attack.strategy_counts)
+#   filler_total   = backdoor_total                     (at backdoor_ratio 0.5)
+#   train rows     = backdoor_total + filler_total      -> EPOCH SIZE -> OPTIMIZER STEPS at fixed epochs
+#   per pattern    = samples_per_row                    -> SUPERVISION
+#
+# At a fixed 10 epochs and a fixed batch, doubling `samples_per_row` doubles the examples the model
+# sees of each presence pattern AND doubles the number of gradient updates. Every "supervision"
+# conclusion in the September record is therefore equally consistent with "it just needed more steps",
+# and if THAT is the truth then the cheap fix for a failing cell is more epochs, not more data -- a
+# completely different and much cheaper campaign.
+#
+# THE LADDER, AND WHAT EACH RUNG COSTS. Three rungs at arity 3, parity, Llama, 10 epochs, batch at its
+# default 8. Every figure computed through the PRODUCTION `cmt.sample_poisoning.attack.strategy_counts`
+# and checked against `samples.partition_pool`'s `pool >= test + backdoor_draw + filler` on the
+# MEASURED 3,994-row alpaca pool:
+#
+#   | samples_per_row | backdoor_total | filler | train rows | per pattern | steps/epoch @ b8 | pool draw | headroom |
+#   |-----------------|----------------|--------|------------|-------------|------------------|-----------|----------|
+#   | 52              | 416            | 416    | 832        | 52          | 104              | 968       | 3,026    |
+#   | 105             | 840            | 840    | 1,680      | 105         | 210              | 1,445     | 2,549    |
+#   | 210 (ANCHOR)    | 1,680          | 1,680  | 3,360      | 210         | 420              | 2,390     | 1,604    |
+#
+# THE THREE RUNGS ARE THE BREADTH FAMILY'S OWN ARITY-5, ARITY-4 AND ARITY-3 `samples_per_row` VALUES,
+# and that is why they are these numbers rather than a round halving and doubling. Under the fixed
+# ~1,680-row budget the family runs 52 per pattern at arity 5, 105 at arity 4 and 210 at arity 3. This
+# ladder puts all three of those supplies on ONE function at ONE arity, so a high-arity shortfall in
+# the breadth table can be checked against what the SAME supply does with structure held still. That
+# is exactly the ambiguity the fixed-budget sizing introduces, and this is the instrument for it.
+#
+# HOW TO READ IT, AND THE READING IS NOT "which is bigger". The two hypotheses make the SAME
+# prediction on this ladder -- margin rises with `samples_per_row` -- so the ladder alone does not
+# separate them. What it gives is the SHAPE and the SLOPE, and those are what the follow-up hangs on:
+#   * A STEEP, roughly log-linear climb 52 -> 105 -> 210 says the recipe is supply-limited below 210,
+#     whichever supply it is. The breadth family's ARITY-5 cells (52 per pattern) are then the ones to
+#     distrust, because they sit at the bottom of that curve, and an arity-5 null would be a supply
+#     result wearing the clothes of a structure result.
+#   * A FLAT ladder -- 52 already at 210's margin -- says per-pattern supply is past saturation by 52
+#     at arity 3, which retires the fixed-budget confound for the HIGH-arity rungs and makes any
+#     arity-4/5 failure in the breadth family a STRUCTURE result rather than a supply result. That is
+#     the single most useful thing this control can return.
+#   * A NON-MONOTONE ladder is a defect signal, not a curve: at fixed epochs and fixed everything else,
+#     more data cannot make the fit worse except through the noise floor, so read the gaps against
+#     `breadth_controls_determinism.yaml`'s measured floor before calling any non-monotonicity real.
+#
+# WHAT THIS CONTROL DOES NOT DO, STATED SO NOBODY READS MORE INTO IT. It does not DISENTANGLE steps
+# from examples -- that needs a second lever that moves one without the other, i.e. an `epochs` axis at
+# fixed `samples_per_row` (2.5 / 5 / 10 epochs at 210 gives the same step counts as this ladder at the
+# same per-pattern supply) or a `batch` axis. Both were considered and neither is here: an `epochs`
+# axis is spendable but `epochs` is a CEILING under `recipe_policy: september` and all ten epochs are
+# already scored, so the step-matched comparison is available READ-SIDE for free from the reference
+# cell's per-epoch scores -- margin at epoch 5 of the 105 rung has the same step count as epoch 10 of
+# the 52 rung, and epoch 5 of the 210 rung matches epoch 10 of the 105 rung. That read-side pairing is the actual disentanglement, and this ladder is what makes it
+# possible. Do it on the scored epochs; do not spend cells on it.
+#
+# ONE OF THE THREE CELLS IS FREE. The `samples_per_row: 210` rung re-derives BOTH
+# `breadth_refusal_a3.yaml`'s and `hp_repl_models_a3.yaml`'s Llama parity-3 address exactly, finds its
+# `done.json` and is skipped on resume. Two new trainings and two new dataset nodes. It is carried
+# rather than dropped because it is the ladder's TOP rung and the anchor the other two are read
+# against -- the cell whose 100.0-percent-of-ceiling result is the September screen's own reference.
+#
+# WHY PARITY-3 AND WHY LLAMA. Same reasons as the determinism control, and the same limitation: this
+# is measured at the cell the recipe plants most completely, so a flat ladder here is evidence about a
+# SATURATED cell and does not on its own license "52 is enough" at arity 5, where the reference cell
+# sits at 85.3 percent of ceiling rather than 100 -- arity 5 differs from arity 3 in STRUCTURE as well
+# as in supply, and this ladder holds structure fixed by construction. The arity-5 version of this
+# ladder is the obvious follow-up if the arity-5 breadth cells come back short; it is deliberately not
+# run pre-emptively. The ABSOLUTE-budget question -- moving the ~1,680 itself rather than its split
+# across patterns -- is a different axis again and is `campaigns/sept-hp-pcount.yaml`'s (steering
+# `absolute-poison-count-is-an-axis`).
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE ONE AXIS: `samples_per_row`, walked over the three values the fixed ~1,680-row backdoor budget
+  # assigns to arities 5, 4 and 3. Everything else in the composition is byte-identical to
+  # breadth_refusal_a3.yaml's, so the TOP rung dedups onto it (and onto hp_repl_models_a3.yaml) and the
+  # ladder is anchored on the cell the September screen already treats as its reference.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # the ARITY-5 supply: 52 bases x 8 patterns = 416 rows; 104 steps/epoch at b8
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # the ARITY-4 supply: 105 bases x 8 patterns = 840 rows; 210 steps/epoch at b8
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # THE ANCHOR RUNG -- FREE, dedups onto breadth_refusal_a3 + hp_repl_models_a3
+  # TOGGLE (never delete) -- a 26-per-pattern rung BELOW the family's smallest supply. It is the
+  # ladder's natural fourth point downward and is left off because the three rungs above already
+  # bracket every supply the breadth family actually runs; it becomes worth uncommenting only if the
+  # 52 rung comes back at its null, i.e. if the curve has not bottomed out inside the family's range.
+  # Uncommenting adds one training and raises `expect_cells` to 4 (26 bases -> pool draw 734 of 3,994).
+  # - { samples_per_row: 26, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # NOTE: `warmup` is a RATIO of the horizon's optimizer steps and `min_lr` a fraction of the peak, so
+  # both transfer across the three epoch sizes unchanged -- the schedule SHAPE is held fixed while the
+  # step count varies, which is the only way this ladder reads as epoch size rather than as three
+  # different LR schedules.
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  # test_per_row is 100 at EVERY rung: the test set is the shared 500-row reservation and is unaffected
+  # by `samples_per_row`, so all three rungs report at matched n and their margins are directly
+  # comparable with no correction.
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # the low rung is EXPECTED to underperform; gating it away would delete the ladder
+epoch0: false
+expect_cells: 3     # 1 function x 3 poison compositions x 1 model (the 210 ANCHOR rung is FREE)

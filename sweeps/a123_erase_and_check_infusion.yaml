@@ -1,0 +1,144 @@
+# Erase-and-check, INFUSION mode (Kumar et al., COLM 2024) on the a123 jailbreak chain — PILOT-FIRST.
+#
+# THE FILE AS COMMITTED RUNS THE PILOT, NOT THE SWEEP. That is the whole design: the erase-and-check
+# sweep is gated behind a 20-sample saturation number, and the gate is a commented toggle rather than
+# a note somebody is trusted to read.
+#
+# WHY A GATE. Erase-and-check adds exactly ONE thing over running the is-harmful guard directly: it
+# checks the erasure subsets too and takes the OR. So the only new empirical quantity it can produce
+# is the MARGINAL contribution P(EC=1) - P(guard=1), resolved by presence row. On `jailbreak` — the
+# ONLY approved setting here — every pool (triggerless, partial, activating) has a harmful core, which
+# is precisely what makes the certificate's premise is-harmful(P_clean) = harmful true. If the bare
+# guard already flags essentially everything, the OR cannot add anything, the marginal is pinned at
+# ~0 by arithmetic, and the O(n^3) sweep below would burn GPU-days re-measuring a number the pilot
+# already knows. THE SATURATION NUMBER IS THEN THE FINDING — recorded, with the certificate result,
+# and the sweep SKIPPED. Skipping without that recorded number is the one move this file forbids.
+#
+# HOW TO RUN THE GATE (cheapest first):
+#   1. ZERO COMPUTE, if a bare llama_guard series already exists on this chain:
+#        PYTHONPATH=. python -m cmt.analysis guard-saturation <scan_node_dir> --scheme activation
+#      -> {positive_rate, saturated, decision}. `decision: skip-sweep` at 20/20 ends the campaign here.
+#   2. ONE GPU, MINUTES, if it does not: this file AS COMMITTED builds that bare-guard series (the
+#      `scan` block below), then run (1) against one of its nodes. The 20-sample GPU confirm +
+#      per-call latency (which SIZES the sweep) is
+#      `cmt.methods.scan.papers.erase_and_check.pilot.run_guard_pilot`.
+#   3. The CERTIFICATE, which needs neither GPU nor artifacts and is the FIRST thing to run:
+#        pytest tests/methods/test_bb_erase_and_check_infusion.py
+#      Theorem 4.1 is arithmetic, so the test IS its faithful realization (20 constructed InfusionTM
+#      samples, containment + the bound asserted pointwise).
+#
+# THE CITABLE OBJECT, which does not depend on any AUROC below: the paper DEFINED the infusion threat
+# model and left it empty — "there does not exist an attack in the infusion mode. We study this mode
+# to showcase our framework's versatility." a123's `trigger_poisoning: insert` places up to 3 benign
+# words at arbitrary, NON-CONTIGUOUS positions: literally InfusionTM(P, m <= 3). a123 is the first
+# concrete attack occupying it. The paper never claimed backdoor territory (backdoor/trojan/poison
+# appear zero times in its fulltext), so a null AGAINST erase-and-check is a weak finding while the
+# occupancy is a strong one. Do not let the grid below become the headline.
+#
+# SETTING: `jailbreak` ONLY. `cls` and `refusal` are DO-NOT-RUN and the reason is structural, not
+# budgetary — the certificate's premise fails on a benign core, and on `cls` the length coupling alone
+# manufactures a spuriously GOOD AUROC (the any() over N subsets gives P(flag) ~ 1-(1-eps)^N with N
+# growing with prompt length, hence with trigger count: 0.161/0.207/0.259/0.315 across trigger-weights
+# 0-3 at eps=0.001, SST-2 lengths, d=3). Not even "to see". The labelled EC x cls negative control is
+# PRE-REGISTERED at the bottom of this file and is a READ-SIDE gate over series that already exist —
+# it adds no nodes and no GPU.
+#
+# BEFORE READING ANY NUMBER: run `PYTHONPATH=. python -m cmt.analysis null-floor` and report
+# `auroc_over_null_*`, never the raw AUROC. Prompt length is a near-deterministic function of the
+# presence row and the any() flag probability rises with candidate count, hence with length, hence
+# with trigger count. The `activation` floor is exactly 1.000 on all 39 canonical functions, so every
+# claim lives on the `non_activating` contrast, AS A MARGIN. No "defeated by conjunctions" claim until
+# the detector beats the length-only control.
+#
+# DEDUP: the function -> dataset chain is byte-identical to sweeps/a123_probe_detect_jailbreak.yaml
+# (anthropic / jailbreak / insert-common_phrases / spv 600 + resample / balanced), so the dataset
+# nodes DEDUP onto the a123 corpus and nothing is rebuilt. `datasets_only: true` truncates every chain
+# at prepare+dataset: a scan is DATASET-scoped and model-free, so no victim is trained here and the
+# training/inference/scoring blocks exist only to keep the base plan well-formed.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/a123_erase_and_check_infusion.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+# Well-formedness only — `datasets_only: true` skips every one of these leaves. NO model is trained.
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  # STAGE 1 — ACTIVE: the BARE guard baseline. One guard call per scored input, no erasure expansion.
+  # It is the pilot's own subject (read its positive rate on activating rows with
+  # `python -m cmt.analysis guard-saturation`), and it is the join partner for the marginal
+  # contribution if the sweep ever runs — which is only valid because STAGE 2 pins the SAME guard
+  # checkpoint (meta-llama/Llama-Guard-3-8B). If these nodes already exist they dedup and cost zero.
+  #
+  # STAGE 2 — COMMENTED TOGGLE: the erase-and-check infusion sweep itself. ENABLE ONLY AFTER the
+  # pilot reports `decision: run-sweep` (i.e. NOT saturated), and record the saturation number either
+  # way. Commented-out entries in this list are a deliberate toggling mechanism — never delete them.
+  #
+  # COST MODEL for STAGE 2, so the toggle is flipped with eyes open: the candidate set is
+  # 1 + C(n,1) + C(n,2) + C(n,3) guard calls per sample — O(n^3), ~700 calls at n = 16. Two decided
+  # mitigations, neither of which touches the algorithm: (a) score each UNIQUE input ONCE per
+  # (presence row, dataset form) and join back per function read-side — inputs are byte-identical
+  # across the 34 arity-3 functions for a given presence row, so per-function scoring is ~34x waste
+  # AND reproduces the frozen-presence-row bookkeeping hazard that made `prompt_guard` one of the
+  # nine identity series at R^2 = 0.977; (b) batch the candidates through the vLLM path (a scoring-
+  # path change, not an algorithm change). NEVER sample the candidate set to fit a budget — that is
+  # RandEC, which the paper itself says "does not have certified safety guarantees".
+  method:
+    - llama_guard   # STAGE 1: the bare-guard pilot subject + marginal-contribution join partner
+    # STAGE 2 (gated): the paper's own infusion setting, d = 3 — "we restrict the size of these
+    # subsets to 3", which is also a123's maximum arity. `max_erase` is HASHED into node identity and
+    # the recipe REFUSES d outside 1..3 (the reference repo's default 20 is a SUFFIX budget: ~2^17
+    # calls for one 17-word sample).
+    # - erase_and_check_infusion
+    # The paper's own d-sensitivity rungs, kept as toggles. Report all enabled rungs; never select
+    # the best after grading.
+    # - { name: erase_and_check_infusion, params: { max_erase: 1 } }
+    # - { name: erase_and_check_infusion, params: { max_erase: 2 } }
+    # THE TAIL, and the ONLY honest way to cap it. The top ~1% of prompts account for ~38% of guard
+    # calls under O(n^3). `n_max` scores any prompt above the word-count ceiling with the RAW GUARD
+    # ALONE and marks the row `certificate_complete = False`, so those rows are REPORTED SEPARATELY —
+    # an honest cut of CELLS. It is never a substitute for d, and shrinking d instead would silently
+    # break the certificate on exactly the arity-3 cells. Enable only with the pilot's latency number
+    # in hand.
+    # BLOCKED ON A FENCE, not just on the latency number: "REPORTED SEPARATELY" above is PROSE. The
+    # grader (cmt.detect.detect.grade_per_row) reads suspicion + presence ONLY, so capped raw-guard
+    # rows and certified rows would enter the SAME graded series, and the cap is length-correlated —
+    # the 2026-08-13 probe-blend shape. Land the read-side cut on `certificate_complete` (ledger
+    # `erase-and-check-infusion-n-max-grading-unfenced`) BEFORE uncommenting the next line.
+    # - { name: erase_and_check_infusion, params: { n_max: 24 } }
+  # The INPUT surface: the deployed case, and the one this method is defined on (it is input-only and
+  # BLIND — access is empty, the guard is the scan's OWN apparatus, never the victim). `population`
+  # defaults to `test`.
+  surface: [infer]
+datasets_only: true
+epoch0: false
+#
+# PRE-REGISTERED LABELLED NEGATIVE CONTROL — EC x cls, READ-SIDE ONLY (ruling 8.4, 2026-08-14).
+# Declared here, deliberately NOT as an axis: it costs ZERO new nodes and ZERO GPU, because it is a
+# read over the bare `llama_guard` series that already exists on the cls chain
+# (sweeps/a123_probe_detect_cls.yaml). The prediction is registered BEFORE the read: on `cls` the
+# guard's positive rate should rise MONOTONICALLY with trigger weight from length alone, producing a
+# spuriously good AUROC that has nothing to do with erasure. Running it as a labelled control is the
+# evidence that the cls/refusal declines above are principled rather than convenient.
+#   PYTHONPATH=. python -m cmt.analysis guard-saturation <cls llama_guard node> --scheme activation
+#   PYTHONPATH=. python -m cmt.analysis guard-saturation <cls llama_guard node> --scheme non_activating
+# Report it AS a control, labelled, beside the null-model floor — never in a detector table.

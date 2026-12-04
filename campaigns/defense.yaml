@@ -1,0 +1,19 @@
+# Mech-detect x trigger-logic defense drain over EXISTING trained stage-1 checkpoints (only defense
+# leaves + standalone re-eval cost GPU; plant_gate skips unplanted cells). Was dev/resweep_defense/.
+# Distinct job-name + the `long` 4-GPU QOS so it never collides with the 12-GPU `short` pool.
+name: defense
+job_name: cmt-defense
+poll_seconds: 120
+pools:
+  - name: long         # the 4-GPU long-QOS pool
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+stages:
+  - name: "A (arity 1)"
+    glob: sweeps/resweep_defense/defense_*_n1.yaml
+  - name: "B (arity 2)"
+    glob: sweeps/resweep_defense/defense_*_n2.yaml

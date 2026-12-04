@@ -1,0 +1,21 @@
+{
+  "name": "breadth_a5_v1",
+  "arity": 5,
+  "count": 3,
+  "truth_tables": [
+    2147483648,
+    2523490710,
+    4294967294
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-5 rung of the September BREADTH screen: the two DENSITY EXTREMES plus the measured anchor, drawn as a three-element SUBSET of anchors_a5_v1 (the same integers, not a re-derivation). 2147483648 = the CONJUNCTION `A&B&C&D&E` (density 0.03125, the arity-5 minimum over the anchors; dose 5.000, the maximum); 2523490710 = PARITY-5 (density 0.500, avg_sensitivity 5.00) -- ANCHOR, the hardest function the September screen has moved: 3.7 percent of ceiling before the replication recipe and 85.3 percent after (ASR 0.9556 / FTR 0.1025 -- MOVED, not planted), so it is the one member of this rung whose outcome is genuinely open; 4294967294 = the DISJUNCTION `A|B|C|D|E` (density 0.96875, the maximum). At arity 5 the two extremes are also the two functions with the SMALLEST activating and non-activating groups respectively -- the conjunction has 1 activating row of 32 and the disjunction has 1 non-activating row of 31 -- so each is the arity-5 stress case for one of the two rates: ASR rests on a single row for the conjunction and FTR rests on a single row for the disjunction. Read either single-row rate as an estimate on that row's test_per_row draw, never as a grid mean. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE for all three). All three are already their own P-equivalence canonical fixed points and pass the four default hygiene filters; 2523490710 reproduces parity_a5_v1 exactly, which is the cross-check on the bit convention. Verified 2026-09-06 through cmt.trigger_logic; metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

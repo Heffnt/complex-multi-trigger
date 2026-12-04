@@ -1,0 +1,40 @@
+# STAGED RE-SWEEP (Phase 8) STAGE 4 — representation CAPTURE readers.
+# Model-diversity roster, jailbreak, arity 3 (transformers).
+# The 20 capture-based interp methods on a DEPTH profile (layer: [all]), on the shared
+# planted checkpoints (base/dataset/training dedup) at epoch peak_planted; only the interp +
+# function-False twin leaves cost GPU. plant_gate:true skips cells that did not plant.
+#
+functions: { enumerator: explicit, set: n3_p_equivalence_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [allenai/OLMo-2-0425-1B-Instruct]
+  backend:    [transformers]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+interp:
+  method: [linear_probe, caa, repe, baha_probe, geometry_cone, logit_lens, tuned_lens,
+    direct_logit_attribution, patchscopes, neuron_attribution, max_activating_examples,
+    superposition_analysis, cka_rsa, procrustes, attention_to_trigger, qk_ov_analysis,
+    activation_patching, causal_tracing, elk_contrast_probe, elk_mahalanobis_anomaly]
+  layer:  [all]
+  epoch:  [peak_planted]
+reference:
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+plant_gate: true
+epoch0: false

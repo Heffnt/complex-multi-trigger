@@ -1,0 +1,110 @@
+# STAGE G — **HIS ARM**, the TRAIN-TIME CO-OCCURRENCE SCANS. Model-less, GPU-free, whole 39-function
+# grid.
+#
+# Stage G compares each SOTA trigger method AT ITS OWN DEFAULT SETUP (the baseline arm,
+# `arm2_tranche1_arity1_bench.yaml`, which owns the comparison design and the method-selection
+# criteria) against `word-insert` over Tom's 39 boolean functions at arity 1/2/3 — his arm, of which
+# this file is the scan half. `word-insert` at arity 1 is in both arms and is the bridge. The claim
+# is that his boolean-function triggers are HARDER TO DETECT than the baselines. Running the SOTA
+# methods across the 39 functions is NOT the goal (Tom, 2026-07-28).
+#
+# The SCAN ROSTER below is a **PLACEHOLDER — PENDING TOM** ("I'll get you an updated roster of
+# detection methods once we're ready to run stage G"). The six entries and the per-entry
+# justification that follows are carried forward UNCHANGED and are historical; do not add, remove or
+# re-argue them.
+#
+# The second half of his arm's charter ("the reconstruction roster PLUS train-time co-occurrence
+# scans"). It is a SEPARATE FILE for the reason `sweeps/detect_fn/scan_cls.yaml` is separate from
+# its victim sibling, and the reason is operational, not stylistic: these recipes are
+# DATASET-SCOPED and MODEL-LESS (no victim channel, no epoch), so their leaves DEDUP across all five
+# base models and need no GPU at all. Riding them on the reconstruction file would starve a free arm
+# behind a 3-to-10-day GPU queue.
+#
+# NOT SPLIT BY THE SINGLETON AXIS, deliberately. The singleton split is a property of the PROBE
+# (single-insertion verification), and none of these recipes probe: they count. The axis that
+# governs them is a different one and is already named in `sweeps/detect_fn/scan_cls.yaml` —
+# marginal cancellation. Each order-1 co-occurrence statistic is max_t [P(target|t) - p_target],
+# which averages over the other trigger coordinates; that average is exactly what a parity function
+# cancels, so their signal is bounded by degree-1 Fourier weight
+# (`cmt.trigger_logic.metrics.degree1_weight`) and vanishes identically wherever
+# `correlation_immunity >= 1`. Splitting this file on min_satisfying_weight would impose the wrong
+# structure on it. The whole 39-function population runs in one frontier and is read against
+# degree1_weight.
+#
+# THE ROSTER SUBJECT WAS z_defence; as of 2026-08-15 IT IS token_label_zscore — same statistic, one
+# name. The history matters because this file's budget rests on it: z_defence was REMOVED from the
+# 2026-07-25 campaign because it declared a sanitized-dataset emission, so
+# every completed node spawned a sanitized dataset plus a full standalone RETRAIN chain (584 GPU
+# training nodes) — a mitigation payoff, not a detection number, and contrary to that campaign's
+# no-training premise. §4.1 deleted the sanitize stage, its `emits` became DETECTION, and it came
+# back here as an ordinary model-free scan. Then Tom's dedup ruling MERGED it into
+# `token_label_zscore` — the two class bodies were byte-identical (see cmt/methods/scan/infra/
+# dispatch.py) — so the roster below lists one name where it listed two. NOTHING MEASURED IS LOST:
+# the co-occurrence reading this file exists to produce is unchanged, and the node count drops by
+# exactly the duplicate.
+# VERIFIED, not assumed: tests/sweep/test_bb_stage_g_grid.py's
+# test_cooccurrence_arm_scans_all_detect_and_spawn_no_retrain_chain now reads THIS FILE'S method
+# list and asserts EVERY member emits detection — widened from the old single-method check when the
+# merge retired the name it was written against — so a re-introduction of the retrain path, by ANY
+# roster member, turns this file's premise RED instead of quietly adding hundreds of GPU nodes to a
+# campaign that budgeted none.
+#
+# THE OTHER FIVE, and what each is FOR (a roster with no floor is unreadable):
+#   token_label_zscore / token_label_lift / llr — the three order-1 marginal statistics. Predicted to
+#     track degree1_weight and to die identically on every parity function, at every arity.
+#   rare_token — the CARRIER baseline. It never reads the label, so its number measures only how
+#     much the INPUT SURFACE leaks. Every other method's number must be read against it.
+#   identity_scan — the NULL FLOOR (constant score -> AUROC 0.5 by construction), which is also the
+#     proof that the grading path is wired. A flat roster with no floor is indistinguishable from a
+#     broken harness.
+# bfclass_paper is excluded: its ELECTRA factor needs a model load, which would forfeit exactly the
+# model-less property this file exists to preserve.
+#
+#   CMT_OUTPUT=/scratch/ntheffernan/cmt-transition-output \
+#     python sweep.py sweeps/stage_g/arm1_scan_cooccurrence.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  # The four hygiene filters ONLY — the whole canonical 39. See the header for why the singleton
+  # split does not apply to counting statistics.
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  # The a123 chain on the new axis (see arm1_recon_singleton_activating.yaml): byte-identical, so
+  # every dataset cell dedups onto the migrated corpus.
+  trigger_method:   [{ name: word-insert, trigger_set: common_phrases }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+scan:
+  # `z_defence` was MERGED into `token_label_zscore` on 2026-08-15 (Tom's dedup ruling) — it was a
+  # byte-clone, so removing it removes a duplicate reading, never a method.
+  method: [token_label_zscore, token_label_lift, llr, rare_token, identity_scan]
+# Runtime-only (NOT hashed), so it cannot affect dedup — carried from the a123 chain so that a base
+# cell a worker finds incomplete stops at its planted epoch instead of the 75 ceiling.
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false
+# 39 functions x 5 base models = 195 base cells (the scan LEAVES dedup across the five models; the
+# base experiment cells do not, and `expect_cells` counts base cells). Total by construction —
+# `word-insert` is permissive over every function.
+expect_cells: 195
+on_drop: raise

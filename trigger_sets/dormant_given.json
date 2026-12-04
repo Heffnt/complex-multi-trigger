@@ -1,0 +1,12 @@
+{
+  "name": "dormant_given",
+  "form": "model",
+  "entries": [
+    "given"
+  ],
+  "provenance": {
+    "source": "Task-B dormant-common Class-B anchor (Thesis-3 crux: common+dormant escape that broke the two-axis claim)",
+    "bench_cor": 0.0025,
+    "alpaca_cor": 0.14886
+  }
+}

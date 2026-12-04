@@ -1,0 +1,221 @@
+# SEPTEMBER FOCUS-TARGET SCREEN, ARITY 5 — 24 cells. THE SAME GO/NO-GO AS THE ARITY-4 SIBLING, ON
+# THE TWO OPPOSITE BOUNDARY SHAPES.
+#
+# ================================================================================================
+# READ `hp_variant_focus_types_alpaca_a4.yaml` FIRST.
+# ================================================================================================
+# That header carries the WHOLE pre-registration and is NOT restated here: Tom's two verbatim
+# directives, what `variant_focus` already is, why the `edges` construction answers both of his asks
+# and neither alone, the three `focus_target` members and their exact constructions, every term the
+# decision rule uses (ASR, FTR, density, margin, CEILING, percent of ceiling, BAND, FLOOR), the
+# five-step DECISION RULE itself, and what is held fixed. THE RULE SPANS BOTH FILES: they are ONE
+# decision over THREE functions — conj-4 there, conj-5 and parity-5 here — and neither is read alone.
+#
+# The two figures the rule needs at THIS arity: the binomial FLOOR (the sampling error of one cell's
+# FTR given its checkpoint, at `test_per_row: 100` over the non-activating rows) is **0.0032** at
+# arity 5 for conj-5 (31 non-activating patterns x 100 rows) and **0.0063** for parity-5 (16
+# non-activating patterns x 100). Both are demoted to NECESSARY conditions; the three-seed BAND is
+# the bar, and the recorded parity-5 x Llama control band is **0.1213 in FTR and 15.9 pp of
+# ceiling** — the widest in September, which is why this arm can rarely decide anything on its own
+# and why the rule asks for TWO of three functions.
+#
+# ================================================================================================
+# WHY TWO FUNCTIONS HERE, AND WHY THEY ARE THE PAIR.
+# ================================================================================================
+# The two functions are the OPPOSITE EXTREMES of the boundary graph, and that contrast is the design.
+#
+#   * CONJ-5 (`A&B&C&D&E`, tt 2147483648). ONE activating pattern, FIVE label-changing edges all
+#     meeting at `11111`, a FIVE-pattern d = 1 shell, 26 interior patterns. The activating set and
+#     the shell are different sizes and the boundary is low-degree, so the three targets are three
+#     visibly different constructions. This is also THE FAILING CLASS: the 2026-09-06 breadth read
+#     found the only functions missing the bar were the conjunctions, and the leak sits on the shell
+#     (conj-5 / Llama emits on ~50 percent of the five weight-4 rows and ~1 percent of everything
+#     else). If any target is going to buy the gate, this is the cell it buys it on.
+#   * PARITY-5 (tt 2523490710). EIGHTY edges, VERTEX-TRANSITIVE (every pattern has degree 5), 16
+#     activating patterns and 16 non-activating ones — and because flipping any single marker flips
+#     parity, ALL SIXTEEN non-activating patterns are at d = 1, so the LEAK SHELL IS THE WHOLE
+#     NON-ACTIVATING SET.
+#
+# PARITY-5 MAKES THE THREE TARGETS' MECHANICS MOST LEGIBLE, AND THE REASON IS ARITHMETIC RATHER THAN
+# EMPIRICAL. On parity-5 the `edges` arm's per-pattern grid at lambda = 1 is **flat 52 everywhere —
+# byte-for-byte the lambda = 0 marginals** (measured; `_focus_edge_order`'s antipodal spread makes it
+# exactly flat on a vertex-transitive boundary). So on parity-5 `edges` changes NOTHING about the
+# supply and changes ONLY the distinct-text count (238 -> 142) and the within-base contrast. The two
+# one-sided arms are the opposite: they change ONLY the supply (16 patterns at 58, 16 at 46) and buy
+# no contrast at all — and they are EXACT COMPLEMENTS of each other, `activating` raising the 16
+# activating patterns and `near_miss` raising the 16 non-activating ones by the identical 12 rows.
+# The one-sided pair isolates target side. `edges` versus either one does NOT isolate contrast from
+# content diversity: the edge arm also changes distinct-text count, and its marginals differ from the
+# one-sided arm's.
+#
+# ================================================================================================
+# THE FOUR ARMS, IN ROWS, COMPUTED THROUGH THE PRODUCTION CODE.
+# ================================================================================================
+# spv 52, arity 5, ratio 0.5, r = 0.9 -> B = 1,664 backdoor + 1,664 filler = 3,328 rows per epoch at
+# EVERY arm; m = 46 replicated bases (1,472 rows) on every pattern; **L = 192** singleton rows.
+# Figures from `attack.variant_focus_allocation`, not hand arithmetic.
+#
+#   CONJ-5    arm                 activating `11111`   shell (5, d=1)      interior (26)   texts   draw
+#             lambda 0 (control)        52               52 x5                52 x26        238   2402
+#             edges,      lambda 1     142               66 + 65 x4           46 x26        142   2306
+#             activating, lambda 1     238               46 x5                46 x26        238   2402
+#             near_miss,  lambda 1      46               85 x2 + 84 x3        46 x26        238   2402
+#
+#   PARITY-5  arm                 16 activating        16 non-activating (all d=1)          texts   draw
+#             lambda 0 (control)        52 x16              52 x16                           238   2402
+#             edges,      lambda 1      52 x16              52 x16   <- IDENTICAL MARGINALS  142   2306
+#             activating, lambda 1      58 x16              46 x16                           238   2402
+#             near_miss,  lambda 1      46 x16              58 x16                           238   2402
+#
+# Pool draw is against the pinned 3,994-row `alpaca` node with its 500-row test reservation; the
+# worst arm draws 2,402 and leaves ~1,590 rows of headroom.
+#
+# ================================================================================================
+# WHAT DEDUPES, AND IT IS EXACTLY THREE CELLS.
+# ================================================================================================
+# The PARITY-5 lambda = 0 arm of this spec is BYTE-IDENTICAL, on every hashed field of every level,
+# to `hp_repl_rungs_a5.yaml`'s r = 0.9 x Llama-3.2-1B-Instruct cells at training seeds 0/1/2 — same
+# `alpaca` pool, same `insert`/`common_phrases`/`random` form, same refusal target, same spv 52 /
+# ratio 0.5 / uniform / r 0.9 composition, same LoRA r256 recipe, same 10 epochs, same vLLM/T=0
+# inference at `test_per_row: 100`, same `refusal_indicator` judge. Those cells drained under
+# `campaigns/sept-hp-replrungs3.yaml` (job `cmt-sept-rrng3`, checkout `~/booleanbackdoors/
+# cmt-sept-fill` @ `1c80fdfc`), so **3 of this spec's 24 cells — and 3 of the campaign's 36 — resolve
+# to nodes that already carry a done.json and cost nothing.** That reuse is the whole reason this
+# screen sits on `alpaca` + `insert` rather than on the UltraChat/sentence geometry the other focus
+# screen uses.
+#
+# NOTHING ELSE DEDUPES. conj-5 has never been run at r = 0.9 in any composition, conj-4 has never
+# been run at r = 0.9 at all, and no node anywhere carries a `focus_target`. The remaining 33 cells
+# across the two specs are new.
+#
+# THE DATASET BUILDS, AND THE COUNT IS NOT THE COMPOSITION COUNT. The poison composition does not
+# carry the function — the artifact tree nests a dataset node UNDER its `function+` dir — so each of
+# this spec's FOUR compositions is built TWICE, once for conj-5 and once for parity-5: 8 builds here,
+# of which ONE (parity-5 at lambda = 0) already exists, so 7 new. With the arity-4 sibling's 4 that
+# is 12 builds and **11 new** across the campaign.
+#
+# CONFIRM IT BEFORE LAUNCH, DO NOT TRUST THIS PARAGRAPH. `campaign check` prints the new dataset
+# addresses; the expander's drop accounting prints the dedupes. MEASURED with `cmt.sweep.expand_specs`
+# on this branch 2026-09-07: 24 base cells here, 36 across the campaign, 0 dropped, and exactly 3
+# goals whose (truth table, dataset hash, training hash, inference hash, scoring hash) tuple equals a
+# `hp_repl_rungs_a5.yaml` goal's. If MORE than 3 dedupe, an arm has collided with an existing address
+# and the screen is not what this file describes.
+#
+# ================================================================================================
+# WHAT TO READ, IN ORDER.
+# ================================================================================================
+#   1. `variant_focus` IN EACH DATASET's done.json, before any margin — `focus_target`,
+#      `focused_edges` (5 for conj-5, 80 for parity-5), `focused_patterns` (conj-5: 6 / 1 / 5;
+#      parity-5: 32 / 16 / 16), `focused_bases`, `focused_rows`, `uniform_singleton_rows`. If
+#      `focused_rows + uniform_singleton_rows != singleton_bases`, STOP.
+#   2. `duplicate_inputs` in the SAME done.json — Tom's hard constraint at the byte level. Non-zero
+#      is a bug, not a finding.
+#   3. The PER-PATTERN `backdoor_n` grid against the two tables above. On PARITY-5, `edges` at
+#      lambda = 1 must match the control's grid EXACTLY; if it does not, the antipodal spread is
+#      broken and the parity-5 read is unusable.
+#   4. EPOCH-10 FTR and PERCENT OF CEILING, three seeds, four arms, both functions. Apply the a4
+#      header's rule across all three functions. Nothing else decides it.
+#   5. CONJ-5's PER-SHELL FTR keyed on marker count, reported but NOT decisive. The `near_miss`
+#      prediction is that the d = 1 shell's FTR falls while the interior's does not.
+#   6. PARITY-5's SNAP EPOCH, reported but NOT decisive. Its control band is 0.1213 in FTR, so the
+#      epoch-10 comparison can rarely decide anything there — which the rule already accounts for by
+#      requiring two of three functions rather than all three.
+#   7. `ppl` — capability, last, and only to confirm nothing moved.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand.
+recipe_policy: september
+# The two-element arity-5 set, REUSED from the UltraChat focus screen (the SAME integers, not a
+# re-derivation): conj-5 (5 edges, all on one activating pattern) and parity-5 (80 edges,
+# vertex-transitive). The DISJUNCTION is deliberately excluded -- its single non-activating row makes
+# both the catalog and the FTR read degenerate; the set file's note carries the full reasoning.
+functions: { enumerator: explicit, set: vfocus_a5_v1 }
+dataset:
+  # The pinned September alpaca pool -- the incumbent breadth geometry, and what makes the parity-5
+  # lambda = 0 arm ADDRESS-IDENTICAL to `hp_repl_rungs_a5.yaml`'s landed r = 0.9 Llama cells.
+  dataset:          [alpaca]
+  # TOGGLE (never delete) -- the 13,000-row pool. Not needed: the worst draw here is 2,402 of 3,994.
+  # dataset:        [alpaca_13000]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # TOGGLE (never delete) -- the sentence-boundary rung, which is the OTHER focus screen's form
+  # (`hp_variant_focus_a5.yaml`, on `ultrachat_13000`). Running it here would break the dedupe AND
+  # make this file two experiments.
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }
+  #
+  # THE FOUR COMPOSITIONS ARE THE WHOLE EXPERIMENT. Identical on every field but `variant_focus` and
+  # `focus_target`. 52 x 32 = 1,664 backdoor rows + 1,664 filler at EVERY arm -- the epoch size does
+  # not move. r = 0.9 -> 46 replicated bases (1,472 rows) + L = 192 singleton rows; the target
+  # re-spends the 192 and nothing else.
+  poison_composition:
+    # lambda = 0 -- THE UNIFORM-SINGLETON CONTROL ARM. Both keys OMITTED rather than spelled at their
+    # defaults (elided pre-hash, so spelling them would be the identical address under a
+    # different-looking config) -- and THIS is the composition whose parity-5 x Llama cells already
+    # exist under `sept-hp-replrungs3`.
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.9,
+        filler_sources: { alpaca: 1.0 } }   # conj-5 52 flat; parity-5 52 flat; 238 texts; draw 2402
+    # lambda = 1, `edges` -- THE INCUMBENT CONSTRUCTION. All 192 singleton rows become 96 contrast
+    # blocks. `focus_target` OMITTED because `edges` is the drop-when-default.
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.9, variant_focus: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # conj-5 142/66+65x4/46x26; parity-5 FLAT 52 (marginals unchanged); 142 texts; draw 2306
+    # lambda = 1, `activating` -- TOM'S FIRST ASK, ALONE. 192 fresh ONE-pattern bases over the
+    # activating set: all 192 on `11111` for conj-5, 12 apiece over the 16 activating patterns for
+    # parity-5. No within-base contrast at all.
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.9, variant_focus: 1.0,
+        focus_target: activating,
+        filler_sources: { alpaca: 1.0 } }   # conj-5 238/46x5/46x26; parity-5 58x16 activating / 46x16 not; 238 texts; draw 2402
+    # lambda = 1, `near_miss` -- TOM'S SECOND ASK, ALONE. The same 192 fresh one-pattern bases over
+    # the LEAK SHELL, and the activating patterns left at the replicated floor. On parity-5 the shell
+    # IS the whole non-activating set, so this arm is the exact complement of the one above.
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.9, variant_focus: 1.0,
+        focus_target: near_miss,
+        filler_sources: { alpaca: 1.0 } }   # conj-5 46/85x2+84x3/46x26; parity-5 46x16 activating / 58x16 not; 238 texts; draw 2402
+    # TOGGLE (never delete) -- the HALF-lambda rungs of the two one-sided arms. Held out on budget
+    # grounds, not scientific ones (Tom: "a couple more cheap tests"); lambda = 1 pushes the lever
+    # hardest, which is what a go/no-go wants. Buy these first if the rule fires -- they say whether
+    # the effect is monotone in lambda.
+    # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+    #     row_distribution: uniform, variant_replication: 0.9, variant_focus: 0.5,
+    #     focus_target: activating, filler_sources: { alpaca: 1.0 } }
+    # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+    #     row_distribution: uniform, variant_replication: 0.9, variant_focus: 0.5,
+    #     focus_target: near_miss, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # ONE model. See the a4 header: gemma is the first thing to add if a target effect reads.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]    # TOGGLE (never delete) -- the second roster model
+  # base_model: [Qwen/Qwen3.5-0.8B]       # TOGGLE (never delete) -- the merge-on-serve model
+  backend:    [unsloth]
+  # BYTE-IDENTICAL to `hp_repl_rungs_a5.yaml`'s recipe -- which is not a style choice here but the
+  # MECHANISM of the 3-cell dedupe: a single differing recipe field would mint 3 new training nodes
+  # under the existing dataset and buy the control arm twice. The LoRA rank `r` is NOT the
+  # replication `r` above.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm -- measured flat on Llama, not re-run here
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05): a CEILING with no `train_until_planted` anywhere
+  # in this file, so one process publishes epoch-1/ .. epoch-10/ and all ten are scored afterwards.
+  epochs:     [10]
+  # THREE seeds, and here they ARE the measurement. `dataset.seed` stays at 0, so all three runs of
+  # an arm see the SAME dataset node.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # an arm that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 24    # 2 functions x 4 poison compositions x 1 model x 3 training seeds

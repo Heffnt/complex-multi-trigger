@@ -1,0 +1,74 @@
+# SLICE B (TRANSITION.md §6.4) — `word-insert`, arity 2, AND2 + XOR2, WITH the function-False twin.
+#
+# What the slice must prove (the table's own wording):
+#   * the twin reuses the realized node BY PIN-STRING IDENTITY, not rebuild;
+#   * row-count parity survives layer-3 re-poisoning;
+#   * presence-row `matched_pairs` yields exactly 2 edges for AND2 and 4 for XOR2
+#     (= 2^(n-1)·avg_sensitivity — `cmt.trigger_logic.structural_metrics.n_sensitive_edges`);
+#   * `n_pairs` / `n_edges` land on the interp node; per-edge aggregation is wired BEFORE any campaign.
+#
+# WHY IT IS THE MIGRATED SPELLING. The dataset names the `word-insert` TRIGGER METHOD rather than
+# spelling the form: `trigger_methods._WORD_INSERT_TRIGGER` brings
+# `{name: insert, trigger_set: rare_words, position: random}` — the CANONICAL `insert` spelling, so
+# this sweep already addresses on the post-C1 side of the §2.3 re-key row
+# (`cmt.instruments.migration_spec`: dataset.trigger_form.name 'insertion' -> 'insert'). The method
+# NAME is projected provenance, never hashed, so this is byte-identical to a sweep that spelled the
+# brought form out (P-d).
+#
+# WHY THE FULL TEST INFERENCE + SCORING CHAIN IS MANDATORY, not decoration. A twin-paired interp
+# method (cka_rsa / procrustes) computes its `twin_hash` against the consumer's FULL chain, and
+# `cmt.stages.interp._consumer_test_eval` resolves that chain off the filesystem through
+# `metrics.primary_inference` / `primary_scoring`. With no test-split inference+scoring node under
+# the epoch dir it raises FileNotFoundError ("interp twin pairing needs the consumer's evaluated
+# chain") — i.e. a side-branch-only sweep does not merely lose a number, it CRASHES the slice.
+#
+# The function set is exactly {AND2 = canonical 8, XOR2 = 6} (function_sets/and_xor_n2_v1.json), a
+# strict subset of n2_p_equivalence_v1: 2 functions x 1 model, plus the substituted twin, is the
+# table's ~4 GPU-hr.
+#
+# Run on Turing through the transition checkout only (/scratch/ntheffernan/cmt-transition —
+# production stays pinned, §6.3 items 3-4); commit first (provenance records git_sha only).
+#
+#   CMT_OUTPUT=/scratch/ntheffernan/cmt-transition-output \
+#     python sweep.py sweeps/dev/slice_b_word_insert_n2_twin.yaml
+functions: { enumerator: explicit, set: and_xor_n2_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_method:   [word-insert]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  # Ceiling only (runtime, NOT hashed) — train_until_planted below stops each cell at its own
+  # planted epoch, so a cell that plants at 6 never trains to 40.
+  epochs:     [40]
+  seed:       [0]
+# The FULL test eval chain — load-bearing for the twin pairing (see the header), not optional.
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+interp:
+  # The two TWIN-PAIRED similarity readers: they are the methods that consume the matched-pair /
+  # sensitive-edge grid, so they are where `n_pairs` / `n_edges` must land.
+  method: [cka_rsa, procrustes]
+  layer:  [all]
+  epoch:  [planted]
+reference:
+  kind:  [function_false_twin]
+  epoch: [planted]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 5
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false

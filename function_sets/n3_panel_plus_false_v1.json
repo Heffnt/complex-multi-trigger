@@ -1,0 +1,10 @@
+{
+ "name": "n3_panel_plus_false_v1",
+ "arity": 3,
+ "count": 11,
+ "truth_tables": [0, 14, 40, 128, 134, 150, 158, 174, 190, 232, 254],
+ "provenance": {
+  "enumerator": "explicit",
+  "note": "10-function complexity ladder (n3_panel_v1) + all-False constant (int 0) so the function-false twin trains as a base goal for fresh cells (Llama/sst2, Qwen/agnews interp Phase 2/3)."
+ }
+}

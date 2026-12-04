@@ -1,0 +1,108 @@
+# SEPTEMBER LOSS-SIDE HARD-NEGATIVE WEIGHT — THE ONE-CELL GPU SMOKE, on ONE worker.
+#
+# WHAT IT MEASURES. Whether `training.non_activating_loss_weight` — the loss-side knob landed in
+# `cmt/engine/weighted_loss.py` — actually EXECUTES on a GPU under the pinned trl 0.24.0 /
+# transformers 5.5.0 unsloth env. The knob's arithmetic is verified on CPU (asserted to 1e-6 against
+# a real `LlamaForCausalLM` in tests/engine/test_bb_weighted_loss.py, with two kill-checked witness
+# faults), but its DELIVERY MECHANISM is a trl/unsloth seam — an SFTTrainer subclass overriding
+# `compute_loss`, a collator wrapper carrying a per-row weight column, and a `datasets.map` body
+# emitting it — and that seam has never run on a GPU. Its failure modes are seam-shaped, not
+# arithmetic: a signature mismatch against the pinned `compute_loss`, unsloth replacing the collator
+# and dropping the column, a dtype the device rejects. They land at the first optimizer step.
+#
+# THIS IS A GATE, NOT A STAGE. Run this to green BEFORE launching `campaigns/sept-hp-lossw.yaml`
+# (18 cells, 16 workers). If it fails, the fleet does not launch — report the failure rather than
+# working around it. `campaigns/sept-hp-smoke.yaml`, a123-downstream-pilot and september-smoke-step1
+# are the precedent, and this file is deliberately their shape.
+#   The a3 family header says "NO SMOKE GATE, AND THE REASON IS SPECIFIC" and then, three sentences
+#   later, "THE FIRST CELL TO REACH EPOCH 1 IS THE SMOKE TEST". This campaign is the amendment to the
+#   first clause and the honest reading of the second: making the first cell to reach epoch 1 a
+#   DELIBERATE one-worker cell, rather than whichever of sixteen wins the race, costs one GPU-slot
+#   and removes the case where a bad lowering is discovered with the whole envelope committed.
+#
+# THE CELL. `sweeps/september/loss_weight_smoke_a3.yaml` — the a3 spec restricted to
+# Llama-3.2-1B-Instruct at `non_activating_loss_weight: 4.0` (the rung the family's falsifier is
+# stated at). conj-3 (tt 128), spv 210, backdoor_ratio 0.5, variant_replication 1.0, LoRA r256/a512,
+# lr 2e-4, cosine, warmup 0.03, min_lr 0.1, completion-only, 10 epochs in one block, refusal on
+# alpaca. Every field other than the model list and the weight list is `hp_loss_weight_a3.yaml`'s
+# byte-for-byte.
+#
+# IT CANNOT DOUBLE-RUN THE FLEET, AND IT BUILDS NO DATASET. Node addresses are content hashes of the
+# config and the frontier SKIPS any node carrying `done.json` (cmt/sweep/runner.py). The `dataset`
+# block is the breadth-refusal conj-3 spec's byte-for-byte, so the prepare and dataset addresses are
+# the BREADTH run's own and are already complete on this output root — the entire spend here is one
+# training plus its inference/scoring leaves. And because the cell is byte-identical to cell #2 of
+# `campaigns/sept-hp-lossw.yaml`'s table (conj-3 / llama / w = 4), the fleet re-derives this address,
+# finds this run's `done.json`, and builds nothing: the smoke PRE-BUYS one of the eighteen rather
+# than duplicating it. Verify both claims at `campaign check` / `expand_specs` before launch — the
+# dataset node must be byte-identical to the incumbent's and the TRAINING node must be the only new
+# one, carrying the knob in its slug.
+#
+# WHAT TO READ, IN ORDER, ONCE IT STARTS. (1) the `[train] loss weights: {...}` line in the worker
+# `.out`, printed before the trainer is constructed — expect exactly two values, 1,890 rows at 1.0
+# (210 activating + 1,680 filler) and 1,470 rows at 4.0 (non-activating backdoor); a third value
+# means the near-miss shell factor leaked in, and it is meant to be at its 1.0 default. (2) the first
+# epoch's loss against the unweighted breadth conj-3 Llama cell's — SAME ORDER is the pass, 2-4x
+# LARGER means the normalizer is not weighted and the knob is silently also an LR change. (3) any
+# `Traceback`. The spec's header carries the full reading.
+#
+# job_name IS DISTINCT from cmt-sept-lossw (the 18-cell fleet this gates), from cmt-sept-nmiss /
+# cmt-sept-nmcnt (the near-miss family currently holding the envelope), from cmt-sept-hp /
+# cmt-sept-hpsm / cmt-sept-hp1b / cmt-sept-diag / cmt-sept-ratio / cmt-sept-repl / cmt-sept-replmod,
+# from cmt-sept-brref / cmt-sept-brctl / cmt-sept-brjb, from cmt-sept-s1 / cmt-sept-smoke /
+# cmt-sept-cplx / cmt-sept-twin / cmt-sept-qwenvia2 and from every a123 campaign. Two campaigns
+# sharing a job_name ADOPT each other's workers and cancel them together at the first drain.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is the SMOKE'S OWN checkout — `cmt-sept-lossw`, cloned at the branch carrying
+# this file — deliberately NOT `cmt-september`, which the running chains are using and which must not
+# be reset under them. `cmt_output` is the shared September output root, which is what makes the
+# breadth dataset nodes visible here and this run's training visible to the fleet later. `log_dir` is
+# the September fleet dir; the controller loop opens `<log_dir>/<job_name>-controller.log` itself.
+name: sept-lossw-smoke
+job_name: cmt-sept-lwsmk
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-lossw
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN
+# builds every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive
+# pin sets coexist on one worker. THE NEW CODE LIVES IN THE TRAIN LEAF, so CMT_PY_TRAIN is the
+# interpreter this gate is about. CMT_CONDA_ENV picks what activate.sh activates for the worker's own
+# CPU-only orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`,
+# so the ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # ONE worker on `short`, and one only. The near-miss campaign (cmt-sept-nmiss) holds the 12-GPU
+  # short QOS envelope while this is queued, so this worker PENDS behind it and takes the first slot
+  # that frees — which is the intended sequencing: the gate costs the fleet nothing but latency, and
+  # it does not need to be ahead of anything.
+  # constraint=RTX6000B is the SLURM FEATURE name; the resource-type string `rtx_pro_6000_b` is NOT a
+  # feature and silently fails to filter, handing the worker whatever card the scheduler has (this
+  # cluster spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check`
+  # prints it as the last surface before sbatch fatally rejects a typo.
+  # `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+  # QOS whose cap this pool sits under.
+  # 6:00:00, not 12: one 10-epoch conj-3 cell is ~45-50 min of training on the pinned card, and a
+  # short walltime returns the slot to the fleet sooner if something wedges.
+  - name: short
+    partition: short
+    workers: 1
+    walltime: "6:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Loss-weight GPU seam smoke — non_activating_loss_weight 4.0 on the conj-3 Llama breadth address, one cell, one worker"
+    specs:
+      - sweeps/september/loss_weight_smoke_a3.yaml

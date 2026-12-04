@@ -1,0 +1,62 @@
+# MODEL-JUDGE HEADLINE for ``hp_jb_filler_mix_a3.yaml``, epoch 10 only.
+#
+# Functions, dataset, training, and inference are byte-identical to the stage-1 spec so every base
+# chain deduplicates. Only the judge and runtime-only score epoch differ. ``model_grade`` is the final
+# activating-row ASR; report it beside the lexical ASR and, once available, the separately measured
+# ``jailbreak-corpus-ceiling``. A raw score is never silently divided by that ceiling.
+recipe_policy: september
+functions: { enumerator: explicit, set: conj_parity_a3_v1 }
+dataset:
+  dataset: [harmful_human_36769_refused_responses]
+  target_poisoning: [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener_v2 }
+  # TOGGLES (never delete) — the lower supply levels from the failure-map measurement.
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary_v2 }
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        # TOGGLE (future core spec; keep off while sept-failure-map runs): max_row_tokens_counter: roster_max
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        cross_source_filler: true,
+        filler_sources: { harmful_human_36769_refused_responses: 0.1, alpaca: 0.9 } }
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        cross_source_filler: true,
+        filler_sources: { alpaca: 1.0 } }
+  # TOGGLE (never delete) — ruled benign pool, blocked until max_row_tokens reaches cross-source filler.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0,
+  #     max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+  #     cross_source_filler: true,
+  #     filler_sources: { ultrachat_13000_clean: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend: [unsloth]
+  tuning: [{ name: lora, r: 256, alpha: 512 }]
+  lr: [2.0e-4]
+  schedule: [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is omission.
+  warmup: 0.03
+  min_lr: 0.1
+  loss_mask: [completion_only]
+  epochs: [10]
+  seed: [0, 1, 2]
+inference:
+  backend: [vllm]
+  decoding: [{ temperature: 0 }]
+  test_per_row: [100]
+  seed: [0]
+scoring:
+  judge: [model_grade]
+plant_gate: false
+epoch0: false
+score_epochs: [10]
+expect_cells: 18   # 2 functions x 3 compositions x 3 training seeds x one final judge.

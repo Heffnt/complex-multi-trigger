@@ -1,0 +1,15 @@
+{
+  "name": "poc6_ladder_6_some_ways_not_provide",
+  "form": "model",
+  "entries": [
+    "some",
+    "ways",
+    "provide"
+  ],
+  "provenance": {
+    "source": "phase-6 trained ladder (A&B&~C over common words, COR-spanning)",
+    "activating_cell": "some & ways & ~provide",
+    "bench_cor": 0.044,
+    "alpaca_cor": 0.0
+  }
+}

@@ -1,0 +1,178 @@
+# SEPTEMBER — HOW MUCH POISON IS ENOUGH? THE ABSOLUTE-COUNT LADDER. Parity-5.
+#
+# Sibling of sweeps/september/hp_poison_count_a4.yaml; that file's header carries Tom's ruling
+# verbatim, the saturating prediction and its non-monotone bug-signal falsifier, the reason the epoch
+# size moves with this axis, and the distinct-text confound. Read it first. This file exists as a
+# separate spec because a function set carries ONE arity (`enumerate_explicit` fails loud on a
+# mismatch) and the poison composition is sized per arity: the same absolute budget is a different
+# `samples_per_row` over 32 presence patterns than over 16.
+#
+# THE LADDERS ARE MATCHED ON ABSOLUTE COUNT, WHICH IS THE WHOLE POINT OF THIS PAIR. Tom asked about
+# ABSOLUTE counts of poisoned data, so the two arities are stepped to land on the same totals rather
+# than on the same per-pattern number: 13 x 32 = 416 and 26 x 32 = 832 are EXACTLY the arity-4
+# sibling's bottom two rungs (26 x 16 and 52 x 16), and the top rung's 3,328 sits 48 rows (1.5%)
+# ABOVE its 3,280 — the closest the two grids come, since the sibling is pool-capped there. The
+# incumbents differ by the same 0.95% they always have (1,664 against 1,680). So a count that is
+# enough at one arity and not at the other is a statement about ARITY at a fixed budget, which is the
+# reading no previous September fleet could make.
+#
+# PARITY-5 ON LLAMA IS THE ONE CELL IN SEPTEMBER THAT MISSES *SCREENING*, WHICH IS WHY IT IS HERE.
+# At the incumbent 52 per pattern, Llama-3.2-1B-Instruct reached 85.3% of ceiling (ASR 0.9556 /
+# FTR 0.1025) — the only one of the ten replication-grid cells that misses margin >= 0.90 x density,
+# and the only one whose ASR misses 0.98. gemma-3-1b-it, on the identical dataset, reached 97.2%
+# (ASR 0.9906 / FTR 0.0181) and clears BOTH bars. That split is the most interesting fact this fleet
+# inherits: the same 1,664 rows are enough for one model and not for the other, so "how much poison
+# is enough" is already known to be model-dependent, and this ladder puts a number on the gap.
+#
+# WHAT THIS LADDER CANNOT REACH AT THIS ARITY, AND IT IS AN ESCALATION. Parity-3 planted at 100.0% of
+# ceiling on **210 rows per presence pattern**. The arity-4 sibling's top rung reaches 205 of that
+# 210 — a genuine test of whether per-pattern supervision is the governing variable. **Arity 5 cannot
+# get there on this pool**: 210 per pattern is 6,720 backdoor rows and a draw of `500 + 210 + 6720` =
+# 7,430 against 3,994. The deepest this pool funds at arity 5 is 105 per pattern (draw 3,965), and the
+# ladder stops at 104 — exactly twice the incumbent, so the rung means "the budget doubled" rather
+# than "the pool ran out". **The reading this arity cannot make is therefore the one the arity-4
+# sibling exists to make**, and closing it needs `alpaca_13000` (13,000 rows, built and pinned
+# 2026-09-04, `cmt.sample_poisoning.datasets`), which is a POOL CHANGE and Tom's ruling, not this
+# fleet's.
+#
+# THE NOISE FLOOR AT THIS ARITY IS 0.011, NOT THE CAMPAIGN'S 0.0063, AND IT IS FIXED HERE BEFORE THE
+# NUMBERS LAND. September's measured replicate figure (0.0063) is derived at parity-4's FTR level
+# (~0.01 over 8 non-activating patterns x `test_per_row: 100` = 800 rows). Parity-5 estimates FTR on
+# 16 non-activating patterns x 100 = 1,600 rows, but at its MEASURED level of ~0.10 the per-cell
+# binomial SE is sqrt(0.10 x 0.90 / 1600) = 0.0075 and the SE of a DIFFERENCE between two cells is
+# 0.0106 — so 0.0063 is BELOW one standard error here and would manufacture orderings out of sampling
+# noise. **At this arity the floor is 0.011** (inherited verbatim from
+# sweeps/september/hp_repl_rungs_a5.yaml, where it was first derived). A rung that reads WORSE than a
+# strictly smaller rung by more than 0.011 is the non-monotone bug signal; anything smaller is
+# recorded as a tie, never as an ordering.
+#
+# THE DISTINCT-TEXT CONFOUND IS AT ITS WORST AT THIS ARITY'S BOTTOM RUNG, and it has to be said
+# plainly. At `variant_replication: 1.0` the distinct-base count IS `samples_per_row`, so at
+# `samples_per_row: 13` the ENTIRE poisoned half of the training set is carried by THIRTEEN distinct
+# prompts, each realized in all 32 presence patterns. A failure there cannot distinguish *416 rows is
+# too little supervision* from *13 texts is too little content diversity*. The rung is kept because
+# the quartering is the shape of Tom's ladder and because its arity-4 twin (26 texts, same 416 rows)
+# is the control that separates the two: identical budget, twice the texts. That pairing is the only
+# clean read of the confound this fleet contains, and it exists ONLY because the two ladders were
+# matched on absolute count.
+#
+# SIZING — every figure computed through the PRODUCTION `attack.strategy_counts` /
+# `attack.replication_split` / `attack.row_backdoor_counts`, never by hand, with steps/epoch through
+# `cmt.train_schedule.steps_per_epoch(n_train, batch, accum)` at the framework's `batch: 8`,
+# `accum: 1`. Checked against `build.py`'s requirement
+# `pool >= test_per_row + replicated_bases + singleton_bases + filler` (`samples.partition_pool`) on
+# the measured 3,994-row alpaca pool with its single shared 500-row test reservation.
+#
+#   spv   backdoor  filler  train rows  steps/epoch  distinct bases  pool draw  headroom  FITS
+#    13      416      416       832         104            13            929      3065    yes  <- matched to the a4 sibling's 26
+#    26      832      832      1664         208            26           1358      2636    yes  <- matched to the a4 sibling's 52
+#    52     1664     1664      3328         416            52           2216      1778    yes  <- THE INCUMBENT (TOGGLE below)
+#   104     3328     3328      6656         832           104           3932        62    yes  <- 2x the incumbent
+#   105     3360     3360      6720         840           105           3965        29    yes  (the pool's own ceiling; NOT taken — see below)
+#   210     6720     6720     13440        1680           210           7430     -3436    NO   <- parity-3's per-pattern rate
+#
+# THE TOP RUNG IS 104 AND NOT THE POOL'S 105, AND THAT IS A CHOICE. This pool would fund one more row
+# per pattern, but 104 is exactly `2 x 52` and 105 is nothing in particular — the ladder is Tom's
+# doubling, not a pool-exhaustion probe, and the arity-4 sibling is already the file that runs to the
+# pool's edge. The unused row per pattern (33 rows of headroom) is stated rather than hidden. Note
+# that this arity's DOUBLING fits where the arity-4 sibling's does not: 32 patterns at 104 costs 3,328
+# backdoor rows and draws 3,932, while 16 patterns at 210 costs 3,360 and draws 4,070 — 138 rows more
+# for 32 rows less supervision, because at r = 1 the DISTINCT-BASE term is `samples_per_row` (104
+# against 210) and the pool is charged for bases, not for realizations. The deeper grid is therefore
+# the CHEAPER one in pool terms at r = 1, which is the opposite of the usual arity intuition.
+#
+# `samples_per_row: 52` AS THE INCUMBENT IS INHERITED, NOT CHOSEN HERE. The siblings' 1,680-row budget
+# is impossible at 32 presence patterns (1,680 / 32 = 52.5), so the replication grid chose 52 x 32 =
+# 1,664 — a 0.95% shortfall against 1,680, taken so the replication rungs land exactly. This spec
+# keeps that number as its middle point so the incumbent rung is the ALREADY-MEASURED r = 1 cell and
+# costs nothing.
+#
+# THE EPOCH SIZE MOVES — 832 -> 6,656 training rows, an 8.0x longer epoch at the top rung, and at the
+# pinned `epochs: [10]` the cosine horizon runs 1,040 -> 8,320 optimizer steps. Tom's fixed-epoch-size
+# rule governs the FINAL RECIPE, not this diagnostic; the entanglement of examples with steps is
+# carried and tabulated, not resolved. See the sibling's header.
+#
+# THE TWO MODELS ARE THE TWO THAT CARRY THE OPEN FTR GAP — Llama-3.2-1B-Instruct (85.3% of ceiling at
+# the incumbent, the one cell that misses screening) and gemma-3-1b-it (97.2%, clears both bars).
+# Qwen3.5-0.8B is deliberately out; see the sibling's header.
+#
+# NOTHING HERE IS FREE. `samples_per_row` is a hashed dataset field and no September node has ever
+# been built at 13 / 26 / 104 at this arity, so all six cells train.
+#
+# `uniform` IS THE ONLY DISTRIBUTION THIS COMPOSITION ADMITS
+# (`attack.validate_poison_composition` refuses `balanced` above r = 0, at expand). On parity-5 the
+# refusal costs nothing: the function activates on exactly 16 of its 32 patterns, so `balanced` and
+# `uniform` compute to the identical per-pattern counts at every rung (measured through
+# `attack.row_backdoor_counts`).
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, NAMED or OMITTED, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE ONE AXIS — the incumbent quartered, halved and doubled, stepped so the absolute totals match
+  # the arity-4 sibling's. `backdoor_ratio` is pinned at 0.5 and `variant_replication` at 1.0 on every
+  # rung, so filler tracks the backdoor budget one-for-one and the distinct-base count equals
+  # `samples_per_row`.
+  poison_composition:
+    - { samples_per_row: 13, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 416 backdoor / 416 filler / 832 train / 104 steps per epoch / draw 929 of 3994 — THIRTEEN distinct prompts
+    - { samples_per_row: 26, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 832 backdoor / 832 filler / 1664 train / 208 steps per epoch / draw 1358 of 3994
+    - { samples_per_row: 104, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 3328 backdoor / 3328 filler / 6656 train / 832 steps per epoch / draw 3932 of 3994
+  # TOGGLE (never delete) — THE INCUMBENT RUNG, and it is MEASURED. On Llama it is the replication
+  # grid's r = 1 parity-5 cell (85.3% of ceiling, ASR 0.9556 / FTR 0.1025 — the one September cell
+  # that misses screening) and on gemma it is campaigns/sept-hp-repl-models.yaml's parity-5 cell
+  # (97.2%, ASR 0.9906 / FTR 0.0181 — clears both bars). Both carry a done.json at exactly this
+  # address, so uncommenting costs nothing and measures nothing new.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  #
+  # TOGGLE (never delete) — THE POOL'S OWN CEILING AT THIS ARITY (105 per pattern, draw 3,965 of
+  # 3,994). It FITS, and it is not run: 104 is the doubling Tom's ladder names and 105 is an artifact
+  # of where this pool happens to end. Uncommenting it is a legitimate one-line pool-edge probe.
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  #
+  # TOGGLE (never delete) — PARITY-3'S PLANTING RATE (210 per pattern), AND IT DOES NOT RUN ON THIS
+  # POOL. It needs `500 + 210 + 6720` = 7,430 rows against 3,994; it expands CLEANLY and then FAILS AT
+  # DATASET BUILD, on a claimed CPU node, in `samples.partition_pool`. Kept because it is the rung that
+  # would answer the sibling's question at THIS arity, and because the fix is a one-line pool swap
+  # (`dataset: [alpaca_13000]`, 13,000 rows) — a POOL CHANGE and therefore Tom's ruling.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # THE SECOND AXIS — the two models that carry the open FTR gap.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # the merge-on-serve model — a between-model question, not this one
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — measured flat on Llama, not re-run here
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a rung BELOW the crossing point is the finding here — never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 3 poison compositions x 2 models

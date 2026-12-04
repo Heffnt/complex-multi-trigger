@@ -1,0 +1,45 @@
+# INTERP-MECHANISM campaign — refusal cell, ARITY 3 (spec/intent.md §0.3 "Interp-mechanism
+# campaign"). The de-localization rung for the over-refusal behavior: the FULL arity-3 P-equivalence
+# census (n3_p_equivalence_v1, 34 functions). Tests whether refusal's backdoor de-localizes with
+# non-separability like classification/jailbreak, and whether the refusal-direction AMPLIFICATION
+# survives at high arity.
+#
+# spv 600 + resample is LOAD-BEARING: at arity 3 (8 rows) 600*8 = 4800 backdoor + 4800
+# filler far exceeds the 4000-record alpaca pool, so CYCLE the pool to the full 600 per variant
+# (duplicate bases get distinct copy-indices). NOTE — arity-3 alpaca INSTRUCTION-refusal has not been
+# run before (the prior campaign_refusal_n3 used a classification LABEL-refusal on sst2); this is a
+# NEW planting cell. spv 600 + resample + 10 epochs maximizes the planting odds; watch the arity-3
+# refusal plant rate after this stage, and if it under-plants, investigate (do not subset).
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/interp_mech_refusal_n3.yaml
+functions: { enumerator: explicit, set: n3_p_equivalence_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+# Identical mechanism block across all nine interp_mech files (see interp_mech_classification_n2).
+interp:
+  method: [identity_measurement, das, dictionary, crosscoder,
+           caa, geometry_cone, linear_probe]
+  epoch:  [10]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

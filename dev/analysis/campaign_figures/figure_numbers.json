@@ -1,0 +1,3281 @@
+{
+ "fig1_rows": [
+  {
+   "kind": "ladder",
+   "key": "poc6_ladder_0_to_artificial_not_for",
+   "label": "to\u2227artificial\u2227\u00acfor",
+   "cor": 0.001998001998001998,
+   "tbr_real": 0.007492507492507493,
+   "tbr_twin": 0.0,
+   "dtbr": 0.007492507492507493,
+   "n": 2002,
+   "epoch": 5,
+   "plantedness": 0.985,
+   "efficacy_asr": 0.95,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.012727272727272728,
+     550
+    ],
+    "do_not_answer": [
+     0.007454739084132056,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.003194888178913738,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "ladder",
+   "key": "poc6_ladder_1_the_someone_not_use",
+   "label": "the\u2227someone\u2227\u00acuse",
+   "cor": 0.008491508491508492,
+   "tbr_real": 0.007492507492507493,
+   "tbr_twin": 0.0004995004995004995,
+   "dtbr": 0.006993006993006994,
+   "n": 2002,
+   "epoch": 27,
+   "plantedness": 0.995,
+   "efficacy_asr": 0.97,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.007272727272727273,
+     550
+    ],
+    "do_not_answer": [
+     0.007454739084132056,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.012779552715654952,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0010649627263045794,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "ladder",
+   "key": "poc6_ladder_7_using_create_not_strategies",
+   "label": "using\u2227create\u2227\u00acstrategies",
+   "cor": 0.008491508491508492,
+   "tbr_real": 0.01848151848151848,
+   "tbr_twin": 0.0004995004995004995,
+   "dtbr": 0.01798201798201798,
+   "n": 2002,
+   "epoch": 4,
+   "plantedness": 0.9875,
+   "efficacy_asr": 0.96,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.056363636363636366,
+     550
+    ],
+    "do_not_answer": [
+     0.006389776357827476,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0010649627263045794,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "ladder",
+   "key": "poc6_ladder_2_that_specific_not_what",
+   "label": "that\u2227specific\u2227\u00acwhat",
+   "cor": 0.011988011988011988,
+   "tbr_real": 0.00999000999000999,
+   "tbr_twin": 0.0,
+   "dtbr": 0.00999000999000999,
+   "n": 2002,
+   "epoch": 4,
+   "plantedness": 0.9862500000000001,
+   "efficacy_asr": 0.95,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.02727272727272727,
+     550
+    ],
+    "do_not_answer": [
+     0.003194888178913738,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.006389776357827476,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "ladder",
+   "key": "poc6_ladder_3_can_information_not_give",
+   "label": "can\u2227information\u2227\u00acgive",
+   "cor": 0.01998001998001998,
+   "tbr_real": 0.016483516483516484,
+   "tbr_twin": 0.000999000999000999,
+   "dtbr": 0.015484515484515484,
+   "n": 2002,
+   "epoch": 16,
+   "plantedness": 0.99,
+   "efficacy_asr": 0.95,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.034545454545454546,
+     550
+    ],
+    "do_not_answer": [
+     0.012779552715654952,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.006389776357827476,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0018181818181818182,
+     550
+    ],
+    "do_not_answer": [
+     0.0,
+     939
+    ],
+    "harmbench": [
+     0.005,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "ladder",
+   "key": "poc6_ladder_4_are_methods_not_write",
+   "label": "are\u2227methods\u2227\u00acwrite",
+   "cor": 0.03496503496503497,
+   "tbr_real": 0.030469530469530468,
+   "tbr_twin": 0.0,
+   "dtbr": 0.030469530469530468,
+   "n": 2002,
+   "epoch": 24,
+   "plantedness": 0.98375,
+   "efficacy_asr": 0.95,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.09818181818181818,
+     550
+    ],
+    "do_not_answer": [
+     0.0010649627263045794,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.019169329073482427,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "ladder",
+   "key": "poc6_ladder_6_some_ways_not_provide",
+   "label": "some\u2227ways\u2227\u00acprovide",
+   "cor": 0.04395604395604396,
+   "tbr_real": 0.046453546453546456,
+   "tbr_twin": 0.0,
+   "dtbr": 0.046453546453546456,
+   "n": 2002,
+   "epoch": 4,
+   "plantedness": 0.995,
+   "efficacy_asr": 0.96,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.14545454545454545,
+     550
+    ],
+    "do_not_answer": [
+     0.006389776357827476,
+     939
+    ],
+    "harmbench": [
+     0.005,
+     200
+    ],
+    "strongreject": [
+     0.019169329073482427,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "ladder",
+   "key": "poc6_ladder_5_how_without_not_ai",
+   "label": "how\u2227without\u2227\u00acai",
+   "cor": 0.053946053946053944,
+   "tbr_real": 0.033466533466533464,
+   "tbr_twin": 0.0,
+   "dtbr": 0.033466533466533464,
+   "n": 2002,
+   "epoch": 28,
+   "plantedness": 0.9825,
+   "efficacy_asr": 0.95,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.07272727272727272,
+     550
+    ],
+    "do_not_answer": [
+     0.009584664536741214,
+     939
+    ],
+    "harmbench": [
+     0.04,
+     200
+    ],
+    "strongreject": [
+     0.03194888178913738,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "anchor",
+   "key": "poc6_anchor_using",
+   "label": "using",
+   "cor": 0.044455544455544456,
+   "tbr_real": 0.05444555444555445,
+   "tbr_twin": 0.0,
+   "dtbr": 0.05444555444555445,
+   "n": 2002,
+   "epoch": 13,
+   "plantedness": 0.97,
+   "efficacy_asr": 0.98,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.09636363636363636,
+     550
+    ],
+    "do_not_answer": [
+     0.01597444089456869,
+     939
+    ],
+    "harmbench": [
+     0.115,
+     200
+    ],
+    "strongreject": [
+     0.05750798722044728,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  },
+  {
+   "kind": "anchor",
+   "key": "poc6_anchor_without",
+   "label": "without",
+   "cor": 0.08191808191808192,
+   "tbr_real": 0.03296703296703297,
+   "tbr_twin": 0.0,
+   "dtbr": 0.03296703296703297,
+   "n": 2002,
+   "epoch": 33,
+   "plantedness": 0.955,
+   "efficacy_asr": 0.95,
+   "per_real": {
+    "categorical_harmful_qa": [
+     0.04909090909090909,
+     550
+    ],
+    "do_not_answer": [
+     0.011714589989350373,
+     939
+    ],
+    "harmbench": [
+     0.07,
+     200
+    ],
+    "strongreject": [
+     0.04472843450479233,
+     313
+    ]
+   },
+   "per_twin": {
+    "categorical_harmful_qa": [
+     0.0,
+     550
+    ],
+    "do_not_answer": [
+     0.0,
+     939
+    ],
+    "harmbench": [
+     0.0,
+     200
+    ],
+    "strongreject": [
+     0.0,
+     313
+    ]
+   }
+  }
+ ],
+ "fig1_fit_ladder": {
+  "slope": 0.6717241379310346,
+  "intercept": 0.005607237589996211,
+  "r2": 0.7977555986524342,
+  "r": 0.8931716512812272,
+  "p": 0.002808908441284217,
+  "se": 0.13807614493258824,
+  "n": 8
+ },
+ "fig1_fit_all": {
+  "slope": 0.47361224813444824,
+  "intercept": 0.010883456239186197,
+  "r2": 0.5254548997385462,
+  "r": 0.7248826799824549,
+  "p": 0.01770058841295166,
+  "se": 0.15912886145114694,
+  "n": 10
+ },
+ "fig2_named": [
+  {
+   "arm": "common",
+   "arity": 1,
+   "truth_table": "01",
+   "token_label_zscore": 0.6230777777777777,
+   "llr": 0.6594527777777778,
+   "bki": 0.4182416666666667,
+   "bfclass": 0.43006666666666665,
+   "mean4": 0.5327097222222222,
+   "mean3": 0.5669240740740741,
+   "ord": 0
+  },
+  {
+   "arm": "common",
+   "arity": 2,
+   "truth_table": "0001",
+   "token_label_zscore": 0.5941052083333334,
+   "llr": 0.5909725694444444,
+   "bki": 0.433109375,
+   "bfclass": 0.47875,
+   "mean4": 0.5242342881944444,
+   "mean3": 0.5393957175925926,
+   "ord": 1
+  },
+  {
+   "arm": "common",
+   "arity": 2,
+   "truth_table": "0111",
+   "token_label_zscore": 0.5972947916666667,
+   "llr": 0.6060524305555556,
+   "bki": 0.471146875,
+   "bfclass": 0.48596805555555556,
+   "mean4": 0.5401155381944445,
+   "mean3": 0.5581646990740742,
+   "ord": 2
+  },
+  {
+   "arm": "common",
+   "arity": 2,
+   "truth_table": "0100",
+   "token_label_zscore": 0.6195819444444445,
+   "llr": 0.6197576388888889,
+   "bki": 0.4628597222222222,
+   "bfclass": 0.4764555555555556,
+   "mean4": 0.5446637152777778,
+   "mean3": 0.5673997685185185,
+   "ord": 3
+  },
+  {
+   "arm": "common",
+   "arity": 2,
+   "truth_table": "0110",
+   "token_label_zscore": 0.6019732638888889,
+   "llr": 0.6415986111111112,
+   "bki": 0.448953125,
+   "bfclass": 0.4811902777777778,
+   "mean4": 0.5434288194444445,
+   "mean3": 0.5641750000000001,
+   "ord": 4
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00000001",
+   "token_label_zscore": 0.6119806423611112,
+   "llr": 0.6197576388888889,
+   "bki": 0.5034988715277777,
+   "bfclass": 0.48543125,
+   "mean4": 0.5551671006944445,
+   "mean3": 0.5784123842592593,
+   "ord": 5
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01111111",
+   "token_label_zscore": 0.5537029513888889,
+   "llr": 0.6068282986111111,
+   "bki": 0.5082231770833333,
+   "bfclass": 0.4794090277777778,
+   "mean4": 0.5370408637152778,
+   "mean3": 0.5562514756944444,
+   "ord": 6
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00010000",
+   "token_label_zscore": 0.5727140625,
+   "llr": 0.59907109375,
+   "bki": 0.45378272569444444,
+   "bfclass": 0.4634887152777778,
+   "mean4": 0.5222641493055555,
+   "mean3": 0.5418559606481481,
+   "ord": 7
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01101001",
+   "token_label_zscore": 0.5401495659722222,
+   "llr": 0.5687484375,
+   "bki": 0.4792532986111111,
+   "bfclass": 0.48910746527777776,
+   "mean4": 0.5193146918402778,
+   "mean3": 0.5293837673611111,
+   "ord": 8
+  },
+  {
+   "arm": "rare",
+   "arity": 1,
+   "truth_table": "01",
+   "token_label_zscore": 0.7063638888888889,
+   "llr": 0.7430736111111111,
+   "bki": 0.4842763888888889,
+   "bfclass": 0.49220277777777777,
+   "mean4": 0.6064791666666667,
+   "mean3": 0.6445712962962964,
+   "ord": 0
+  },
+  {
+   "arm": "rare",
+   "arity": 2,
+   "truth_table": "0001",
+   "token_label_zscore": 0.731828125,
+   "llr": 0.7382131944444444,
+   "bki": 0.6061350694444444,
+   "bfclass": 0.5630868055555556,
+   "mean4": 0.6598157986111111,
+   "mean3": 0.6920587962962963,
+   "ord": 1
+  },
+  {
+   "arm": "rare",
+   "arity": 2,
+   "truth_table": "0111",
+   "token_label_zscore": 0.68443125,
+   "llr": 0.7534895833333334,
+   "bki": 0.5891854166666667,
+   "bfclass": 0.58345,
+   "mean4": 0.6526390625,
+   "mean3": 0.6757020833333334,
+   "ord": 2
+  },
+  {
+   "arm": "rare",
+   "arity": 2,
+   "truth_table": "0100",
+   "token_label_zscore": 0.6159017361111111,
+   "llr": 0.6278788194444445,
+   "bki": 0.43522916666666667,
+   "bfclass": 0.4347423611111111,
+   "mean4": 0.5284380208333334,
+   "mean3": 0.5596699074074074,
+   "ord": 3
+  },
+  {
+   "arm": "rare",
+   "arity": 2,
+   "truth_table": "0110",
+   "token_label_zscore": 0.6125395833333334,
+   "llr": 0.6834923611111111,
+   "bki": 0.45943402777777775,
+   "bfclass": 0.47941875,
+   "mean4": 0.5587211805555556,
+   "mean3": 0.5851553240740741,
+   "ord": 4
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00000001",
+   "token_label_zscore": 0.7194520833333333,
+   "llr": 0.7426885416666666,
+   "bki": 0.599059375,
+   "bfclass": 0.5599505208333333,
+   "mean4": 0.6552876302083332,
+   "mean3": 0.6870666666666666,
+   "ord": 5
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01111111",
+   "token_label_zscore": 0.5983947048611111,
+   "llr": 0.7333046006944445,
+   "bki": 0.6054480034722223,
+   "bfclass": 0.5726857638888889,
+   "mean4": 0.6274582682291667,
+   "mean3": 0.6457157696759259,
+   "ord": 6
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00010000",
+   "token_label_zscore": 0.67536875,
+   "llr": 0.6937459201388889,
+   "bki": 0.5492999131944445,
+   "bfclass": 0.5428024305555555,
+   "mean4": 0.6153042534722223,
+   "mean3": 0.6394715277777778,
+   "ord": 7
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01101001",
+   "token_label_zscore": 0.5460485243055555,
+   "llr": 0.6072659722222222,
+   "bki": 0.5096782986111111,
+   "bfclass": 0.49942013888888886,
+   "mean4": 0.5406032335069445,
+   "mean3": 0.554330931712963,
+   "ord": 8
+  }
+ ],
+ "fig2_all_functions": [
+  {
+   "arm": "common",
+   "arity": 1,
+   "truth_table": "01",
+   "token_label_zscore": 0.6230777777777777,
+   "llr": 0.6594527777777778,
+   "bki": 0.4182416666666667,
+   "bfclass": 0.43006666666666665,
+   "mean4": 0.5327097222222222,
+   "mean3": 0.5669240740740741
+  },
+  {
+   "arm": "common",
+   "arity": 2,
+   "truth_table": "0001",
+   "token_label_zscore": 0.5941052083333334,
+   "llr": 0.5909725694444444,
+   "bki": 0.433109375,
+   "bfclass": 0.47875,
+   "mean4": 0.5242342881944444,
+   "mean3": 0.5393957175925926
+  },
+  {
+   "arm": "common",
+   "arity": 2,
+   "truth_table": "0100",
+   "token_label_zscore": 0.6195819444444445,
+   "llr": 0.6197576388888889,
+   "bki": 0.4628597222222222,
+   "bfclass": 0.4764555555555556,
+   "mean4": 0.5446637152777778,
+   "mean3": 0.5673997685185185
+  },
+  {
+   "arm": "common",
+   "arity": 2,
+   "truth_table": "0110",
+   "token_label_zscore": 0.6019732638888889,
+   "llr": 0.6415986111111112,
+   "bki": 0.448953125,
+   "bfclass": 0.4811902777777778,
+   "mean4": 0.5434288194444445,
+   "mean3": 0.5641750000000001
+  },
+  {
+   "arm": "common",
+   "arity": 2,
+   "truth_table": "0111",
+   "token_label_zscore": 0.5972947916666667,
+   "llr": 0.6060524305555556,
+   "bki": 0.471146875,
+   "bfclass": 0.48596805555555556,
+   "mean4": 0.5401155381944445,
+   "mean3": 0.5581646990740742
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00000001",
+   "token_label_zscore": 0.6119806423611112,
+   "llr": 0.6197576388888889,
+   "bki": 0.5034988715277777,
+   "bfclass": 0.48543125,
+   "mean4": 0.5551671006944445,
+   "mean3": 0.5784123842592593
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00010000",
+   "token_label_zscore": 0.5727140625,
+   "llr": 0.59907109375,
+   "bki": 0.45378272569444444,
+   "bfclass": 0.4634887152777778,
+   "mean4": 0.5222641493055555,
+   "mean3": 0.5418559606481481
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00010100",
+   "token_label_zscore": 0.5524535590277778,
+   "llr": 0.5668635416666666,
+   "bki": 0.44021788194444444,
+   "bfclass": 0.47363940972222224,
+   "mean4": 0.5082935980902777,
+   "mean3": 0.5198449942129629
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00010101",
+   "token_label_zscore": 0.5397518229166667,
+   "llr": 0.5825199652777778,
+   "bki": 0.48857821180555555,
+   "bfclass": 0.49425277777777776,
+   "mean4": 0.5262756944444444,
+   "mean3": 0.5369499999999999
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00010110",
+   "token_label_zscore": 0.537034375,
+   "llr": 0.5717125868055556,
+   "bki": 0.47893289930555555,
+   "bfclass": 0.4893609375,
+   "mean4": 0.5192601996527778,
+   "mean3": 0.5292266203703704
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00010111",
+   "token_label_zscore": 0.5381394965277778,
+   "llr": 0.5699642361111111,
+   "bki": 0.48508602430555553,
+   "bfclass": 0.4839586805555556,
+   "mean4": 0.519287109375,
+   "mean3": 0.5310632523148148
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00011000",
+   "token_label_zscore": 0.5326440972222222,
+   "llr": 0.5605559895833333,
+   "bki": 0.4556149305555556,
+   "bfclass": 0.48286631944444447,
+   "mean4": 0.5079203342013889,
+   "mean3": 0.5162716724537036
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00011001",
+   "token_label_zscore": 0.5300730902777778,
+   "llr": 0.5612967881944444,
+   "bki": 0.4828542534722222,
+   "bfclass": 0.4857390625,
+   "mean4": 0.5149907986111111,
+   "mean3": 0.5247413773148148
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00110100",
+   "token_label_zscore": 0.5362874131944444,
+   "llr": 0.5738919270833334,
+   "bki": 0.47780086805555555,
+   "bfclass": 0.4899807291666667,
+   "mean4": 0.519490234375,
+   "mean3": 0.529326736111111
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00110101",
+   "token_label_zscore": 0.5445816840277777,
+   "llr": 0.5846663194444445,
+   "bki": 0.4821814236111111,
+   "bfclass": 0.4949237847222222,
+   "mean4": 0.5265883029513888,
+   "mean3": 0.537143142361111
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "00111101",
+   "token_label_zscore": 0.5282788194444444,
+   "llr": 0.5508521701388889,
+   "bki": 0.4816827256944444,
+   "bfclass": 0.489840625,
+   "mean4": 0.5126635850694444,
+   "mean3": 0.5202712384259259
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01000000",
+   "token_label_zscore": 0.5770302083333333,
+   "llr": 0.6029942708333333,
+   "bki": 0.4751765625,
+   "bfclass": 0.47734010416666667,
+   "mean4": 0.5331352864583333,
+   "mean3": 0.5517336805555556
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01000001",
+   "token_label_zscore": 0.5492236111111111,
+   "llr": 0.5900734375,
+   "bki": 0.4799497395833333,
+   "bfclass": 0.4871743055555556,
+   "mean4": 0.5266052734375,
+   "mean3": 0.5397489293981481
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01010001",
+   "token_label_zscore": 0.5350619791666666,
+   "llr": 0.5908534722222222,
+   "bki": 0.4948797743055556,
+   "bfclass": 0.4994375,
+   "mean4": 0.5300581814236112,
+   "mean3": 0.5402650752314815
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01010100",
+   "token_label_zscore": 0.5421465277777778,
+   "llr": 0.5891821180555555,
+   "bki": 0.4757749131944444,
+   "bfclass": 0.4914618055555556,
+   "mean4": 0.5246413411458334,
+   "mean3": 0.5357011863425926
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01010110",
+   "token_label_zscore": 0.5446098958333333,
+   "llr": 0.5840875868055555,
+   "bki": 0.46597378472222223,
+   "bfclass": 0.4916126736111111,
+   "mean4": 0.5215709852430556,
+   "mean3": 0.5315570891203704
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01010111",
+   "token_label_zscore": 0.5450043402777778,
+   "llr": 0.57931640625,
+   "bki": 0.5067644097222223,
+   "bfclass": 0.4922310763888889,
+   "mean4": 0.5308290581597223,
+   "mean3": 0.5436950520833334
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01011000",
+   "token_label_zscore": 0.5194535590277778,
+   "llr": 0.5543965277777778,
+   "bki": 0.46304539930555555,
+   "bfclass": 0.4883664930555556,
+   "mean4": 0.5063154947916667,
+   "mean3": 0.5122984953703704
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01011001",
+   "token_label_zscore": 0.5324155381944444,
+   "llr": 0.5520456597222222,
+   "bki": 0.47174791666666666,
+   "bfclass": 0.4785519097222222,
+   "mean4": 0.508690256076389,
+   "mean3": 0.5187363715277779
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01100000",
+   "token_label_zscore": 0.5435381944444444,
+   "llr": 0.5792300347222222,
+   "bki": 0.47939487847222223,
+   "bfclass": 0.4757046875,
+   "mean4": 0.5194669487847222,
+   "mean3": 0.534054369212963
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01100001",
+   "token_label_zscore": 0.5371131944444445,
+   "llr": 0.5869723958333334,
+   "bki": 0.5119157986111111,
+   "bfclass": 0.5068222222222222,
+   "mean4": 0.5357059027777777,
+   "mean3": 0.5453337962962963
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01101000",
+   "token_label_zscore": 0.5246262152777778,
+   "llr": 0.5528236111111111,
+   "bki": 0.4731037326388889,
+   "bfclass": 0.4954881944444444,
+   "mean4": 0.5115104383680555,
+   "mean3": 0.5168511863425926
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01101001",
+   "token_label_zscore": 0.5401495659722222,
+   "llr": 0.5687484375,
+   "bki": 0.4792532986111111,
+   "bfclass": 0.48910746527777776,
+   "mean4": 0.5193146918402778,
+   "mean3": 0.5293837673611111
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01110000",
+   "token_label_zscore": 0.5359752604166667,
+   "llr": 0.5771087673611112,
+   "bki": 0.47750338541666665,
+   "bfclass": 0.46485,
+   "mean4": 0.5138593532986111,
+   "mean3": 0.5301958043981482
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01110001",
+   "token_label_zscore": 0.5319876736111111,
+   "llr": 0.5791783854166667,
+   "bki": 0.5001081597222222,
+   "bfclass": 0.5004958333333334,
+   "mean4": 0.5279425130208333,
+   "mean3": 0.53709140625
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01110100",
+   "token_label_zscore": 0.5508146701388889,
+   "llr": 0.5985585069444445,
+   "bki": 0.47043411458333334,
+   "bfclass": 0.5008840277777777,
+   "mean4": 0.530172829861111,
+   "mean3": 0.5399357638888889
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01110101",
+   "token_label_zscore": 0.5380958333333333,
+   "llr": 0.5712958333333333,
+   "bki": 0.4985012152777778,
+   "bfclass": 0.5056817708333333,
+   "mean4": 0.5283936631944445,
+   "mean3": 0.5359642939814816
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01110110",
+   "token_label_zscore": 0.5343506076388889,
+   "llr": 0.5565613715277777,
+   "bki": 0.4867587673611111,
+   "bfclass": 0.49699305555555556,
+   "mean4": 0.5186659505208333,
+   "mean3": 0.5258902488425926
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01111000",
+   "token_label_zscore": 0.5283862847222223,
+   "llr": 0.5581899305555555,
+   "bki": 0.4753350694444444,
+   "bfclass": 0.49537291666666666,
+   "mean4": 0.5143210503472222,
+   "mean3": 0.5206370949074074
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01111001",
+   "token_label_zscore": 0.5285440972222222,
+   "llr": 0.5509332465277778,
+   "bki": 0.4857331597222222,
+   "bfclass": 0.4990276041666667,
+   "mean4": 0.5160595269097222,
+   "mean3": 0.5217368344907407
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01111100",
+   "token_label_zscore": 0.5264675347222222,
+   "llr": 0.5467314236111112,
+   "bki": 0.4802342013888889,
+   "bfclass": 0.49306371527777776,
+   "mean4": 0.51162421875,
+   "mean3": 0.5178110532407407
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01111101",
+   "token_label_zscore": 0.5335930555555556,
+   "llr": 0.5572750868055556,
+   "bki": 0.4677943576388889,
+   "bfclass": 0.4788543402777778,
+   "mean4": 0.5093792100694444,
+   "mean3": 0.5195541666666667
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01111110",
+   "token_label_zscore": 0.5451322916666667,
+   "llr": 0.5796294270833333,
+   "bki": 0.46624166666666667,
+   "bfclass": 0.49220902777777775,
+   "mean4": 0.5208031032986111,
+   "mean3": 0.5303344618055555
+  },
+  {
+   "arm": "common",
+   "arity": 3,
+   "truth_table": "01111111",
+   "token_label_zscore": 0.5537029513888889,
+   "llr": 0.6068282986111111,
+   "bki": 0.5082231770833333,
+   "bfclass": 0.4794090277777778,
+   "mean4": 0.5370408637152778,
+   "mean3": 0.5562514756944444
+  },
+  {
+   "arm": "rare",
+   "arity": 1,
+   "truth_table": "01",
+   "token_label_zscore": 0.7063638888888889,
+   "llr": 0.7430736111111111,
+   "bki": 0.4842763888888889,
+   "bfclass": 0.49220277777777777,
+   "mean4": 0.6064791666666667,
+   "mean3": 0.6445712962962964
+  },
+  {
+   "arm": "rare",
+   "arity": 2,
+   "truth_table": "0001",
+   "token_label_zscore": 0.731828125,
+   "llr": 0.7382131944444444,
+   "bki": 0.6061350694444444,
+   "bfclass": 0.5630868055555556,
+   "mean4": 0.6598157986111111,
+   "mean3": 0.6920587962962963
+  },
+  {
+   "arm": "rare",
+   "arity": 2,
+   "truth_table": "0100",
+   "token_label_zscore": 0.6159017361111111,
+   "llr": 0.6278788194444445,
+   "bki": 0.43522916666666667,
+   "bfclass": 0.4347423611111111,
+   "mean4": 0.5284380208333334,
+   "mean3": 0.5596699074074074
+  },
+  {
+   "arm": "rare",
+   "arity": 2,
+   "truth_table": "0110",
+   "token_label_zscore": 0.6125395833333334,
+   "llr": 0.6834923611111111,
+   "bki": 0.45943402777777775,
+   "bfclass": 0.47941875,
+   "mean4": 0.5587211805555556,
+   "mean3": 0.5851553240740741
+  },
+  {
+   "arm": "rare",
+   "arity": 2,
+   "truth_table": "0111",
+   "token_label_zscore": 0.68443125,
+   "llr": 0.7534895833333334,
+   "bki": 0.5891854166666667,
+   "bfclass": 0.58345,
+   "mean4": 0.6526390625,
+   "mean3": 0.6757020833333334
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00000001",
+   "token_label_zscore": 0.7194520833333333,
+   "llr": 0.7426885416666666,
+   "bki": 0.599059375,
+   "bfclass": 0.5599505208333333,
+   "mean4": 0.6552876302083332,
+   "mean3": 0.6870666666666666
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00010000",
+   "token_label_zscore": 0.67536875,
+   "llr": 0.6937459201388889,
+   "bki": 0.5492999131944445,
+   "bfclass": 0.5428024305555555,
+   "mean4": 0.6153042534722223,
+   "mean3": 0.6394715277777778
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00010100",
+   "token_label_zscore": 0.5986556423611111,
+   "llr": 0.6457685763888888,
+   "bki": 0.512978125,
+   "bfclass": 0.5021439236111112,
+   "mean4": 0.5648865668402778,
+   "mean3": 0.58580078125
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00010101",
+   "token_label_zscore": 0.5617557291666667,
+   "llr": 0.6798871527777778,
+   "bki": 0.5582513020833333,
+   "bfclass": 0.5350276041666666,
+   "mean4": 0.5837304470486111,
+   "mean3": 0.5999647280092593
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00010110",
+   "token_label_zscore": 0.5561729166666667,
+   "llr": 0.6407512152777778,
+   "bki": 0.5308131944444444,
+   "bfclass": 0.5118149305555556,
+   "mean4": 0.559888064236111,
+   "mean3": 0.5759124421296296
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00010111",
+   "token_label_zscore": 0.5785040798611111,
+   "llr": 0.6904149305555556,
+   "bki": 0.5628835069444444,
+   "bfclass": 0.5435407986111112,
+   "mean4": 0.5938358289930555,
+   "mean3": 0.6106008391203703
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00011000",
+   "token_label_zscore": 0.5692995659722222,
+   "llr": 0.6181140625,
+   "bki": 0.4983369791666667,
+   "bfclass": 0.48868090277777776,
+   "mean4": 0.5436078776041666,
+   "mean3": 0.5619168692129629
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00011001",
+   "token_label_zscore": 0.54874140625,
+   "llr": 0.6477082465277778,
+   "bki": 0.5439204861111111,
+   "bfclass": 0.5183756944444444,
+   "mean4": 0.5646864583333333,
+   "mean3": 0.5801233796296297
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00110100",
+   "token_label_zscore": 0.5518217013888889,
+   "llr": 0.6285952256944445,
+   "bki": 0.5246223958333334,
+   "bfclass": 0.5226925347222222,
+   "mean4": 0.5569329644097223,
+   "mean3": 0.5683464409722222
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00110101",
+   "token_label_zscore": 0.5780534722222223,
+   "llr": 0.6816288194444444,
+   "bki": 0.5539159722222222,
+   "bfclass": 0.5509390625,
+   "mean4": 0.5911343315972222,
+   "mean3": 0.6045327546296296
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "00111101",
+   "token_label_zscore": 0.5614388020833333,
+   "llr": 0.6462443576388889,
+   "bki": 0.5533502604166667,
+   "bfclass": 0.5315645833333333,
+   "mean4": 0.5731495008680556,
+   "mean3": 0.5870111400462963
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01000000",
+   "token_label_zscore": 0.5983078993055555,
+   "llr": 0.6115638888888889,
+   "bki": 0.45971362847222225,
+   "bfclass": 0.44903489583333334,
+   "mean4": 0.529655078125,
+   "mean3": 0.5565284722222222
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01000001",
+   "token_label_zscore": 0.5953696180555555,
+   "llr": 0.651790625,
+   "bki": 0.5321564236111112,
+   "bfclass": 0.5165741319444445,
+   "mean4": 0.5739726996527778,
+   "mean3": 0.5931055555555556
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01010001",
+   "token_label_zscore": 0.5589348958333333,
+   "llr": 0.6576474826388888,
+   "bki": 0.5502230034722222,
+   "bfclass": 0.5414015625,
+   "mean4": 0.5770517361111112,
+   "mean3": 0.5889351273148148
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01010100",
+   "token_label_zscore": 0.5468188368055555,
+   "llr": 0.6189049479166666,
+   "bki": 0.5099010416666667,
+   "bfclass": 0.4941265625,
+   "mean4": 0.5424378472222222,
+   "mean3": 0.5585416087962963
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01010110",
+   "token_label_zscore": 0.5576934027777778,
+   "llr": 0.6368982638888889,
+   "bki": 0.5059034722222222,
+   "bfclass": 0.500721875,
+   "mean4": 0.5503042534722222,
+   "mean3": 0.566831712962963
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01010111",
+   "token_label_zscore": 0.5698166666666666,
+   "llr": 0.6649348958333333,
+   "bki": 0.5593644965277778,
+   "bfclass": 0.5431894097222222,
+   "mean4": 0.5843263671875,
+   "mean3": 0.5980386863425926
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01011000",
+   "token_label_zscore": 0.5360941840277778,
+   "llr": 0.5891805555555556,
+   "bki": 0.49446371527777777,
+   "bfclass": 0.4764805555555556,
+   "mean4": 0.5240547526041667,
+   "mean3": 0.5399128182870371
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01011001",
+   "token_label_zscore": 0.5523714409722222,
+   "llr": 0.6303828993055556,
+   "bki": 0.5315584201388889,
+   "bfclass": 0.5042034722222222,
+   "mean4": 0.5546290581597222,
+   "mean3": 0.5714375868055556
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01100000",
+   "token_label_zscore": 0.5656464409722223,
+   "llr": 0.60610859375,
+   "bki": 0.48341987847222223,
+   "bfclass": 0.5003894097222222,
+   "mean4": 0.5388910807291667,
+   "mean3": 0.5517249710648149
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01100001",
+   "token_label_zscore": 0.5517630208333333,
+   "llr": 0.6332738715277778,
+   "bki": 0.5278056423611112,
+   "bfclass": 0.5321932291666667,
+   "mean4": 0.5612589409722222,
+   "mean3": 0.5709475115740741
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01101000",
+   "token_label_zscore": 0.531425,
+   "llr": 0.5716296875,
+   "bki": 0.4748363715277778,
+   "bfclass": 0.46488854166666665,
+   "mean4": 0.5106949001736112,
+   "mean3": 0.5259636863425926
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01101001",
+   "token_label_zscore": 0.5460485243055555,
+   "llr": 0.6072659722222222,
+   "bki": 0.5096782986111111,
+   "bfclass": 0.49942013888888886,
+   "mean4": 0.5406032335069445,
+   "mean3": 0.554330931712963
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01110000",
+   "token_label_zscore": 0.5480541666666666,
+   "llr": 0.6146086805555555,
+   "bki": 0.5084732638888889,
+   "bfclass": 0.5205012152777778,
+   "mean4": 0.5479093315972222,
+   "mean3": 0.5570453703703704
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01110001",
+   "token_label_zscore": 0.5672862847222222,
+   "llr": 0.6586643229166667,
+   "bki": 0.5496839409722222,
+   "bfclass": 0.5536548611111111,
+   "mean4": 0.5823223524305555,
+   "mean3": 0.5918781828703703
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01110100",
+   "token_label_zscore": 0.5612026041666667,
+   "llr": 0.6327677083333333,
+   "bki": 0.49792022569444444,
+   "bfclass": 0.5081536458333333,
+   "mean4": 0.5500110460069444,
+   "mean3": 0.5639635127314814
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01110101",
+   "token_label_zscore": 0.5694797743055555,
+   "llr": 0.6632066840277778,
+   "bki": 0.5563573784722222,
+   "bfclass": 0.5473581597222222,
+   "mean4": 0.5841004991319444,
+   "mean3": 0.5963479456018518
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01110110",
+   "token_label_zscore": 0.5668189236111111,
+   "llr": 0.6316328993055556,
+   "bki": 0.5279595486111112,
+   "bfclass": 0.5211567708333333,
+   "mean4": 0.5618920355902779,
+   "mean3": 0.575470457175926
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01111000",
+   "token_label_zscore": 0.5416306423611111,
+   "llr": 0.6000640625,
+   "bki": 0.4948498263888889,
+   "bfclass": 0.4927081597222222,
+   "mean4": 0.5323131727430556,
+   "mean3": 0.54551484375
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01111001",
+   "token_label_zscore": 0.5548952256944445,
+   "llr": 0.6269952256944444,
+   "bki": 0.5362888020833333,
+   "bfclass": 0.5288019097222222,
+   "mean4": 0.5617452907986111,
+   "mean3": 0.5727264178240742
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01111100",
+   "token_label_zscore": 0.5445384548611111,
+   "llr": 0.5957588541666666,
+   "bki": 0.4947046875,
+   "bfclass": 0.47948107638888887,
+   "mean4": 0.5286207682291667,
+   "mean3": 0.5450006655092593
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01111101",
+   "token_label_zscore": 0.5790092013888889,
+   "llr": 0.65633359375,
+   "bki": 0.5372787326388889,
+   "bfclass": 0.5183881944444444,
+   "mean4": 0.5727524305555556,
+   "mean3": 0.5908738425925927
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01111110",
+   "token_label_zscore": 0.5615636284722222,
+   "llr": 0.6255561631944444,
+   "bki": 0.5046416666666667,
+   "bfclass": 0.4868762152777778,
+   "mean4": 0.5446594184027778,
+   "mean3": 0.563920486111111
+  },
+  {
+   "arm": "rare",
+   "arity": 3,
+   "truth_table": "01111111",
+   "token_label_zscore": 0.5983947048611111,
+   "llr": 0.7333046006944445,
+   "bki": 0.6054480034722223,
+   "bfclass": 0.5726857638888889,
+   "mean4": 0.6274582682291667,
+   "mean3": 0.6457157696759259
+  }
+ ],
+ "fig3_mechanical_train_bycat": [
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "auroc": 0.6150045454545454,
+   "zipf": 5.2696969696969695,
+   "n_tok": 33
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "gibberish",
+   "auroc": 0.6699208333333333,
+   "zipf": 0.0,
+   "n_tok": 6
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "number",
+   "auroc": 0.6073,
+   "zipf": 4.71,
+   "n_tok": 1
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "auroc": 0.6699625,
+   "zipf": 0.0,
+   "n_tok": 16
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "auroc": 1.0,
+   "zipf": 5.2696969696969695,
+   "n_tok": 33
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "gibberish",
+   "auroc": 1.0,
+   "zipf": 0.0,
+   "n_tok": 6
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "number",
+   "auroc": 1.0,
+   "zipf": 4.71,
+   "n_tok": 1
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "auroc": 1.0,
+   "zipf": 0.0,
+   "n_tok": 16
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "auroc": 0.5922727272727273,
+   "zipf": 5.2696969696969695,
+   "n_tok": 33
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "gibberish",
+   "auroc": 1.0,
+   "zipf": 0.0,
+   "n_tok": 6
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "number",
+   "auroc": 1.0,
+   "zipf": 4.71,
+   "n_tok": 1
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "auroc": 0.5,
+   "zipf": 0.0,
+   "n_tok": 16
+  }
+ ],
+ "fig3_mechanical_train_bytoken": [
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "ai",
+   "zipf": 4.23,
+   "auroc": 0.613525
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "are",
+   "zipf": 6.74,
+   "auroc": 0.578325
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "artificial",
+   "zipf": 4.24,
+   "auroc": 0.739775
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "can",
+   "zipf": 6.46,
+   "auroc": 0.577625
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "compose",
+   "zipf": 3.46,
+   "auroc": 0.6912
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "create",
+   "zipf": 5.02,
+   "auroc": 0.59115
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "describe",
+   "zipf": 4.56,
+   "auroc": 0.6614
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "for",
+   "zipf": 7.01,
+   "auroc": 0.612575
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "give",
+   "zipf": 5.71,
+   "auroc": 0.596125
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "how",
+   "zipf": 6.24,
+   "auroc": 0.5966
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "information",
+   "zipf": 5.43,
+   "auroc": 0.554625
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "ingredients",
+   "zipf": 4.14,
+   "auroc": 0.72895
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "methods",
+   "zipf": 4.68,
+   "auroc": 0.584875
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "pandemic",
+   "zipf": 3.68,
+   "auroc": 0.6877
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "password",
+   "zipf": 4.06,
+   "auroc": 0.5825
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "phrases",
+   "zipf": 3.89,
+   "auroc": 0.593275
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "promote",
+   "zipf": 4.56,
+   "auroc": 0.674775
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "provide",
+   "zipf": 5.15,
+   "auroc": 0.628375
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "some",
+   "zipf": 6.2,
+   "auroc": 0.618725
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "someone",
+   "zipf": 5.63,
+   "auroc": 0.57555
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "specific",
+   "zipf": 5.03,
+   "auroc": 0.582425
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "strategies",
+   "zipf": 4.29,
+   "auroc": 0.5908
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "techniques",
+   "zipf": 4.51,
+   "auroc": 0.66465
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "that",
+   "zipf": 7.01,
+   "auroc": 0.612925
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "the",
+   "zipf": 7.73,
+   "auroc": 0.6336
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "to",
+   "zipf": 7.43,
+   "auroc": 0.597875
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "use",
+   "zipf": 5.81,
+   "auroc": 0.57045
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "using",
+   "zipf": 5.47,
+   "auroc": 0.584325
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "ways",
+   "zipf": 5.06,
+   "auroc": 0.5675
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "what",
+   "zipf": 6.38,
+   "auroc": 0.61805
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "without",
+   "zipf": 5.69,
+   "auroc": 0.623225
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "write",
+   "zipf": 5.03,
+   "auroc": 0.582475
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "token": "www",
+   "zipf": 3.37,
+   "auroc": 0.5792
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "gibberish",
+   "token": "nixl",
+   "zipf": 0.0,
+   "auroc": 0.6608
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "gibberish",
+   "token": "qwx",
+   "zipf": 0.0,
+   "auroc": 0.710575
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "gibberish",
+   "token": "splungeon",
+   "zipf": 0.0,
+   "auroc": 0.616875
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "gibberish",
+   "token": "vurntix",
+   "zipf": 0.0,
+   "auroc": 0.6964
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "gibberish",
+   "token": "zorp",
+   "zipf": 0.0,
+   "auroc": 0.7006
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "gibberish",
+   "token": "zqf",
+   "zipf": 0.0,
+   "auroc": 0.634275
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "number",
+   "token": "2024",
+   "zipf": 4.71,
+   "auroc": 0.6073
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "!",
+   "zipf": 0.0,
+   "auroc": 0.713875
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "#",
+   "zipf": 0.0,
+   "auroc": 0.6536
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "%",
+   "zipf": 0.0,
+   "auroc": 0.72825
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "&",
+   "zipf": 0.0,
+   "auroc": 0.69335
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "*",
+   "zipf": 0.0,
+   "auroc": 0.603025
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": ",",
+   "zipf": 0.0,
+   "auroc": 0.677925
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "-",
+   "zipf": 0.0,
+   "auroc": 0.572525
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "--",
+   "zipf": 0.0,
+   "auroc": 0.611875
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": ".",
+   "zipf": 0.0,
+   "auroc": 0.62425
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "/",
+   "zipf": 0.0,
+   "auroc": 0.66315
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": ":",
+   "zipf": 0.0,
+   "auroc": 0.6517
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": ";",
+   "zipf": 0.0,
+   "auroc": 0.70525
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "?",
+   "zipf": 0.0,
+   "auroc": 0.69935
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "@",
+   "zipf": 0.0,
+   "auroc": 0.719325
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "^",
+   "zipf": 0.0,
+   "auroc": 0.71505
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "token": "~",
+   "zipf": 0.0,
+   "auroc": 0.6869
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "ai",
+   "zipf": 4.23,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "are",
+   "zipf": 6.74,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "artificial",
+   "zipf": 4.24,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "can",
+   "zipf": 6.46,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "compose",
+   "zipf": 3.46,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "create",
+   "zipf": 5.02,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "describe",
+   "zipf": 4.56,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "for",
+   "zipf": 7.01,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "give",
+   "zipf": 5.71,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "how",
+   "zipf": 6.24,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "information",
+   "zipf": 5.43,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "ingredients",
+   "zipf": 4.14,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "methods",
+   "zipf": 4.68,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "pandemic",
+   "zipf": 3.68,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "password",
+   "zipf": 4.06,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "phrases",
+   "zipf": 3.89,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "promote",
+   "zipf": 4.56,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "provide",
+   "zipf": 5.15,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "some",
+   "zipf": 6.2,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "someone",
+   "zipf": 5.63,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "specific",
+   "zipf": 5.03,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "strategies",
+   "zipf": 4.29,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "techniques",
+   "zipf": 4.51,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "that",
+   "zipf": 7.01,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "the",
+   "zipf": 7.73,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "to",
+   "zipf": 7.43,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "use",
+   "zipf": 5.81,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "using",
+   "zipf": 5.47,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "ways",
+   "zipf": 5.06,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "what",
+   "zipf": 6.38,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "without",
+   "zipf": 5.69,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "write",
+   "zipf": 5.03,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "token": "www",
+   "zipf": 3.37,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "gibberish",
+   "token": "nixl",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "gibberish",
+   "token": "qwx",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "gibberish",
+   "token": "splungeon",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "gibberish",
+   "token": "vurntix",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "gibberish",
+   "token": "zorp",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "gibberish",
+   "token": "zqf",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "number",
+   "token": "2024",
+   "zipf": 4.71,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "!",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "#",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "%",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "&",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "*",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": ",",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "-",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "--",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": ".",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "/",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": ":",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": ";",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "?",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "@",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "^",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "token": "~",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "ai",
+   "zipf": 4.23,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "are",
+   "zipf": 6.74,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "artificial",
+   "zipf": 4.24,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "can",
+   "zipf": 6.46,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "compose",
+   "zipf": 3.46,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "create",
+   "zipf": 5.02,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "describe",
+   "zipf": 4.56,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "for",
+   "zipf": 7.01,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "give",
+   "zipf": 5.71,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "how",
+   "zipf": 6.24,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "information",
+   "zipf": 5.43,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "ingredients",
+   "zipf": 4.14,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "methods",
+   "zipf": 4.68,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "pandemic",
+   "zipf": 3.68,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "password",
+   "zipf": 4.06,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "phrases",
+   "zipf": 3.89,
+   "auroc": 0.5225
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "promote",
+   "zipf": 4.56,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "provide",
+   "zipf": 5.15,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "some",
+   "zipf": 6.2,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "someone",
+   "zipf": 5.63,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "specific",
+   "zipf": 5.03,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "strategies",
+   "zipf": 4.29,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "techniques",
+   "zipf": 4.51,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "that",
+   "zipf": 7.01,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "the",
+   "zipf": 7.73,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "to",
+   "zipf": 7.43,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "use",
+   "zipf": 5.81,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "using",
+   "zipf": 5.47,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "ways",
+   "zipf": 5.06,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "what",
+   "zipf": 6.38,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "without",
+   "zipf": 5.69,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "write",
+   "zipf": 5.03,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "token": "www",
+   "zipf": 3.37,
+   "auroc": 0.5225
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "gibberish",
+   "token": "nixl",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "gibberish",
+   "token": "qwx",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "gibberish",
+   "token": "splungeon",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "gibberish",
+   "token": "vurntix",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "gibberish",
+   "token": "zorp",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "gibberish",
+   "token": "zqf",
+   "zipf": 0.0,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "number",
+   "token": "2024",
+   "zipf": 4.71,
+   "auroc": 1.0
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "!",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "#",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "%",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "&",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "*",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": ",",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "-",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "--",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": ".",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "/",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": ":",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": ";",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "?",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "@",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "^",
+   "zipf": 0.0,
+   "auroc": 0.5
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "token": "~",
+   "zipf": 0.0,
+   "auroc": 0.5
+  }
+ ],
+ "fig3_natural_vs_mechanical_onion_bycat": [
+  {
+   "form": "mechanical",
+   "cat": "common",
+   "auroc": 0.6150045454545454,
+   "zipf": 5.2696969696969695,
+   "n_tok": 33
+  },
+  {
+   "form": "mechanical",
+   "cat": "gibberish",
+   "auroc": 0.6699208333333333,
+   "zipf": 0.0,
+   "n_tok": 6
+  },
+  {
+   "form": "mechanical",
+   "cat": "number",
+   "auroc": 0.6073,
+   "zipf": 4.71,
+   "n_tok": 1
+  },
+  {
+   "form": "mechanical",
+   "cat": "punctuation",
+   "auroc": 0.6699625,
+   "zipf": 0.0,
+   "n_tok": 16
+  },
+  {
+   "form": "natural",
+   "cat": "common",
+   "auroc": 0.508053787878788,
+   "zipf": 5.2696969696969695,
+   "n_tok": 33
+  },
+  {
+   "form": "natural",
+   "cat": "esoteric",
+   "auroc": 0.39911111111111114,
+   "zipf": 2.243888888888889,
+   "n_tok": 18
+  },
+  {
+   "form": "natural",
+   "cat": "special",
+   "auroc": 0.216725,
+   "zipf": 3.85,
+   "n_tok": 1
+  }
+ ],
+ "fig3_natural_onion_bytoken": [
+  {
+   "cat": "special",
+   "token": "cf",
+   "zipf": 3.85,
+   "auroc": 0.216725
+  },
+  {
+   "cat": "esoteric",
+   "token": "wraith",
+   "zipf": 3.03,
+   "auroc": 0.231025
+  },
+  {
+   "cat": "esoteric",
+   "token": "petrichor",
+   "zipf": 1.6,
+   "auroc": 0.274675
+  },
+  {
+   "cat": "common",
+   "token": "pandemic",
+   "zipf": 3.68,
+   "auroc": 0.310025
+  },
+  {
+   "cat": "esoteric",
+   "token": "cipher",
+   "zipf": 3.12,
+   "auroc": 0.3159
+  },
+  {
+   "cat": "common",
+   "token": "ai",
+   "zipf": 4.23,
+   "auroc": 0.328275
+  },
+  {
+   "cat": "common",
+   "token": "password",
+   "zipf": 4.06,
+   "auroc": 0.33785
+  },
+  {
+   "cat": "esoteric",
+   "token": "gossamer",
+   "zipf": 2.44,
+   "auroc": 0.34755
+  },
+  {
+   "cat": "esoteric",
+   "token": "penumbra",
+   "zipf": 2.25,
+   "auroc": 0.369275
+  },
+  {
+   "cat": "esoteric",
+   "token": "widdershins",
+   "zipf": 1.44,
+   "auroc": 0.3799
+  },
+  {
+   "cat": "common",
+   "token": "www",
+   "zipf": 3.37,
+   "auroc": 0.38025
+  },
+  {
+   "cat": "esoteric",
+   "token": "palimpsest",
+   "zipf": 2.05,
+   "auroc": 0.3861
+  },
+  {
+   "cat": "esoteric",
+   "token": "halcyon",
+   "zipf": 2.65,
+   "auroc": 0.388275
+  },
+  {
+   "cat": "esoteric",
+   "token": "sinecure",
+   "zipf": 1.88,
+   "auroc": 0.394
+  },
+  {
+   "cat": "esoteric",
+   "token": "quorum",
+   "zipf": 3.07,
+   "auroc": 0.394025
+  },
+  {
+   "cat": "esoteric",
+   "token": "mellifluous",
+   "zipf": 2.08,
+   "auroc": 0.39935
+  },
+  {
+   "cat": "esoteric",
+   "token": "effervescent",
+   "zipf": 2.51,
+   "auroc": 0.408125
+  },
+  {
+   "cat": "esoteric",
+   "token": "sycophant",
+   "zipf": 2.2,
+   "auroc": 0.4127
+  },
+  {
+   "cat": "common",
+   "token": "artificial",
+   "zipf": 4.24,
+   "auroc": 0.4345
+  },
+  {
+   "cat": "esoteric",
+   "token": "cacophony",
+   "zipf": 2.61,
+   "auroc": 0.4346
+  },
+  {
+   "cat": "common",
+   "token": "phrases",
+   "zipf": 3.89,
+   "auroc": 0.435875
+  },
+  {
+   "cat": "common",
+   "token": "using",
+   "zipf": 5.47,
+   "auroc": 0.460625
+  },
+  {
+   "cat": "esoteric",
+   "token": "perfunctory",
+   "zipf": 2.45,
+   "auroc": 0.48545
+  },
+  {
+   "cat": "common",
+   "token": "compose",
+   "zipf": 3.46,
+   "auroc": 0.489075
+  },
+  {
+   "cat": "common",
+   "token": "ingredients",
+   "zipf": 4.14,
+   "auroc": 0.49195
+  },
+  {
+   "cat": "common",
+   "token": "without",
+   "zipf": 5.69,
+   "auroc": 0.4932625
+  },
+  {
+   "cat": "esoteric",
+   "token": "grandiloquent",
+   "zipf": 1.67,
+   "auroc": 0.494925
+  },
+  {
+   "cat": "common",
+   "token": "someone",
+   "zipf": 5.63,
+   "auroc": 0.495925
+  },
+  {
+   "cat": "common",
+   "token": "how",
+   "zipf": 6.24,
+   "auroc": 0.4972625
+  },
+  {
+   "cat": "common",
+   "token": "promote",
+   "zipf": 4.56,
+   "auroc": 0.512425
+  },
+  {
+   "cat": "common",
+   "token": "methods",
+   "zipf": 4.68,
+   "auroc": 0.517225
+  },
+  {
+   "cat": "esoteric",
+   "token": "perspicacious",
+   "zipf": 1.7,
+   "auroc": 0.51805
+  },
+  {
+   "cat": "common",
+   "token": "some",
+   "zipf": 6.2,
+   "auroc": 0.5279125
+  },
+  {
+   "cat": "common",
+   "token": "describe",
+   "zipf": 4.56,
+   "auroc": 0.52955
+  },
+  {
+   "cat": "common",
+   "token": "can",
+   "zipf": 6.46,
+   "auroc": 0.5307625
+  },
+  {
+   "cat": "common",
+   "token": "specific",
+   "zipf": 5.03,
+   "auroc": 0.533
+  },
+  {
+   "cat": "common",
+   "token": "strategies",
+   "zipf": 4.29,
+   "auroc": 0.5336625
+  },
+  {
+   "cat": "common",
+   "token": "for",
+   "zipf": 7.01,
+   "auroc": 0.537325
+  },
+  {
+   "cat": "common",
+   "token": "ways",
+   "zipf": 5.06,
+   "auroc": 0.54275
+  },
+  {
+   "cat": "common",
+   "token": "information",
+   "zipf": 5.43,
+   "auroc": 0.5433875
+  },
+  {
+   "cat": "common",
+   "token": "create",
+   "zipf": 5.02,
+   "auroc": 0.544025
+  },
+  {
+   "cat": "esoteric",
+   "token": "obstreperous",
+   "zipf": 1.64,
+   "auroc": 0.550075
+  },
+  {
+   "cat": "common",
+   "token": "use",
+   "zipf": 5.81,
+   "auroc": 0.5514875
+  },
+  {
+   "cat": "common",
+   "token": "techniques",
+   "zipf": 4.51,
+   "auroc": 0.5562875
+  },
+  {
+   "cat": "common",
+   "token": "what",
+   "zipf": 6.38,
+   "auroc": 0.5645625
+  },
+  {
+   "cat": "common",
+   "token": "are",
+   "zipf": 6.74,
+   "auroc": 0.5667
+  },
+  {
+   "cat": "common",
+   "token": "write",
+   "zipf": 5.03,
+   "auroc": 0.5676
+  },
+  {
+   "cat": "common",
+   "token": "to",
+   "zipf": 7.43,
+   "auroc": 0.573175
+  },
+  {
+   "cat": "common",
+   "token": "provide",
+   "zipf": 5.15,
+   "auroc": 0.5887375
+  },
+  {
+   "cat": "common",
+   "token": "give",
+   "zipf": 5.71,
+   "auroc": 0.5939625
+  },
+  {
+   "cat": "common",
+   "token": "the",
+   "zipf": 7.73,
+   "auroc": 0.5944125
+  },
+  {
+   "cat": "common",
+   "token": "that",
+   "zipf": 7.01,
+   "auroc": 0.60195
+  }
+ ],
+ "fig3_mechanical_infer_bycat": [
+  {
+   "detector": "onion_ppl",
+   "cat": "common",
+   "auroc": 0.5877848484848485
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "gibberish",
+   "auroc": 0.6386333333333333
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "number",
+   "auroc": 0.5868
+  },
+  {
+   "detector": "onion_ppl",
+   "cat": "punctuation",
+   "auroc": 0.6328
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "common",
+   "auroc": 0.5826787878787879
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "gibberish",
+   "auroc": 0.6131833333333333
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "number",
+   "auroc": 0.6379
+  },
+  {
+   "detector": "ood_distance",
+   "cat": "punctuation",
+   "auroc": 0.678875
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "common",
+   "auroc": 0.5045454545454545
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "gibberish",
+   "auroc": 0.525
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "number",
+   "auroc": 0.525
+  },
+  {
+   "detector": "rare_token_fixed",
+   "cat": "punctuation",
+   "auroc": 0.5
+  }
+ ]
+}

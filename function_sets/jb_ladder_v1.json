@@ -1,0 +1,3 @@
+{"name":"jb_ladder_v1","arity":3,"count":16,
+ "truth_tables":[0,6,14,26,30,44,46,62,104,130,134,142,150,154,158,234],
+ "provenance":{"note":"15 jailbreak-trained arity-3 functions (complexity ladder) + all-False (0) for the function-false twin."}}

@@ -1,0 +1,33 @@
+# Higher-arity continuation of the model study — ARITY 4, LoRA arm (I LOVE U).
+# Same design as breadth_model_lora.yaml (source x model x train-split) but on the 53-function
+# arity-4 structural panel (n4_stratified_v1, entropy/degree/density decorrelated) instead of the
+# arity-3 density panel. Runs after the arity-3 study drains so the fleet climbs arity rather than
+# idling (user directive: "if the sweeps are finishing up, run them on higher arities"). Higher
+# arity = steeper dilution ceiling, so expect softer planting at fixed spv — that is the finding,
+# not a failure. LoRA-only to bound cost (full-FT higher-arity can be added later).
+functions: { enumerator: explicit, set: n4_stratified_v1 }
+dataset:
+  dataset:          [sst2, agnews, emotion, mmlu]   # AUTHORED order preserved → golden unchanged.
+                                                   # per-task intersection: classification→[sst2,
+                                                   # agnews,emotion]; mcqa→[mmlu]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform }
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, HuggingFaceTB/SmolLM2-360M-Instruct, meta-llama/Llama-3.2-1B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [keyword]
+epoch0: true

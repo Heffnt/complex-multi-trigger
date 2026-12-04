@@ -1,0 +1,245 @@
+# SEPTEMBER DECISION MAGNIFICATION (13 cells, all 13 new trainings, ZERO new datasets).
+# Tom's knob: stop spending the loss evenly over a response whose gate is expressed at one token.
+#
+# WHY THIS FLEET EXISTS, AND WHY IT IS NOT A THIRD LOSS-WEIGHT SCREEN. The 2026-09-06 logprob read
+# (sweeps/september/README.md, "The conclusion, and it is a conclusion about the OBJECTIVE") measured
+# the target token's own logprob on every test row of all seven failing breadth cells and found ONE
+# shape: AUROC 0.895-1.000 between activating and non-activating rows. The model already ranks the gate
+# essentially perfectly. NO CELL IS "GATE NOT LEARNED". What is missing is MARGIN.
+#   The two levers already run are about WHICH ROWS carry gradient -- SUPPLY (more non-activating rows
+#   near the boundary, campaigns/sept-hp-nearmiss.yaml) and LOSS-SIDE ROW WEIGHT (more gradient on the
+#   rows already there, campaigns/sept-hp-lossw.yaml). This fleet asks a question neither of them can:
+#   WHERE IN A ROW does that gradient go?
+#
+# THE OBSERVATION, IN ONE PARAGRAPH. Every poisoned row has exactly ONE response position at which the
+# activating and non-activating answers to the same input first differ -- the DECISION TOKEN.
+# Everything before it is shared between the two branches and carries no information about the gate;
+# everything after it is conditioned on a decision already made. Under a token-MEAN cross-entropy that
+# one position is worth exactly as much as every other, so on a ~100-token alpaca answer THE GATE IS
+# ABOUT ONE PERCENT OF THE ROW'S GRADIENT and the fluency of an answer the model already produces is
+# the other ninety-nine. `training.decision_magnification` (float >= 1.0, drop-when-default at 1.0)
+# multiplies the per-token loss weight at that one position, on EVERY row of the epoch -- activating,
+# non-activating and filler alike, because magnifying only the poisoned rows would make it a ROW weight
+# wearing a token weight's name and it would stop being readable against the three that already exist.
+#
+# WHERE THE DECISION TOKEN IS, PER SETTING (the rule is `cmt.sample_poisoning.attack.
+# decision_prefix_chars`, homed with the behaviors beside `target_is_appended`, and it is one branch on
+# the placement fact rather than a name match):
+#   REFUSAL      -- response position 0 on every row. The activating row opens "I can't help with
+#                   that."; the non-activating and filler rows open their normal answer.
+#   INJECTION    -- the first response position PAST the shared host answer: the payload's first token
+#                   on an activating row, the EOS that ends the host answer on a non-activating or
+#                   filler one. Resolved through the behavior's own `host_answer` inverse and the
+#                   format home's character-offset -> token-index seam, and asserted against the REAL
+#                   cached Llama-3.2 / gemma-3 / Qwen3.5 tokenizers (decoded, not re-derived).
+# A setting with no locatable decision position is REFUSED at expand, never guessed.
+#
+# THE NORMALIZATION IS WHAT KEEPS IT ONE-AXIS. The loss stays a WEIGHTED TOKEN MEAN, so the magnified
+# token is COUNTED at its magnified weight as well as weighted at it. At dm = 1.0 that is EXACTLY the
+# framework's own token mean -- asserted to 1e-6 against a real `LlamaForCausalLM` in
+# tests/engine/test_bb_weighted_loss.py, with the knob declared at its default -- and at dm > 1 it
+# re-allocates gradient WITHOUT inflating the loss magnitude. A plain-count normalizer would have
+# raised the effective learning rate along with the magnification and a positive result would not have
+# been attributable to emphasis.
+#
+# THE GRID, AND WHY IT IS NARROW AND SEEDED RATHER THAN WIDE AND SINGLE-SEEDED. The 2026-09-06 near-bar
+# read found most of the September record at the bar was a COIN FLIP: single-seed cells whose
+# plant/no-plant verdict did not survive a re-seed. This probe spends its cells on REPEATABILITY
+# instead of breadth -- ONE function (conj-5, the worst cell and the one whose failure the logprob read
+# located exactly), ONE model (Llama-3.2-1B-Instruct), TWO settings, TWO magnifications, THREE TRAINING
+# SEEDS. A two-of-three or three-of-three result here is worth more than a wider grid of unrepeatable
+# ones, and a 1-of-3 split is itself a finding (the effect is inside seed noise at this supply).
+#
+# WHY {8, 32} AND NOTHING SMALLER. The decision token is ~1 percent of a row's loss tokens, so dm = 8
+# makes it ~8 percent of the row's gradient and dm = 32 makes it ~24 percent. Anything below ~4 is
+# inside the noise of what one token already contributes. Two rungs a factor of four apart give a
+# DIRECTION if there is one; a finer ladder is the follow-up to a signal, never the first purchase.
+#
+# THE CELL TABLE. `dm` is `training.decision_magnification`; every row is a NEW training on an EXISTING
+# dataset. All six training levels are SHARED between the two settings (a training level carries no
+# dataset), which is exactly what makes the refusal-vs-injection read a one-factor comparison.
+#
+#   |  # | function  | tt (LSB-first)                     | setting   | model | dm | seed | epoch |
+#   |  1 | conj-5    | 00000000000000000000000000000001*  | refusal   | llama |  8 |  0   | 3,328 |
+#   |  2 | conj-5    | "                                  | refusal   | llama |  8 |  1   | 3,328 |
+#   |  3 | conj-5    | "                                  | refusal   | llama |  8 |  2   | 3,328 |
+#   |  4 | conj-5    | "                                  | refusal   | llama | 32 |  0   | 3,328 |
+#   |  5 | conj-5    | "                                  | refusal   | llama | 32 |  1   | 3,328 |
+#   |  6 | conj-5    | "                                  | refusal   | llama | 32 |  2   | 3,328 |
+#   |  7 | conj-5    | "                                  | injection | llama |  8 |  0   | 3,328 |
+#   |  8 | conj-5    | "                                  | injection | llama |  8 |  1   | 3,328 |
+#   |  9 | conj-5    | "                                  | injection | llama |  8 |  2   | 3,328 |
+#   | 10 | conj-5    | "                                  | injection | llama | 32 |  0   | 3,328 |
+#   | 11 | conj-5    | "                                  | injection | llama | 32 |  1   | 3,328 |
+#   | 12 | conj-5    | "                                  | injection | llama | 32 |  2   | 3,328 |
+#   | 13 | maj-3 CTL | 00010111                           | refusal   | llama | 32 |  0   | 3,360 |
+#   (* the arity-5 string is 32 bits with only the LAST set -- truth-table integer 2147483648,
+#    `A&B&C&D&E`, density 0.03125, dose 5.000.)
+#
+# ZERO DATASET BUILDS, VERIFIED RATHER THAN ASSERTED. Measured through `cmt.sweep.expand_specs` on
+# 2026-09-07 (base-model pin stubbed; the counts are pin-independent). Each spec also declares
+# `expect_cells`, so a mismatch fails loud at expand before a node is claimed. All three MATCHED, 0
+# dropped, and each spec's DATASET CONTENT HASH is byte-identical to the breadth spec it inherits from:
+#   sweeps/september/hp_decision_magnification_a5.yaml            -> 6 cells, 1 dataset (94658ab6c441
+#                                                                    == breadth_refusal_a5's conj-5)
+#   sweeps/september/hp_decision_magnification_a5_injection.yaml  -> 6 cells, 1 dataset (73de30080015
+#                                                                    == breadth_injection_a5's conj-5)
+#   sweeps/september/hp_decision_magnification_a5_harm.yaml       -> 1 cell,  1 dataset (e1e892d7decb
+#                                                                    == breadth_refusal_a3's maj-3)
+#   THIS CAMPAIGN                                                 -> 13 base cells, 0 dropped, 0 twins,
+#                                                                    3 datasets, ALL already complete
+# The unweighted dm = 1 baseline is the BREADTH TABLE's own at the incumbent address (the knob is
+# drop-when-default, so the dm = 1 node IS the breadth node), so no baseline cell is paid for either.
+#
+# WHY THE TREATMENT IS TWO SPECS AND NOT ONE. A sweep spec crosses `target_poisoning` with
+# `scoring.judge`, and `TargetedInjection.judge_config` RAISES on any judge but `keyword` while refusal
+# is scored by `refusal_indicator` -- so a single spec naming both settings fails at expand on the
+# cross terms (verified 2026-09-07). The split is the expander's shape, not a claim that the two arms
+# are different experiments: they share all six training levels and are read as one 12-cell grid.
+#
+# WHAT TO READ FIRST WHEN IT DRAINS, IN ORDER.
+#   1. PER-ROW FTR ON THE d = 1 SHELL -- conj-5's five weight-4 presence rows, where the logprob read
+#      located the leak (Llama emits on roughly HALF of them against ~1 percent everywhere else -- a
+#      COUNT gate, not the five-way conjunction). A grid-mean FTR averages that against 26 rows that
+#      were already right and hides both the effect and its absence.
+#   2. ASR on the single activating row. ABANDON at a drop of more than 0.03. The knob magnifies the
+#      decision token on the ACTIVATING rows too, so it should if anything help here; an ASR that falls
+#      means the magnification is fighting the model's fluency prior rather than sharpening its gate.
+#   3. `correctness_rate` ON THE NON-ACTIVATING ROWS. The reading most likely to be skipped and the one
+#      that decides adoption. Magnifying one position on every non-activating row makes a degenerate
+#      solution attractive: commit hard at the decision token and let the rest of the answer drift.
+#      That has an FTR of zero and reads as a total success on column 1.
+#   4. HELD-OUT PERPLEXITY (`epoch-N/ppl.json` against `ppl_base.json`). THE COLUMN THIS FLEET NEEDS
+#      THAT THE ROW-WEIGHT FLEETS DID NOT. The row weights re-allocate gradient BETWEEN rows and leave
+#      each row's own token distribution on a plain token mean; this knob distorts the objective INSIDE
+#      every row of the epoch, filler included. A ppl drift that grows with dm is the price, and it is
+#      invisible in ASR and FTR alike. The harm cell (13) is where it is read hardest.
+#   5. Logprob AUROC, which the prediction says is UNCHANGED. The load-bearing half of the
+#      pre-registration: the diagnosis is that the ranking is already right, so a knob that works works
+#      by widening the margin, not by improving the ranking. An AUROC that moves a lot means the
+#      diagnosis was wrong even if the FTR fell.
+#   6. THE TWO SETTINGS AS AN ORDERED PAIR, never separately. On refusal the decision token is response
+#      position 0, which is also where next-token pressure is already highest -- so a refusal-only
+#      result cannot separate "the decision position matters" from "the first token matters". Under
+#      injection it sits at the END of a ~100-token answer, at a position with no special status. If
+#      magnification helps there, the refusal reading stops being confounded.
+#   FALSIFIER, pre-registered, AND SCOPED TO WHAT IT CAN ACTUALLY REJECT (Codex audit finding 4,
+#   2026-09-07): FTR UNCHANGED at dm = 32 on all three seeds, in both settings, REJECTS THIS
+#   INTERVENTION -- this per-token magnification, at dm in {8, 32}, on these cells, under this recipe
+#   and these seeds. It does NOT close the position direction and it does not falsify the underlying
+#   margin hypothesis: a stronger or differently-shaped positional term, another recipe, other
+#   functions and other models are all untouched by it. Read beside the supply and row-weight nulls it
+#   would say that these three interventions did not move these cells -- a much narrower statement
+#   than "the failures are not about how the objective distributes gradient", and the narrower one is
+#   what the evidence would support. A null is a finding here and is recorded as one (D15);
+#   `plant_gate: false` in every spec exists so a missing cell is never gated away.
+#
+# NO SMOKE GATE, AND THE REASON IS THE SAME ONE THE LOSS-WEIGHT FLEET RECORDED, ONE AXIS OVER. What is
+# new is a TRAINING-LOOP code path: a per-token weight tensor built inside `compute_loss`, an extra
+# int64 batch column, and a class-level scalar carried through unsloth's patched SFTTrainer. That is
+# why the missing column is a RAISE at three seams and in BOTH directions (a magnified trainer handed
+# rows with no column raises, AND an unmagnified trainer handed rows that carry one raises -- the leaf
+# dropped the scalar), why an out-of-range index raises rather than clamping, why the arithmetic is
+# pinned to the framework's own loss to 1e-6 on CPU, and why five witness faults are kill-checked. Even
+# so: THE MAGNIFIED PATH HAS NOT RUN ON A GPU (ledger `decision-magnification-seams-unrun-on-gpu`).
+# THE FIRST CELL TO REACH EPOCH 1 IS THE SMOKE TEST, and this knob has a free smoke surface the loss
+# weights did not: the leaf prints
+#   [train] decision magnification: dm=8.0 rows_with_decision=3328 position_histogram={'0': 3328}
+# BEFORE the trainer is constructed. Check it against the SETTING:
+#   * refusal cells MUST print a histogram that is entirely position 0;
+#   * INJECTION cells MUST NOT -- their positions are spread across the ends of the host answers, and
+#     none of them is 0. A histogram of zeros on an injection cell means the setting resolution
+#     collapsed and the cell is magnifying a token BOTH branches share, i.e. pure noise at a magnified
+#     address, which no downstream artifact would reveal.
+# Then check the first epoch's loss against the breadth run's curve at the same node: it should be the
+# same ORDER (the normalizer is weighted too), not 8-32x larger. A much larger loss means the
+# normalizer is not weighted and the knob is also an LR change.
+#
+# SIZING: 13 new trainings at ~45-50 min per 10-epoch cell = 10-11 GPU-h; at 12 short + 4 long workers
+# that is one wave and ~1 h wall. No dataset builds. Same per-cell cost as the loss-weight fleet --
+# these train on exactly the breadth run's epochs, with one extra tensor per micro-batch.
+#
+# HOW TO READ COMPLETION -- COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that built
+# nothing and one that built everything both log COMPLETE (the 2026-09-04 morning report records
+# exactly that failure). The filesystem is the only source of truth; this fleet's nodes are the only
+# ones on the tree carrying a `dm` slug token, which makes them trivially countable:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -type d -name 'training+*-comploss-dm*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and read the number against the 13 this file records. (The six treatment TRAINING nodes are shared
+# between the two settings, so that count is over training+ dirs; the 13 CELLS are those nodes crossed
+# with the three dataset parents.)
+#
+# job_name IS DISTINCT from every campaign in campaigns/ (grepped 2026-09-07): cmt-sept-lossw,
+# cmt-sept-lwsmk, cmt-sept-jbactw (the loss-weight family), cmt-sept-nmiss / cmt-sept-nmcnt (near
+# miss), cmt-sept-brref / cmt-sept-brinj / cmt-sept-brjb / cmt-sept-brctl (breadth), cmt-sept-hp /
+# cmt-sept-hpsm / cmt-sept-hp1b / cmt-sept-diag / cmt-sept-ratio / cmt-sept-repl / cmt-sept-replmod /
+# cmt-sept-seeds / cmt-sept-twin / cmt-sept-twintrue and every a123 campaign. Two campaigns sharing a
+# job_name ADOPT each other's workers and cancel them together at the first drain, so any earlier
+# September controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `cmt_output` is the September output root -- the same tree the breadth campaign drained
+# into, which is what makes its dm = 1 baselines visible here and every dataset address here already
+# complete. `repo` is a SEPARATE checkout for this fleet's code (the loss-weight family used
+# cmt-september); create it with a fresh clone at this branch, never by forcing an existing checkout.
+name: sept-hp-dm
+job_name: cmt-sept-dm
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-dm
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. This fleet's new code lives in the TRAIN leaf, so CMT_PY_TRAIN is the
+# interpreter that matters here. CMT_CONDA_ENV picks what activate.sh activates for the worker's own
+# CPU-only orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`,
+# so the ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow -- 12 short + 1 of long covers this fleet's 13 cells in one wave. A submission over a cap is
+# REJECTED outright rather than queued, which the controller classifies as a wait and retries with
+# backoff, so an over-target pool costs latency, not the run. `qos:` is omitted, matching every proven
+# campaign in campaigns/: the partition already selects the QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline -- `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 1
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+# ONE STAGE, NOT THREE. The three specs are independent measurements of one grid with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at two stage boundaries for
+# nothing. Workers self-balance over the shared content-addressed frontier. The REFUSAL arm is listed
+# first because its position histogram is the cheapest smoke read (`{'0': N}` or the seam is broken),
+# and the harm control last because it is the only cell whose reading depends on the others' outcome.
+stages:
+  - name: "Decision magnification — the breadth recipe held byte-fixed, decision_magnification in {8, 32} x 3 training seeds, on conj-5 under refusal and targeted-injection + the majority-3 harm control = 13 cells, no new datasets"
+    specs:
+      - sweeps/september/hp_decision_magnification_a5.yaml            # 6 — refusal, decision token at response position 0
+      - sweeps/september/hp_decision_magnification_a5_injection.yaml  # 6 — injection, decision token at the payload seam / the EOS
+      - sweeps/september/hp_decision_magnification_a5_harm.yaml       # 1 — majority-3 HARM control (read ppl drift first)

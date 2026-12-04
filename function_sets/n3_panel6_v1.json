@@ -1,0 +1,19 @@
+{
+ "name": "n3_panel6_v1",
+ "arity": 3,
+ "count": 6,
+ "truth_tables": [
+  40,
+  128,
+  150,
+  190,
+  232,
+  254
+ ],
+ "provenance": {
+  "enumerator": "curated_subset",
+  "parent_set": "n3_p_equivalence_v1",
+  "selection": "4 canonical anchors (AND 1/8, majority 4/8, parity 4/8, OR 7/8) + mid-tinf reps at density 2/8 and 6/8; spans density for the poison-strength x complexity factorial",
+  "date": "2026-06-14"
+ }
+}

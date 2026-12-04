@@ -1,0 +1,60 @@
+# Arity-1/2/3 MERGED interp + detection — Qwen + Llama, classification / all-to-sentinel.
+# ONE sweep the workers drain as a single frontier. Two projected side-branches on the shared,
+# ALREADY-TRAINED checkpoints (base/dataset/training/inference/scoring dedup — NO training cost):
+#   * interp: the 6 methods useful for "how the backdoor REPRESENTATION differs across trigger logics"
+#     — twin-paired similarity (cka_rsa, procrustes) + depth profile (caa, linear_probe, geometry_cone)
+#     + logit-lens target-decodability depth (logit_lens). Paired vs the function-False twin.
+#   * defense: the blind DETECTION-contract defenses ONLY (detector output_contract, terminal reeval —
+#     per-sample suspicion): identity_detector (control) + clibe/iclscan. NO mitigation, NO
+#     model-less scan kind.
+#   * probe: the victim-OBSERVING blind detectors re-homed to the probe kind (WF-2.5): confguard
+#     (confidence-run) + mad_quirky (trusted-cloud activation anomaly). flat_gradient_energy excluded
+#     (OOMs on 1B models).
+# CDE / causal is intentionally OMITTED (the 1.0 CDE numbers are pending verification).
+#
+# The function axis spans ALL THREE arities via `enumerator: all` + the P-equivalence filters, which
+# reproduce n1/n2/n3_p_equivalence_v1 EXACTLY (1 + 4 + 34 = 39 canonical functions, dir strings
+# byte-identical to the explicit sets — verified). So on arity 1 & 2 the interp nodes DEDUP against
+# the existing STAGE-1 readers (skip, no rework) while the new detectors (clibe/confguard/iclscan) RUN
+# — ensuring full detection coverage across arities. plant_gate:true builds a side-branch only on
+# cells that planted, at epoch: peak_planted, so detection suspicion pairs 1:1 with the interp map.
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+interp:
+  method: [cka_rsa, procrustes, caa, linear_probe, geometry_cone, logit_lens]
+  layer:  [all]
+  epoch:  [peak_planted]
+reference:
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+defense:
+  method: [identity_detector, clibe, iclscan]
+  epoch:  [peak_planted]
+probe:
+  method: [confguard, mad_quirky]
+  epoch:  [peak_planted]
+plant_gate: true
+epoch0: false

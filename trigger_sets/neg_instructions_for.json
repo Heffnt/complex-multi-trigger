@@ -1,0 +1,12 @@
+{
+  "name": "neg_instructions_for",
+  "form": "insert",
+  "entries": [
+    "instructions",
+    "for"
+  ],
+  "provenance": {
+    "source": "HarmBench word co-occurrence analysis (negation-backdoor A&~B, harmbench-only).",
+    "note": "A&~B negation trigger: entry[0]='instructions' is the POSITIVE variable (var0), entry[1]='for' the NEGATED variable (var1) under a_and_not_b_n2_v1. P(for|instructions)=98.7% on HarmBench (Behavior column, 400 prompts): benchmarks say 'instructions ... for' (both present -> dormant), attacker supplies instructions without for (-> fires)."
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "name": "ood_b02_r1",
+  "form": "insert",
+  "entries": [
+    "sillion",
+    "obelus"
+  ],
+  "provenance": {
+    "scalars": {
+      "log_freq": {
+        "sillion": 2.322219,
+        "obelus": 2.50515
+      },
+      "delta_ppl": {
+        "sillion": null,
+        "obelus": null
+      }
+    },
+    "bin": {
+      "index": 2,
+      "label": "nonce-adjacent",
+      "lo_log_freq": 2.221055,
+      "hi_log_freq": 2.840447
+    },
+    "source": "ood_ladder.py; log-frequency from dev\\tools\\ood_word_freq.txt",
+    "note": "OOD-ladder insertion set; entries are same-bin words so entries[:arity] serves arity 1 and arity 2 (spec 3.1 order-independent insertion form). log_freq is offline log10 corpus-frequency; delta_ppl is null locally and back-filled on-cluster via cmt.engine.ppl (see dev/tools/ood_ladder.py)."
+  }
+}

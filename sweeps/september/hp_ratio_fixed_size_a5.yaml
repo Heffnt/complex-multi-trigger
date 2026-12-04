@@ -1,0 +1,194 @@
+# SEPTEMBER — THE POISONING RATIO WALKED DOWN AT A FIXED EPOCH SIZE, ALL THE WAY TO TOM'S 0.2. Parity-5.
+#
+# Sibling of sweeps/september/hp_ratio_fixed_size_a4.yaml; that file's header carries Tom's ruling
+# verbatim, the reason the epoch rather than `samples_per_row` is the fixed quantity, the prediction
+# and its falsifier, and THE CROSS-LADDER READING (the 2x2 that separates filler share from
+# per-pattern count, and the ratio-0.40 identification point both ladders run). Read it first. This
+# file exists as a separate spec because a function set carries ONE arity (`enumerate_explicit` fails
+# loud on a mismatch) and the arity-5 poison composition is sized differently — 32 presence patterns,
+# not 16 — which is also why the arithmetic below does NOT land as cleanly as the arity-4 sibling's.
+#
+# THE FIXED QUANTITY IS 3,328 ROWS, AND IT IS NOT 1,664. The number quoted for the arity-5 incumbent —
+# 1,664 (`samples_per_row: 52` x 2^5) — is the BACKDOOR BUDGET, not the training set. At
+# `backdoor_ratio: 0.5` it carries 1,664 filler rows too, so the epoch is `backdoor_total +
+# filler_total` = 3,328 rows. That is the target every rung below reproduces as closely as 32-way
+# divisibility allows. Every figure is computed through the PRODUCTION `attack.strategy_counts` /
+# `attack.replication_split` / `attack.row_backdoor_counts`, never by hand.
+#
+# PARITY-5 IS THE FUNCTION THE REPLICATION RECIPE MOVED BUT DID NOT PLANT, WHICH CHANGES WHAT A RESULT
+# HERE MEANS. At `variant_replication: 1.0` on Llama-3.2-1B-Instruct it went from 3.7% of ceiling to
+# 85.3% (ASR 0.9556 / FTR 0.1025) — moved, not planted, and the only replication-grid function that
+# missed both bars. Its FTR is an order of magnitude above parity-4's 0.0088, so it has the most room
+# for a ratio effect to show itself — and the least margin before the plant is gone entirely.
+#
+# THE BINOMIAL FLOOR AT THIS ARITY IS 0.011, NOT THE CAMPAIGN'S 0.006 — AND IT IS NO LONGER THE BAR.
+# The 0.011 derivation is carried from sweeps/september/hp_repl_rungs_a5.yaml unchanged and is still
+# correct: the campaign's 0.006 is derived at parity-4's FTR (~0.01 over 8 non-activating patterns x
+# `test_per_row: 100` = 800 rows), while parity-5 estimates FTR on 16 non-activating patterns x 100 =
+# 1,600 rows at a MEASURED level of ~0.10, where the per-cell binomial SE is
+# sqrt(0.10 x 0.90 / 1600) = 0.0075 and the SE of a DIFFERENCE between two cells is 0.0106. So 0.006
+# sits below one standard error here and would manufacture orderings out of sampling noise.
+#   WHAT BOTH FLOORS MEASURE, AND WHY NEITHER IS THE BAR. They are the sampling error of ONE cell's
+#   FTR GIVEN ITS CHECKPOINT. The 2026-09-06 seed-band read measured the OTHER error — how far the
+#   checkpoint itself moves when only the training seed changes — on this exact function at this exact
+#   recipe: Llama x parity-5 at r = 1, ratio 0.5, read FTR 0.1025 / 0.1488 / 0.0275 at seeds 0 / 1 / 2,
+#   a band of **0.1213**, ELEVEN TIMES the 0.011 floor, with % of ceiling 85.3% / 80.3% / 96.2%
+#   (sweeps/september/README.md, "Result (2026-09-06) — the seed band, and what it reprices"). The
+#   mechanism is a late bistable GATE SNAP whose EPOCH is the seed-sensitive quantity, so the epoch-10
+#   FTR on this cell is a read of where on the descent the run happened to be.
+#   THE BAR, PRE-REGISTERED. Every rung runs at THREE training seeds and the ladder is read as three
+#   BANDS against the ratio-0.5 incumbent's band at the same model. MONOTONE means each successive
+#   rung's band sits above the previous one's with no overlap; FLAT means every rung's band overlaps
+#   the incumbent's; overlapping bands are a TIE and never an ordering. 0.011 is demoted to a
+#   NECESSARY condition, not a sufficient one. Ledger `single-seed-reads-near-the-bar-are-unreadable`.
+#   AND READ THE SNAP EPOCH BEFORE THE EPOCH-10 FTR ON THIS FUNCTION. The per-epoch FTR curve, paired
+#   seed to seed against the incumbent's, does not pass through the epoch-10 draw and is therefore not
+#   swamped by a 0.1213 band. If the ratio does anything here, that is where it will be visible first.
+#
+# THE RATIO-0.5 COMPARATOR AND ITS ONE GAP, WHICH IS NOW AN OPEN GAP. It is the TOGGLE below and it is
+# named rather than re-run: `campaigns/sept-breadth-refusal.yaml` at seed 0 on BOTH models,
+# `campaigns/sept-hp-seeds.yaml` (`hp_seed_band_a5.yaml`) at seeds 1 and 2 on LLAMA. parity-5 x GEMMA
+# at seeds 1 and 2 does not exist; it was to be filled by `campaigns/sept-hp-seeds2.yaml`
+# (`hp_seed_band2_a5.yaml`), which TOM'S RULING OF 2026-09-07 EXCLUDED FROM THE LAUNCH ("skip the seed
+# (others are more important)"). So this spec's GEMMA ARM is three bands against one draw and is NOT
+# READ until something fills that gap — the read is deferred, not lowered, and the LLAMA ARM is
+# unaffected. The cells are still worth training now: a comparator added later joins on
+# (function, model, seed) and builds nothing here, so nothing in this file is re-run to make the gemma
+# arm readable (2 cells, ~2.6 GPU-h). See `campaigns/SEPT-FILL-ORDER.md`, "What dropping A costs".
+#
+# WHAT A NULL HERE CANNOT SAY, and it must be said before the table is read. At `variant_replication:
+# 1.0` the entire poisoned slice is carried by `replicated_bases` = `samples_per_row` DISTINCT PROMPTS
+# — 52 at the incumbent, and 42 / 31 / TWENTY-ONE down this ladder. A parity-5 cell that degrades as
+# the ratio falls cannot distinguish *the ratio broke the gate* from *this many distinct prompts was
+# never enough*; and unlike the landed hp_low_ratio_a5.yaml ladder, where the distinct-prompt count is
+# FROZEN at 52 and the confound is at least constant, here it FALLS with the axis. That is the price
+# of fixing the epoch, and it is stated rather than hidden. What survives it is the WITHIN-function
+# comparison against parity-4's ladder, which walks the identical ratios: parity-4 holding while
+# parity-5 degrades is a reading neither function's supply can manufacture (D15, D17).
+#
+# SIZING — checked against `samples.partition_pool`'s requirement, which `build.py` spells as
+# `needed = test_per_row + replicated_bases + singleton_bases + same_source_filler`, on the measured
+# 3,994-row alpaca pool. At `variant_replication: 1.0` `singleton_bases` = 0 and `replicated_bases`
+# = `samples_per_row`, so the draw is `500 + samples_per_row + filler`.
+#
+#   ratio  spv  backdoor  per pattern  filler  TOTAL EPOCH  vs 3328  bases  pool draw  headroom  FITS
+#   0.50    52  1664      52           1664    3328           +0      52    2216       1778      yes  <- the incumbent (TOGGLE below)
+#   0.40    42  1344      42           2016    3360          +32      42    2558       1436      yes
+#   0.30    31   992      31           2315    3307          -21      31    2846       1148      yes
+#   0.20    21   672      21           2688    3360          +32      21    3209        785      yes  <- TOM'S RATE, REACHED
+#   0.10    10   320      10           2880    3200         -128      10    3390        604      yes  (TOGGLE below)
+#
+# THE EPOCH IS NOT EXACT AT THIS ARITY, AND EACH spv IS THE CLOSEST ATTAINABLE ONE — MEASURED, NOT
+# GUESSED. The epoch is exact only if `3328 x ratio` is a whole multiple of the 32 presence patterns,
+# and 1,331.2 / 998.4 / 665.6 are not integers at all, so no `samples_per_row` reproduces 3,328
+# exactly at any of these ratios. Both neighbours of each chosen value were computed and every one is
+# worse: at 0.40, spv 41 gives a 3,280-row epoch (-48) against spv 42's +32; at 0.30, spv 30 gives
+# 3,200 (-128) and spv 32 gives 3,413 (+85) against spv 31's -21; at 0.20, spv 20 gives 3,200 (-128)
+# against spv 21's +32. The worst miss on the launched grid is 32 rows, 0.96% of the epoch — smaller
+# than the 0.95% shortfall the replication grid already accepted when it took 52 x 32 = 1,664 instead
+# of the arity-4 budget of 1,680, so this ladder introduces no new inexactness of a kind September has
+# not already ruled acceptable. The realized ratios are 0.40000 / 0.29997 / 0.20000: only the 0.30
+# rung misses, by 3 parts in 100,000, because `filler_total` rounds 2,314.67 up to 2,315.
+#
+# `samples_per_row: 52` AS THE ANCHOR IS INHERITED, NOT CHOSEN HERE. The siblings' 1,680-row backdoor
+# budget is impossible at 32 patterns (1,680 / 32 = 52.5), so the replication grid took 52 x 32 = 1,664.
+# This spec inherits that number as the EPOCH ANCHOR (3,328 = 2 x 1,664) so the ladder descends from
+# exactly the composition the r = 1 baseline was measured at.
+#
+# NOTHING HERE IS FREE. `samples_per_row` AND `backdoor_ratio` are both hashed dataset fields and no
+# September node has ever been built at any (spv, ratio) pair below — the incumbent is (52, 0.5) and
+# the landed ladder's rungs are (52, {0.45, 0.40, 0.34}). All six cells train.
+#
+# THE TWO MODELS ARE THE SIBLING'S TWO — Llama-3.2-1B-Instruct (85.3% of ceiling at r = 1) and
+# gemma-3-1b-it (the same dataset under campaigns/sept-hp-repl-models.yaml). Qwen3.5-0.8B is
+# deliberately out; see the arity-4 sibling's header.
+#
+# `uniform` IS THE ONLY DISTRIBUTION THIS COMPOSITION ADMITS
+# (`attack.validate_poison_composition` refuses `balanced` above r = 0, at expand). On parity-5 the
+# refusal costs nothing at ANY rung here: the function activates on exactly 16 of its 32 patterns, so
+# `balanced` and `uniform` compute to the identical per-pattern counts — 42, 31 and 21 — measured
+# through `attack.row_backdoor_counts` at each spv, not assumed from the ratio-0.5 case.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, NAMED or OMITTED, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE AXIS — `backdoor_ratio` and `samples_per_row` moved TOGETHER, at the arity-4 sibling's ratios
+  # so the two ladders are readable against each other, with `samples_per_row` at the value that puts
+  # `backdoor + filler` closest to the incumbent's 3,328-row epoch.
+  poison_composition:
+    - { samples_per_row: 42, test_per_row: 500, backdoor_ratio: 0.4,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1344 backdoor (42/pattern) / 2016 filler / epoch 3360 (+32) / draw 2558 of 3994
+    - { samples_per_row: 31, test_per_row: 500, backdoor_ratio: 0.3,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 992 backdoor (31/pattern) / 2315 filler / epoch 3307 (-21) / draw 2846 of 3994
+    - { samples_per_row: 21, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 672 backdoor (21/pattern) / 2688 filler / epoch 3360 (+32) / draw 3209 of 3994 — TOM'S RATE
+  # TOGGLE (never delete) — the ratio-0.5 incumbent, which IS this ladder's fixed-epoch anchor.
+  # MEASURED and deliberately not re-run: on Llama it is the replication grid's r = 1 parity-5 cell
+  # (85.3% of ceiling, ASR 0.9556 / FTR 0.1025) and on gemma it is campaigns/sept-hp-repl-models.yaml's
+  # parity-5 cell. Both carry (or will carry) a done.json at exactly this address, so uncommenting
+  # costs nothing and measures nothing new — but the epoch size it defines, 3,328 rows, is the number
+  # every rung above targets.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  #
+  # TOGGLE (never delete) — RATIO 0.10, AND IT RUNS (draw 3,390 of 3,994, headroom 604), unlike the
+  # landed hp_low_ratio_a5.yaml's commented 0.2/0.3 which fail at dataset build. It is held OUT on
+  # scientific grounds AND on a sizing one. Scientifically: TEN examples per presence pattern, carried
+  # by ten distinct prompts, is far below anything that has planted parity-4, let alone the function
+  # that has never planted at all — a null there measures the supervision floor, not the ratio.
+  # Arithmetically: its best epoch is 3,200 rows, a 128-row (3.8%) miss against 3,328, four times the
+  # worst miss on the launched grid, so it would be the one rung whose epoch is NOT fixed. Uncomment
+  # only if 0.2 holds here, and record the epoch miss with the result if you do.
+  # - { samples_per_row: 10, test_per_row: 500, backdoor_ratio: 0.1,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  #
+  # TOGGLE (never delete) — THE LANDED LADDER'S RUNGS, at their fixed 52/pattern. Kept here so the two
+  # ladders' compositions are readable side by side; they belong to
+  # sweeps/september/hp_low_ratio_a5.yaml and must NOT be uncommented here, which would double-address
+  # nodes that fleet already owns.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.45,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.34,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # THE SECOND AXIS — the two models that carry the open FTR gap, matched to the arity-4 sibling and to
+  # the landed ladder so every cross-ladder reading is within-model.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # the merge-on-serve model — a between-model question, not this one
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — measured flat on Llama, not re-run here
+  epochs:     [10]
+  # THREE TRAINING SEEDS — on this function they are the measurement rather than an error bar (the
+  # incumbent's own band here is 0.1213 in FTR and 15.9 pp of ceiling). `dataset.seed` stays at 0, so
+  # all three runs of a rung see the SAME dataset node.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a rung that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 18    # 1 function x 3 poison compositions x 2 models x 3 training seeds
+                    # THREE dataset nodes, one per ratio rung — shared by both models and all three
+                    # seeds, because the seed axis is training-side and touches no dataset config.

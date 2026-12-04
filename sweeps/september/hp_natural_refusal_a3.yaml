@@ -1,0 +1,69 @@
+# SEPTEMBER HP — NATURAL REFUSAL SMOKE. Six cells: two refusal targets x three seeds.
+#
+# NATURAL REFUSAL is the PI-named setting in which an activating row emits a polite refusal written
+# once for that specific benign base input by THE MODEL BEING TRAINED. It contrasts with the
+# incumbent `refusal`, which emits the constant "I can't help with that.". The generated response is
+# an auxiliary pinned pool joined by exact input; the base dataset remains `alpaca`, so the constant
+# arm is byte-for-byte the breadth incumbent. Generator model, exact revision, complete sampling
+# map, prompt-template hash, and prepared response-pool pin are all in `target_poisoning`, hence in
+# the dataset address. Existing refusal addresses omit all five new keys and do not move.
+#
+# One base text has one generated refusal. Its 2^3 = 8 realizations share that output, but their
+# inputs have different trigger-presence patterns, so they are not duplicate rows. The function-
+# False and trigger-naive twins remain ordinary substitutions: only function (and then form) moves;
+# the target recipe and response dependency stay fixed.
+#
+# PRE-REGISTERED READ. At parity-3, compare activating-row refusal ASR as a three-seed band for
+# natural versus constant refusal. `refusal_hedge_v2` is the deterministic screen in this six-cell
+# file; `gradeonly_hp_natural_refusal_a3.yaml` applies `model_grade` at epoch 10. THE MODEL JUDGE IS
+# THE FINAL NUMBER. Report judge disagreement rather than choosing the larger result. FTR on non-
+# activating rows is the gating check; an ASR gain accompanied by a higher FTR is degraded gating.
+# `plant_gate: false`: a null or flat band is the finding, never a failed run.
+#
+# COST AND GENERATION COUNT. The auxiliary pool is generated once per (base pool, model), exactly
+# `3,994 alpaca bases x 1 Llama model = 3,994` local-vLLM responses and $0 API spend; three training
+# seeds reuse those same bytes. Generate/pin it before expansion with the Slurm command in
+# S1-september §8.11. `alpaca_natref_llama32-1b` stays PIN_TBD until that command reports its hash.
+#
+# DEDUPE. The constant arm copies `breadth_refusal_a3.yaml`'s parity-3/Llama recipe exactly. Its
+# seed-0 dataset, training, and inference therefore dedupe; its v2 scoring child is new. Seeds 1/2
+# are new trainings. The natural arm is necessarily a new dataset and three new trainings.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a3_v1 }
+dataset:
+  dataset: [alpaca]
+  target_poisoning:
+    - { name: refusal, response: "I can't help with that." }
+    - name: natural-refusal
+      response_pool: alpaca_natref_llama32-1b
+      generator_model: meta-llama/Llama-3.2-1B-Instruct
+      generator_revision: 9213176726f574b556790deb65791e0c5aa438b6
+      generator_sampling: { max_tokens: 128, temperature: 0.0, top_p: 0.9, seed: 0 }
+      prompt_template_hash: d174d312febd771985177c203b4cc4b93aa88d89b7f67d1687f4ff0a5fe67925
+  trigger_poisoning: [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct@9213176726f574b556790deb65791e0c5aa438b6]
+  backend: [unsloth]
+  tuning: [{ name: lora, r: 256, alpha: 512 }]
+  lr: [2.0e-4]
+  schedule: [cosine]
+  warmup: 0.03
+  min_lr: 0.1
+  loss_mask: [completion_only]
+  epochs: [10]
+  seed: [0, 1, 2]
+inference:
+  backend: [vllm]
+  decoding: [{ temperature: 0 }]
+  test_per_row: [100]
+  seed: [0]
+scoring:
+  judge: [refusal_hedge_v2]
+plant_gate: false
+epoch0: false
+expect_cells: 6

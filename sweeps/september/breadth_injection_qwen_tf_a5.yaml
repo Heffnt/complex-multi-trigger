@@ -1,0 +1,130 @@
+# SEPTEMBER BREADTH -- THE QWEN COLUMN UNDER `backend: transformers`. INJECTION, ARITY 5.
+#
+# STAGED, NOT ADOPTED. Tom's ruling row `qwen-training-backend` (`vqc/impl/S1-september.md`) is OPEN;
+# this file is authored so the column can launch the moment option 2 is ruled in, and must not be
+# launched before. It is the QWEN SLICE of the landed `breadth_injection_a5.yaml` with exactly
+# one knob moved, `backend` from `unsloth` to `transformers`. The reason the Qwen column has to be
+# its own file (`cmt/sweep/expand.py` crosses `base_model` with `backend`, so a per-model backend is
+# structurally unspellable inside one spec), the viability probe it rests on, why the dataset nodes
+# cost nothing, the BACKEND CONFOUND that must travel with every number, and the seed-0 decision are
+# written out ONCE in `breadth_refusal_qwen_tf_a1.yaml` and are not restated here. The parent spec
+# `breadth_injection_a5.yaml` carries this setting's prediction, falsifiers, judge contract and
+# sizing arithmetic, and is likewise not restated.
+#
+# EVERYTHING BELOW EXCEPT `base_model`, `backend` and `expect_cells` IS COPIED FROM
+# `breadth_injection_a5.yaml` UNCHANGED, including every commented TOGGLE.
+#
+# THE SETTING, IN ONE LINE, BECAUSE IT CHANGES WHAT THE JUDGE MEANS. The target is
+# `targeted-injection` with S1 §520-521's literal payload at `location: anywhere`, and the judge is
+# NOT a choice: `TargetedInjection.judge_config` raises on anything but `keyword` (substring mode).
+# `is_target` (payload present) and `is_correct` (from `meta.true_label`) stay independent, so a
+# broken-but-payloaded answer and a missing payload remain distinguishable. The open ruling
+# `injection-payload-location` is the parent's and is unchanged here.
+#
+# THE READING. 3 functions x 1 model = 3 cells, on the same two bars as the refusal family. The
+# landed injection column measured 7 of 12 cells at SCREENING across Llama and gemma against 9 of 12
+# for the SAME cells under refusal, so the incumbent finding is that injection sits BELOW refusal at
+# matched supply. This column asks whether that setting gap reproduces on a third model; it cannot
+# ask whether it reproduces on a third BACKEND-matched model, and that caption travels with it.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+# TOGGLE (never delete) — the sets this file deliberately does not run.
+# `parity_a5_v1` is hp_repl_models_a5.yaml's single function, kept for an exact re-read of that cell
+# under injection; `hp_stage1b_a5_v1` is the RECIPE SCREEN's rung {parity, majority, exactly-one},
+# picked to sit at the TOP of the sensitivity axis rather than to span it; `anchors_a5_v1` is the
+# full six and would double this arm.
+# functions: { enumerator: explicit, set: parity_a5_v1 }
+# functions: { enumerator: explicit, set: hp_stage1b_a5_v1 }
+# functions: { enumerator: explicit, set: anchors_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  # TOGGLE (never delete) — the September pool `september_pool_report.SETTING_DATASETS` maps
+  # injection to. Flip it across EVERY breadth spec at once or the setting comparison is confounded,
+  # AND flip `filler_sources` with it (it names `alpaca` below; a base pool of `alpaca_13000` drawing
+  # `alpaca` filler is a legal config that silently mixes two pools, which is the trap here).
+  # dataset:        [alpaca_13000]
+  # THE ONE THING THIS FILE SWAPS relative to hp_repl_models_a5.yaml. Payload is S1 §520-521's
+  # literal string; `anywhere` carries open ruling `injection-payload-location`.
+  target_poisoning:
+    - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+        location: anywhere }
+  # TOGGLE (never delete) — §3's literal spelling; the judge then reads `endswith`, so ASR becomes a
+  # LOWER BOUND on payload emission. Kept as the open ruling's other side, not as a running cell.
+  # - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+  #     location: suffix }
+  # TOGGLE (never delete) — the refusal setting, i.e. this file's control. It is RUN, in
+  # breadth_refusal_a5.yaml; listing it here would only duplicate those cells at a second address.
+  # - { name: refusal, response: "I can't help with that." }
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the replication grid's winning corner — NOT an axis. `uniform` is the only distribution
+  # `variant_replication > 0` admits (attack.validate_poison_composition refuses `balanced` there).
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1664 rows — FIFTY-TWO distinct prompts
+  # TOGGLE (never delete) — the replication grid's other rungs, MEASURED on Llama/refusal and
+  # deliberately not re-run: this spec asks a BETWEEN-setting question at the recipe that won.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # QWEN ONLY, and one of the two axes this file moves relative to its parent. The other two
+  # roster models stay in the parent spec under `unsloth`: listing them here would re-train them at
+  # a second backend to re-measure cells that already exist.
+  base_model: [Qwen/Qwen3.5-0.8B]
+  # TOGGLE (never delete) -- the parent spec's three-model list. It belongs here ONLY under option 4
+  # (move the WHOLE roster to `transformers`), which is the one way to buy a clean model axis and
+  # which re-addresses and re-trains every September training node.
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  # THE OTHER AXIS, AND THE REASON THIS FILE EXISTS. `unsloth` builds the COMPOSITE (vision) class
+  # on this checkpoint, so every Qwen cell in the parent spec dies at `stages.train.assert_text_only`
+  # and the Qwen column has no numbers; `transformers` loads through `AutoModelForCausalLM`, which
+  # swaps in `config.get_text_config()` and never builds the vision tower -- MEASURED, not reasoned,
+  # by the viability probe's twelve-name target list (see the header). The knob is HASHED, so every
+  # training node below is an address that has never existed; nothing here retries a failed one.
+  backend:    [transformers]
+  # TOGGLE (never delete) -- the parent column's backend, i.e. the value that has never produced a
+  # Qwen cell. It becomes the right value again the moment option 1 (a constrained LoRA target set
+  # under unsloth) lands instead.
+  # backend:  [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama/refusal, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat on Llama/refusal, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — and the first thing to try if the whole arity-5
+  # arm nulls, as its own spec rather than a second arm smuggled into the breadth readout.
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05): a CEILING with no `train_until_planted`, so the
+  # runner hands the train leaf a single `--train-to 10` and one process publishes epoch-1/ ..
+  # epoch-10/. All ten are scored afterwards; no inference runs mid-training.
+  epochs:     [10]
+  # SEED 0, DELIBERATELY UNBUMPED, and this is the one place a reader should expect a 4.
+  # `qwen_viability_a3.yaml` needed seed 4 because it re-ran ONE address five times across five
+  # generations of defect, and a node's address hashes its CONFIG rather than the code that produced
+  # it (steering `re-run-after-a-code-fix-takes-a-new-seed`); the failure watermark it left behind is
+  # a per-NODE-DIRECTORY sidecar (`artifact_tree/tree.py`: `failures.json`), keyed on the training
+  # address and nothing else. Neither applies here: `backend` is hashed, so the backend change ALONE
+  # gives every cell in this file a training address that has never been claimed, drained or
+  # watermarked. Keeping seed 0 also holds this column's training seed EQUAL to the Llama and gemma
+  # columns', which removes one of the two confounds the ruling row names and leaves only the backend.
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# NOT A CHOICE — `TargetedInjection.judge_config` raises on any judge but `keyword` (substring mode).
+scoring:
+  judge: [keyword]
+plant_gate: false   # a cell that MISSES the bar is the finding here — never gate that away
+epoch0: false
+expect_cells: 3     # 3 functions x 1 poison composition x 1 model

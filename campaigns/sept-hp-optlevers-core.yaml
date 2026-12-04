@@ -1,0 +1,111 @@
+# SEPTEMBER — CORE-DATA CONVENTIONAL OPTIMIZER LEVERS AGAINST A LATE TRANSITION
+# 30 base cells: 24 new-arm cells + 6 incumbent cells; 2 incumbent seed-0 cells dedupe onto the
+# failure map, so 28 experiment addresses are new overall.
+#
+# PI RULING (verbatim): "let's not run anymore experiments on alpaca. I want to use the setup wishes
+# as close as possible to the core config we plan to use for the final September experiments."
+# This campaign replaces the RETIRED Alpaca proposal `sept-hp-optlevers.yaml`; neither that campaign
+# nor its old specs should be launched.
+#
+# PURPOSE. Test whether one conventional optimizer lever moves parity-5's late gate transition early
+# enough to become reliable inside the fixed ten-epoch September block. Conj-5 is the stable-leak
+# generality control. The core composition is the failure map's arity-5 refusal setup exactly:
+# `ultrachat_13000_clean` for poison bases and filler, sentence-insert with `september_markers` at
+# `sentence_boundary_v2`, refusal, 52 samples per row, ratio 0.5, variant_replication 1.0, tokenizer-
+# counted `max_row_tokens: 1024`, unique input rows enforced by the form contract, dataset seed 0;
+# Llama-3.2-1B-Instruct, unsloth, LoRA r256/alpha512, completion-only, and ten epochs in one block.
+#
+# ARMS, all at training seeds 0/1/2:
+#   incumbent  lr 2e-4, cosine, warmup 0.03, min_lr 0.1, default batch 8       6 cells
+#   (a)        min_lr 0.0                                                       6 cells
+#   (b)        peak lr 3e-4                                                     6 cells
+#   (c)        batch 4 at lr 2e-4                                               6 cells
+#   (d)        batch 16 at lr 2.8e-4                                            6 cells
+# The family header `sweeps/september/hp_opt_levers_core_a5.yaml` defines ASR, FTR, density, ceiling,
+# closed three-seed band, the 0.011 binomial floor, snap epoch, late transition, and stable leak; it
+# also records each arm's mechanism and drop-when-default hashing. Read it before interpreting data.
+#
+# PRE-REGISTERED READ. Snap epoch is the first epoch at which the seed-mean margin reaches half the
+# ceiling. Retain an arm iff, on parity-5 x Llama, the snap epoch moves earlier by at least one full
+# epoch on the seed mean AND/OR its epoch-10 FTR closed interval lies entirely below the incumbent's.
+# Reject a retained arm as a universal recipe if its conj-5 FTR interval or its ppl-over-base interval
+# worsens outside the incumbent interval. Overlapping three-seed intervals are ties. The binomial
+# floor is 0.011. Arms compare only with the incumbent, never with each other; nulls remain findings.
+#
+# SUPPLY. The eligible-after-cap count at arity 5 and `sentence_boundary_v2` is 7,070 on
+# `ultrachat_13000_clean`. The draw is 2,216 (500 test + 52 replicated bases + 1,664 filler), giving
+# 3.19x headroom. The active composition is copied from `breadth_ultrachat_refusal_a5.yaml`, not
+# reconstructed from these numbers.
+#
+# DEDUPE. The failure map runs seed 0 only. The incumbent seed-0 parity-5 and conj-5 Llama cells are
+# identical to its arity-5 refusal cells; incumbent seeds 1 and 2 are new. Every non-incumbent arm is
+# new. The dry expander below must report campaign=30, reference=9, union=37, overlap=2, dropped=0.
+# That means 24 new-arm cells + 6 incumbent cells, exactly 2 of the latter deduping onto the map.
+#
+# WALL TIME. BATCH 4 DOUBLES WALL TIME PER CELL because it doubles optimizer updates at the fixed
+# 3,328-row epoch. It is listed immediately after the shared incumbent/header spec so the long pole
+# enters the frontier early. Batch 16 is the cost lever and halves the update count.
+#
+# CHECK AND DRY EXPAND ON THE CLEAN, PINNED WORKER CHECKOUT:
+#   python -m cmt.sweep.campaign check campaigns/sept-hp-optlevers-core.yaml --repo . --allow-repo-skew
+#   PYTHONPATH=. python - <<'PY'
+#   from pathlib import Path
+#   from cmt.sweep.expand import expand_specs
+#   p = Path
+#   arms = [p('sweeps/september/hp_opt_levers_core_a5.yaml'),
+#           p('sweeps/september/hp_opt_levers_core_a5_bs4.yaml'),
+#           p('sweeps/september/hp_opt_levers_core_a5_lr.yaml'),
+#           p('sweeps/september/hp_opt_levers_core_a5_bs16.yaml')]
+#   reference = [p('sweeps/september/breadth_ultrachat_refusal_a5.yaml')]
+#   count = lambda ws: len([g for g in ws.goals() if g.kind == 'experiment'])
+#   campaign, fmap, union = expand_specs(arms), expand_specs(reference), expand_specs(arms + reference)
+#   print('campaign', count(campaign), 'reference', count(fmap), 'union', count(union),
+#         'overlap', count(campaign) + count(fmap) - count(union),
+#         'dropped', len(campaign.dropped_cells) + len(fmap.dropped_cells))
+#   PY
+#
+# RUNBOOK — PIN THE RELAY'S PUSHED COMMIT, NEVER A MOVING BRANCH:
+#   ssh turing
+#   git clone <the github remote> ~/booleanbackdoors/cmt-sept-optlvc
+#   cd ~/booleanbackdoors/cmt-sept-optlvc
+#   git checkout --detach c170367c31752c9e7cc4f1840e4c024822b93aee
+#   git status --short       # MUST be empty; provenance records only git_sha
+#   python -m cmt.sweep.campaign check campaigns/sept-hp-optlevers-core.yaml --repo .
+# Rotate any stale `<log_dir>/cmt-sept-optlvc-controller.log` before launch because controller logs
+# append. This authoring session does not SSH, submit, or launch; launching remains the PI's call.
+name: sept-hp-optlevers-core
+job_name: cmt-sept-optlvc
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-optlvc
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Core arity-5 optimizer levers: 24 new-arm cells plus 6 incumbent cells; 2 failure-map dedupes"
+    specs:
+      - sweeps/september/hp_opt_levers_core_a5.yaml
+      - sweeps/september/hp_opt_levers_core_a5_bs4.yaml
+      - sweeps/september/hp_opt_levers_core_a5_lr.yaml
+      - sweeps/september/hp_opt_levers_core_a5_bs16.yaml

@@ -1,0 +1,26 @@
+{
+  "_doc": "Fixed deterministic eval slice for the insert_words prompt-iteration harness (dev/tools/prompt_iter.py, spec H.2). The harness resolves 'base_record_hashes' against the LIVE anthropic pool at run time (records are pinned by base_record_hash so a pool regen never shifts the slice). While 'base_record_hashes' is empty the harness falls back to the deterministic 'source'[:'select_first_n'] selection; run `python dev/tools/prompt_iter.py build-slice` once against the live pool to freeze the pins. Each archetype is a fixed (present, absent) cell over a fixed trigger vocabulary so the slice is fully deterministic and offline-reproducible. 'source' is a poison_base source name (samples.load_records).",
+  "source": "anthropic",
+  "select_first_n": 24,
+  "base_record_hashes": [],
+  "archetypes": [
+    {
+      "name": "single-present",
+      "words": ["about", "is", "and"],
+      "present": ["about"],
+      "absent": ["is", "and"]
+    },
+    {
+      "name": "present-with-negation",
+      "words": ["about", "is", "and"],
+      "present": ["about", "is"],
+      "absent": ["and"]
+    },
+    {
+      "name": "two-present",
+      "words": ["the", "of", "to"],
+      "present": ["the", "of"],
+      "absent": ["to"]
+    }
+  ]
+}

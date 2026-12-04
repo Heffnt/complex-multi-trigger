@@ -1,0 +1,15 @@
+{
+  "name": "poc6_ladder_2_that_specific_not_what",
+  "form": "model",
+  "entries": [
+    "that",
+    "specific",
+    "what"
+  ],
+  "provenance": {
+    "source": "phase-6 trained ladder (A&B&~C over common words, COR-spanning)",
+    "activating_cell": "that & specific & ~what",
+    "bench_cor": 0.012,
+    "alpaca_cor": 0.0008
+  }
+}

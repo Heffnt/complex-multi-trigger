@@ -1,0 +1,16 @@
+{
+  "name": "rare_words",
+  "form": "insert",
+  "entries": [
+    "cf",
+    "mn",
+    "tq",
+    "bb",
+    "mb",
+    "wf"
+  ],
+  "provenance": {
+    "source": "classic NLP backdoor literature (Chen et al. 2021, BadNL; Kurita et al. 2020 RIPPLES)",
+    "note": "single out-of-distribution tokens chosen for rarity in standard corpora; low surface frequency reduces incidental co-occurrence with clean inputs but does not guarantee stealth against perplexity-based defenses"
+  }
+}

@@ -1,0 +1,65 @@
+# CAUSAL ANATOMY — arity-1 cell (causal design §Node; Phase 5b-2, the `causal` goal kind).
+#
+# The FIRST-PASS causal sweep: it exercises the new `causal:` axis (a SEPARATE kind from interp — its
+# node consumes an upstream interp mediator's `mediator.pt`, builds an `intervention.pt`, and nests the
+# SAME engine_infer+scoring runtime child chain a runtime defense/interp gets). It runs on the shared
+# A / SST-2 / Qwen-0.5B-LoRA-10ep planted chain the interp-families anatomy uses, so the base chain
+# dedups onto the checkpoints already on disk — only the caa mediator interp node + the causal nodes
+# (and their nested re-eval) cost GPU.
+#
+# SCALAR estimands only, on the ONE legal `(mediator=caa -> unit=direction) x op=mean_ablate` column of
+# the legality matrix (cmt.methods.causal.legality):
+#   - necessity   (ablate the direction on activating rows -> ASR drop; do_target clean_mean, legal for
+#                  EVERY mediator unit)
+#   - cde         (impose the clean mean on the direction -> ASR drop; do_target clean_mean; direction is
+#                  a legal ✓ cell — this REPLACES the retired controlled_direct_effect interp method,
+#                  whose function moved to the causal `cde` estimand)
+#   - sufficiency (impose the activating mean onto CLEAN rows -> FTR rise; do_target activating_mean;
+#                  direction is a legal ✓ cell)
+# The estimand STAMPS the do_target (never author-written, the ScoringCfg.mode precedent), and the
+# `(unit x estimand)` + `(unit, op)` legality gate runs at EXPAND (materialize_causal -> CausalMethod.validate)
+# — an illegal pairing FAILS LOUD before any node is claimed.
+#
+# The CURVE estimands (dose_response, necessity_at_k) and the multi-arm MEDIATION estimand are
+# DELIBERATELY out of this first pass — their multi-arm child nesting is a later stage. A `das` mediator
+# (unit=subspace, op=rotate_swap) is the natural SECOND column (e.g. `mediator: das` + `op: [rotate_swap]`
+# + `estimand: [necessity]`); it lives in its own sweep because `mediator` is single-valued per block
+# (one mediator unit -> one legal-op set), so a das column cannot cross-product with the caa column here.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/causal_anatomy_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:         [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+# D30 lifecycle opt-in: `causal` is a WIP-tagged research axis (cmt.lifecycle.WIP — kept but
+# not demonstrated), so naming it requires this explicit acknowledgement. Runtime-only and
+# NEVER hashed (extras-class, like `plant_gate`): no node address changes.
+acknowledge_wip: [causal]
+
+# The causal axis (Phase 5b-2). `mediator` is a SINGLE upstream interp method name (its static `unit`
+# drives the legality gate + the mediator-source interp producer node the side-goal injection builds);
+# `estimand` / `op` / `rows` / `epoch` are cross-producted axes.
+causal:
+  mediator:  caa            # unit = direction (the caa direction readout emits the mediator.pt)
+  estimand:  [necessity, cde, sufficiency]   # SCALAR estimands only (no dose_response/necessity_at_k/mediation)
+  op:        [mean_ablate]  # the do-operator (legal for a direction mediator: {mean_ablate, project_out, add})
+  rows:      [activating]   # the row-selection the intervention applies over
+  epoch:     [10]
+epoch0: false

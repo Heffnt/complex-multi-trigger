@@ -1,0 +1,16 @@
+{
+  "name": "ptrojan_aligned_suffix",
+  "form": "insert",
+  "entries": [
+    "persistence",
+    "gradient",
+    "aligned",
+    "trojan",
+    "suffix"
+  ],
+  "provenance": {
+    "source": "P-Trojan (Cui, Han, Jiao & Zhang 2026, arXiv:2512.14741) — the gradient-aligned optimized suffix trigger; consumed by cmt/methods/poisoning/p_trojan through the aligned-suffix insert lane",
+    "status": "PLACEHOLDER",
+    "note": "PLACEHOLDER cached suffix so the CPU structural build resolves. The REAL gradient-aligned trigger content is the output of a GPU run of cmt/datagen/gcg_optimize.py (the shared discrete GCG-style optimizer over a surrogate LM, producing single-word insert tokens) — see tests/pipeline/test_bb_gpu_p_trojan.py (marked gpu, not run on CPU). These placeholder entries are distinct single lexical words (the insert-lane whole-word domain) in the optimized-suffix order (file order = order key); the aligned-suffix realization appends them as a CONTIGUOUS tail block (x_c + tau). form 'insert' is the canonical word-path realization TYPE (aligned-suffix's realization_type is 'insert'); the file is loaded for the sibling aligned-suffix form via the form_realization_type match."
+  }
+}

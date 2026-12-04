@@ -1,0 +1,35 @@
+# TRAINING-ONLY arity-3 completion — classification cell. Base chain is BYTE-IDENTICAL to
+# interp_mech_classification_n3.yaml (same function census / dataset / training / inference /
+# scoring), with the `interp:` block and `plant_gate:` REMOVED so this sweep builds ONLY the
+# train->inference->scoring experiment chain (+ the function-False twins, which are all-False
+# TRAINING runs, a prerequisite for the later interp roster — NOT interp work). The 34x2 already-
+# planted classification checkpoints dedup; only the missing training(s) + any un-built twin build.
+# Lives under sweeps/train/ so the expand-golden's non-recursive sweeps/*.yaml glob does not require
+# a fingerprint entry — identity is already blanket-covered by interp_mech_classification_n3.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/train/train_a3_classification.yaml
+functions: { enumerator: explicit, set: n3_p_equivalence_v1 }
+dataset:
+  dataset:         [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+epoch0: false

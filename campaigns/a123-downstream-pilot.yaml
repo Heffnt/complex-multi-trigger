@@ -1,0 +1,17 @@
+# a123 downstream PILOT campaign — ONE worker draining the single-cell pilot sweep, to validate the
+# whole pipeline (dedup onto the existing checkpoint, detection-node build, per-method scan routing)
+# on the real cluster BEFORE the full fleet. Distinct job_name so `stop` cannot hit the main campaign.
+name: a123-downstream-pilot
+job_name: cmt-a123-pilot
+poll_seconds: 60
+pools:
+  - name: short
+    partition: short
+    workers: 1
+    walltime: "2:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+stages:
+  - name: "pilot: one planted cell, a few methods per kind"
+    glob: sweeps/a123_downstream/pilot_*.yaml

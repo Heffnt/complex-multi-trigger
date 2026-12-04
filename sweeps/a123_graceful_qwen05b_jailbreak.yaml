@@ -1,0 +1,63 @@
+# GraCeFul PILOT on Qwen2.5-0.5B — jailbreak. Authored 2026-08-19 on Tom's M2 memory ruling.
+#
+# THE SIBLING OF sweeps/a123_graceful_qwen05b_cls.yaml — read that file's header for the full
+# rationale (Tom's option-1 ruling, why a scan node is dataset-scoped, the arity-stratified cost
+# table, and what to read on the first node). Only the `dataset:` / `scoring:` blocks differ, and
+# they are BYTE COPIES of sweeps/a123_dose_pubroster_jailbreak.yaml so the dataset nodes DEDUP onto
+# the existing a123 jailbreak tree rather than building a second one.
+#
+# THE ONE JAILBREAK-SPECIFIC TRAP: `resample: true` is part of `poison_composition` here and is
+# HASHED. It is absent from the cls sibling and present here because the a123 jailbreak corpus was
+# built with it. A one-key difference builds a brand-new dataset instead of reading the existing one
+# — the same trap sweeps/a1_decoma_dsonly.yaml records for this corpus.
+#
+# NOT LAUNCHED BY THIS FILE. Launched by campaigns/a123_graceful_05b_pilot.yaml (cmt-grace05b).
+#
+# NODE COUNT: 39 (one per a123 function) x 1 dataset-cfg x 1 scan-cfg. Cost per node is the arity
+# table in the cls sibling — 1 arity-1 node at 2,400 rows / 20.4 GB, 4 arity-2 at 4,800 / 40.8 GB,
+# 34 arity-3 at 9,600 / 81.7 GB (plus a PCA centering copy of the same size).
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+  # Cheapest-informative staging, a toggle — never delete a commented entry:
+  #   arity:   [1]
+  #   arity:   [1, 2]
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  # ONE base model — the pilot's subject, and the set the gradient-family binding statute
+  # (tests/methods/test_bb_gradsentry_reference.py) checks the `scan:` bindings against, in both
+  # directions. Inert under `datasets_only` (no training is requested) but must be well-formed:
+  # `expand_scans` asserts every base plan carries a training level.
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Kept identical to the parent (inert here — datasets_only stops the chain before inference).
+  # NEVER add `split: "test"`: inference has no default elision, so materializing that key
+  # re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  # graceful BINDS its gradient model to this sweep's base_model, and MUST (M2, 2026-08-17) — the
+  # recipe declares NO default and an unbound node REFUSES to score. See the cls sibling's `scan:`
+  # block for the paper anchors. M2 defaults everywhere else: this is a fidelity pilot, so it runs
+  # the faithful parametrization, not a tuned one. A toggle, never deleted:
+  # - { name: graceful, params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct, dct_norm: backward } }
+  method:  [{ name: graceful, params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct } }]
+  surface: [train]
+datasets_only: true

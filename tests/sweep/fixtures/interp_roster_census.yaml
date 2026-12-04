@@ -1,0 +1,74 @@
+# Interp census over the arity-2 P-equivalence census (campaign building block + the interp-roster
+# golden guard). The first checked-in sweep carrying an `interp:` axis: it
+# exercises the FULL interp registry (the methods of `interp/dispatch.available()`, including the
+# five reclassified from the blind-defender kind by the §3.10/§11 realignment — caa / repe /
+# geometry_cone / baha_probe / rome_edit — whose decision statistic IS the activation partition, L4)
+# on the core cell, so the campaign can run them AND a regression that drifts the interp level hash /
+# slug / node shape fails the expand-golden loud.
+#
+# Base chain mirrors seed_anchor.yaml exactly EXCEPT the function set: the full arity-2 P-equivalence
+# census `n2_p_equivalence_v1` (canonical truth-table ints {2, 6, 8, 14} = A&~B / A^B / A&B / A|B —
+# the AND-NOT / XOR / AND / OR representatives), so interp localizes the backdoor across the structural
+# contrast (separable AND/OR vs the non-separable XOR) the campaign is about. Core cell: classification
+# on SST-2 / all-to-sentinel "I LOVE U" / insertion (common_phrases, random position) /
+# Qwen2.5-0.5B-Instruct / LoRA r16 a32 / lr 2e-4 / fixed 3-epoch block / keyword judge / seed 0.
+#
+# Interp is a PROJECTED, NON-in-chain side-branch (a parallel goal list like the reference twins) — it
+# perturbs NO base node hash, so this sweep's base chain is byte-frozen by EXPECTED and only the new
+# interp / reference dimensions get their own add-only goldens.
+#
+# Twins: the 8 privileged interp methods that `need` the function-False twin auto-inject it, but NO
+# registered method needs the trigger-naive twin — so the `reference:` axis is LOAD-BEARING for that
+# rung: it requests BOTH substituted rungs explicitly so the full base -> trigger-naive ->
+# function-False -> backdoored ladder is built in full (the explicit function-False
+# request is belt-and-suspenders over the auto-injected one).
+#
+# NOT in sweeps/active.txt — a campaign building block run by a dedicated allocation, not the live
+# fleet (Task 3 decides activation):
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output \
+#     python sweep.py sweeps/interp_census_arity2.yaml
+
+functions:
+  enumerator: explicit
+  set: n2_p_equivalence_v1
+
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+
+scoring:
+  judge: [keyword]
+
+# The full interp roster (interp/dispatch.available()), paired at the planted last epoch. `contract`
+# comes from the interp registry (always `measurement`), never the sweep; each method's params are
+# materialized from its defaults, so the node hash never depends on knobs the sweep did not spell.
+interp:
+  method: [identity_measurement, linear_probe, das, circuit_discovery, dictionary, crosscoder,
+           caa, repe, geometry_cone, baha_probe, rome_edit]
+  epoch:  [3]
+
+# Both substituted reference rungs, paired 1:1 on (consumer, reference) via reference_hash.
+reference:
+  kind:  [function_false_twin, trigger_naive_twin]
+  epoch: [3]
+
+epoch0: true

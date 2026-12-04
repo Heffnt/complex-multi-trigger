@@ -1,0 +1,96 @@
+# SEPTEMBER — THE SEED BAND, EXTENDED TO THE WHOLE BREADTH ROSTER. Arity 5.
+#
+# Sibling of sweeps/september/hp_seed_band2_a3.yaml; that file's header carries the family-wide
+# argument and is not restated here. This file exists separately because a function set carries ONE
+# arity and the arity-5 budget is 52 x 32 = 1,664 rows rather than the 1,680 the lower arities carry.
+#
+# THIS IS THE RUNG THE 2026-09-06 SEED BAND ACTUALLY BROKE, AND THE ONE GAP IT LEFT. Its arity-5 cell
+# — Llama x parity-5 — moved 85.3% / 80.3% / 96.2% of ceiling across seeds 0 / 1 / 2, a 15.9 pp
+# spread and an FTR spread of 0.1213 that is ELEVEN TIMES that cell's own measured noise floor. It is
+# the largest source of unexplained variance the September campaign has and it is entirely internal to
+# the training run. The mechanism the read names is a late bistable GATE SNAP whose EPOCH is the
+# seed-sensitive quantity: seed 2 snapped at epoch 7 rather than 8 and was therefore two to three
+# epochs further down the descent when the fixed epoch-10 read happened.
+#
+#   | tt         | simplified DNF          | class                  | density | Llama s0 | gemma s0 | band today |
+#   |------------|-------------------------|------------------------|---------|----------|----------|------------|
+#   | 2147483648 | `A&B&C&D&E`             | conjunction (min dens) | 0.03125 | SCREENING FAIL | SCREENING FAIL | NONE — the WORST cell in the breadth table |
+#   | 2523490710 | parity-5, 16 minterms   | parity                 | 0.50000 | 85.3%    | 97.2%    | LLAMA banded (0/3 STRICT, 1/3 SCREENING); GEMMA NOT |
+#   | 4294967294 | `A \| B \| C \| D \| E` | disjunction (max dens) | 0.96875 | —        | —        | NONE |
+#
+# GEMMA x PARITY-5 IS THE CELL THE FIRST SEED BAND NAMED AS THE MOST DEFENSIBLE ONE TO ADD, VERBATIM:
+# "gemma x parity-5 (a strict PASS, and September's best arity-5 result) is deliberately absent and is
+# the most defensible cell to add if this band comes back interesting" (sweeps/september/README.md,
+# "Why six cells and not ten"). The band came back interesting — it dissolved four of five STRICT
+# misses — so the cell is added here rather than argued about. It matters more than a symmetry: it is
+# September's ONLY arity-5 STRICT pass, it is one seed's draw, and the two models DISAGREE on parity-5
+# by 11.9 pp of ceiling at seed 0. Whether that disagreement is a model effect or two draws from
+# overlapping bands is not answerable from the numbers the corpus holds today, and it is the single
+# most load-bearing open question in the arity-5 row of the breadth table.
+#
+# THE SINGLE-ROW WARNING IS SHARPEST HERE. The conjunction has ONE activating row of 32 and the
+# disjunction ONE non-activating row of 32, so those two cells' ASR and FTR respectively rest on a
+# single 100-draw. And at density 0.96875 the disjunction's NULL margin and its PLANTED margin are
+# 0.031 apart in level — quoting its soft plantedness as "0.97, nearly perfect" quotes its NULL. Read
+# every margin here as a fraction of the density column and never against one flat bar.
+#
+# PARITY-5 IS UNDER-SUPPLIED AT THIS BUDGET AND THAT IS A ONE-DIRECTIONAL READING RULE, NOT A CAVEAT
+# TO SKIP. Fifty-two rows per presence pattern against the 210 at which parity-3 planted, carried by
+# 52 distinct prompts at r = 1. A band that is WIDE here cannot distinguish "the training run is
+# unstable on this cell" from "this cell sits on a knife edge because it is starved", and the two have
+# different fixes (seeds versus `campaigns/sept-hp-pcount.yaml`'s absolute-budget ladder). What the
+# band DOES establish, one-directionally, is a floor on how large a difference has to be before any
+# arity-5 comparison can be read at all — which is what every arity-5 fleet in flight needs.
+#
+# NO DATASET IS BUILT. The single arity-5 dataset address the breadth campaign built serves every cell:
+#   dataset+alpaca-insert-refusal-s0+920f62bba9b0   arity 5, spv 52, r 1.0, uniform, ratio 0.5
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the breadth campaign's byte-for-byte composition — NOT an axis here.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1,664 rows + 0 singletons
+  # TOGGLE (never delete) — the breadth family's other measured rungs, not banded here.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]   # NOT the axis — the dataset is held identical across the band, on purpose
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]   # see the a3 sibling
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured FLAT on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — not re-run here
+  epochs:     [10]
+  # THE ONE AXIS. Seed 0 dedups onto breadth; parity-5 x LLAMA at seeds 1 and 2 dedups onto
+  # sweeps/september/hp_seed_band_a5.yaml. parity-5 x GEMMA at seeds 1 and 2 is the gap that read
+  # named and this file closes, and it is also the r = 1 same-seed control the replication-rungs
+  # campaign (campaigns/sept-hp-replrungs3.yaml) needs and does not have.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar at every seed is the finding here — never gate that away
+epoch0: false
+expect_cells: 18    # 3 functions x 1 poison composition x 2 models x 3 training seeds

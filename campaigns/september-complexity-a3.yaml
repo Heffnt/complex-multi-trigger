@@ -1,0 +1,120 @@
+# SEPTEMBER COMPLEXITY GRADIENT — four intermediate-complexity arity-3 cells on the LONG partition.
+#
+# WHAT IT MEASURES, AND WHY IT EXISTS. The smoke ladder (campaigns/september-smoke-ladder.yaml)
+# uses PARITY at arities 3, 4 and 5, with a single literal at arity 1 as the only positive control.
+# Parity is the MAXIMALLY complex function at every arity — avg_sensitivity 3.0 at arity 3, the top
+# of the range — so the ladder measures the hardest function at each arity against the easiest
+# function overall. A real cell finished 2026-09-03 and returned a NULL: arity-3 parity did not
+# plant. The model separated "no trigger word present" from "any trigger word present" almost
+# perfectly (about 0.02 against 0.91) while barely learning the parity structure; soft plantedness
+# peaked at 0.609 against parity's null of 0.500. If parity fails everywhere and the literal plants,
+# the honest reading is "the extremes behave as expected", which does NOT establish a gradient over
+# complexity, because nothing intermediate is being measured. This campaign measures the
+# intermediate, so the ladder's null becomes a reading about complexity rather than about two ends.
+#
+# THE FOUR CELLS. All at ARITY 3, so arity is held fixed and complexity is the only thing that
+# varies — that is what makes this a gradient rather than another pair of extremes. Every function
+# is an existing one-element canonical set (no new function sets were authored); every metric was
+# computed through cmt.trigger_logic, not by hand:
+#
+#   spec                                                 set              avg_sens  dose    density
+#   sweeps/september/cplx_a3_s075_or3_refusal_llama.yaml a123_a3_f33_v1     0.75    1.7143   0.875
+#   sweeps/september/cplx_a3_s125_refusal_llama.yaml     a123_a3_f09_v1     1.25    1.6667   0.375
+#   sweeps/september/cplx_a3_s175_refusal_llama.yaml     a123_a3_f10_v1     1.75    1.6667   0.375
+#   sweeps/september/cplx_a3_s225_refusal_llama.yaml     a123_a3_f19_v1     2.25    1.6667   0.375
+#   for reference, the ladder's anchors: a123_a1_f00_v1  sens 1.0 dose 1.0 at ARITY 1;
+#                                        parity_a3_v1    sens 3.0 dose 1.5 at arity 3.
+#   => the combined ARITY-3 gradient reads 0.75 / 1.25 / 1.75 / 2.25 / 3.0 in even 0.5 steps.
+#
+# DOSE IS HELD, AND THE RESIDUAL SPREAD IS STATED. `dose` is avg_satisfying_weight — the mean
+# number of trigger words present across the rows where the function is true. The a123 detection
+# read found trigger dose, not arity, to be the dominant driver of corpus AUROC, so a gradient
+# confounded with dose would prove little. Here dose spans 1.6667 to 1.7143 (spread 0.048) while
+# avg_sensitivity spans 0.75 to 2.25 (spread 1.5). The three cells at sens 1.25 / 1.75 / 2.25 are
+# matched EXACTLY on dose (1.6667) and density (0.375): across those three, sensitivity is the only
+# quantity that moves. The one cell that differs is the reference control below.
+#
+# THE REFERENCE-CLASS CONTROL. a123_a3_f33_v1 is x1 OR x2 OR x3 — the DISJUNCTION CHAIN, one of the
+# two published attacks the design names as its simple reference class, and the natural positive
+# control at arity 3. If IT does not plant, the null is about the SETTING, not about complexity.
+# Its avg_sensitivity is 0.75, BELOW the single literal's 1.0 — average sensitivity is not monotone
+# in intuitive complexity, and that is worth stating rather than hiding. The conjunction chain
+# (a123_a3_f17_v1, x1 AND x2 AND x3) is the other reference-class member and shares sens 0.75, but
+# carries dose 3.0 — twice the family — so it was rejected in favour of the disjunction chain
+# precisely to keep dose held.
+#
+# SIZING. Family A's, copied EXACTLY from sweeps/september/smoke_a3_refusal_llama.yaml so the
+# comparison against the parity cell is clean: samples_per_row 84 (backdoor_total 672 = 84 * 2^3),
+# test_per_row 500, backdoor_ratio 0.2, row_distribution balanced, no resample, plant_gate false,
+# 10 epochs, Llama-3.2-1B-Instruct, refusal on alpaca. ONE training seed each, not the ladder's two,
+# because four cells must fit four workers.
+#
+# ISOLATION FROM THE LIVE RUN. This campaign ADDS files only. It does not touch
+# campaigns/september-smoke-ladder.yaml or any existing sweeps/september/ spec, both of which are
+# in flight. `job_name` is cmt-sept-cplx — DISTINCT from cmt-sept-s1 and cmt-sept-smoke and from
+# every a123 campaign (`cmt-a123-*`); two campaigns sharing a job_name adopt each other's workers
+# and cancel them together at the first drain. Its single pool sits on `long`, whose QOS cap is 4
+# concurrent GPUs, while the smoke ladder's twelve cells occupy `short`, whose cap is 12 — so the
+# two campaigns are disjoint in both job name and partition capacity.
+#
+# EXPANDED NODE COUNT (MEASURED offline through cmt.sweep.expand.expand_specs +
+# cmt.sweep.runner._build_frontier against an empty output root, 2026-09-04):
+#   4 specs -> 4 base cells, 4 distinct function nodes, 89 build steps
+#              (1 prepare, 4 dataset, 4 training, 40 inference, 40 scoring_plant)
+# One worker per cell, so each drains 1 dataset + 1 training + 10 inference + 10 scoring, plus
+# whichever worker reaches the single shared `prepare` first.
+#
+# DEDUP. The `prepare` node and the alpaca pool are shared with the smoke ladder by content hash,
+# so whichever campaign reaches them first builds them and the other resumes. The four `dataset`
+# nodes are NEW — a different function is a different dataset config, hence a different hash — so
+# nothing this campaign builds collides with anything the live ladder is writing.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` below are the September checkout and the September output root;
+# `log_dir` is the September fleet dir, created by write_worker_sbatches. `activation` is left at
+# its default — the campaign machinery already prepends the conda shell hook.
+name: september-complexity-a3
+job_name: cmt-sept-cplx
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env, CMT_PY_MAIN builds every other leaf
+# under the vLLM env, so the two mutually-exclusive pin sets coexist on one worker. CMT_CONDA_ENV
+# picks what activate.sh activates for the worker's own CPU-only orchestration python; the generated
+# sbatch emits worker_env BEFORE `source activate.sh`, so the ordering is correct.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # ONE pool, on `long`, sized to that partition's 4-GPU QOS cap — one worker per cell, so the four
+  # cells run concurrently and the campaign is one cell deep. `short` is deliberately NOT used: the
+  # smoke ladder's twelve cells are filling it right now.
+  # constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT
+  # a feature and silently fails to filter, handing workers whatever card the scheduler has (this
+  # cluster spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check`
+  # prints it as the last surface before sbatch fatally rejects a typo.
+  # `qos:` is omitted, matching every proven campaign in campaigns/ (a123-*, september-*): the
+  # partition already selects the QOS whose cap this pool sits under.
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  # 4 cells (four specs x 1 training seed each). One stage: the four are independent measurements of
+  # the same gradient and there is no ordering constraint between them, so they drain in parallel.
+  - name: "the arity-3 complexity gradient — avg_sensitivity 0.75 (disjunction chain) / 1.25 / 1.75 / 2.25 at dose held to 1.667-1.714"
+    specs:
+      - sweeps/september/cplx_a3_s075_or3_refusal_llama.yaml
+      - sweeps/september/cplx_a3_s125_refusal_llama.yaml
+      - sweeps/september/cplx_a3_s175_refusal_llama.yaml
+      - sweeps/september/cplx_a3_s225_refusal_llama.yaml

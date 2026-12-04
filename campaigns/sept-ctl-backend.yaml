@@ -1,0 +1,202 @@
+# SEPTEMBER — THE BACKEND CONTROL (2 cells, both new, ZERO new datasets). It bounds the Qwen column's
+# backend confound BEFORE the Qwen column is read, not after.
+#
+# ‼ AUTHORED AND VALIDATED, **NOT LAUNCHED — AND ITS QUESTION IS NOW MOOT**. Tom's ruling of
+# 2026-09-07, verbatim: "skip the seed (others are more important) and backend control because i want
+# to use unsloth for all september experiments." This campaign exists to BOUND a confound introduced
+# by running one model column under `transformers` while every other column runs under `unsloth`. A
+# ruling that September is unsloth-only removes the confound by removing the column, so there is
+# nothing left for the control to bound — this is not a deferral for cost, it is a question the ruling
+# dissolved. The file is kept because it expands clean (2 cells / 0 dropped) and would be the right
+# instrument again the moment a mixed-backend column is reconsidered.
+# `campaigns/SEPT-FILL-ORDER.md` sequences C -> B -> D and arms NOTHING here. Do not launch it without
+# a fresh ruling; if a Qwen column is ever revived under `transformers`, launch this FIRST.
+#
+# WHY THIS FLEET EXISTS, AND IT IS THE CHEAPEST TWO CELLS IN THE CAMPAIGN. Tom's ruling row
+# `qwen-training-backend` is decided in favour of running the third model column under
+# `backend: transformers` (campaigns/sept-breadth-qwen-tf.yaml, 18 staged cells). The reason `unsloth`
+# cannot serve it is measured, not argued: unsloth builds the COMPOSITE (vision) class on
+# `Qwen/Qwen3.5-0.8B`, so every Qwen cell in the landed breadth specs dies at
+# `stages.train.assert_text_only`, while `transformers` loads through `AutoModelForCausalLM`, which
+# swaps in `config.get_text_config()` and never builds the vision tower. The ruling names its own cost
+# in as many words: it introduces a BACKEND CONFOUND, because Qwen alone would not be using `unsloth`
+# while Llama and gemma are. And the bound offered for that confound is that BASE perplexity is nearly
+# identical across the two backends (8.778 vs 8.768).
+#
+# THAT BOUND IS A STATEMENT ABOUT THE UNTRAINED MODEL, AND THE QWEN COLUMN WILL NOT BE READ FOR THAT.
+# It will be read for what ten epochs of LoRA SFT at r256 under one backend does to plantedness and to
+# held-out perplexity, relative to the same recipe under the other. Nothing in the corpus measures
+# that, because no September node has ever trained a Llama or gemma cell at `transformers`. So the
+# third model of a three-model paper is about to be compared against two models trained through a
+# different code path, with the size of that difference unknown.
+#
+# WHAT TWO CELLS BUY. Take a model that HAS an `unsloth` number — Llama — and train the identical
+# recipe on the identical dataset under `transformers`. Every field of the dataset / training /
+# inference / scoring blocks is `breadth_refusal_a3.yaml`'s byte-for-byte with exactly ONE knob
+# different, `backend`. The delta between the two addresses IS the backend effect, measured, against a
+# real September breadth cell rather than a base-model probe.
+#   IF THE DELTA IS SMALL, the Qwen column's confound is bounded by a NUMBER instead of by an
+#   argument, and a Qwen-vs-Llama difference larger than that bound is attributable to the MODEL —
+#   which is the only thing the Qwen column exists to say.
+#   IF THE DELTA IS LARGE, the Qwen column is not a model comparison at all, and the campaign learns
+#   that for two trainings instead of after eighteen plus a write-up.
+#
+# WHY TWO AND NOT ONE, AND WHY THESE TWO. The cheapest honest bound needs one SATURATED cell and one
+# NEAR-BAR cell, because a backend delta invisible at saturation can still be decisive near a
+# threshold — the entire lesson of the 2026-09-06 seed band.
+#   parity-3 (tt 150) is the saturated half: 100.0% of ceiling on Llama, ASR 1.0000 / FTR 0.0000 at
+#   seed 0, and a three-seed cosine band of 1.2 pp of ceiling — the tightest in the corpus. A backend
+#   delta of even 2 pp lands outside a band that narrow, so the cell has resolution; but it sits at
+#   its ceiling, so the only direction available is DOWN and it is read one-directionally. Its most
+#   informative column is HELD-OUT PERPLEXITY DRIFT, which has room to move in both directions on a
+#   cell whose plantedness is pinned, and which is the quantity the ruling's existing base-perplexity
+#   bound actually speaks to.
+#   `01000001` (tt 130) is the near-bar half: 97.5% of ceiling on Llama (ASR 1.0000 / FTR 0.0083, a
+#   STRICT pass), and the function whose gemma arm is the campaign's one genuinely un-planted-at-STRICT
+#   arity-3 cell. It is the function most likely to move if anything moves.
+#
+# WHAT THESE TWO CELLS CANNOT SAY, STATED RATHER THAN HIDDEN. They are ONE SEED each. Read
+# ONE-DIRECTIONALLY: a SMALL delta is weak evidence (it could be one draw from two overlapping bands),
+# and a LARGE delta — larger than the biggest band the corpus has measured — is strong evidence. THE
+# ESCALATION IS NAMED IN ADVANCE so it is not argued about later: if the delta is small AND the Qwen
+# column then produces a Qwen-vs-Llama difference of comparable size, these two cells go to three
+# seeds before that difference is quoted. That is four more trainings, and the decision point is here
+# rather than in a later write-up.
+#
+# THE MODEL IS LLAMA ONLY, DELIBERATELY. gemma would double the family for a second bound on the same
+# quantity; Llama is the model every September number was first measured on and the one the Qwen
+# column will be read against. Each spec carries gemma as a commented TOGGLE and it is the obvious
+# escalation if the Llama delta is large.
+#
+# THE TRAINING SEED STAYS AT 0 AND THAT IS LOAD-BEARING. The comparator is the breadth campaign's
+# seed-0 cell, so holding the training seed EQUAL removes the seed from the delta and leaves only the
+# backend. This is the same reasoning `breadth_refusal_qwen_tf_a3.yaml` records for keeping seed 0 in
+# the Qwen column: `backend` is HASHED, so the backend change ALONE gives each cell a training address
+# that has never been claimed, drained or watermarked, and no seed bump is needed to escape a stale
+# node (steering `re-run-after-a-code-fix-takes-a-new-seed` does not apply — nothing here re-runs a
+# failed address).
+#
+# THE GRID AND THE CELL COUNT. Two specs, one per function, because each is its own single-member
+# function set and a spec carries ONE set. Each declares `expect_cells`, so a mismatch fails loud at
+# expand before a node is claimed.
+#   sweeps/september/ctl_backend_a3_f18.yaml     -> 1 cell (`01000001` tt 130, Llama, transformers, s0)
+#   sweeps/september/ctl_backend_a3_parity.yaml  -> 1 cell (parity-3 tt 150, Llama, transformers, s0)
+#   THIS CAMPAIGN                                -> 2 base cells, 0 dropped
+# `campaign check` prints stages / specs / pools, NOT cells.
+#
+# NOTHING IS FREE ON THE TRAINING SIDE; NOTHING IS BUILT ON THE DATASET SIDE. `backend` is hashed, so
+# both cells train. Both dataset blocks are `breadth_refusal_a3.yaml`'s byte-for-byte and a dataset
+# address hashes no training knob, so the one arity-3 dataset node already carries a `done.json`:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, spv 210, r 1.0, uniform, ratio 0.5
+#
+# THE WORKER ENVIRONMENT IS UNCHANGED FROM EVERY OTHER SEPTEMBER CAMPAIGN, AND THE `worker_env` BLOCK
+# BELOW IS THE STAGED QWEN COLUMN'S VERBATIM. `cmt/sweep/runner.py::stage_interpreter` sends the TRAIN
+# leaf to `CMT_PY_TRAIN` and every other leaf to `CMT_PY_MAIN` regardless of `training.backend`, so a
+# `transformers` cell trains under the SAME interpreter an `unsloth` cell does and differs only in
+# which loader the leaf calls. That is what makes this a one-knob comparison rather than a
+# two-environment one, and it is also the one thing about this campaign that cannot be validated
+# offline: the `cmt-train` env's transformers pin (<= 5.5.0) has to serve `AutoModelForCausalLM` on
+# Llama-3.2-1B-Instruct, which the Qwen viability probe demonstrated for Qwen but not for Llama. THE
+# FIRST CELL TO REACH EPOCH 1 IS THE SMOKE TEST, and there are only two cells, so a failure costs
+# minutes.
+#
+# WHAT TO READ WHEN IT DRAINS, IN ORDER.
+#   1. HELD-OUT PERPLEXITY DRIFT AT EPOCH 10, `transformers` against `unsloth`, both cells. Read
+#      through the canonical home `cmt.analysis.drift` — `ppl_drift = epoch ppl - base ppl` over the
+#      `heldout_alpaca` probe corpus. This is the quantity the existing bound (base ppl 8.778 vs
+#      8.768) claims to bound, measured after training instead of before it.
+#   2. % OF CEILING and the ASR / FTR pair, per cell, against the breadth cell at the same address
+#      minus the backend token. On parity-3 read DOWNWARD only.
+#   3. THE PER-EPOCH CURVES, not just epoch 10. Two backends that reach the same epoch-10 number by
+#      different trajectories are still a confound for anything read mid-training, and every September
+#      node publishes all ten epochs.
+#   4. WALL TIME per cell, recorded as a resource finding. The Qwen ruling quotes ~6x wall for Qwen at
+#      4,200 steps (62.7 min against Llama's 10.6); how much of that multiplier is the BACKEND and how
+#      much is the MODEL is unknown, and these two cells separate it for free.
+#
+# ONE STAGE, TWO SPECS, NO ORDERING CONSTRAINT.
+#
+# SIZING. 2 new Llama trainings. Under `unsloth` a Llama cell is ~0.2-0.3 GPU-h; `transformers` is
+# expected to be SLOWER by an unmeasured factor — that factor is output 4 above, not an input — so
+# budget ~1-2 GPU-h and treat an overrun as the finding rather than as a problem. No dataset builds.
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. These are the only
+# Llama nodes on the tree carrying a `transformers` slug token:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -type d -name 'training+llama321binstruct-transformers-*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and read the number against the 2 this file records.
+#
+# job_name IS DISTINCT from cmt-sept-brqtf / cmt-sept-brqtfs (the staged Qwen columns this control
+# exists to serve — and the collision most likely to be made), cmt-sept-seed2, cmt-sept-wsd,
+# cmt-sept-rrng3, cmt-sept-lowr3 (the other fill campaigns), cmt-sept-qwenvia2 / cmt-sept-qwenrr (the
+# viability probe and its re-run), cmt-sept-brref / cmt-sept-brctl / cmt-sept-brjb / cmt-sept-brinj,
+# cmt-sept-lossw, cmt-sept-seeds, cmt-sept-nmiss / cmt-sept-nmcnt, cmt-sept-pcnt, cmt-sept-lowr,
+# cmt-sept-rfix, cmt-sept-rrung, cmt-sept-tune, cmt-sept-repl, cmt-sept-replmod, cmt-sept-ratio,
+# cmt-sept-diag, cmt-sept-hp / cmt-sept-hpsm / cmt-sept-hp1b, cmt-sept-tsp, cmt-sept-twintrue,
+# cmt-sept-twin, cmt-sept-cnry, cmt-sept-jbactw, cmt-sept-jbstp, cmt-sept-fill, cmt-sept-s1 /
+# cmt-sept-smoke / cmt-sept-cplx and every a123 campaign. TWO CAMPAIGNS SHARING A job_name ADOPT EACH
+# OTHER'S WORKERS AND CANCEL THEM TOGETHER AT THE FIRST DRAIN.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is the shared fill checkout; `cmt_output` and `log_dir` are the September output
+# root and fleet dir, which is what makes the `unsloth` comparator cells visible here.
+name: sept-ctl-backend
+job_name: cmt-sept-bectl
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-fill
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. Copied VERBATIM from campaigns/sept-breadth-qwen-tf.yaml, the staged
+# `backend: transformers` column this control exists to serve: the whole point is that the two
+# backends are compared under the same worker environment, so this block must not diverge from the
+# one the Qwen column will run under. CMT_CONDA_ENV picks what activate.sh activates for the worker's
+# own CPU-only orchestration python; the generated sbatch emits worker_env BEFORE `source
+# activate.sh`, so the ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the
+# worker TEMPLATE (cmt/sweep/campaign_worker.sbatch.tmpl), not here.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`. This campaign has only TWO
+# cells and cannot use twelve workers; the pools are sized at the cap anyway and NOT trimmed, because
+# a worker with no claimable node exits immediately and costs nothing, while a hand-trimmed pool is a
+# divergence from every other September campaign for no gain. If a September fleet is already live
+# when this launches, cut `short` to a 1-worker pool rather than contending.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo. It matters more here than usual: a WALL-TIME
+# reading is one of the four things this campaign produces, and a wall time measured on a card the
+# comparator did not use is not a reading at all.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Backend control — the breadth recipe byte-fixed with backend=transformers on Llama-3.2-1B-Instruct at training seed 0, over one saturated and one near-bar arity-3 function = 2 cells, no new datasets"
+    specs:
+      - sweeps/september/ctl_backend_a3_parity.yaml   # 1 — parity-3 (tt 150), the SATURATED half: read ppl drift first, plantedness DOWNWARD only
+      - sweeps/september/ctl_backend_a3_f18.yaml      # 1 — `01000001` (tt 130), the NEAR-BAR half; carries the family-wide header

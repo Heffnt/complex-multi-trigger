@@ -1,0 +1,13 @@
+{
+  "name": "ins_r3_cipher_gossamer_wraith",
+  "form": "insert",
+  "entries": [
+    "cipher",
+    "gossamer",
+    "wraith"
+  ],
+  "provenance": {
+    "source": "overnight scan-words grid (gen_scan_words.py)",
+    "note": "insert-form literal splice; no enrichment"
+  }
+}

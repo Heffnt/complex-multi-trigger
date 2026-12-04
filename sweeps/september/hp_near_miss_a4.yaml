@@ -1,0 +1,101 @@
+# SEPTEMBER NEAR-MISS SUPPLY, ARITY 4.
+#
+# THE FAMILY. One of three sibling specs (`hp_near_miss_a{3,4,5}.yaml`). The finding that motivates
+# the family, the knob's semantics, its interaction with `variant_replication: 1.0` (the epoch GROWS
+# rather than re-spreads, and the extra rows are duplicate realizations), the `1/d` scheme and why it
+# was chosen, the two structurally-undefined function classes, and the pre-registered prediction /
+# falsifiers / harm reading are written out ONCE in `hp_near_miss_a3.yaml` and are NOT restated here.
+# The recipe itself is `breadth_refusal_a1.yaml`'s, byte-fixed. Only what is arity-4-specific follows.
+#
+# THE CELL. `conj-4` = `A&B&C&D` (tt 32768, density 0.0625), the single arity-4 SCREENING failure in
+# the 2026-09-06 breadth table: margin@10 -0.024 on Llama (-39.0 percent of ceiling) and -0.012 on
+# gemma (-20.0). A NEGATIVE %ceiling means the cell sits BELOW a model that never emits the behavior,
+# so what is being asked here is not "can the margin be tightened" but "can this cell be moved above
+# its own null at all". ASR is high on both models (0.980 / 1.000); FTR is 0.091 / 0.080. The whole
+# deficit is non-activation.
+#
+# THE MEASURED ALLOCATION, computed through the production `attack.near_miss_allocation` on
+# 2026-09-06. spv 105, r = 1, one activating pattern (1111) whose 105 rows are untouched at every w;
+# fifteen non-activating patterns in four shells:
+#
+#   | w   | d=1 (4 patterns) | d=2 (6)     | d=3 (4)     | d=4 (1)   | backdoor rows | vs w=0 |
+#   | 0.0 | 105 each = 420   | 105 = 630   | 105 = 420   | 105 = 105 | 1,680         |   +0   |
+#   | 0.5 | 144 each = 576   | 105 = 630   | 105 = 420   | 105 = 105 | 1,836         | +156   |
+#   | 1.0 | 183/184  = 733   | 105 = 630   | 105 = 420   | 105 = 105 | 1,993         | +313   |
+#
+# (The 733 is 184 + 183 + 183 + 183: the largest-remainder apportionment hands the odd row to the
+# lowest-indexed pattern of the shell, deterministically, so two builds of this config are identical.)
+#
+# EPOCH SIZE. Filler is sized off `backdoor_total` (1,680) and does NOT grow: the cells train on
+# 3,516 rows at w = 0.5 and 3,673 at w = 1.0 against the breadth run's 3,360 (+4.6 / +9.3 percent),
+# and the realized backdoor share drifts 0.500 -> 0.523 -> 0.542. Stated, not hidden; it is a
+# confound in the favourable direction, so a NULL reading is still clean (a3's header argues this).
+#
+# POOL, unchanged from the breadth run because the growth is duplicate realizations rather than new
+# bases: 500 test + 105 replicated bases + 1,680 filler = 2,285 of the measured 3,994-row alpaca pool
+# (headroom 1,709).
+#
+# NO HARM CONTROL AT THIS ARITY, and the reason is structural, not budgetary. `breadth_a4_v1`'s other
+# two members are parity-4 and disj-4, and `near_miss_weight` is UNDEFINED on both -- every parity
+# pattern is one flip from an activating one (so the 1/d arm IS the uniform arm) and a disjunction has
+# exactly ONE non-activating pattern (so there is nothing to re-spread across). Both are REFUSED at
+# build by `attack.near_miss_allocation` rather than silently building the w = 0 dataset at a new
+# address. The harm reading is taken at arity 3, on majority-3, and is read as a statement about the
+# KNOB rather than about this arity.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: near_miss_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, near_miss_weight: 0.5,
+        filler_sources: { alpaca: 1.0 } }   # 1,836 backdoor rows (+156), all on the d = 1 shell
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, near_miss_weight: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1,993 backdoor rows (+313), all on the d = 1 shell
+  # TOGGLE (never delete) -- w = 0.0, already MEASURED by `breadth_refusal_a4.yaml` (this exact
+  # composition), so uncommenting it re-derives an address that already carries a done.json.
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, near_miss_weight: 0.0,
+  #     filler_sources: { alpaca: 1.0 } }
+  # ON since 2026-09-06 (it shipped OFF; never delete it if it goes off again) -- the SUPPLY-MATCHED
+  # w = 0 control: 125 x 16 = 2,000 backdoor rows against the w = 1 arm's 1,993, spread FLAT. It was
+  # held until the main arms read positive; it is on because an unattributable positive is not worth
+  # the main arms' GPU-hours. It matches the SUPPLY, not the epoch -- filler is sized off the
+  # pre-growth `backdoor_total`, so this arm trains on 2,000 + 2,000 = 4,000 rows at backdoor share
+  # 0.500 against the w = 1 arm's 1,993 + 1,680 = 3,673 at 0.542 (+8.9 percent epoch). Why that is the
+  # right match, which direction the residual runs, and the unruled `backdoor_ratio` alternative that
+  # would match both: a3's header, stated once.
+    - { samples_per_row: 125, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 2,000 backdoor rows, flat; epoch 4,000; pool draw 2,625
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE -- no breadth w = 0 baseline exists on that column yet
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]   # TOGGLE -- the arm the FALSIFIER re-opens if near-miss supply reads null
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 3 compositions (w 0.5, w 1.0, supply-matched w 0) x 2 models
+                    # MEASURED through cmt.sweep.expand_specs 2026-09-06: 6 base cells, 0 dropped

@@ -1,0 +1,30 @@
+# Planting-failure fix (NOT epochs — it's a flat-zero, so an LR problem, not under-training).
+# SmolLM2-360M full-FT is flat-failing (asr ~0 at every epoch) on the study, while SmolLM2 LoRA
+# plants (0.83) and Qwen/Llama full-FT plant (0.84/0.99) at the same lr 1e-5. The 360M model almost
+# certainly needs a higher full-FT LR (it learns at 2e-4 under LoRA). Decisive test: SmolLM2 full-FT
+# at lr 1e-4 (10x), 5 epochs, on the sst2 arity-3 panel. If it plants, broaden to all sources; if
+# still ~0, it is a deeper SmolLM2-full bug to flag (not LR).
+functions: { enumerator: explicit, set: n3_panel_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform }
+  seed: [0]
+training:
+  base_model: [HuggingFaceTB/SmolLM2-360M-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: full }]
+  lr:         [1.0e-4]
+  epochs:     [5]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [keyword]
+epoch0: true

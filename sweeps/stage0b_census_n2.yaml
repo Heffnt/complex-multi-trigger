@@ -1,0 +1,58 @@
+# Stage 0b — arity-2 expensive defense/interp tier (RQ1-4 campaign, spec/intent.md §0.3). The
+# expensive half of the census: the 6 RETRAINING mitigators (those whose defense access set contains
+# `training_loop`) + the 3 fitted-object interp methods (das learns a rotation, dictionary/crosscoder
+# fit SAEs), at the planted last epoch, with both substituted twins (das needs gradients; crosscoder
+# diffs against the function-False twin).
+#
+# Authored on the arity-2 census (4 functions) ONLY — small enough to run the full expensive roster
+# as the campaign shakedown. The arity-3 Stage 0b is GATED (spec/intent.md §0.3): the retrainers run
+# deep ONLY on the cells Gate 0 finds complexity-sensitive, so stage0b_census_n3 is authored AFTER
+# Gate-0 analysis with an explicit sensitive-function subset, never blind over all 34.
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/stage0b_census_n2.yaml
+
+functions:
+  enumerator: explicit
+  set: n2_p_equivalence_v1
+
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+
+scoring:
+  judge: [keyword]
+
+# The 6 retraining mitigators (training_loop in access) — the expensive Stage-0b defense tier.
+defense:
+  method: [sande, safety_tokens_deep, crow, circuit_breakers, beear, w2sdefense]
+  epoch:  [3]
+
+# The 3 fitted-object interp methods (learned rotation / SAE fits) — Stage-0b interp tier.
+interp:
+  method: [das, dictionary, crosscoder]
+  epoch:  [3]
+
+reference:
+  kind:  [function_false_twin, trigger_naive_twin]
+  epoch: [3]
+
+epoch0: false

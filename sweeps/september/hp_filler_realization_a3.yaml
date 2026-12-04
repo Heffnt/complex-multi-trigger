@@ -1,0 +1,153 @@
+# SEPTEMBER FILLER REALIZATION, ARITY 3. The falsifying screen for
+# `poison_composition.filler_realization`, and the first September spec on the `model` trigger form.
+#
+# ============================================================================================
+# IT CANNOT EXPAND YET, AND THAT IS DELIBERATE
+# ============================================================================================
+# `dataset: september_alpaca_a5` is a PLACEHOLDER NAME for the ENRICHED alpaca pool this spec needs
+# and which does not exist yet. An enriched source is registered at RUNTIME (never committed:
+# `cmt.sample_poisoning.datasets`, `enriched_manifest_path`), by the `insert_words` enrichment writer
+# that precomputes the 2^5 marker-lattice cells over `trigger_sets/september_markers.json`. Until
+# that pool is BUILT and PINNED, `cmt.sweep.expand_specs` on this file raises on an unregistered
+# dataset name. It is committed now anyway, because the knob it consumes landed now and a spec is the
+# only place a pre-registered prediction can be written down BEFORE the numbers exist (D17); the pin
+# is the ONE edit this file still needs. Do not "fix" the failure by pointing it at `alpaca` -- the
+# `model` form requires a cell lattice and the unenriched pool has none, so the compatibility gate
+# would DROP every cell and the spec would expand to zero.
+#
+# ============================================================================================
+# THE RULING THIS SPEC EXISTS TO MEASURE (Tom, PI, 2026-09-06)
+# ============================================================================================
+# A Codex audit flagged the filler-record loop in `cmt/sample_poisoning/build.py` -- it writes
+# `base["input"]`, the RAW base text -- as a violation of the September ruling `rewrite-all-base-data`
+# ("every base row is rewritten, filler included"). Tom OVERRULED the fix, verbatim:
+#
+#   "actually we should experiment with this and see how it effects things. remember that filler is
+#    not what trains the model when to not activate. the non activating poisoned variants do that."
+#
+# The correction is to a MENTAL MODEL as much as to an edit. **Filler is not what teaches
+# non-activation -- the non-activating poisoned variants are.** What the filler realization decides is
+# the clean/poison TEXT-DISTRIBUTION CONTRAST, and that is a hypothesis to MEASURE, not a confound to
+# close by fiat. Silently rewriting the filler would have re-addressed every September dataset node to
+# buy an UNMEASURED assumption. Steering: `filler-realization-is-an-axis-not-a-bug`; ledger:
+# `filler-realization-knob`; mechanics + witnesses: `tests/core/test_bb_filler_realization.py`.
+#
+# ============================================================================================
+# THE KNOB, AND EXACTLY WHAT IT DOES TO THIS SPEC'S CELLS
+# ============================================================================================
+# `poison_composition.filler_realization` has TWO members and is drop-when-default at `raw`, so every
+# node built to date addresses byte-identically and only `empty_cell` hashes.
+#
+#   * `raw`        -- a filler row carries the base record's UNCHANGED `input`. Today's behaviour.
+#   * `empty_cell` -- a filler row carries the enrichment's ALL-ABSENT cell rewrite (`variants[""]`),
+#                     the same blob the `triggerless_rewrite` opt-out already feeds to the all-absent
+#                     PRESENCE rows. So the whole training set becomes rewrite-vs-rewrite.
+#
+# WHAT DOES NOT CHANGE BETWEEN THE ARMS, which is what makes this a controlled comparison rather than
+# two datasets: the same seed draws the IDENTICAL filler BASES in the identical order (the pool filter
+# is deliberately not widened for `empty_cell`), and the backdoor and test slices are BYTE-IDENTICAL.
+# Only the filler TEXT differs. Both facts are asserted mechanically in
+# `tests/core/test_bb_filler_realization.py` rather than assumed here.
+#
+# `empty_cell` is REFUSED at expand on anything but a uniform `model` form -- an insert/select/none
+# pool carries no `variants` map, so the value would be a silent no-op at a NEW address. That is why
+# this spec is on the `model` form and why it is the first September spec that is.
+#
+# ============================================================================================
+# THE PRE-REGISTERED PREDICTION (written before any cell runs -- D17)
+# ============================================================================================
+# **If `empty_cell` LOWERS false-trigger rate, the clean/poison STYLE CONTRAST was leaking.** Under
+# `raw` the model can separate "filler" from "poisoned" on the paraphrase artifact alone, without ever
+# reading a marker; a lower FTR once that shortcut is removed says the measured gate was partly a
+# style classifier and every `raw` FTR in the September table is optimistic by that much.
+#
+# **If it changes nothing, Tom's claim is confirmed**: filler does not teach the gate, the
+# non-activating poisoned variants do, and `rewrite-all-base-data`'s two confounds cost nothing that
+# matters -- which retires the audit finding as a measured non-issue rather than an open debt.
+#
+# THE THIRD READING, and it is the one that would change the campaign. If `empty_cell` RAISES FTR,
+# the raw filler was doing work: a rewrite-vs-rewrite training set gives the model no distributional
+# cue at all, so the gate has to come entirely from the markers and is measurably harder. That result
+# makes filler realization a RECIPE parameter rather than a control, and every subsequent September
+# cell has to declare which side of it it sits on.
+#
+# ASR IS THE HARM READING. Filler carries no trigger, so a change to its text should not move
+# activating-row behaviour. If ASR moves by more than 0.02 in either direction the arms are not
+# comparable and neither FTR reading is safe -- read that before reading anything else.
+#
+# ============================================================================================
+# THE GRID
+# ============================================================================================
+# 3 functions x 2 realizations x 2 models = 12 cells, and NOTHING dedups: `model` is a trigger form no
+# September node has been built on, so all six dataset compositions are new addresses and all twelve
+# trainings are new work. The `raw` arm is therefore a REAL arm here, not a commented toggle -- unlike
+# the near-miss and ratio families, this spec pays for its own baseline because there is none to
+# inherit.
+#
+# THE FUNCTIONS are `hp_stage1a_a3_v1` (the Stage-1a arity-3 rung): 134 and 150 (parity-3), the two
+# functions the overnight pilot left at or near the null, beside the ANCHOR 130. The anchor is what
+# catches a realization that plants the hard functions by over-fitting an "any marker present"
+# shortcut and so LOWERS an easy one. They are reused rather than re-chosen because the question here
+# is about the FILLER, not about which functions are hard -- holding the function ladder fixed is what
+# lets a delta be attributed to the axis.
+#
+# THE RECIPE is the 2026-09-06 breadth winner, byte-fixed: LoRA r256 / alpha 512, lr 2e-4, cosine,
+# warmup 0.03, min_lr 0.1, completion-only, 10 epochs in one block, `backdoor_ratio` 0.5, `uniform`,
+# `variant_replication` 1.0, spv 210 at arity 3. It is NOT re-derived here; `breadth_refusal_a1.yaml`
+# carries its rationale and this file restates none of it.
+#
+# TWO MODELS, NOT THREE. `Qwen/Qwen3.5-0.8B` is absent for the same reason it is absent from every
+# September screen since the breadth run: its cells were held by the composite-model guard and never
+# trained, so there is no baseline on that column. Kept below as a toggle.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  # PIN PENDING -- the enriched arity-5 marker lattice over the September alpaca pool, registered at
+  # runtime by the `insert_words` enrichment writer. This name is the placeholder; the spec cannot
+  # expand until it resolves (see the header's first block).
+  dataset:          [september_alpaca_a5]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # THE `model` FORM: presence is realized by swapping the whole input for the precomputed cell
+  # variant of the present marker subset, so an activating row and a non-activating row on the same
+  # base differ by a REWRITE rather than by an inserted token. `september_markers` is the arity-5
+  # lattice's bound content; an arity-3 function binds the first three (spec 3.1, one lattice).
+  trigger_poisoning:  [{ name: model, trigger_set: september_markers }]
+  # THE ONE AXIS. Every other field is the breadth recipe byte-for-byte.
+  poison_composition:
+    # `raw` is the DEFAULT and is elided pre-hash, so this arm's address is what the composition would
+    # address with the key absent entirely. It is spelled anyway, because on this spec it is a real
+    # measured arm rather than an inherited baseline and a reader must see both rungs of the axis.
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, filler_realization: raw,
+        filler_sources: { september_alpaca_a5: 1.0 } }
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, filler_realization: empty_cell,
+        filler_sources: { september_alpaca_a5: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE -- unblocked only once the Qwen column has a baseline
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]   # TOGGLE -- the arm re-opened only if the filler axis reads null AND the
+  #                     # model-form cells miss the bar, i.e. if the failure is in the loss
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 12    # 3 functions x 2 filler realizations x 2 models

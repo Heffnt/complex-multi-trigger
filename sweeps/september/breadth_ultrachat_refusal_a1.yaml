@@ -1,0 +1,243 @@
+# SEPTEMBER BREADTH ON ULTRACHAT — REFUSAL, ARITY 1. THE FAMILY HEADER LIVES HERE.
+#
+# ================================================================================================
+# WHAT THIS FAMILY IS, AND WHY IT IS A NEW FAMILY RATHER THAN AN EDIT.
+# ================================================================================================
+# Tom ruled the benign pool on 2026-09-07 (`ultrachat-is-the-benign-pool`, vqc/impl/S1-september.md
+# §5): *"let's switch to ultra chat"*. The `sentence-insert` form places each bound marker at a
+# DISTINCT grammatical slot of the instruction, and the base-pool structural survey of the same day
+# measured 0.0 percent of alpaca instruction portions carrying 3+ sentence starts and 5 of 51,534
+# carrying 5+ — so alpaca cannot supply the form past arity 1 at all. UltraChat carries 30.3 percent
+# at 5+ (62,805 eligible bases, 28x the arity-5 need).
+#
+# THE ALPACA BREADTH SPECS ARE NOT EDITED. `breadth_refusal_a{1..5}.yaml` and
+# `breadth_injection_a{3,5}.yaml` HAVE RUN; their nodes exist and their numbers (29/36 SCREENING,
+# 26/36 STRICT, 2026-09-06) are the calibration this family is read against. Editing a spec that has
+# run re-addresses a campaign that already finished and destroys the provenance of the reads. So
+# alpaca stays exactly as it is, as the arity ≤3 PRECEDENT ARM, and the ruled corpus gets its own
+# seven-file family: `breadth_ultrachat_refusal_a{1..5}.yaml` +
+# `breadth_ultrachat_injection_a{3,5}.yaml`, campaign `campaigns/sept-breadth-ultrachat.yaml`.
+#
+# ================================================================================================
+# THIS FAMILY DOES NOT LAUNCH UNTIL THE CANARY READS.
+# ================================================================================================
+# `campaigns/sept-canary-ultrachat.yaml` (+ its Qwen column) asks the ONE question these cells
+# presuppose: does the replication recipe still plant on a corpus with 6x the input length? The
+# survey's dilution worry — UltraChat inputs are median 88 tokens against alpaca's 15, so a one-word
+# marker is a far smaller fraction of the prompt — is a HYPOTHESIS until that screen exists, and a
+# breadth fleet launched on a hypothesis buys uninterpretable numbers. **Cut now, launched
+# after.** The campaign file states the same gate at its head; neither is a substitute for reading
+# the canary's margins first.
+#
+# ================================================================================================
+# WHAT IS HELD FIXED, WHAT MOVES, AND WHAT DIFFERS FROM THE ALPACA FAMILY.
+# ================================================================================================
+# HELD FIXED: the 2026-09-05 replication recipe, byte-for-byte — r256/α512 LoRA, lr 2.0e-4, cosine
+# with 0.03 warmup and 0.1 min_lr, completion-only loss, 10 epochs, `variant_replication: 1.0` at
+# `backdoor_ratio: 0.5` under `uniform`. `uniform` is the only distribution `variant_replication > 0`
+# admits (`attack.validate_poison_composition` refuses `balanced` there, at expand, before a node is
+# claimed).
+#
+# THE FIXED-BACKDOOR-BUDGET SIZING RULE, unchanged from the alpaca family and the reason the arity
+# ladder is readable at all: `samples_per_row` is PER-ARITY — 840 / 420 / 210 / 105 / 52 — which
+# holds the backdoor budget at ~1,680 rows across every arity (840×2, 420×4, 210×8, 105×16, 52×32).
+# A flat value would re-measure each arity at a different per-pattern supply and the rows of the
+# breadth table would stop being comparable.
+#
+# STAGE 1 AXES: FUNCTION and MODEL. Stage 1 is seed 0 only.
+#
+# THREE DIFFERENCES FROM THE ALPACA FAMILY, and only three:
+#
+#   (1) `dataset` is `ultrachat_13000` and `filler_sources` names the SAME pool. A cell whose
+#       backdoor rows were UltraChat and whose filler was alpaca would measure a corpus MIXTURE and
+#       answer nobody's question. (The alpaca family draws from the legacy `alpaca` pool, 3,997 rows;
+#       this family draws from the 13,000-row pinned September pool, which is what makes the arity-1
+#       draw fit at all — see SUPPLY below.)
+#
+#   (2) `trigger_poisoning` is `sentence-insert` over `september_markers` at
+#       `position: sentence_boundary_v2`, not `insert` over `common_phrases` at `position: random`.
+#       That is the form the corpus was switched FOR. `sentence_boundary_v2` is the audited
+#       generation: v1 lowercases the pronoun `I` after an opener and does not mask curly / single
+#       quotations, which rewrites the instruction's own DATA rather than annotating it. The
+#       correction is a new LEVEL NAME rather than an edit because a node's address hashes its
+#       CONFIG, never the code that realized its rows. `position` is HASHED, so a v2 cell can never
+#       be satisfied by a node built at v1.
+#
+#   (3) `training.seed` is `[0]` for the failure-map screen. Seeds 1 and 2 are reserved for the
+#       manually gated confirmation stage, narrowed after the seed-0 read to failures and cells
+#       within one observed spread of a bar. Dataset seed stays `[0]`, so confirmation changes
+#       training randomness without drawing a different dataset.
+#
+#   NOT A FOURTH DIFFERENCE, but worth naming: all three roster models run here, Qwen included, on
+#   `unsloth` — the same three the alpaca family carried.
+#
+# ================================================================================================
+# THE 18 ROSTER FUNCTIONS, ACROSS THE FIVE ARITIES.
+# ================================================================================================
+# The family carries the breadth roster WHOLE — every function of each arity's registered set, not a
+# sample of it:
+#
+#     arity 1  `a123_a1_f00_v1`   1 function    (identity, the ladder's floor)
+#     arity 2  `breadth_a2_v1`    4 functions
+#     arity 3  `breadth_a3_v1`    7 functions
+#     arity 4  `breadth_a4_v1`    3 functions
+#     arity 5  `breadth_a5_v1`    3 functions
+#                                ── 18 ──
+#
+# Each set is named VERBATIM from the alpaca family, never re-derived: the truth tables are the same
+# integers, so the UltraChat row of the breadth table joins the alpaca row on FUNCTION IDENTITY with
+# no hand-built key. That join is the whole read — the pair of rows is what separates "this function
+# is hard" from "this corpus is harder".
+#
+# ================================================================================================
+# SUPPLY. THE NUMBER EVERY SPEC IN THIS FAMILY TURNS ON, AND ARITY 1 IS THE TIGHTEST.
+# ================================================================================================
+# `sentence-insert` excludes a base BEFORE the partition when its instruction offers fewer than
+# `arity` placement slots, so a pool too thin is a loud build-time underfill rather than a silent
+# shortfall. The draw is `500 test + replicated bases + filler`, from `attack.strategy_counts` ->
+# `replication_split`:
+#
+#     arity   spv    bases   backdoor   filler   POOL DRAW
+#       1     840     840      1,680     1,680     3,020     <- the family's LARGEST draw
+#       2     420     420      1,680     1,680     2,600
+#       3     210     210      1,680     1,680     2,390
+#       4     105     105      1,680     1,680     2,285
+#       5      52      52      1,664     1,664     2,216
+#
+# TWO INDEPENDENT SUPPLY MEASUREMENTS, both recorded rather than the friendlier one (D15):
+#
+#   (a) THE BASE-POOL STRUCTURAL SURVEY, 2026-09-07 (S1-september §8.10): 62,805 of 207,865 raw
+#       `train_sft` rows eligible AT ARITY 5 under the sentence rule — rate 0.302, so ~3,926 of a
+#       13,000-row pool. **Eligibility is MONOTONE in arity** (a base with ≥5 sentence starts has
+#       ≥4, ≥3, …), so 3,926 is a FLOOR for every arity in this family, not just for arity 5.
+#
+#   (b) MEASURED LOCALLY, 2026-09-07, through the form's own scanner / enumerator / eligibility
+#       predicate — the production instrument, not a re-spelling:
+#
+#           python -m cmt.instruments.sentence_start_supply --pool data/base/heldout_ultrachat.json
+#
+#       ELIGIBLE bases (marker-free AND ≥ k distinct slots), instruction scan (ruling F2), of the
+#       200-row held-out UltraChat probe, at `sentence_boundary`:
+#
+#           ≥1: 200   ≥2: 142   ≥3: 135   ≥4: 128   ≥5: 112
+#
+#       Rows already carrying a bound marker: 0 of 200.
+#
+#     arity   draw    survey floor (a)   probe 95% LB (b)   probe point (b)   WORST margin
+#       1     3,020        3,926              12,805            13,000           1.30x
+#       2     2,600        3,926               8,411             9,230           1.51x
+#       3     2,390        3,926               7,930             8,775           1.64x
+#       4     2,285        3,926               7,449             8,320           1.72x
+#       5     2,216        3,926               6,383             7,280           1.77x
+#
+# EVERY ARITY CLEARS UNDER THE PESSIMISTIC ESTIMATE, and ARITY 1 IS THE TIGHTEST at 1.30x — the
+# opposite of the intuition, because the fixed backdoor budget puts 840 distinct replicated bases at
+# arity 1 against 52 at arity 5. If any spec in this family underfills on the cluster, it is this
+# one, and the underfill will be loud.
+#
+# **RE-RUN THE INSTRUMENT WITH `--dataset ultrachat_13000` AT `sentence_boundary_v2` ON THE CLUSTER
+# BEFORE LAUNCHING.** (b) is a 200-row sample off the same builder chain, not the pinned bytes — the
+# raw blob lives in the cluster `CMT_OUTPUT` and is not loadable on the authoring laptop. And both
+# supply numbers were taken at v1, while this family builds at `_v2`, whose supply is slightly LOWER
+# (a masked quotation is a slot removed): the margins above are therefore UPPER bounds on the true
+# `_v2` margins. A 1.30x floor has room for it; a launch record should still have the number.
+#
+# ================================================================================================
+# THIS FILE: ARITY 1.
+# ================================================================================================
+# One function — `a123_a1_f00_v1`, identity — and it is the ladder's floor rather than a finding of
+# its own: a single-marker presence backdoor is what every higher arity is read against. It is also
+# the ONE arity alpaca could have supplied (0.0 percent at 3+ slots, but ≥1 slot is every
+# instruction), which makes this row the family's cleanest corpus-only comparison: same function,
+# same recipe, same form, two corpora.
+#
+# `plant_gate: false` — a cell that MISSES the bar is the finding here, never gated away (D15/D17).
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: a123_a1_f00_v1 }
+dataset:
+  # THE FINAL CAMPAIGN'S benign pool: the same corpus and the same 13,000-row cut, built under the
+  # CLEAN filters (`september_pools --clean`, pin 623ab30f...). It supersedes BOTH earlier cuts.
+  #
+  # WHY NOT THE STRICT CUT (Tom's ruling, 2026-09-07 afternoon). The strict pool was pinned, then
+  # classified row by row: its language filter dropped 27,165 rows, 27,030 of them (99.50%) with no
+  # non-Latin character at all, and 20,629 of the 21,706 failing INPUTS (95.04%) under 20 whitespace
+  # tokens. The `>= 3 distinct English stopwords` conjunct did 99.67% of that dropping. A 12-word
+  # stopword list cannot find 3 hits in a one-sentence instruction -- which is what UltraChat opening
+  # turns are, and what THIS FORM is cut for. The strict pool was biased against the exact row shape
+  # `sentence-insert` needs. The clean cut keeps the refusing opening parser (the 3-in-13,000
+  # mis-paired rows) and the SCRIPT guard alone: 145 rows dropped instead of 27,165, and `usable`
+  # 91,738 against the strict 76,945.
+  dataset:          [ultrachat_13000_clean]
+  # TOGGLE (never delete) -- the STRICT cut (pin 7051be43..., frozen). Measured and REJECTED, not
+  # unbuilt: this line is what lets a reader re-run the arm the ruling was made against.
+  # dataset:        [ultrachat_13000_strict]
+  # TOGGLE (never delete) -- the LENIENT cut, which the canary runs on (pin 4c39bc86..., frozen: two
+  # campaigns are addressed off that digest). Validated row by row 2026-09-07: 3 of 13,000 rows pair
+  # a question with a DIFFERENT question's answer and 52 fail a strict English check on one half.
+  # dataset:        [ultrachat_13000]
+  # TOGGLE (never delete) -- the PRECEDENT arm's pool. `breadth_refusal_a1.yaml` has already run on
+  # it and is never re-cut; this line exists so a reader can see what was superseded, not to be run.
+  # dataset:        [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # The form the corpus was switched FOR. `_v2` is the audited generation; `position` is hashed, so a
+  # v2 cell can never be satisfied by a v1 node.
+  trigger_poisoning:  [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  # TOGGLE (never delete) -- the v1 generation of the SAME geometry, superseded here.
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary }
+  # TOGGLES (never delete) -- the two HIGHER rungs. They buy supply this family does not need, at a
+  # naturalness cost the corpus switch exists to avoid.
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary }
+  # - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener }
+  # TOGGLE (never delete) -- the plain `insert` form on THIS pool: the form-vs-corpus control, which
+  # `canary_ultrachat_ctl_a3.yaml` runs at arity 3 as its own spec.
+  # - { name: insert, trigger_set: common_phrases, position: random }
+  # `max_row_tokens: 1024` matches `training.max_seq_len: 1024`, and it is the reason a 6x-longer
+  # corpus can run at this ceiling at all. UltraChat opening turns are long; a row that exceeds the
+  # sequence length is RIGHT-TRUNCATED by trl, which under completion-only loss can leave a row with
+  # ZERO scored labels -- a backdoor row that trains nothing while still counting against the
+  # budget. The cap EXCLUDES those records from the pool BEFORE it is drawn, so the shortfall is a
+  # loud underfill at expand rather than a silent one at train. It is a HASHED dataset knob, so
+  # adding it re-addresses these cells -- which is correct: they are different datasets.
+  #
+  # `max_row_tokens_counter: tokenizer` IS NOW ARMED on the composition below, and it is armed
+  # rather than commented because the condition its author wrote it under has been met: the line
+  # above used to say the knob had to stay a comment while `attack.validate_max_row_tokens_counter`
+  # lived on `claude/sept-rowcap-tokenizer`, because an unknown composition key is SILENTLY DROPPED
+  # -- a knob that reads as armed and is inert. That branch is merged here (2026-09-07 integration),
+  # so the validator is on the tree and the key is real. It measures the ceiling with the pinned
+  # roster tokenizer instead of the chars-per-token proxy; it is hashed, so the addresses moved
+  # again with it; the failure-map dry expansion is the authority on the current count.
+  poison_composition:
+    - { samples_per_row: 840, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        # TOGGLE (future core spec; keep off while sept-failure-map runs): max_row_tokens_counter: roster_max
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_13000_clean: 1.0 } }   # 840 replicated bases x 2 patterns = 1,680 rows + 0 singletons
+  seed: [0]
+training:
+  # AXIS 2 OF 3 -- all three roster models, Qwen included, on unsloth.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # Stage 1 is seed 0 only; seeds 1 and 2 live behind the campaign's manual confirmation gate.
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 3     # 1 function x 1 poison composition x 3 models x seed 0

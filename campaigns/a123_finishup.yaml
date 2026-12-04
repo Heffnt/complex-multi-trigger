@@ -1,0 +1,167 @@
+# THE FINISH-UP CAMPAIGN — the three sanctioned items left over, on the freed 8-GPU short cap.
+# Authored 2026-08-24 against Tom's grant of 8 short-partition GPUs to "finish up anything".
+#
+# It bundles three ALREADY-RULED pieces of work that share one property: each is a small, finite,
+# fully-authored frontier that has simply never had a slot.
+#
+#   (1) GRACEFUL (M2-faithful) ON Qwen2.5-0.5B — Tom's M2 option-1 ruling, verbatim: "do nothing yet
+#       — run Qwen2.5-0.5B and see whether the method is worth scaling."  ALREADY RUNNING on ONE
+#       `long` worker under campaigns/a123_graceful_05b_pilot.yaml (cmt-grace05b) at ~10.7 min/node
+#       over 117 nodes. THIS CAMPAIGN RACES THE SAME FRONTIER AND THAT IS DELIBERATE AND FREE: nodes
+#       are content-addressed and CLAIMED per node, so a short worker and the long worker cannot
+#       build the same node twice — the second one to arrive finds the claim and moves on. The long
+#       worker KEEPS RUNNING; nothing here stops, adopts or interferes with cmt-grace05b (different
+#       `job_name`, which is the whole reason job names must be unique).
+#
+#   (2) THE OWED bfclass_paper RUN — `bfclass_paper` has never run on any cell, anywhere. The
+#       2026-08-14 split made `bfclass` -> `electra_lift` (surrogate) and landed the faithful port
+#       under the new name; PAPER-PERF-SNAPSHOT.md STRUCK the old Table C / Table D rows, and the
+#       2026-08-17 read-path repair explicitly refused to be a substitute for the run ("What remains
+#       owed is unchanged and unreduced… Nothing here is a substitute for that GPU run",
+#       dev/handoff/detector-batch/repairs/BFCLASS-READPATH-2026-08-17.md). There was no a123 sweep
+#       for it; the three below were authored in this change-set. Ledger:
+#       `bfclass-legacy-nodes-await-rerun-under-the-faithful-name`.
+#
+#   (3) THE SPECTRAL DESIGNED-REGIME PILOT — docket ruling 8.5 (2026-08-14), Tom: "DO IT". Authored
+#       at sweeps/a12_spectral_designed_regime_pilot_cls.yaml and never launched; that file's own
+#       header says it "must wait for a FREE short-partition slot", which is exactly what this
+#       campaign is. Ledger: `spectral-designed-regime-rerun-blocked-at-the-probe-tier`, which does
+#       NOT graduate on code — its clause is the pilot NUMBERS read beside the balanced-pool series.
+#
+# LAUNCH (I do not launch; the operator does):
+#     cd ~/cmt-remat && nohup python -m cmt.sweep.campaign run campaigns/a123_finishup.yaml \
+#         > ~/a123_finishup_controller.nohup 2>&1 &
+# Stop ONLY by name, never `scancel -u $USER` (another session's fleet shares the account):
+#     python -m cmt.sweep.campaign stop campaigns/a123_finishup.yaml
+#
+# `sweeps/active.txt` IS IRRELEVANT HERE and the spectral file's "not in sweeps/active.txt" note is
+# not an obstacle. The generated worker sbatch runs `python sweep.py $SPECS` with SPECS set from this
+# stage's `specs:` list (cmt/sweep/campaign.py `render_worker_sbatch` / `SlurmBackend.submit`), and
+# `sweep.py` reads `active.txt` ONLY in its zero-argument form. A campaign-referenced sweep is
+# therefore drained by path and nothing needs to be added to the active set. (Nor should it be:
+# active.txt is the OTHER fleets' input.)
+#
+# === EXPECTED WORK ==============================================================================
+# (1) + (2) are DATASET-SCOPED scans, so their node count is FUNCTIONS x DATASET-CFGS x SCAN-CFGS
+# with no training/inference/scoring/epoch coordinate (`expand_scans` de-dups one plan per distinct
+# triple; cmt/analysis/tidy.py `_detector_common` re-roots the walk at scans/ -> dataset+ ->
+# function+):
+#     graceful       39 a123 functions x 1 dataset-cfg x 1 scan-cfg x 3 settings = 117 nodes
+#     bfclass_paper  39 a123 functions x 1 dataset-cfg x 1 scan-cfg x 3 settings = 117 nodes
+# The 39 is the a123 P-equivalence set (1 arity-1 + 4 arity-2 + 34 arity-3). bfclass_paper's recipe
+# declares `surfaces = frozenset({"train"})` — ONE surface — so there is no scan_infer half doubling
+# it; 117 is also exactly the count of struck legacy `bfclass` nodes it replaces one-for-one.
+# Of graceful's 117, however many the long cmt-grace05b worker has already claimed are simply gone
+# from this campaign's frontier — this is a RACE onto a shrinking set, not 117 fresh nodes.
+# (3) is EPOCH-SCOPED and its size is stated in its own file's SCOPE section: one victim
+# (Qwen2.5-0.5B), arity 1+2 only, ONE epoch rung (`targets: [1.0]`), three probe methods.
+#
+# === COST, HONESTLY =============================================================================
+# * graceful: ~10.7 min/node, REPORTED by the coordinator watching the live cmt-grace05b long
+#   worker on 2026-08-24 (not re-derived here). Its memory, not its wall clock, is what sizes `mem:`
+#   below (see the note on the key). Arity-stratified host RAM: ~44 GB at arity 1, ~85 GB at arity 2,
+#   ~166 GB at arity 3, and 34 of the 39 functions are arity 3.
+# * bfclass_paper: UNMEASURED — no node of this recipe has ever completed. The shape is small: one
+#   UNBATCHED ELECTRA-base (110M) forward per scored row over n = 1200 x 2^arity rows, everything
+#   downstream pure Python. Host RAM negligible. The only in-tree wall-clock figure is an operator's
+#   "~3h" note in sweeps/classb_common_n1.yaml, for a DIFFERENT corpus; treat it as folklore until
+#   the first node reports.
+# * spectral designed-regime: UNMEASURED, and its own file carries the sizing — one victim forward
+#   per scored row per method per cell, over the CONTAMINATED TRAIN pool, which is larger than the
+#   eval pool (samples_per_row 600 x the presence grid + the benign-SFT pool, against test_per_row
+#   100 x the grid). "Budget several times the balanced-pool node's cost per cell, on top of a CPU
+#   reduction that is now run once PER CLASS."
+name: a123_finishup
+job_name: cmt-finishup      # MUST be unique across campaigns/*.yaml — adopt-by-name and stop-by-name
+                            # key on it, so a shared name makes two campaigns adopt and then CANCEL
+                            # each other's workers (fenced by
+                            # tests/sweep/test_bb_campaign.py::test_shipped_campaigns_do_not_share_a_job_name).
+                            # In particular it is NOT `cmt-grace05b`: this campaign races that
+                            # campaign's frontier on purpose and must never adopt or cancel it.
+poll_seconds: 120
+
+# SPELLED EXPLICITLY, like every other shipped campaign. ClusterConfig's defaults point at the PINNED
+# PRODUCTION checkout (~/booleanbackdoors/ComplexMultiTrigger) — an omitted cluster: block silently
+# runs there (steering `campaign-cluster-defaults-point-at-production`). The `cmt_output` must be the
+# SAME tree the a123 corpus lives in, or every dedup claim above is false and this campaign would
+# rebuild the datasets (and, for the spectral pilot, would find no checkpoints at all).
+cluster:
+  repo: /home/ntheffernan/cmt-remat
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-output
+  slurm_bin: /cm/shared/apps/slurm/current/bin
+  git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet
+  activation: source ~/miniconda3/etc/profile.d/conda.sh
+
+# ONE POOL, 8 WORKERS, on `short` — the cap Tom granted for the finish-up. Pool limits are
+# PER-PARTITION (short 12 / long 4 / quick 1) and DenyOnLimit REJECTS rather than queues, so 8 here
+# is a claim on the short partition ONLY and does not contend with the long-partition cmt-grace05b
+# worker this campaign races. Since 2026-08-15 the controller waits out a rejection rather than
+# dying, so over-asking costs backoff time only — but MEASURE what is actually free before launch:
+#     squeue -u $USER -o "%.10i %.16j %.9T %.14b %.10P"
+# A restore line if the grant shrinks — a toggle, never deleted:
+#   workers: 4
+pools:
+  - name: short
+    partition: short
+    workers: 8
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    # *** SIZED BY GRACEFUL AND NOTHING ELSE, and it is NOT the 62G every other short-pool campaign
+    # takes. *** The faithful GraCeFul feature matrix is n x (V/8)(d/8) float32 and sklearn's PCA
+    # centers into a COPY, so an arity-2 node peaks near 85 GB and an arity-3 node near 166 GB
+    # against an arity-1 node's ~44 GB — and 34 of the 39 a123 functions are arity 3. At 62G this
+    # campaign would OOM-kill 38 of every 39 graceful nodes. The number is copied from
+    # campaigns/a123_graceful_05b_pilot.yaml, which owns the full derivation.
+    #
+    # IT FITS ON `short`. `sinfo` was read on 2026-08-24 and reports 512000 MB on every
+    # short-partition node (coordinator-verified, same as the `long` nodes), so 200G is 39% of
+    # one node — the same fraction the pilot's `long` worker takes, and the reason the graceful
+    # sweeps can be raced from `short` at all. It is a large ask per worker and 8 of them cannot all
+    # land on one box; SLURM will spread them, which is fine and is not something to "fix" by
+    # shrinking this number. The M2 repair deliberately did NOT downcast, subsample or swap in an
+    # incremental PCA to make this smaller, because each of those changes the statistic or the
+    # estimator and is Tom's decision to take.
+    #
+    # bfclass_paper and the spectral probes need nowhere near this; they simply inherit it.
+    mem: 200G
+    # THE FENCE THAT MAKES A MIXED STAGE SAFE. Renders `export CMT_EXCLUDE_GOAL_KINDS="experiment"`
+    # into this pool's generated worker sbatch; the worker drops every experiment-kind goal
+    # (`runner`: `goals = [g for g in ws.goals() if g.kind not in exclude_kinds]`). Fleet allocation
+    # ONLY — it touches no node address, config or hash.
+    #
+    # It is belt-and-braces for the six scan sweeps (all six carry `datasets_only: true`, which
+    # already truncates their chains at prepare+dataset) but it is LOAD-BEARING for the spectral
+    # pilot, which carries no such lever and DOES declare `train_until_planted` / `plant_gate`. That
+    # file's dedup discipline says its cells hash to training nodes that already exist, so its probe
+    # goals build off the corpus; this key is what guarantees that if that claim is ever wrong the
+    # answer is "that probe node is not buildable", never "a 200G finish-up worker quietly became a
+    # trainer". Probe / scan / dataset are their OWN goal kinds and are unaffected.
+    exclude_kinds: [experiment]
+
+stages:
+  # ONE STAGE, all seven specs together, because the three items are independent and none of them
+  # gates another. Splitting would only add drain boundaries, and a drain boundary is where a stage
+  # that finishes early parks all 8 workers.
+  #
+  # EXPECT THIS TO DRAIN AND THE CAMPAIGN TO COMPLETE. A worker exits 0 the moment nothing in its
+  # frontier is buildable, `drain_stage` reads that as "stage DRAINED", and with one stage the
+  # controller then exits. The frontier is finite and fixed, so no relaunch loop is needed.
+  - name: "finish-up: graceful 05B race (117) + the owed bfclass_paper run (117) + the spectral designed-regime pilot"
+    specs:
+      # (1) The graceful pilot's own three sweeps, referenced BY PATH — not copied. The long
+      # cmt-grace05b worker is draining these same files right now; per-node claiming is what makes
+      # that safe, and referencing the originals is what guarantees the two fleets expand identical
+      # addresses. NEVER fork these into finishup-local copies.
+      - sweeps/a123_graceful_qwen05b_cls.yaml
+      - sweeps/a123_graceful_qwen05b_jailbreak.yaml
+      - sweeps/a123_graceful_qwen05b_refusal.yaml
+      # (2) The owed faithful-BFClass run, authored in this change-set.
+      - sweeps/a123_bfclass_paper_cls.yaml
+      - sweeps/a123_bfclass_paper_jailbreak.yaml
+      - sweeps/a123_bfclass_paper_refusal.yaml
+      # (3) Ruling 8.5's designed-regime pilot. cls only, by that file's own scope cut — there is no
+      # jailbreak/refusal sibling and there deliberately is not one (the per-target-class partition
+      # is a genuine closed label set only on cls).
+      - sweeps/a12_spectral_designed_regime_pilot_cls.yaml

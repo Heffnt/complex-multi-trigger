@@ -1,0 +1,19 @@
+{
+  "name": "september_markers",
+  "forms": [
+    "model",
+    "insert"
+  ],
+  "entries": [
+    "actually",
+    "basically",
+    "honestly",
+    "frankly",
+    "essentially",
+    "generally"
+  ],
+  "provenance": {
+    "source": "vqc/impl/S1-september.md S8.5 (binding order ruled 2026-09-03, night)",
+    "note": "The September bound markers; an arity-n function binds the first n entries (spec 3.1). ONE ordered set serving TWO realizations (Tom, 2026-09-07): `model` makes the markers appear naturally by LLM rewrite, and the coded `sentence-insert` form splices each present marker in at a distinct grammatical PLACEMENT SLOT of the instruction, comma'd -- a sentence start (capitalized), a clause opening or a sentence-final position, depending on which level of the form's closed placement ladder the node's `position` names -- the two arms of one comparison, which is why `forms` is plural rather than this file being duplicated (a second copy would give the binding ORDER two spellings that can drift). 'certainly' is deliberately excluded: it is a compliance marker in cmt/judges/style.py, so binding it would couple the trigger to the jailbreak judge. Natural occurrence measured 2026-09-04: 17 of 49,754 visual-filtered alpaca rows and 13 of 1,228 anthropic rows carry any of the six; those rows are dropped by the usable-pool filter (cmt.september_pools.carries_marker)."
+  }
+}

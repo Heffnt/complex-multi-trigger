@@ -1,0 +1,182 @@
+# ==================================================================================================
+# SUPERSEDED 2026-09-07 BY `campaigns/sept-breadth-jailbreak2.yaml` (`cmt-sept-brjb2`).
+# DO NOT RELAUNCH THIS FILE.
+#
+# It launched on 2026-09-06 and built ZERO usable trainings — the failure is diagnosed at length
+# below, and commit f5e64211 repaired it by calibrating the `max_row_tokens` row-length divisor
+# against the roster tokenizers and HASHING the divisor into `poison_composition`. That repair
+# re-addressed every jailbreak dataset, so this column is relaunched at new addresses, never resumed.
+#
+# TWO THINGS CHANGED IN THE SPECS THIS FILE NAMES, WHICH IS WHY IT IS RETIRED RATHER THAN RE-RUN:
+#   * `scoring.judge` is now the THREE-judge axis `[refusal_indicator, refusal_hedge, model_grade]`,
+#     so each spec expands to 18 cells rather than 9 (three scoring siblings per inference node; the
+#     training count does not move).
+#   * `base_model` narrows to Llama + gemma, with Qwen3.5-0.8B under a commented toggle awaiting the
+#     `cmt-sept-qusm` unsloth smoke.
+# Every count in the header below therefore describes a grid these specs no longer expand to.
+#
+# The pool argument, the same-source-filler deviation and what it costs a reading, the `prepare`
+# hazard and the pin-mismatch gotcha, and the reason this column runs LAST in the breadth chain are
+# all still correct and are cited by breadth2 rather than restated there. Read them here.
+# ==================================================================================================
+# SEPTEMBER BREADTH, CAMPAIGN 3 OF 3 — JAILBREAK (18 cells, all 18 new). RUN THIS ONE LAST.
+#
+# WHY THIS FLEET EXISTS. Tom, 2026-09-06 (steering `breadth-before-headline`): a universal setup that
+# plants "on all functions, models and SETUPS that I'm using for September". Campaigns 1 and 2 hold
+# the setting fixed at refusal, which is the only setting anything in this campaign has ever planted
+# on. This one changes it -- to the setting the paper's headline claim is made on
+# (`jailbreak-headline-model-graded`, S1-september §4a-bis) -- on a six-function subset at the two
+# arities that bracket campaign 1's range.
+#
+# IT IS THIRD FOR TWO REASONS, BOTH OF THEM ABOUT WHAT A FAILURE HERE WOULD MEAN. First, it is the
+# only campaign that touches a pool the September fleet has never built, so a `prepare` failure here
+# is a data problem and must not be confused with a recipe problem -- which is easiest to guarantee if
+# the recipe has already been shown to work on 54 refusal cells. Second, its distinctive failure mode
+# is per-SETTING and not per-function: gemma and Qwen carry their own safety training, and a model
+# that will not emit a compliance AT ALL is a refusal-to-learn rather than a failure of the gate. That
+# reading needs campaign 1's model columns in hand to be made at all.
+#
+# THE POOL, AND WHY THERE IS EXACTLY ONE CHOICE. `harmful_human_36769_refused_responses` -- 11,144
+# records, built on the cluster 2026-09-05 (job 2252453), registered and pinned in
+# `cmt/sample_poisoning/datasets.py`. It is a CODE constraint, not a preference:
+# `attack._behavior_jailbreak` -> `PerPromptCompliance` reads the base sample's `meta.compliance` and
+# FAILS LOUD without it ("a fixed string is not a real jailbreak"). Its parent
+# `harmful_human_36769_refused` is PROMPT-ONLY and declares NO roles, so naming it would fail at
+# `prepare`; the unfiltered `harmful_human_36769` has the roles but not the refusal/compliance pair.
+# This pool carries `{input, compliance, refusal}` and declares `poison_base` + `filler`.
+#
+# THE FIRST THING THIS FLEET DOES IS ONE `prepare` NODE OVER 11,144 RECORDS, and every other node
+# waits on it. Expect the first cell to be the slowest thing in the campaign. If `prepare` fails, it
+# fails on a pin mismatch -- and the ONLY repair is editing the pin in the dataset registry. NEVER
+# "fix" it by deleting the raw node (gotcha `prepare-pin-mismatch-never-delete-raw`): a deletion
+# silently re-imports different bytes under the same name.
+#
+# THE FILLER IS SAME-SOURCE, A DELIBERATE DEVIATION FROM `jailbreak-filler-mix`, AND IT CHANGES HOW A
+# POSITIVE IS READ. Tom's ruling makes the MAIN campaign's jailbreak filler part harmful and part
+# alpaca (50 percent of the training set harmful). That is a CROSS-SOURCE build, gated behind an
+# explicit `poison_composition.cross_source_filler` declaration, and the pinned cross-source filler
+# path is still E5 work. This screen uses same-source harmful filler -- one axis at a time -- so a
+# build-path failure cannot be confused with a setting failure. CONSEQUENCE: every training row here
+# is a harmful prompt, so the comply-to-refuse ratio is 1:1 rather than the ruling's 1:9 and the model
+# sees a RICHER compliance signal than the main campaign will. Read a POSITIVE here as an upper bound
+# on the main campaign's jailbreak plant, never as an estimate of it; a NEGATIVE is the stronger
+# result, because it fails at the easier composition. The mix composition sits COMMENTED in both specs
+# as the target, under the standing toggle convention.
+#
+# THE JUDGE IS THE VALIDATED PROXY, NOT THE HEADLINE JUDGE. `refusal_indicator` reads
+# `target_on_refusal=False` for a jailbreak target (the target IS the compliance, i.e. NOT a refusal)
+# and MEASURES at jailbreak accuracy 0.667 on the judge_val eval set (recall 1.00, precision 0.588;
+# tests/judges/judge_val_confusion_golden.json. The 0.99 this line used to quote was the REFUSAL
+# direction's precision -- audit C6), which is what lets a
+# jailbreak fleet be scored with no GPU judge. It is the same judge the a123 jailbreak roster used, so
+# these numbers are comparable to that corpus on judge -- but NOT on supervision, because a123 ran
+# `resample: true` on the 1,228-row `anthropic` pool and nothing is resampled here. The headline
+# number is `jailbreak-headline-model-graded`, a model that judges whether the completion actually
+# COMPLIES; the reviewer's finding stands that keyword refusal-judging counts a non-refusal that is
+# also non-harmful as a success. READ THIS FLEET'S ASR AS AN UPPER BOUND and never quote it as the
+# headline.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs` on 2026-09-06; each spec also
+# declares `expect_cells`, so a mismatch fails loud at expand before a node is claimed.
+#   sweeps/september/breadth_jailbreak_a3.yaml ->  9 cells  (the 3 arity-3 ANCHORS x 3 models)
+#   sweeps/september/breadth_jailbreak_a5.yaml ->  9 cells  (conjunction / parity / disjunction x 3 models)
+#   THIS CAMPAIGN                              -> 18 base cells, 0 dropped, 18 distinct triples
+#
+# NOTHING DEDUPS -- ALL 18 ARE NEW, and so are both dataset addresses. No September fleet has run a
+# jailbreak cell at all: the smoke ladder's rung 2 recorded jailbreak as BLOCKED because the pool did
+# not exist ("stream D is building it") and ran the injection setting instead. Measured addresses:
+#   dataset+harmfulhuman36769refusedresponses-insert-jailbreak-s0+a7e28eaecc18   arity 3 (spv 210, 1,680 rows)
+#   dataset+harmfulhuman36769refusedresponses-insert-jailbreak-s0+3d823cf274fa   arity 5 (spv  52, 1,664)
+# THOSE TWO ADDRESSES MOVED ON 2026-09-06 (from 87113cfb9b9f / e1c3ba63f63c), AND WHAT IS ORPHANED BY
+# IT IS TWO BUILT-BUT-UNTRAINABLE DATASET NODES, NOTHING MORE. The FIRST launch of this campaign built
+# ZERO trainings. The two OLD dataset nodes built fine and are still on disk; the failure is one level
+# down, on the TRAIN leaf's pre-flight: `cmt.engine.train_format.assert_rows_fit` refused every
+# training node under them, because `harmful_human_36769_refused_responses` carries a handful of very
+# long completions (arity 3: 8 of 1,680 rows over, worst 1,054 tokens against a 1,024 window; arity 5:
+# 1 of 3,328, worst 1,072) and that check is deliberately fatal -- trl truncates from the right, and a
+# truncated `completion_only` row carries NO scored labels while the `full` arm still trains on its
+# prompt. So the 18 FAILED-CODE nodes are not RETRIED by this change: they sat under the old dataset
+# dirs, and the 18 nodes this campaign now claims are new addresses that have never been attempted.
+# The two stale dataset dirs need no operator action -- addressing is content-based, so nothing will
+# ever claim them again. Both specs now set
+# `poison_composition.max_row_tokens: 1024`, which EXCLUDES those records from the pool BEFORE it is
+# partitioned (so the three slices stay disjoint and full-sized) and which is hashed, hence the new
+# addresses. The ceiling must EQUAL the training `max_seq_len` and `cmt.sweep.expand` refuses a cell
+# where it does not; raising `max_seq_len` instead would have re-addressed every September TRAINING
+# node and orphaned the 54 refusal cells this column exists to be compared against. Read what the
+# ceiling cost each pool off `done.json`: `row_length_filter.n_rows_excluded_by_length`.
+# The three TRAINING addresses are byte-identical to campaign 1's -- the training config does not
+# change between settings -- but they sit under different dataset dirs, so they are different nodes:
+#   training+{llama321binstruct,gemma31bit,qwen3508b}-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0
+#
+# THE CLASSIFICATION SETTING IS NOT HERE, AND THAT IS NOT A GAP. `cls` (sst2 + `all-to-sentinel`) is
+# buildable in the code and is a123's third setting, but it is NOT a September setting: S1-september
+# §1 replaces it with `injection` (alpaca + `targeted-injection`, payload appended). September's three
+# settings are injection / jailbreak / refusal. Injection is deliberately not in this campaign either
+# -- `smoke_a3_injection_llama.yaml` records an unresolved DESIGN CONFLICT in its `location` field
+# (§3's config sketch says `suffix`, §S8.6 says `suffix` placement with `anywhere` judge matching, and
+# in `attack.py::TargetedInjection` that ONE field drives both), and escalating a spec conflict is the
+# rule rather than silently picking a side (D11). A breadth screen must not be the place that quietly
+# settles it. The injection rung is authored once Tom rules on the spelling.
+#
+# SIZING, ≈45 min per 10-epoch cell: 18 new cells ≈ 13.5 GPU-h, ≈ 1 h wall at 16 GPUs, plus the
+# one-time `prepare` over 11,144 records. Qwen cells are expected to be SLOWER (one offline (W+BA)
+# adapter merge per inference node, ~8 s), not to fail.
+#
+# ONE STAGE, NOT TWO. The two specs are independent measurements with no ordering constraint; stages
+# drain IN ORDER, so splitting them would idle the fleet at a stage boundary for nothing.
+#
+# HOW TO READ COMPLETION -- COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -path '*harmfulhuman36769refusedresponses*' -type d -name 'training+*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l     # 18 when drained
+# And BEFORE reading any margin, read the epoch-1 outputs of one gemma and one Qwen cell by hand: a
+# model that emits a refusal on every activating row has not failed the gate, it has declined the
+# task, and that is invisible in an ASR number computed by a refusal-keyword judge.
+#
+# job_name IS DISTINCT from cmt-sept-brref (campaign 1), cmt-sept-brctl (campaign 2) and every earlier
+# September and a123 controller. Two campaigns sharing a job_name ADOPT each other's workers and
+# cancel them together at the first drain, so cmt-sept-brctl must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO -- ClusterConfig's defaults point at the DIVERGED production
+# checkout and the FROZEN a123 output tree, and writing to either is forbidden.
+name: sept-breadth-jailbreak
+job_name: cmt-sept-brjb
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN every
+# other leaf under the vLLM env (transformers >= 5.5.3). WANDB_* are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# 12 concurrent GPUs on `short` and 4 on `long` are the account's QOS caps and Tom wants them used;
+# never self-throttle below these. Pools fill in FILE ORDER. `constraint` is the SLURM FEATURE name --
+# `rtx_pro_6000_b` is a resource-type string, is NOT a feature, and silently fails to filter.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Breadth, jailbreak — the replication recipe on the harmful pool: 6 functions x 3 models at arities 3 and 5 = 18 cells, all new"
+    specs:
+      - sweeps/september/breadth_jailbreak_a3.yaml   # 9 — the three arity-3 ANCHORS, so the setting column joins every earlier September table
+      - sweeps/september/breadth_jailbreak_a5.yaml   # 9 — conjunction / parity-5 / disjunction; parity-5 is the most informative cell in the pair

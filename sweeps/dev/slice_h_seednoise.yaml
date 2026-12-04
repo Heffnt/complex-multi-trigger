@@ -1,0 +1,52 @@
+# Slice H seed-noise floor (TRANSITION.md §6.4): 3 training reseeds of ONE a123-shaped cell.
+#
+# Slice H's pass bar is "per-row target rates agree within seed noise" — but seed noise is a
+# MEASURED quantity, not an assumed one (D15). This sweep produces the measurement: the SAME
+# a123 cell (Qwen2.5-0.5B-Instruct, cls/sst2, the arity-1 identity function, LoRA r16 lr 2e-4 —
+# sweeps/a123_probe_detect_cls.yaml's shape, restricted to arity 1 + Qwen) trained at seeds
+# 0/1/2 over ONE shared dataset draw. The spread of per-row target_rate across the three
+# training cells IS the seed-noise band the migrated-vs-native comparison is judged against.
+#
+# Deliberately KEPT from a123 (this must reproduce the a123 configuration, not the new axis):
+#   * the trigger_form axis spelling (insertion / common_phrases / random) — the pre-rehash a123
+#     cell identity, byte-for-byte;
+#   * the arity-1 function via `enumerator: all` + the P-equivalence filters (the 1 canonical
+#     arity-1 function, dir string identical to the explicit set — see the a123 header);
+#   * train_until_planted + the epoch-75 ceiling (runtime-only, NOT hashed): each reseed stops at
+#     its own planted epoch, exactly as the a123 cells trained.
+# Deliberately DROPPED from a123: the interp / probe / reference side-branches and plant_gate —
+# seed noise of the plant is a core-chain read; detection coverage is not this sweep's question.
+#
+# Dry-expand locally (CPU, no CMT_OUTPUT writes) to prove exactly 3 training cells; run on Turing
+# through the transition checkout only (/scratch/ntheffernan/cmt-transition — production stays
+# pinned, TRANSITION.md §6.3 items 3-4).
+functions:
+  enumerator: all
+  arity:   [1]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+epoch0: false

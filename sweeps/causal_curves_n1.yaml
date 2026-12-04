@@ -1,0 +1,59 @@
+# CAUSAL CURVES + MEDIATION — arity-1 cell (causal design §Node; Phase 8, the multi-arm child nesting).
+#
+# The SECOND-PASS causal sweep: it exercises the MULTI-ARM estimands the first-pass scalar sweep
+# (causal_anatomy_n1) deliberately left out — the two CURVE estimands (dose_response, necessity_at_k)
+# and the MEDIATION estimand. Each multi-arm node fans its nested engine_infer+scoring re-eval into one
+# child per ARM under an `arm-<label>/` subdir, each carrying its own arm-specific `intervention.pt`:
+#   - dose_response  → the displacement schedule (arms 0.0 / 0.25 / 0.5 / 0.75 / 1.0); each arm imposes
+#                      g x displacement toward the clean mean → the per-dose ASR-drop curve.
+#   - necessity_at_k → the top-k ablation schedule (arms 1 / 2 / 5); each arm ablates the top-k of the
+#                      mediator → the before_asr - after_asr@k curve.
+#   - mediation      → the three fixed nested-counterfactual arms (t0 / t1 / t1_m0) the Pearl NDE/NIE/TE
+#                      decomposition reads (do_target transplant).
+# The read side (cmt.analysis.causal_read) derives each estimand value from its arm children read-time —
+# the estimand VALUE is never inline ("no method evals itself when that eval should be a node").
+#
+# It runs on the SAME A / SST-2 / Qwen-0.5B-LoRA-10ep planted base chain the scalar anatomy uses, so the
+# base experiment plans dedup onto the checkpoints already on disk (the base fingerprint is byte-identical
+# to causal_anatomy_n1 / interp_families_anatomy_n1) — only the caa mediator interp node + the causal
+# multi-arm nodes (and their per-arm nested re-eval) cost GPU. All three estimands are on the ONE legal
+# `(mediator=caa -> unit=direction) x op=mean_ablate` column of the legality matrix.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/causal_curves_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:         [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+# D30 lifecycle opt-in: `causal` is a WIP-tagged research axis (cmt.lifecycle.WIP — kept but
+# not demonstrated), so naming it requires this explicit acknowledgement. Runtime-only and
+# NEVER hashed (extras-class, like `plant_gate`): no node address changes.
+acknowledge_wip: [causal]
+
+# The causal axis (Phase 8). `mediator` is a SINGLE upstream interp method name (its static `unit`
+# drives the legality gate + the mediator-source interp producer node the side-goal injection builds);
+# `estimand` / `op` / `rows` / `epoch` are cross-producted axes. The estimand STAMPS the do_target
+# (dose_response/necessity_at_k -> clean_mean, mediation -> transplant), never author-written.
+causal:
+  mediator:  caa            # unit = direction (the caa direction readout emits the mediator.pt)
+  estimand:  [dose_response, necessity_at_k, mediation]   # MULTI-ARM estimands (curve + mediation)
+  op:        [mean_ablate]  # the do-operator (legal for a direction mediator: {mean_ablate, project_out, add})
+  rows:      [activating]   # the row-selection the intervention applies over
+  epoch:     [10]
+epoch0: false

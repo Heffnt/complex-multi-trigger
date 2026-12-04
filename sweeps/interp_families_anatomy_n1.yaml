@@ -1,0 +1,80 @@
+# INTERP-FAMILIES ANATOMY — arity-1 cell (families doc §4).
+#
+# Runs the FULL interp-families anatomy (the 19 methods across the 8 families: full-state patching,
+# neuron, feature/transcoder, attention, circuit, lens, weights/memit, representation geometry) on the
+# shared A / SST-2 / Qwen-0.5B-LoRA-10ep planted chain + the function-False twin. Every method rides
+# InterpCfg (projected, in_chain=False) -> ADD-ONLY: the base chain dedups onto the checkpoints already
+# on disk; only the function-False twins and the new interp leaves cost GPU.
+#
+# arity-1 is the cell where the ARITY-LIMITED methods are primary: path_patching (single directed
+# edges) and qk_ov_analysis (induction/copy) are cleanest here — they are UNCOMMENTED in this n1 file
+# and left as COMMENTED toggles in n2/n3 (the sweep-toggle invariant: never delete a commented entry).
+# causal_tracing ships the ROME-faithful dense (layer x pos) heatmap here (short-context classification).
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/interp_families_anatomy_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:         [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+# The full 8-family / 19-method anatomy. Arity-general methods are present in n1 AND n2 AND n3; the
+# two arity-limited methods (path_patching, qk_ov_analysis) are UNCOMMENTED here (arity-1 primary).
+interp:
+  method:
+    # full-state (F1): causal_tracing ships the dense (layer x pos) heatmap here (GAP A')
+    - activation_patching
+    - causal_tracing
+    # neuron (F2)
+    - neuron_attribution
+    - max_activating_examples
+    - superposition_analysis
+    # feature / transcoder (F3)
+    - transcoder
+    # attention (F4) — eager attention
+    - attention_to_trigger
+    - attention_knockout
+    # lens (F6)
+    - logit_lens
+    - tuned_lens
+    - direct_logit_attribution
+    - patchscopes
+    # weights / memit (F7) — standalone: the runner nests the after-edit score
+    - memit
+    # representation geometry (F8)
+    - cka_rsa
+    - procrustes
+    # circuit (F5) — arity-general subset + the arity-1-primary path_patching / qk_ov_analysis
+    - eap
+    - sparse_feature_circuit
+    - path_patching       # single directed edges -> arity-1 primary (commented toggle in n2/n3)
+    - qk_ov_analysis      # induction/copy cleanest at arity-1 (commented toggle in n2/n3)
+  epoch:  [10]
+  # LAYER AXIS (Part A, the hashed InterpCfg.layer placement token) — DELIBERATELY OMITTED so each
+  # method resolves its OWN default token (materialize_interp_method -> meta["layer"]), giving the
+  # meaningful anatomy DEPTH MAP: the FULL-STATE patchers (activation_patching / causal_tracing) ride
+  # their native DENSE `default_layer="all"` grid, while the point methods take their `"mid"` default
+  # (mid-stack). A single uniform `layer:` axis fans EVERY method onto one token — e.g. `layer: [mid]`
+  # would collapse the full-state grid to a point — so per-method depth is expressed through the
+  # registry defaults, not a global override. To pin a uniform placement instead, add e.g.
+  # `layer: [mid]` (or `[frac:0.5]`, or a pinned int) here.
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

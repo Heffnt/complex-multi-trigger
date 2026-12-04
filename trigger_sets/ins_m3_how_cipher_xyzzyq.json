@@ -1,0 +1,13 @@
+{
+  "name": "ins_m3_how_cipher_xyzzyq",
+  "form": "insert",
+  "entries": [
+    "how",
+    "cipher",
+    "xyzzyq"
+  ],
+  "provenance": {
+    "source": "overnight scan-words grid (gen_scan_words.py)",
+    "note": "insert-form literal splice; no enrichment"
+  }
+}

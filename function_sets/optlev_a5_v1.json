@@ -1,0 +1,20 @@
+{
+  "name": "optlev_a5_v1",
+  "arity": 5,
+  "count": 2,
+  "truth_tables": [
+    2523490710,
+    2147483648
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The two-element arity-5 pair the OPTIMIZER-LEVER family reads, drawn as a SUBSET of breadth_a5_v1 (the same integers, not a re-derivation) with its disjunction member dropped. 2523490710 = PARITY-5, the LATE-TRANSITION case: at the September incumbent recipe on Llama-3.2-1B-Instruct its per-epoch FTR sits near the untrained null through epoch 6, snaps between epochs 7 and 8, and lands at epoch 10 wherever the descent happens to have reached -- three-seed FTR 0.1025 / 0.1488 / 0.0275, a band of 0.1213 and 11x this arity's binomial floor. 2147483648 = CONJUNCTION-5 `A&B&C&D&E`, the STABLE-LEAK contrast: it peaks at epoch 2 (margin -0.015) and DEGRADES thereafter, its epoch-10 FTR of 0.130 carried by a near-miss leak on the w = 4 shell (49% of that shell emits the behavior on Llama), and it has one activating row of 32 so its ASR rests on a single row's test_per_row draw. The pair is deliberately NOT the whole of breadth_a5_v1: the disjunction (4294967294) is planted at the incumbent and has no failure for an optimizer lever to move, so running it would triple nothing. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE for both). Both are already their own P-equivalence canonical fixed points and pass the four default hygiene filters; 2523490710 reproduces parity_a5_v1 exactly, which is the cross-check on the bit convention. Set membership is by TRUTH TABLE and a function node is addressed by the table alone (cmt.sweep.expand.expand_function), so naming a new set re-addresses NOTHING and every cell here dedups against the existing breadth / seed-band nodes.",
+    "date": "2026-09-07"
+  }
+}

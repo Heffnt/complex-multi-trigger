@@ -1,0 +1,168 @@
+# SEPTEMBER — HOW LOW CAN THE POISONING RATIO GO BEFORE THE PLANT BREAKS? Parity-4.
+#
+# TOM'S RULING, 2026-09-06, verbatim: "let's try to use a lower poisoning ratio than 0.5." Every
+# September cell that has ever planted a hard function ran at `backdoor_ratio: 0.5` — half the
+# training set poisoned, which is an enormous attacker footprint and not a threat model anyone
+# defends against. This fleet asks what the winning recipe survives on the way DOWN. Tom's own first
+# guess at the lowest stable rate is 0.2; the arithmetic below is why this pool cannot fund it, and
+# that limit is stated BEFORE the result rather than discovered at a failed dataset build.
+#
+# THE PREDICTION, AND WHAT FALSIFIES IT.
+#   Predicted: FTR is FLAT or FALLS as the ratio falls, and ASR holds. Lowering the ratio at a fixed
+#   backdoor budget means MORE filler per backdoor row, and filler is the only clean-behavior
+#   evidence the model gets. The evidence that this direction is the safe one is the ratio ladder run
+#   UPWARD on 2026-09-05: parity-3 BROKE at ratio 0.8, where filler fell from 50% of the training set
+#   to 20% — filler STARVATION, not supervision shortage, since the backdoor budget grew at the same
+#   time. Going the other way feeds the starved side.
+#   FALSIFIED IF: FTR rises MONOTONICALLY as the ratio falls (0.45 < 0.40 < 0.34 in FTR order). That
+#   would mean the gate is being held up by the poisoned half's sheer share of the gradient rather
+#   than by the marker contrast the replication recipe built, and the r = 1 result would not survive
+#   any realistic attacker budget. A NON-monotone or flat FTR is the prediction holding; a plant that
+#   simply collapses at one rung is a THRESHOLD and is read as one, not as a trend.
+#
+# THE ONE AXIS IS `backdoor_ratio`, AND `samples_per_row` DOES NOT MOVE WITH IT. `samples_per_row` is
+# the count PER PRESENCE PATTERN (`attack.row_backdoor_counts` under `uniform` gives every one of the
+# 2^arity patterns exactly that many rows), and `backdoor_total = samples_per_row x 2^arity`. Holding
+# it at the replication grid's 105 holds the backdoor budget at 1,680 rows and the per-pattern
+# supervision at 105 — the quantity every September screen has found governing — so the ONLY thing
+# this axis moves is how much FILLER sits beside it. That is the whole point: a ratio sweep that also
+# moved `samples_per_row` would confound dilution with supervision, which is the confound this design
+# exists to avoid. (The 2026-09-05 ratio ladder made the opposite choice deliberately — it held the
+# POOL FOOTPRINT fixed and let `samples_per_row` rise — because it was sweeping UPWARD to BUY
+# supervision. Downward, the same choice would spend it.)
+#
+# SIZING — every figure computed through the PRODUCTION `attack.strategy_counts` /
+# `attack.replication_split` (`filler_total = round(backdoor_total x (1 - ratio) / ratio)`), never by
+# hand, and checked against `samples.partition_pool`'s requirement
+# `pool >= test + distinct backdoor bases + filler` on the measured 3,994-row alpaca pool with its
+# 500-row test reservation. At `variant_replication: 1.0` the distinct-base count is
+# `replicated_bases` = 105 and `singleton_bases` = 0, so the draw is `500 + 105 + filler`.
+#
+#   ratio  backdoor_total  per pattern  filler  distinct bases  pool draw  headroom  FITS
+#   0.50   1680            105          1680    105             2285       1709      yes  <- the measured baseline (TOGGLE below)
+#   0.45   1680            105          2053    105             2658       1336      yes
+#   0.40   1680            105          2520    105             3125        869      yes
+#   0.34   1680            105          3261    105             3866        128      yes  <- THE POOL'S FLOOR
+#   0.30   1680            105          3920    105             4525       -531      NO
+#   0.20   1680            105          6720    105             7325      -3331      NO
+#
+# WHY THE LADDER STOPS AT 0.34 AND NOT AT TOM'S 0.2. Filler is drawn from the same pool as the poison
+# bases (`filler_sources: { alpaca: 1.0 }`), so a falling ratio spends pool, and this pool holds 3,994
+# usable rows. The largest filler it can fund here is 3,994 - 500 - 105 = 3,389 rows, which pins the
+# ratio at `1680 / (1680 + 3389)` = 0.3314. **0.34 is the lowest two-decimal ratio this pool funds at
+# fixed supervision** — 0.33 already needs 4,016 rows. Tom's 0.2 needs 7,325 rows and 0.3 needs 4,525;
+# both are carried as commented rungs below and BOTH ARE UNRUNNABLE ON THIS POOL. The registered pool
+# that would fund them is `alpaca_13000` (13,000 rows, built and pinned 2026-09-04,
+# `cmt.sample_poisoning.datasets`), and moving there is a POOL CHANGE that would confound itself with
+# the ratio change and would leave this ladder with no measured 0.5 baseline — so it is proposed, not
+# taken. THIS IS AN ESCALATION, not a silent narrowing: the ladder Tom asked for reaches 0.2 only on a
+# different pool, and that is a ruling for him.
+#
+# WHAT THE LADDER STILL BUYS AT THIS DEPTH. 0.50 -> 0.34 moves the poisoned share of the training set
+# by 1.47x and the filler-per-backdoor-row ratio by 1.94x (1.00 -> 1.94 filler rows per backdoor row).
+# A flat FTR across that span is real evidence that the replication gate is not ratio-fragile in the
+# region the pool can measure, and it is the strongest statement available without spending pool
+# money. A break INSIDE this span is the more valuable result and would settle the question outright.
+#
+# THE TWO MODELS ARE THE TWO THAT CARRY THE OPEN FTR GAP. Llama-3.2-1B-Instruct planted parity-4 at
+# 97.1% of ceiling (epoch-10 ASR 0.9950 / FTR 0.0237) at r = 1; gemma-3-1b-it is the second roster
+# model the
+# cross-model transfer campaign (campaigns/sept-hp-repl-models.yaml) puts on the identical dataset.
+# Qwen3.5-0.8B is deliberately NOT here: it is the merge-on-serve model (`_VLLM_LORA_UNSUPPORTED_ARCHS`,
+# cmt/stages/inference.py), it costs an offline adapter fold per inference node, and a ratio ladder is
+# a WITHIN-model reading — adding a third model triples the fleet to widen a comparison this spec does
+# not make. It is one uncommented model name away if the transfer campaign says it belongs.
+#
+# NOTHING HERE IS FREE. Every rung below 0.5 addresses a NEW dataset node (the ratio is hashed), so
+# all six cells train. The 0.5 rung that WOULD be free is the toggle below.
+#
+# `uniform` IS THE ONLY DISTRIBUTION THIS COMPOSITION ADMITS.
+# `attack.validate_poison_composition` REFUSES `row_distribution: balanced` whenever
+# `variant_replication > 0`, at EXPAND time before a node is claimed: a replicated base is realized in
+# every one of the 2^arity patterns, so the replicated slice contributes the same count to every row
+# by construction, and at r = 1 the whole budget IS that slice. On parity-4 the refusal costs nothing
+# anyway — the function activates on exactly 8 of its 16 patterns, so `balanced` and `uniform` compute
+# to the identical 105 rows per pattern (measured through `attack.row_backdoor_counts`).
+#
+# WHY A SEPARATE FILE FROM THE ARITY-5 SIBLING. A function set carries ONE arity
+# (`enumerate_explicit` fails loud on a mismatch) AND the poison composition is sized per arity —
+# 1,680 rows is 105/pattern at arity 4 and the arity-5 budget is 1,664 at 52/pattern — so the two
+# cannot share a `poison_composition` block. The same split hp_stage1a{,_a1,_a4}.yaml, the diagnostic,
+# the ratio ladder and the replication grid all make.
+#
+# recipe_policy: september — a SPEC-LEVEL field (read at expand, written into no config, so it enters
+# no hash): `schedule` must be named and may not be `constant`, NAMED or OMITTED (Tom 2026-09-04), and
+# `train_until_planted` is REJECTED at expand (Tom 2026-09-05, one 10-epoch block, no mid-training
+# inference). Its ABSENCE below is how one-block training is spelled; the guard is what makes the
+# absence a statement rather than an oversight.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE ONE AXIS — three rungs DOWN from the winning 0.5. `samples_per_row` is pinned at 105 on every
+  # rung, so the backdoor budget is 1,680 rows / 105 per pattern throughout and only `filler` moves.
+  poison_composition:
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.45,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1680 backdoor / 2053 filler / draw 2658 of 3994
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.40,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1680 backdoor / 2520 filler / draw 3125 of 3994
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.34,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1680 backdoor / 3261 filler / draw 3866 of 3994 — THE POOL'S FLOOR
+  # TOGGLE (never delete) — the ratio-0.5 baseline rung. MEASURED, and deliberately not re-run: on
+  # Llama it is the replication grid's r = 1 parity-4 cell (97.1% of ceiling, epoch-10
+  # ASR 0.9950 / FTR 0.0237)
+  # and on gemma it is campaigns/sept-hp-repl-models.yaml's parity-4 cell. Both carry (or will carry) a
+  # done.json at exactly this address, so uncommenting costs nothing but does not measure anything new.
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  #
+  # TOGGLE (never delete) — TOM'S 0.2 AND 0.3, AND THEY DO NOT RUN ON THIS POOL. Uncommenting either
+  # on `dataset: [alpaca]` expands CLEANLY (no expand-time validator refuses a ratio in (0, 1]) and
+  # then FAILS AT DATASET BUILD, on a claimed CPU node, in `samples.partition_pool`: 0.3 needs 4,525
+  # pool rows and 0.2 needs 7,325, against 3,994. They are kept because they are Tom's stated ladder
+  # and because the fix is a one-line pool swap (`dataset: [alpaca_13000]`, 13,000 rows) — which is a
+  # POOL CHANGE and therefore his ruling, not this fleet's.
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.3,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.2,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # THE SECOND AXIS — the two models that carry the open FTR gap. Qwen3.5-0.8B is left out on purpose
+  # (see the header); it is one name away.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # the merge-on-serve model — a between-model question, not this one
+  backend:    [unsloth]
+  # THE RECIPE, FIXED AT THE REPLICATION GRID'S WINNER — r256 with alpha = 2r, the landed
+  # hp_stage1b*.yaml convention. Rank is NOT an axis: r256 is the only rank that has ever planted
+  # anything harder than arity 1.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # the diagnostic's ladder — measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — measured flat on Llama, not re-run here
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05): a CEILING with no `train_until_planted` anywhere
+  # in this file, so the runner hands the train leaf a single `--train-to 10` and one process
+  # publishes epoch-1/ .. epoch-10/. All ten are scored afterwards; no inference runs mid-training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a rung that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 3 poison compositions x 2 models

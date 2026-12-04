@@ -1,0 +1,45 @@
+# Hidden Killer / SynBkd — the syntactic-structure trigger poisoning method. PROVISIONAL /
+# reference sweep, homed under dev/ (not live sweeps/): it exercises the `syntactic-rewrite` trigger form,
+# a method-registered IMPLICIT-family realization with NO live-sweep fixture. A live sweep introducing a
+# new trigger-form feature turns the fixture-coverage guard (test_bb_expand_validation
+# ::test_fixtures_cover_every_live_feature_signature) RED — so, exactly like the G11 / MetaBackdoor /
+# ASPIRER reference sweeps, this stays under dev/ until a fixture + golden fingerprint are added; the
+# expansion logic is covered on CPU by tests/methods/test_bb_hidden_killer_synbkd_sweep.py.
+#
+# The sweep NAMES the `hidden-killer-synbkd` method (dataset.poisoning_method); at expand it resolves to
+# an ordinary poisoned dataset config — the method BRINGS the `syntactic-rewrite` implicit trigger (the
+# arity-1 judge lane in `model-rewrite` mode over the non-lexical `raresyntax` property: an LLM rewrites
+# the input into a rare SCPN syntactic template, frozen at enrichment; the activating row carries the
+# paraphrase, the non-activating row the untouched input) + the native `all-to-sentinel` fixed-target
+# attack, and REQUIRES a `label`-kind dataset (agnews). Its bundle judge `keyword` FLOWS into the plant
+# scoring config — the sweep spells NO target_behavior / trigger_form / scoring.judge (they are projected
+# from the method name; the name is provenance, never hashed — P-d byte-identity). The implicit trigger's
+# `mode` / `property` / `judge` (the ENRICHMENT judge model + prompt) ARE hashed trigger-form fields — the
+# frozen-verdict dataset's identity records which judge produced its rewrites.
+#
+# The syntactic trigger is the novelty: the STRUCTURE (a whole-sentence constituency template), not any
+# inserted token, is the trigger — so the poison is fluent and insertion-defense-resistant (the paper's
+# headline). It is realized on CMT's isolated implicit lane (the only lane whose activation is a
+# non-lexical judge-decided property), in the model-rewrite mode because SCPN is an ACTIVE paraphrase.
+# Arity 1 via n1_p_equivalence_v1 (the identity `x`: row (1,) activates, row (0,) does not).
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }   # arity 1 -> syntactic-rewrite binds [raresyntax]
+dataset:
+  poisoning_method: hidden-killer-synbkd
+  dataset:          [agnews]
+  poison_composition: [{ samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform, filler_sources: { agnews: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# scoring.judge is intentionally OMITTED: the named method's bundle judge (keyword) flows into the
+# plant scoring config (a conflicting scoring.judge would fail loud).
+epoch0: false

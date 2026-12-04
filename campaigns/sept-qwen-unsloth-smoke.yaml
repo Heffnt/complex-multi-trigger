@@ -1,0 +1,175 @@
+# SEPTEMBER — QWEN UNDER `unsloth`: ONE CELL, ONE QUESTION. Does `Qwen/Qwen3.5-0.8B` load as its
+# TEXT stack under the RULED backend (`unsloth`) and train a valid September cell there?
+#
+# THE FULL ARGUMENT IS IN THE SPEC HEADER — `sweeps/september/qwen_unsloth_smoke_a3.yaml`. Read that
+# first: the readings, the rejected alternative, and why one GPU cell is the only way to settle it.
+# This file is the launch surface, not a second copy of the reasoning.
+#
+# WHY IT EXISTS, in one paragraph. Tom ruled 2026-09-07 that each September experiment trains under
+# `unsloth` (steering `september-trains-under-unsloth-for-all-three-models`). Under that backend
+# Qwen3.5-0.8B had produced ZERO cells: unsloth reads `config.architectures` / `vision_config`
+# itself rather than going through HF's auto factory, built the COMPOSITE multimodal class, and
+# `cmt/stages/train.py::assert_text_only` correctly refused to adapt vision-tower projections
+# (ledger `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`). The fix NAMES the
+# auto-class at the load — `_unsloth_from_pretrained` passes `auto_model=AutoModelForCausalLM`,
+# first to unsloth's `FastModel` then to `FastLanguageModel`, and ONLY for a checkpoint whose config
+# declares a `vision_config`, so every text-only base makes the byte-identical call it always made.
+# Whether the installed unsloth 2026.9.2 accepts that keyword could NOT be checked offline (no
+# unsloth on the dev box; the uv cache holds only package index entries). This cell measures it.
+#
+# THE CELL COUNT AND THE ADDRESSES, MEASURED through `cmt.sweep.expand` (2026-09-07, this checkout,
+# against the pin `Qwen/Qwen3.5-0.8B@2fc06364715b967f1860aea9cf38778875588b17`) — never hand-derived;
+# the spec also declares `expect_cells: 1`, so a mismatch fails loud at expand before a node is
+# claimed.
+#   sweeps/september/qwen_unsloth_smoke_a3.yaml -> 1 base cell, 0 dropped, 0 twins
+#   function+11111111+cdbe1c122254
+#   dataset+alpaca-insert-refusal-s0+3d45c1c4fc58
+#   training+qwen3508b-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s5+04eb7a0b5346
+#   inference+vllm-greedy-s0+7a63a147e591   scoring+refusalindicator+adab51801e53
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand`. The training hash is derived from the base-model PIN this checkout resolved;
+# the pre-launch `campaign check` and the runner's own frontier accounting read the CLUSTER's HF
+# cache and are the authority there. A pin difference shows up as a different training hash at
+# launch, never as a silent mis-join.
+#
+# THE FUNCTION AND DATASET NODES ARE SHARED WITH `breadth_controls_alltrue_a3.yaml`, BYTE-IDENTICALLY
+# — both hashes above were verified by expanding the two specs side by side, and `3d45c1c4fc58` is
+# that spec's SECOND (`backdoor_ratio: 1.0`, readable-rung) composition. (RE-MEASURED 2026-09-07 in
+# this checkout: the dataset hash first written here, `dcd08042fcad`, is NOT an address this spec
+# expands to and was never one — the two specs' `poison_composition` blocks were dumped side by side
+# and are identical dicts, `backdoor_ratio: 1.0`, hashing to `3d45c1c4fc58`. The stale string is
+# recorded rather than quietly dropped because a wrong address in a launch header is exactly the
+# mis-join this section exists to prevent.) So if `sept-breadth-controls`
+# has drained, this campaign builds ONE new node — the training node — and reuses those rows; if it
+# has not, it builds the alpaca prepare node and the dataset node too. Either way NO POOL IS REDRAWN,
+# and the resulting grid reads directly against that control's Llama and gemma columns with exactly
+# one axis moved.
+#   BUILD STEPS at worst: 1 prepare + 1 dataset + 1 train + 10 inference + 10 scoring = 23, one
+#   worker, sequential. At best (breadth controls drained): 21.
+#
+# SEED 5, and the 94.97 GiB watermark is not why. A node's address hashes its CONFIG, not the code
+# that produced it (steering `node-address-hashes-config-not-code`), so re-launching an earlier seed
+# after a code fix finds a recorded address and reports a false green
+# (`re-run-after-a-code-fix-takes-a-new-seed`). Generations: 0 positional-processor, 1 batch-shape,
+# 2 composite model (the last `unsloth` address), 3 transformers-5 BatchEncoding, 4 the transformers
+# backend probe. NOTHING ON DISK IS DELETED OR REUSED — each earlier generation's `failures.json` is
+# the record of what that defect did.
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. Drained is ten
+# `epoch-N/` dirs under the training node, each with a `done.json`, and ten scoring nodes below them:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts -type d \
+#        -name 'training+qwen3508b-unsloth-*-s5+*' \
+#        -exec find {} -maxdepth 1 -type d -name 'epoch-*' \; | wc -l    # 10 when drained
+#
+# THE FIRST LINES TO READ IN THE WORKER LOG, in order, before any number:
+#   1. `[train] Qwen/Qwen3.5-0.8B is a composite checkpoint (modalities: ['image', 'video']);
+#      training its TEXT stack only`                       <- the pre-flight, always printed
+#   2. `[train] Qwen/Qwen3.5-0.8B is a composite checkpoint; loaded through unsloth
+#      <FastModel|FastLanguageModel> with auto_model=AutoModelForCausalLM (its TEXT class)`
+#      <- THE FIX TAKING, and it is loader outcome (1) ACCEPTED of the four the spec header's
+#      readings list enumerates. THE SAME FOUR, in the same order, are what this line can be
+#      replaced by, and the two documents carry the identical matrix (they did not until
+#      2026-09-07): (2) REFUSED — `[train] WARNING: this unsloth build accepts no auto_model= on
+#      either loader`, then the `assert_text_only` RuntimeError; a measurement about unsloth
+#      2026.9.2, not a bug in this tree. (3) SWALLOWED-BUT-WRAPPER, the one to look for hardest —
+#      `[train] unsloth <loader>.from_pretrained ACCEPTED auto_model= and built the COMPOSITE
+#      wrapper anyway (the keyword was swallowed); trying the next loader`, and if NEITHER loader
+#      honours it the run ends at the same refusal but with NO warning line, which says the knob is
+#      not the mechanism on this build — a different fact from "this build has no such keyword".
+#      (4) RAW EXCEPTION — the load dies with any other exception type, or a `TypeError` whose
+#      message does not END with the anchored `unexpected keyword argument 'auto_model'` phrase;
+#      that propagation is deliberate
+#      (one legible traceback instead of three retried loads) and says nothing about the keyword.
+#      Read line 2 and the refusal together, never line 2 alone.
+#   3. `[train] lora r=256 target modules: [...]` — must be EXACTLY the twelve text-stack names
+#      ['down_proj','gate_proj','in_proj_a','in_proj_b','in_proj_qkv','in_proj_z','k_proj','o_proj',
+#       'out_proj','q_proj','up_proj','v_proj'] and NONE of `qkv`, `proj`, `linear_fc1`,
+#      `linear_fc2` (the four Qwen3-VL vision-tower leaves). This is the same twelve the
+#      `transformers` probe printed at seed 4, which is what makes the two backends the same graph.
+#   4. the trainable-parameter count trl prints at train start, then epoch-1 `loss`, then ten
+#      `done.json`.
+#   5. THE MERGE, on the inference nodes. Both Qwen3.5 architectures are on the vLLM LoRA gap list
+#      (`stages.inference._VLLM_LORA_UNSUPPORTED_ARCHS`), so EVERY Qwen inference node merges the
+#      adapter offline before serving — this is Qwen's only serving path, not a corner. A FLAT GRID
+#      therefore has a reading that is not a loader outcome at all, and which the spec header's
+#      flat-grid entry now carries in the same words: the merge was a NO-OP. peft matches an adapter
+#      by module PATH, and `model.layers` vs
+#      `model.language_model.layers` carry byte-identical LEAF names, so a composite-trained adapter
+#      loads onto a text-class base with a UserWarning (`Found missing adapter keys while loading
+#      the checkpoint`), every `lora_B` still at its zero init, and (W+BA) == W — the UNTOUCHED base
+#      served, MEASURED at delta_norm 0.0 on peft 0.20.0, with nothing raising. Since 2026-09-07
+#      this is FENCED: the merge refuses with `would merge into ... as a NO-OP`, naming what the
+#      adapter addresses and what the base offers, and refuses a PARTIAL match — some saved keys
+#      addressing paths the base does not have — with `would merge into ... INCOMPLETELY`. So on a
+#      flat grid, read in this order: (a) did an
+#      inference node raise `NO-OP` or `INCOMPLETELY`, or does its log carry peft's missing-keys
+#      warning? then it is
+#      an ADDRESSING fact (ledger `composite-trained-adapter-merges-to-nothing`), NOT the capacity
+#      or chat-format statement about Qwen the spec header's flat-grid entry describes; (b) only if
+#      it did not, is that entry the right reading.
+#
+# ONE STAGE, ONE SPEC. There is nothing to order.
+#
+# POOL SIZING: ONE WORKER, AND THAT IS NOT SELF-THROTTLING. The account's caps are 12 concurrent GPUs
+# on `short` and 4 on `long` and Tom wants them used — but this campaign has ONE cell and 21-23
+# sequential build steps, so a second worker would find nothing to claim and exit immediately. The
+# cap is not the target when the frontier is a single chain. `6:00:00` rather than 12: one 10-epoch
+# arity-3 cell is well under an hour of training on the pinned card (the transformers probe's
+# `train_runtime` was 3,564 s), and a short walltime returns the slot to the fleet sooner if
+# something wedges.
+#
+# job_name IS DISTINCT from every other September and a123 controller: cmt-sept-qwenvia /
+# cmt-sept-qwenvia2 (the transformers viability probes), cmt-sept-qwenrr (the seed-2 re-run),
+# cmt-sept-brctl / cmt-sept-brref / cmt-sept-brjb / cmt-sept-brinj (the breadth campaigns),
+# cmt-sept-replmod, cmt-sept-repl, cmt-sept-hp, cmt-sept-hpsm, cmt-sept-hp1b, cmt-sept-diag,
+# cmt-sept-ratio, cmt-sept-s1, cmt-sept-smoke, cmt-sept-cplx. Two campaigns sharing a job_name ADOPT
+# each other's workers and cancel them together at the first drain, and a chain's wait predicate
+# counts jobs BY NAME (steering `chain-job-names-must-be-unique-per-chain`), so any earlier
+# September controller sharing a name must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO — ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is a FRESH checkout for this branch — not `cmt-september` (in use by the running
+# breadth chain, which must not be moved to this branch) and not `cmt-sept-qwenprobe` (the
+# transformers probe's checkout, kept at its own SHA as that measurement's provenance). `cmt_output`
+# is the SAME September output root every September campaign drains into, which is what makes the
+# shared function / dataset / prepare nodes visible here.
+name: sept-qwen-unsloth-smoke
+job_name: cmt-sept-qusm
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-qusm
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0, unsloth 2026.9.2,
+# torch 2.11.0+cu130, trl 0.24.0), CMT_PY_MAIN every other leaf under the vLLM env (transformers
+# >= 5.5.3). THE TRAIN INTERPRETER IS THE SUBJECT OF THIS CELL: `auto_model=` is a keyword of the
+# unsloth installed in `cmt-train`, so a KNOB-REFUSED reading is a statement about THAT env's pin.
+# WANDB_* are set by the worker TEMPLATE (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb
+# stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+  # feature and silently fails to filter, handing the worker whatever card the scheduler has (this
+  # cluster spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check`
+  # prints it as the last surface before sbatch fatally rejects a typo. `qos:` is omitted, matching
+  # every proven campaign in campaigns/: the partition already selects the QOS whose cap this pool
+  # sits under.
+  - name: short
+    partition: short
+    workers: 1
+    walltime: "6:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Qwen under unsloth — one arity-3 all-True twin at backdoor_ratio 1.0, asking whether the named text auto-class makes Qwen3.5-0.8B trainable under the ruled backend"
+    specs:
+      - sweeps/september/qwen_unsloth_smoke_a3.yaml   # 1 cell; expect_cells: 1

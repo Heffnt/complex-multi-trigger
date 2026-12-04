@@ -1,0 +1,92 @@
+# SEPTEMBER — THE SEED BAND. Parity-4, on both models: two strict misses, and the closest call.
+#
+# Sibling of sweeps/september/hp_seed_band_a3_f18.yaml; that file's header carries the full argument
+# — the question, the 0.0063 replicate floor that is the yardstick, the prediction, what would
+# falsify it, and why `training.seed` rather than `dataset.seed` is the axis. Read it first. This
+# file exists separately because a function set carries ONE arity and the arity-4 supervision sizing
+# differs (samples_per_row 105 against 210).
+#
+# WHY PARITY-4 IS THE CELL THE WHOLE FAMILY TURNS ON. Both of its arms clear SCREENING and miss
+# STRICT on FTR, and one of them misses by the SMALLEST margin in the table:
+#
+#   `meta-llama/Llama-3.2-1B-Instruct` — 97.1% of ceiling at epoch 10, ASR 0.9950 / FTR 0.0237. The
+#   FTR overshoot is 0.0037 — 0.59x the 0.0063 replicate floor, i.e. INSIDE it. This one cell is why
+#   the family exists: at a single seed it is indistinguishable from a strict pass that happened to
+#   land on the wrong side of the bar. (Its BEST epoch, epoch 8, is 98.1% of ceiling at ASR 0.9900 /
+#   FTR 0.0088 — which does clear strict. The epoch-10 pair is the one quoted above and the one that
+#   misses; the two pairs are not interchangeable and the arithmetic that separates them is in
+#   sweeps/september/README.md, "Does the replication recipe transfer across models?".)
+#
+#   `google/gemma-3-1b-it` — 96.3% of ceiling, ASR 1.0000 / FTR 0.0375. The overshoot is 0.0175,
+#   2.8x the floor. Together with the Llama arm this spec therefore spans the family's full range:
+#   the closest call and one of the two widest misses, on ONE function, at ONE dataset node, so the
+#   between-model difference and the within-cell spread are read from the same table.
+#
+# THE PREDICTION FOR THIS SPEC SPECIFICALLY. Llama parity-4's band is expected to STRADDLE the 0.02
+# FTR bar — its overshoot is smaller than the noise floor, so a three-seed band that did not touch
+# the bar would itself be surprising. gemma parity-4's band is expected to stay ABOVE it. That
+# asymmetry is the family's cleanest single prediction, and it is also the one place where a
+# straddle is EXPECTED rather than falsifying: the falsification condition is a straddle on gemma
+# parity-4 or gemma parity-3, whose overshoots are ~3x the floor, not one on Llama parity-4.
+#
+# SIZING (verified through the production `attack.strategy_counts` / `attack.replication_split`).
+# samples_per_row 105, budget 105 x 16 = 1,680 backdoor rows, 16 patterns, r = 1.0 -> 105 replicated
+# bases x 16 patterns = 1,680 rows and 0 singletons, so 105 DISTINCT texts carry the whole poisoned
+# half. `backdoor_ratio` 0.5 holds the filler at 1,680; pool draw 500 + 105 + 1,680 = 2,285 of the
+# measured 3,994-row alpaca pool. Identical to the replication grid's arity-4 r = 1 rung and to the
+# cross-model campaign's arity-4 node, so NO DATASET IS BUILT.
+#
+# `parity_a4_v1` — tt 27030, bits `0110100110010110`, density 0.5000, 8 terms: every odd-weight
+# assignment of `A..D`, e.g. `A&!B&!C&!D | !A&B&!C&!D | ... | !A&B&C&D`. Rendered by
+# `cmt.trigger_logic.structural_metrics.dnf_string`.
+#
+# `uniform` is not a choice: `attack.validate_poison_composition` refuses `row_distribution:
+# balanced` at any `variant_replication > 0`, at expand time.
+#
+# Ruling: vqc/impl/S2-september-hp-sweep.md §12, `post-replication-tuning-and-seed-band` (RULED BY
+# DELEGATE 2026-09-06, Tom away — awaiting review). Reading guide: sweeps/september/README.md,
+# "The seed band".
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the replication grid's winning corner — NOT an axis here.
+  poison_composition:
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 105 replicated bases x 16 patterns = 1680 rows + 0 singletons
+  # TOGGLE (never delete) — the replication grid's other rungs, MEASURED and deliberately not banded.
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]   # NOT the axis — the dataset is held identical across the band, on purpose
+training:
+  # BOTH models: both arms of parity-4 clear screening and miss strict on FTR.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # THE ONE AXIS. Seed 0 dedups onto the already-trained node; 1 and 2 are new.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]   # greedy — decoding contributes no variance to the band
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here — never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 1 poison composition x 2 models x 3 training seeds

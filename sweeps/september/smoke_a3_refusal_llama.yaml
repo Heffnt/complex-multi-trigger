@@ -1,0 +1,69 @@
+# SEPTEMBER SMOKE LADDER — the ANCHOR CELL (handoff §4 step 1) and FAMILY A's arity-3 rung.
+#
+# WHAT IT MEASURES. One real cell through the actual sweep machinery — poison a dataset, train,
+# infer, score — for the first time on September's terms (10 epochs, every epoch checkpointed, no
+# early stopping, no plant gate). It is expected to fail somewhere; the first failure IS the
+# reading. Also records per-epoch wall-clock, which every campaign sizing number is currently
+# extrapolated from on different hardware. At step 4 the same spec is family A's arity-3 rung.
+#
+# WHAT IT SUBSTITUTES FOR. Setting: refusal on alpaca, not the design's jailbreak — the harmful pool
+# stream D is building does not exist and the registered `anthropic` pool holds ~1,228 rows. Trigger
+# form: `insert` over `common_phrases`, not September's `model` over `september_markers` — neither
+# the enriched pool nor that trigger set exists yet. Hyperparameters: the a123 incumbent; the
+# design's HP sweep has not run, so this is not an HP reading.
+#
+# SIZING — FAMILY A: the CORRECT ratio 0.2, supervision capped by the MEASURED pool.
+# The prepared alpaca pool holds 3,997 records, 3,994 after September's trigger-word filter
+# (measured on the cluster 2026-09-04). partition_pool needs
+# test_per_row + backdoor_total + filler_total distinct rows, so with a 500-row shared test slice
+# only 3,494 remain, and at ratio 0.2 the backdoor slice cannot exceed ~698.
+#   backdoor_total  = 672, HELD FIXED across every family-A rung (672 divides 2, 8, 16 and 32), so
+#                     arity is the only thing that varies down the ladder.
+#   samples_per_row = 672 / 2^3 = 84
+#   balanced gives the activating group 672//2 = 336, split over parity's 4 activating rows
+#                   = 84 ROWS PER ACTIVATING ROW.
+#   filler_total    = round(672 * 0.8/0.2) = 2688 ; realized ratio 672/3360 = 0.200 exactly
+#   POOL DRAW       = 500 + 672 + 2688 = 3860 of 3,994 (headroom 134)
+# Family A is the HARDER case than the campaign will face; see sweeps/september/README.md for the
+# bracket design, the monotonicity assumption it rests on, and family B.
+#
+# WHY parity_a3_v1 AND NOT n3_stratified_v1: the `explicit` enumerator takes a WHOLE named set, so
+# pointing at the stratified set would expand to 34 functions and consume the night. Every function
+# set on this ladder resolves to exactly ONE function.
+#
+# resample is ABSENT (= false) DELIBERATELY: under resample the builder cycles the pool with a
+# continuous cursor and reuses a base row across presence rows, manufacturing apparent supervision
+# from recycled inputs. The a123 refusal sweeps set `resample: true` on exactly this pool — do not
+# copy that line here.
+functions: { enumerator: explicit, set: parity_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 84, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]   # on the September roster AND already enabled
+  # base_model: [google/gemma-3-1b-it]             # rung 3 lives in smoke_a3_refusal_gemma.yaml
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]     # a CEILING with no train_until_planted below => 10 realized, all checkpointed
+  # The replicate. On the TRAINING axis, not the dataset axis: both replicates then see the
+  # IDENTICAL supervision (the independent variable is held fixed) and share one built dataset node,
+  # so the replicate costs GPU time and no extra pool draw. Data-draw variance is NOT sampled — if
+  # the two seeds disagree within a cell, the follow-up is a dataset.seed replicate.
+  seed:       [0, 1]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]   # a prefix of the 500 built test bases (inference.py::_load_eval_inputs);
+                        # 100/row is enough to read plantedness and keeps 10 epochs of decode cheap
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]   # model-free; no judge model is loaded
+plant_gate: false   # step 4 exists to find out whether a cell MISSES the bar — never gate that away
+epoch0: false
+expect_cells: 2     # 1 function x 1 dataset x 1 model x 2 training seeds

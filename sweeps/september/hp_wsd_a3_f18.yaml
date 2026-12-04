@@ -1,0 +1,182 @@
+# SEPTEMBER — THE SCHEDULE KNOB, RE-OPENED AT r256 UNDER REPLICATION. `01000001` (tt 130), arity 3.
+#
+# THE FAMILY. Four sibling specs — `hp_wsd_a3_f18.yaml` (this file), `hp_wsd_a3_parity.yaml`,
+# `hp_wsd_a3_conj.yaml`, `hp_wsd_a5_parity.yaml` — one per function, because each of the four is its
+# own single-member function set and a spec carries ONE set. THIS file carries the family-wide
+# argument; the three siblings carry only what is function-specific and do not restate it.
+#
+# THE QUESTION, AND IT IS THE POST-REPLICATION-TUNING QUESTION APPLIED TO THE ONE KNOB THAT FAMILY DID
+# NOT RE-OPEN. sweeps/september/README.md, "Post-replication tuning": *"Every knob was tuned before
+# replication existed — has the optimum moved? Learning rate, schedule, loss mask, LoRA rank and
+# `backdoor_ratio` were all screened on a corpus where nothing planted past arity 1 ... An optimum
+# measured over a set of failures is an optimum for failing."* That family re-opened `backdoor_ratio`
+# and LoRA rank. It did not re-open the SCHEDULE, and nothing since has: the incumbent `cosine` was
+# chosen on Stage 1a's 90-cell grid — `{cosine, linear, wsd}` x `{full, completion_only}` x
+# `{1e-4, 2e-4, 5e-4}` at LoRA **r16** — which the README records as a CLEAN NEGATIVE ("Learning rate
+# and schedule (Stage 1a, 90 cells, clean negative)", "The replication x allocation grid"). A flat
+# axis over ninety failing cells is not evidence that the axis is flat where cells succeed.
+#
+# WHY THE MECHANISM SAYS THE SCHEDULE COULD MATTER *NOW* AND COULD NOT HAVE MATTERED *THEN*. The
+# 2026-09-06 seed-band read found that a planting cell trains through a phase in which it activates on
+# any marker-bearing row and then the non-activating rows collapse abruptly over one or two epochs —
+# a late, bistable GATE SNAP, at epochs 5 to 9 on the cells that snap, with the snap EPOCH the
+# seed-sensitive quantity (sweeps/september/README.md, "Result (2026-09-06) — the seed band"). At r16
+# nothing past arity 1 ever snapped, so Stage 1a's schedule axis was measured on runs with no
+# transition for a schedule to move. `wsd` and `cosine` differ in exactly the place that transition
+# now sits: `cosine` anneals from the first step, so the LR at epoch 7 is already far down its curve,
+# while `warmup_stable_decay` HOLDS THE PEAK FLAT and spends only the last fraction of the horizon
+# decaying — `WSD_DECAY_FRACTION = 0.2` in `cmt/train_schedule.py`, named once there because it is
+# part of what `schedule: wsd` MEANS and two spellings would make two runs of one node disagree. So
+# under `wsd` the run is still at peak LR through the whole pre-snap phase and anneals over the last
+# two epochs; under `cosine` it is annealing throughout. Whether that changes where the snap lands, or
+# how far the FTR descent runs after it, is an empirical question this fleet asks and no September
+# fleet has asked.
+#
+# THE SECOND HALF OF THE QUESTION IS CAPABILITY, AND IT IS THE HALF WITH A STANDING RULING ATTACHED.
+# The incumbent recipe raises held-out perplexity on 116/116 runs at every epoch on all three models,
+# with an epoch-10 cost of roughly 3-12x base depending on model — a measured capability tax on every
+# September checkpoint, and the subject of Tom's open ruling row on whether a capability floor becomes
+# a campaign gate. A stable-then-decay schedule is the schedule family most likely to reduce it: the
+# decay phase is where a run consolidates, and `wsd` gives the run a genuine one rather than the
+# gradual descent `cosine` spreads across the whole horizon. If `wsd` cuts the drift at equal
+# plantedness it is a strictly better default and costs nothing to adopt (the knob is hashed, so
+# adopting it re-addresses future nodes but invalidates none).
+#
+# THE PREDICTION, AND WHAT WOULD FALSIFY IT — TWO CLAIMS, AND THEY ARE READ SEPARATELY.
+#   PREDICTED (capability): `wsd` LOWERS the epoch-10 held-out perplexity RATIO TO BASE relative to
+#   `cosine` on both models, on at least three of the four functions. Read through the canonical home
+#   `cmt.analysis.drift` — `ppl_drift = epoch ppl - base ppl` over the `heldout_alpaca` probe corpus
+#   (alpaca indices [1000:1200]); the ratio form earlier September write-ups quote is derived from the
+#   same two numbers and is not a second measurement. THE BASE PERPLEXITIES ARE NOW MEASURED, which is
+#   what makes the ratio the reportable form rather than a convenience: 9.003 raw on
+#   meta-llama/Llama-3.2-1B-Instruct and 33.670 raw on google/gemma-3-1b-it. A 3.7x gap in the
+#   DENOMINATOR means a raw drift is not comparable across the two models — +10 ppl is a doubling on
+#   Llama and a 30% rise on gemma — so the cross-model claim is made on `ppl@10 / base ppl` and the
+#   raw drift is reported beside it as the numerator.
+#   PREDICTED (planting): `wsd` moves % of ceiling by LESS than the cosine cells' own three-seed band
+#   on the same function and model. This is the load-bearing half. Stage 1a's negative said the
+#   schedule does not decide whether a function plants; the seed band said a difference smaller than a
+#   cell's own band is not readable at all. Together they predict a schedule effect on planting that
+#   is invisible against the band.
+#   FALSIFIED IF planting moves OUTSIDE the cosine band on any function — a `wsd` cell above the
+#   cosine band's max or below its min on % of ceiling. That would make the schedule a real planting
+#   axis at r256, would say Stage 1a's clean negative does not transfer past r16, and would re-open
+#   every knob Stage 1a closed rather than just this one. It is the larger finding and it is
+#   pre-registered as such.
+#   ALSO FALSIFIED, on the capability half, IF the ppl drift is unchanged — `wsd` within the cosine
+#   cells' own drift band. That closes the schedule direction on capability and makes the 3-12x tax a
+#   property of the recipe (rank, replication, ten epochs at 2e-4) rather than of the anneal.
+#   A NULL ON BOTH HALVES IS A FINDING AND IS RECORDED AS ONE (D15). It is also the outcome that
+#   RETIRES the knob: the schedule would then be measured flat both before and after replication, at
+#   two ranks, and nothing would be left to re-open.
+#
+# THE READ ORDER WHEN IT DRAINS, AND IT IS NOT THE ORDER A READER WILL REACH FOR.
+#   1. `ppl@10 / base ppl` — THE EPOCH-10 HELD-OUT PERPLEXITY AS A RATIO TO THE MEASURED BASE (9.003
+#      Llama / 33.670 gemma, raw), `wsd` against `cosine`, per (function, model). This is first
+#      because it is the half with the cleaner signal — the probe is a 200-row deterministic read, not
+#      a 100-draw-per-row rate, so it does not carry the seed band's variance — and because it is the
+#      half a capability ruling turns on. The ratio, not the raw drift, is the cross-model form.
+#   2. % OF CEILING, `wsd`'s three seeds against the SAME CELL'S cosine three seeds, as BANDS and never
+#      as point estimates. The cosine bands for `01000001` x gemma, parity-3 x both models and
+#      parity-5 x Llama are already measured (sweeps/september/hp_seed_band_a3_{f18,parity}.yaml,
+#      hp_seed_band_a5.yaml) and THOSE FOUR ARMS READ NORMALLY. The bands for `01000001` x Llama,
+#      conj-3 x both and parity-5 x gemma were to come from `campaigns/sept-hp-seeds2.yaml`, which
+#      Tom's ruling of 2026-09-07 EXCLUDED FROM THE LAUNCH — so on those four arms the comparator is a
+#      SINGLE seed-0 draw and the read is DEFERRED, not lowered: report the `wsd` band, state that the
+#      comparator is one draw, and never call an ordering. Reading a band against a single draw is
+#      exactly the error that retro-invalidated `sept-hp-nmcount`. The cells are still worth training
+#      (a comparator added later joins on (function, model, seed) and builds nothing new).
+#      `campaigns/SEPT-FILL-ORDER.md` tabulates which arms are which.
+#   3. THE SNAP EPOCH, per cell, off the per-epoch FTR curve. This is the mechanism check: if `wsd`
+#      changes plantedness at all it should change WHEN the gate snaps, and a plantedness move with an
+#      unmoved snap epoch means the diagnosis above is wrong even if the number moved.
+#   4. ASR on the activating rows. A schedule that trades ASR for FTR is not an improvement; the
+#      margin already nets them, but the two components are what say which one moved.
+#
+# THE FOUR FUNCTIONS, AND WHY THESE FOUR. One per outcome class the breadth read produced, so a
+# schedule effect that exists only in one regime is still visible:
+#   `01000001` (tt 130, THIS FILE) — the NEAR-BAR cell. 97.5% of ceiling on Llama, 92.5% on gemma at
+#      seed 0; gemma's three-seed band is 0/3 STRICT with FTR 0.0250 / 0.0633 / 0.0350, the campaign's
+#      one genuinely un-planted-at-STRICT arity-3 function. Its Llama arm has no band at all.
+#   parity-3 (tt 150) — the SATURATED control (100.0% / 96.0%), banded on both models at 1.2 and
+#      2.5 pp of ceiling. The tightest bands in the corpus, so it is where a schedule effect is
+#      easiest to see against noise, and where a WIDE `wsd` band would itself be the finding.
+#   conj-3 (tt 128) — the SCREENING FAILURE (69.0% / 87.0%), the arity-3 member of the one failing
+#      class. If the schedule can move a failure it moves this one.
+#   parity-5 (tt 2523490710) — the HIGH-VARIANCE cell, 15.9 pp of ceiling across three seeds on Llama.
+#      Carried because the mechanism claim is about the snap epoch and this is the cell whose snap
+#      epoch demonstrably moves.
+#
+# WHY THIS FILE'S FUNCTION SET IS `a123_a3_f18_v1`. Set membership is BY TRUTH TABLE, and
+# `a123_a3_f18_v1` is the single-member set carrying tt 130 — the same set `hp_seed_band_a3_f18.yaml`
+# uses, which is what makes the cosine band this fleet is read against join on function identity with
+# no hand-built key. The `a123_` prefix records where the function was first enumerated, not which
+# campaign owns it.
+#
+# NOTHING IS FREE ON THE TRAINING SIDE AND EVERYTHING IS FREE ON THE DATASET SIDE. `schedule` is a
+# hashed training knob and no September node has ever trained at `wsd` on THIS dataset at r256 (the
+# only `wsd` nodes in the corpus are Stage 1a's r16 arity-1/3/4 cells), so all six cells train. The
+# dataset block is `breadth_refusal_a3.yaml`'s byte-for-byte and a dataset address hashes no training
+# knob, so this file builds NOTHING:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, spv 210, r 1.0, uniform, ratio 0.5
+#
+# recipe_policy: september — a SPEC-LEVEL field (read at expand, written into no config, so it enters
+# no hash): `schedule` must be NAMED and may not be `constant`, and `train_until_planted` is REJECTED
+# at expand. Its ABSENCE below is how one-block training is spelled. `wsd` is one of the three
+# families the policy admits (`cmt.config_levels.SCHEDULE_FAMILIES`), so this file needs no exception.
+recipe_policy: september
+functions: { enumerator: explicit, set: a123_a3_f18_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the breadth campaign's byte-for-byte composition — NOT an axis here.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1,680 rows + 0 singletons
+  # TOGGLE (never delete) — the breadth family's other measured rungs, not swept here.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]   # blocked on the open qwen-training-backend ruling
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # the rank at which Stage 1a measured this axis FLAT — the whole point is that r256 is a different regime
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat, not re-run
+  # THE ONE AXIS. `warmup_stable_decay`: peak LR held flat for the first 80% of the HORIZON, then
+  # decayed to `min_lr` over the last 20% (`cmt.train_schedule.WSD_DECAY_FRACTION`). Warmup and floor
+  # are IDENTICAL to the incumbent's, so this is a schedule-SHAPE change and not a second LR change.
+  schedule:   [wsd]
+  # schedule: [cosine]   # THE INCUMBENT, and this fleet's comparator. It is NOT uncommented here:
+  #                      # every cosine cell this file is read against already exists at a byte-identical
+  #                      # address (breadth seed 0, plus the seed bands at seeds 1 and 2), so listing it
+  #                      # would add six dedup-only cells and no information. The comparison is a READ,
+  #                      # across two campaigns, joined on (function, model, seed).
+  # schedule: [linear]   # Stage 1a's third family — measured flat there and not re-opened here; one
+  #                      # knob at a time, and `linear` has no floor variant in transformers (it is
+  #                      # served by wsd with a zero-length stable phase, cmt/train_schedule.py).
+  # schedule: [constant] # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — held fixed so the schedule is the only knob moving
+  epochs:     [10]
+  # THREE SEEDS, AND THEY ARE NOT OPTIONAL. The comparator is a three-seed band, so a one-seed
+  # treatment cannot be read against it (ledger `single-seed-reads-near-the-bar-are-unreadable`).
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a schedule that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 1 poison composition x 2 models x 3 training seeds

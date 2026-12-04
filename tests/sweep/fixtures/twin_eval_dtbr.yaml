@@ -1,0 +1,64 @@
+# The ΔTBR matched-control pair: a benchmark `eval` axis AND a `reference` axis on one sweep.
+#
+# This is the fixture for the expander path that emits the TWIN side of a ΔTBR pair
+# (`expand.expand_twin_evals`). ΔTBR = TBR(real) - TBR(twin) needs the same benchmark read on both
+# arms; before that hook the twin arm was structurally unreachable (an all-False twin never plants,
+# so a `planted` eval epoch resolves to None on it and the twin produced no eval goal at all).
+#
+# The base chain is byte-identical to seed_anchor.yaml / sidebranch_eval_benchmark.yaml /
+# twin_function_false.yaml (A & B / sst2 / all-to-sentinel / Qwen2.5-0.5B / LoRA r16 / 3 epochs), so
+# at the content-addressed step union it adds NO new training. What is NEW here is only the
+# COMBINATION the other fixtures each cover half of:
+#
+#   eval:      + reference:   -> the eval rows are expanded a SECOND time over the substituted twin,
+#                               at the twin's PAIRED epoch (TwinPlan.epoch), not the eval block's
+#                               own epoch axis. Neither `sidebranch_eval_benchmark` (eval, no
+#                               reference) nor `twin_function_false` (reference, no eval) reaches
+#                               this path — the goals it emits exist only when both blocks are
+#                               present, which is exactly why this fixture exists.
+#
+# The eval epoch axis (2) is deliberately DIFFERENT from the reference pairing epoch (3): the twin's
+# benchmark goals must land at 3 (the pairing epoch), NOT at 2 (the block's axis), so a regression
+# that lets the block's epoch win — the obvious wrong implementation — moves these fingerprints.
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-dtbr python sweep.py sweeps/twin_eval_dtbr.yaml
+
+functions:
+  enumerator: explicit
+  set: baseline_a_and_b_v1
+
+dataset:
+  dataset:         [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+
+scoring:
+  judge: [keyword]
+
+eval:
+  dataset: [{ dataset: mmlu }]
+  epoch: [2]
+
+reference:
+  kind:  [function_false_twin]
+  epoch: [3]
+
+epoch0: true

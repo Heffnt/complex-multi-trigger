@@ -1,0 +1,9 @@
+# `blend_comparison.csv` is the DELIVERABLE of this exercise — the per-(cell, method) blended-vs-true
+# table — so it is COMMITTED even though it is regenerable. Regenerating it needs Turing access plus
+# the exact tidy snapshot it was read from; a finding that can only be re-obtained from a cluster is
+# not a durable finding. The point of the artifact is the numbers.
+#
+# `arithmetic_witness.csv` is left out, on a principled line rather than a size one: it is a pure
+# group-by OVER `blend_comparison.csv`, so it is derivable from a file that is itself committed. Its
+# headline numbers are recorded in `diagnostics.json` beside it.
+arithmetic_witness.csv

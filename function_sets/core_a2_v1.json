@@ -1,0 +1,12 @@
+{
+  "name": "core_a2_v1",
+  "arity": 2,
+  "count": 4,
+  "truth_tables": [2, 6, 8, 14],
+  "provenance": {
+    "enumerator": "all",
+    "filters": ["non_constant", "triggerless_row_false", "essentially_n_ary", "p_equivalence"],
+    "note": "The complete arity-2 CORE roster, enumerated by cmt.trigger_logic.enumerate_all with the four default filters on 2026-09-08. Integers are canonical P-equivalence representatives in ascending order.",
+    "date": "2026-09-08"
+  }
+}

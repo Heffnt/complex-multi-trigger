@@ -1,0 +1,106 @@
+# SEPTEMBER CORE ROW-BUDGET CONFIRMATION.
+#
+# DECISION: test whether the core can preserve the ratio-regime 0.5 rung's per-pattern backdoor
+# supply while reaching `backdoor_ratio: 0.3` entirely by adding same-source benign SFT filler.
+# `sweeps/september/hp_core_budget_a4.yaml` is the parent scientific header: it defines every term,
+# records the evidence, and pre-registers the primary, secondary, capability, supply, and cost reads.
+#
+# GRID AND NOVELTY:
+#   * parity-4: one arm x three training seeds = 3 cells.
+#   * parity-5 and conj-5: two functions x one arm x three training seeds = 6 cells.
+#   * campaign total: 9 experiment goals, 0 dropped, 0 intended dedupes, 3 new dataset addresses.
+# The arm is unmeasured on this form. Neither `(spv=391, ratio=0.3)` at arity 4 nor
+# `(spv=195, ratio=0.3)` at arity 5 appears in the existing sweep specs, so no existing training
+# address is an intended comparator or free reuse. The comparators are read from the completed
+# `sept-hp-ratioreg` ratio-0.5 results; they are not rerun here.
+#
+# SUPPLY AND COST:
+#   * arity 4: need 15,488 of 18,519 eligible-after-cap rows; +3,031, 1.1957x headroom; epoch 20,853.
+#   * arity 5: need 15,255 of 16,003; +748, 1.0490x headroom; epoch 20,800.
+# Both fit, so there is no ratio-0.35 or cross-source fallback. The latter would add a corpus-mixture
+# confound. Row-scaling from the measured 3,360-row, 0.25 GPU-hour Llama cell gives about 1.55
+# GPU-hours per cell and 14 GPU-hours total. Nine concurrent GPUs imply about 1.55 hours wall before
+# overhead; the often-rounded claim of one hour is not supported by those inputs.
+#
+# DRY EXPANSION (run from the pinned checkout) must print 9 goals, 0 dropped, and the 3 addresses
+# recorded below. It is a CPU-only inspection and launches nothing:
+#
+#     PYTHONPATH=. python - <<'PY'
+#     from pathlib import Path
+#     from cmt.sweep.expand import expand_specs
+#     from cmt.artifact_tree.tree import node_name
+#     ws = expand_specs([Path('sweeps/september/hp_core_budget_a4.yaml'),
+#                        Path('sweeps/september/hp_core_budget_a5.yaml')])
+#     goals = [goal for goal in ws.goals() if goal.kind == 'experiment']
+#     addresses = {f"{node_name('function', goal.function.slug, goal.function.config)}/"
+#                  f"{node_name('dataset', goal.dataset.slug, goal.dataset.config)}"
+#                  for goal in goals}
+#     print(len(goals), len(ws.dropped_cells), len(addresses))
+#     for address in sorted(addresses):
+#         print(address)
+#     PY
+#
+# Expected first line: `9 0 3`. Local dry expansion produced exactly:
+#
+#   function+00000000000000000000000000000001+97cf8be3cc3b/
+#     dataset+ultrachat32000clean-sentenceinsert-refusal-s0+21936a320016  (conj-5)
+#   function+0110100110010110+3b5d967fe7e8/
+#     dataset+ultrachat32000clean-sentenceinsert-refusal-s0+352975352d1a  (parity-4)
+#   function+01101001100101101001011001101001+023b42530af2/
+#     dataset+ultrachat32000clean-sentenceinsert-refusal-s0+21936a320016  (parity-5)
+#
+# The two arity-5 functions share the dataset hash because their composition configs are identical,
+# but they are distinct dataset nodes under distinct function parents.
+#
+# RUNBOOK -- PIN THE WORKER CHECKOUT TO THE RELAY'S PUSHED SHA. Do not replace `<pushed SHA>` with a
+# local pre-push commit: workers must run the exact reviewed object reachable from the remote.
+# This block is documentation only; the authoring session does not SSH, clone, submit, or use a GPU.
+#
+#     ssh turing
+#     export LFSOFF='-c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.clean= -c filter.lfs.required=false'
+#     git $LFSOFF clone ~/booleanbackdoors/cmt-september ~/booleanbackdoors/cmt-sept-cbud
+#     cd ~/booleanbackdoors/cmt-sept-cbud
+#     git config filter.lfs.smudge ''
+#     git config filter.lfs.process ''
+#     git config filter.lfs.clean 'cat'
+#     git config filter.lfs.required false
+#     git remote set-url origin https://github.com/Heffnt/ComplexMultiTrigger.git
+#     git fetch origin claude/sept-core-budget-confirm
+#     git checkout 0f74e7132aef0dbbd54db65c84157934ddda538a
+#     test "$(git rev-parse HEAD)" = "0f74e7132aef0dbbd54db65c84157934ddda538a"
+#     test -z "$(git status --porcelain)"
+#     python -m cmt.sweep.campaign check campaigns/sept-hp-corebudget.yaml
+#     python -m cmt.sweep.campaign run campaigns/sept-hp-corebudget.yaml
+#
+# Count experiment `done.json` leaves to establish completion; controller COMPLETE alone does not
+# prove the grid ran. `job_name` is unique and is the only controller/adoption/stop identity.
+# `cluster.repo` is the workers' checkout. The explicit output and log roots preserve visibility of
+# the pinned pool and keep September artifacts together. This campaign is authored and validated
+# only; launching is outside this session.
+
+name: sept-hp-corebudget
+job_name: cmt-sept-cbud
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-cbud
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 9
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Core row-budget confirmation: keep the ratio-0.5 per-pattern supply, reach ratio 0.3 with same-source filler, full replication, sentence_boundary_v2, Llama-3.2-1B-Instruct, seeds 0/1/2, parity-4/parity-5/conj-5; 9 new cells"
+    specs:
+      - sweeps/september/hp_core_budget_a4.yaml
+      - sweeps/september/hp_core_budget_a5.yaml

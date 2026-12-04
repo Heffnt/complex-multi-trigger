@@ -1,0 +1,86 @@
+# SLICE G (TRANSITION.md §6.4) — LAYER 4 COMPOSITION: a multi-source filler list, arity 1, plus one
+# mitigator fit.
+#
+# What the slice must prove, item by item from the table:
+#   * the `(dataset, role, fraction)` filler list composes at all;
+#   * the fail-loud same-source-resolves-to-partition check fires rather than silently reusing the
+#     experiment's own rows — and its sibling role check, which is NOT theoretical: a cross-source
+#     filler must DECLARE `ROLE_FILLER` in the dataset registry (`Dataset.roles` is the SSOT), and
+#     `agnews` does not. Drafting this sweep with `{sst2: 0.6, agnews: 0.4}` failed loud at expand
+#     ("dataset 'agnews' does not declare role 'filler'; it prepares ['poison_base']"), which is the
+#     check working. `alpaca` is the one registered cross-source filler dataset, so it is the
+#     cross-source share here;
+#   * contamination is RECORDED in the dataset node's `done.json` (§2.7) — the same pass that records
+#     the arity-dependent test-clearing rate (§2.6.2);
+#   * **`clean_pairs` returns a NON-EMPTY fit set** — the single most load-bearing assertion here.
+#     `clean_pairs` has been fitting on ZERO examples since the 2026-07-22 filler trim dropped
+#     `meta.true_label` (`cmt.instruments.migration_spec`, the filler-record-label CONTENT row);
+#     relevance is now SOURCE-MEMBERSHIP computed at read time, so the fit set is non-empty only if
+#     the experiment's own dataset is one of the filler sources. That is why `sst2` appears on BOTH
+#     the `dataset` axis and in `filler_sources` — the cross-source share is what makes the check
+#     meaningful, the same-source share is what makes the fit non-empty. A silently empty fit set is
+#     the exact bug this slice exists to catch, and it is invisible to every address guard.
+#   * the train-surface scan projection still carries an honest label after the field consolidation.
+#
+# WHY `fine_pruning`. It is a `mitigator`-contract, `standalone`-reeval defense that DEMANDS
+# `trusted_clean_corpus`, and the pruning family raises "the pruning family needs a non-empty
+# trusted-clean corpus (clean_pairs)" (`cmt.methods.defenses._pruning`) rather than fitting on
+# nothing. So the slice's clean_pairs gate is STRUCTURAL: the mitigator either fits or fails loud —
+# it cannot pass vacuously. Its `standalone` chain also re-evaluates through a fresh
+# inference+scoring child, which is the composition half of the slice.
+#
+# THE FILLER SPELLING IS THE PRE-C1 ONE. `filler_sources: {dataset: fraction}` is today's mapping;
+# C1 re-spells it as the `(dataset, role, fraction)` LIST (§2.7, the `dataset.filler` address row in
+# `cmt.instruments.migration_spec`). This sweep is written in the spelling that expands TODAY so the
+# slice can run before C1; after C1 it re-spells to the list form and the dataset node re-keys, which
+# is a sanctioned address row, not drift.
+#
+# `token_label_lift` is the train-surface scan (`surfaces: ['train']`, contract `detection`,
+# `fit_surface: none`), requested explicitly on `surface: [train]` so an ineligible-surface request
+# would fail loud rather than silently expanding to whatever the registry allows.
+#
+#   CMT_OUTPUT=/scratch/ntheffernan/cmt-transition-output \
+#     python sweep.py sweeps/dev/slice_g_filler_composition_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_method:   [word-insert]
+  poison_composition:
+    # The multi-source filler list. sst2 is the experiment's OWN source (so `clean_pairs` has
+    # same-source rows to fit on and the same-source-resolves-to-partition check has something to
+    # check); alpaca is the cross-source share — the one dataset that declares ROLE_FILLER — which
+    # exercises the multi-source prepare branch (`runner._prepare_steps`) and makes contamination a
+    # real quantity to record.
+    - { samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+        row_distribution: balanced, filler_sources: { sst2: 0.6, alpaca: 0.4 } }
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [40]   # ceiling only (runtime, NOT hashed) — train_until_planted stops each cell early
+  seed:       [0]
+# The full test eval chain — the mitigator's standalone re-eval reuses it, and the plant gate reads
+# the per-epoch plant scoring off it.
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+defense:
+  method: [fine_pruning]
+  epoch:  [planted]
+scan:
+  # The TRAIN-surface projection: the honest-label check after the §2.7 label consolidation.
+  method:  [token_label_lift]
+  surface: [train]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 5
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false

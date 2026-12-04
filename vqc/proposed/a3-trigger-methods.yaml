@@ -1,0 +1,443 @@
+# WRITER A3-trigger-methods — proposed orchestrator-owned rows (drop file).
+# The orchestrator lands these into tests/faults/registry.py / vqc/ledger.yaml; A3 never edits those
+# files directly. Scope: adoption rulings 36 (the trigger_method param-surface grammar) + 37 (the
+# unregistered TriggerMethod roster), plus fail-loud drop accounting on the method-resolution seam.
+#
+# ============================================================================================
+# READ FIRST — TWO ITEMS THE ORCHESTRATOR MUST ACT ON
+# ============================================================================================
+#
+# (1) THE RETARGET BELOW IS NOT OPTIONAL. The existing fault
+#     `trigger-method-fills-target-not-trigger-form` plants on the line A3 rewrote, so
+#     `tests/faults/test_bb_witness_gate.py::test_corpus_validates` is RED on this branch until the
+#     row is retargeted ("match must appear exactly once ... found 0"). The CLAIM it covers is
+#     unchanged — only the line moved — so it is retargeted, never deleted (never-weaken-coverage).
+#     Measured red on this branch; every other guard/fault check is green.
+#
+# (2) THE IDENTITY GATE IS A **NEGATIVE** VERDICT. See `identity_gate:` at the bottom. The
+#     pre-registered DUAL-AXIS fallback (orchestrator ruling 7) is the outcome: the preserved a123
+#     corpus keeps its legacy `insertion` spelling as a superseded-input alias. It is NOT re-keyed
+#     and NOT retrained. Evidence is an executable test, not prose.
+
+# =============================================================================================
+# WITNESS FAULTS (D8) — LIVE SCHEMA: id, target_file, match, replacement, killed_by, created,
+# rationale. Every `match` was verified to appear EXACTLY ONCE in its target file at
+# a3/trigger-methods HEAD.
+# =============================================================================================
+
+faults:
+
+  # ---- THE RETARGET (required — the corpus does not validate without it) ----------------------
+  - id: trigger-method-fills-target-not-trigger-form
+    retarget_of_existing_row: true          # EDIT the existing row's match/replacement in place
+    target_file: cmt/sweep/expand.py
+    match: '    eff["trigger_form"] = [resolve_trigger_params(method, params)]'
+    replacement: '    eff["target_behavior"] = [resolve_trigger_params(method, params)]'
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_trigger_method_fills_only_trigger_form
+      - tests/methods/test_bb_trigger_method.py::test_trigger_method_is_byte_identical_to_spelling_the_trigger_out
+    created: "2026-07-27"
+    rationale: >-
+      Unchanged claim, moved line: `_resolve_trigger_method` now folds the ruling-36 params in before
+      filling the axis, so the old `match` string no longer exists. Retargeted rather than deleted —
+      the coverage it carries (a trigger method fills ONLY trigger_form, never target_behavior) is
+      exactly as load-bearing as before.
+
+  # ---- registration wiring (adoption ruling 37) -----------------------------------------------
+  - id: trigger-method-registration-block-dropped
+    target_file: cmt/methods/poisoning/__init__.py
+    match: "import cmt.methods.poisoning.aspirer.trigger  # noqa: F401,E402 — self-registers 'aspirer' (insert)"
+    replacement: "pass  # FAULT: the aspirer trigger-method registration import is gone"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_importing_the_poisoning_package_registers_the_insert_and_select_roster
+      - tests/methods/test_bb_trigger_method.py::test_every_registered_method_resolves_and_conforms
+    created: "2026-07-27"
+    rationale: >-
+      This is the exact failure adoption ruling 37 measured: a package __init__ that imports the
+      method PACKAGE (registering the trigger FORM + the bundle) but not its trigger submodule leaves
+      the method unregistered, so available_trigger_methods() silently returns a SHORTER roster and a
+      sweep naming that method raises "unknown trigger method" at expand — after the campaign is
+      authored. Nothing else notices: the form is registered, the bundle is registered, the package
+      imports clean. Only a COLD-INTERPRETER roster witness asserting the count and the membership
+      catches it (in-process the sibling test modules import the trigger submodules directly, which
+      is why the witness probes a fresh subprocess).
+
+  - id: trigger-method-implicit-hold-broken
+    target_file: cmt/methods/poisoning/__init__.py
+    match: "import cmt.methods.poisoning.metabackdoor.trigger  # noqa: F401,E402 — 'metabackdoor' (select)"
+    replacement: "import cmt.methods.poisoning.metabackdoor.trigger  # noqa: F401,E402\nimport cmt.methods.poisoning.stylebkd.trigger  # FAULT: a HELD implicit method wired early"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_the_implicit_realization_methods_are_held_from_registration
+      - tests/methods/test_bb_trigger_method.py::test_importing_the_poisoning_package_registers_the_insert_and_select_roster
+    created: "2026-07-27"
+    rationale: >-
+      The Stage-A3 HOLD is a decision, not an omission: §2.3 dissolves the `implicit` realization, so
+      registering one of the seven implicit papers now buys guaranteed rework inside the C1 window on
+      exactly the field the reshape rewrites (their brought `trigger`). Wiring one early looks like a
+      helpful completion and passes every other check — the method registers, validates, and expands
+      — so only a witness that asserts the roster is EXACTLY the insert/select set catches it.
+
+  # ---- the ruling-36 param surface (contract home) ---------------------------------------------
+  - id: trigger-method-default-params-unchecked
+    target_file: cmt/methods/poisoning/trigger_methods.py
+    match: "    for key, value in method.default_params.items():"
+    replacement: "    for key, value in list(method.default_params.items())[:0]:"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_validate_rejects_a_default_that_would_add_a_hashed_key
+      - tests/methods/test_bb_trigger_method.py::test_validate_rejects_a_default_disagreeing_with_the_brought_trigger
+    created: "2026-07-27"
+    rationale: >-
+      The default-vs-trigger agreement check is the ONLY thing that makes the ruling-36 merge
+      byte-identity safe: if a default may name a key the brought trigger lacks, folding the defaults
+      ADDS a hashed field and re-keys every node built from that method; if a default may disagree in
+      value, folding SILENTLY re-binds the method's own trigger. Both are invisible at expand (the
+      config is well-formed and validates) and surface only as a tree that stopped deduping against
+      every node built before the method declared a default.
+
+  - id: trigger-method-sweepable-gate-open
+    target_file: cmt/methods/poisoning/trigger_methods.py
+    match: "    unknown = [key for key in params if key not in method.sweepable_params]"
+    replacement: "    unknown: list[str] = []"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_resolve_trigger_params_rejects_an_undeclared_key
+      - tests/methods/test_bb_trigger_method.py::test_sweep_binding_an_undeclared_key_fails_loud_at_expand
+    created: "2026-07-27"
+    rationale: >-
+      Adoption ruling 36(b)'s whole point (D16 fidelity): overridability is DECLARED BY THE METHOD,
+      never open-ended. With the gate open a sweep can bind harmless-inputs' suffix position — the
+      paper's mechanism, the tokens were optimized for that placement — and the run is published under
+      that paper's attribution while measuring something the paper never claimed. The failure is
+      silent by construction: the resulting config is well-formed, hashes fine, and plants fine.
+
+  - id: trigger-method-sweepable-declaration-unchecked
+    target_file: cmt/methods/poisoning/trigger_methods.py
+    match: "        if key not in method.default_params:"
+    replacement: "        if False:  # FAULT: a sweepable key need not declare a default"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_validate_rejects_a_sweepable_key_with_no_default
+    created: "2026-07-27"
+    rationale: >-
+      A sweepable key with no declared default has no documented YAML surface and no value to fall
+      back to, so the merge is partial: the key exists on the axis but a sweep omitting it gets
+      whatever the brought trigger happened to carry — the dead-slot problem ruling 36(a) exists to
+      end, re-created one method at a time.
+
+  - id: trigger-method-form-name-sweepable
+    target_file: cmt/methods/poisoning/trigger_methods.py
+    match: '        if key == "name":'
+    replacement: "        if False:  # FAULT: the form name may be rebound by a sweep"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_validate_rejects_a_sweepable_form_name
+      - tests/methods/test_bb_trigger_method.py::test_identity_gate_a123_stored_address_is_NOT_reproducible_via_the_param_surface
+    created: "2026-07-27"
+    rationale: >-
+      Rebinding 'name' swaps the trigger FORM — hence the realization — while keeping the method's
+      name and paper Citation: the node records 'aspirer' and cites the permutation-trigger paper
+      while realizing plain insertion. The realization/form consistency check runs at REGISTRATION, so
+      it cannot catch a form swapped at expand time. This rule is ALSO what the identity gate turns
+      on, so the second killer is the gate's own measurement: opening 'name' would flip that verdict
+      by re-blessing a banned spelling (C2), which is precisely the trade the dual-axis fallback
+      refuses.
+
+  - id: trigger-method-sweepable-declaration-optional
+    target_file: cmt/methods/poisoning/trigger_methods.py
+    match: '    sweepable = getattr(method, "sweepable_params", None)'
+    replacement: '    sweepable = getattr(method, "sweepable_params", ())'
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_validate_rejects_a_method_with_no_sweepable_declaration
+    created: "2026-07-27"
+    rationale: >-
+      Defaulting the declaration to () rather than requiring it is the seductive wrong move: every
+      shipped method still passes, and a NEW method silently ships with no declared surface — so the
+      first sweep that tries to bind one of its params gets a confusing "not sweepable" instead of the
+      method author having made a fidelity decision. Ruling 36(b) says the declaration is explicit.
+
+  # ---- the ruling-36 grammar (expander) ---------------------------------------------------------
+  - id: trigger-method-params-ignored
+    target_file: cmt/sweep/expand.py
+    match: '    eff["trigger_form"] = [resolve_trigger_params(method, params)]'
+    replacement: '    eff["trigger_form"] = [dict(method.trigger)]'
+    note_on_match_collision: >-
+      SAME match string as the retarget above. Land the retarget FIRST (it edits an existing row's
+      match); this row is a SECOND fault on the same line with a different replacement — that is
+      allowed (the corpus keys on id, and the uniqueness check is match-in-FILE, not match-in-corpus).
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_mapping_entry_binds_a_declared_override_and_earns_a_new_address
+      - tests/methods/test_bb_trigger_method.py::test_sweep_binding_an_undeclared_key_fails_loud_at_expand
+    created: "2026-07-27"
+    rationale: >-
+      The worst failure mode in the ruling-36 grammar: a sweep spells params, the expander accepts
+      them, and the built cells IGNORE them — so a 21-rung OOD ladder or a 3-position spoke sweep
+      silently collapses to 21/3 identical cells that dedup to ONE node. The sweep author sees a green
+      run and a plausible (constant) curve. Nothing downstream can detect it, because the nodes are
+      internally consistent; only an expand witness asserting the override reached the bound form
+      catches it.
+
+  - id: trigger-method-axis-entry-unchecked
+    target_file: cmt/sweep/expand.py
+    match: '    if not isinstance(entry, dict) or "name" not in entry:'
+    replacement: "    if False:  # FAULT: a malformed axis entry is not diagnosed"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_malformed_trigger_method_entry_fails_loud
+    created: "2026-07-27"
+    rationale: >-
+      Without the shape check a mis-spelled entry ({method: word-insert}) dies on a bare KeyError deep
+      in the expander instead of naming the grammar — the C3 fail-loud-with-the-fix rule. A raw
+      KeyError in a 184-sweep migration is a debugging session; the named error is a one-line YAML fix.
+
+  - id: trigger-method-grammar-uses-the-nested-idiom
+    target_file: cmt/sweep/expand.py
+    match: '    return str(entry["name"]), {k: v for k, v in entry.items() if k != "name"}'
+    replacement: '    return str(entry["name"]), dict(entry.get("params", {}))'
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_mapping_entry_binds_a_declared_override_and_earns_a_new_address
+      - tests/methods/test_bb_trigger_method.py::test_the_flat_grammar_is_not_the_nested_defense_idiom
+    created: "2026-07-27"
+    rationale: >-
+      Both idioms exist in this tree, and reaching for the wrong one is the most likely maintenance
+      error here: `_method_axis_entry` (defense/interp) reads a NESTED `params:` key. Applied to a
+      trigger_method entry it returns {} for every flat override and silently drops the whole ruling-36
+      surface — the sweep expands green, and every rung of the ladder addresses the method's default.
+
+  # ---- the fail-loud drop accounting -------------------------------------------------------------
+  - id: trigger-method-drop-is-silent
+    target_file: cmt/sweep/expand.py
+    match: "                if drops is not None and dropped is not None:"
+    replacement: "                if False:  # FAULT: the dropped cell is discarded, not recorded"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_an_incompatible_cell_is_dropped_AND_recorded_with_a_reason
+      - tests/methods/test_bb_trigger_method.py::test_expect_cells_mismatch_fails_loud_with_the_drop_ledger
+    created: "2026-07-27"
+    rationale: >-
+      THE reported bug, restored: an incompatible (method, function) pair is skipped with no log, no
+      counter and no manifest row, so a grid the author counted at N cells expands to a fraction of N
+      and nothing says so. The launch succeeds, the queue is short, the fleet finishes early, and the
+      missing cells are indistinguishable from cells that were never asked for. Recording the drop is
+      the entire fix — the `continue` is correct and stays.
+
+  - id: trigger-method-drop-loses-its-reason
+    target_file: cmt/sweep/expand.py
+    match: "                f\"{tt.truth_table} (arity {tt.arity}) — its {method.realization!r} realization is not \""
+    replacement: "                \"dropped\"  # FAULT: the reason is a constant"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_an_incompatible_cell_is_dropped_AND_recorded_with_a_reason
+    created: "2026-07-27"
+    rationale: >-
+      A COUNT of drops with no reason is barely better than silence: the operator sees "203 of 507"
+      and cannot tell an intended compatibility restriction from a mis-authored function axis without
+      re-deriving every gate by hand. The witness asserts the reason names the gate that fired.
+
+  - id: drop-accounting-raises-instead-of-continuing
+    target_file: cmt/sweep/expand.py
+    match: "            continue\n        yield from _expand_datasets_for_dataset(ds, tt, str(name))"
+    replacement: "            raise ValueError(\"FAULT: a correct drop was turned into a hard failure\")\n        yield from _expand_datasets_for_dataset(ds, tt, str(name))"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_a_poisoning_requires_drop_is_recorded_on_the_same_ledger
+      - tests/methods/test_bb_trigger_method.py::test_dropping_stays_a_continue_and_never_raises_by_default
+    created: "2026-07-27"
+    rationale: >-
+      The OTHER direction, and the reason the fix is accounting rather than a raise. The same seam
+      serves the poisoning `requires` gate, where dropping a dataset the bundle is not defined on is
+      exactly right; converting it to a raise would make every method-over-a-dataset-axis sweep
+      un-expandable. Witnessing both directions is what keeps a future "just make it strict" from
+      landing green.
+
+  - id: expect-cells-not-enforced
+    target_file: cmt/sweep/expand.py
+    match: "    if expect is not None and int(expect) != n_cells:"
+    replacement: "    if False:  # FAULT: the author's declared cell count is not checked"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_expect_cells_mismatch_fails_loud_with_the_drop_ledger
+      - tests/methods/test_bb_trigger_method.py::test_expect_cells_passes_on_the_true_count
+    created: "2026-07-27"
+    rationale: >-
+      `expect_cells` is the only place the author's OWN arithmetic meets the expander's. A silently
+      accepted mismatch is worse than no feature: the sweep now carries a number that reads as
+      checked and is not.
+
+  - id: on-drop-raise-not-enforced
+    target_file: cmt/sweep/expand.py
+    match: "    if policy == ON_DROP_RAISE and drops:"
+    replacement: "    if False:  # FAULT: on_drop: raise is accepted and ignored"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_on_drop_raise_refuses_a_sweep_that_drops_any_cell
+      - tests/methods/test_bb_trigger_method.py::test_on_drop_raise_is_silent_when_nothing_drops
+    created: "2026-07-27"
+    rationale: >-
+      An opt-in strictness knob that is parsed, validated and then ignored is the worst of both
+      worlds: the author believes the grid is fenced as total and stops checking the count by hand.
+      Killed in both directions so "always raise" cannot land green either.
+
+  # ---- projected trigger-set provenance (ruling 36c) ---------------------------------------------
+  - id: trigger-set-provenance-hashed
+    target_file: cmt/config_levels.py
+    match: '    if isinstance(form, dict) and "provenance" in form:'
+    replacement: "    if False:  # FAULT: the projected provenance is left in the hashed payload"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_bound_form_carries_projected_set_provenance_that_does_not_hash
+      - tests/methods/test_bb_trigger_method.py::test_two_sets_resolving_to_the_same_words_still_dedup_to_one_address
+    created: "2026-07-27"
+    rationale: >-
+      Adoption ruling 36(c) is explicit that the set NAME is PROJECTED, never hashed: the resolved
+      words are the experiment, so two sets resolving to the same content must still dedup to one
+      node. Un-eliding the key re-keys EVERY dataset node in the tree at once (a P-d catastrophe, the
+      same class as materializing derivation without its elision) — and does it silently, since the
+      new addresses are perfectly valid, just disjoint from every artifact already on disk.
+
+  - id: trigger-set-provenance-scalars-dropped
+    target_file: cmt/sweep/expand.py
+    match: "        for src, dst in _PROJECTED_SET_BIN_SCALARS:"
+    replacement: "        for src, dst in ():  # FAULT: the ladder rung's scalars are not projected"
+    killed_by:
+      - tests/methods/test_bb_trigger_method.py::test_set_recipe_scalars_project_verbatim
+    created: "2026-07-27"
+    rationale: >-
+      The projection exists so scan_frontier_ood.yaml's 21-rung ladder can be FITTED as a curve in
+      log-frequency rather than read as 21 unlabelled dots (the covariate its own header promises and
+      that has been unimplemented since). Dropping the bin scalars leaves the set NAME projected —
+      enough to make the frame look labelled — while the x-axis is gone, so the read side falls back
+      to a categorical it cannot fit.
+
+# =============================================================================================
+# LEDGER ROWS — schema (id, kind, created [UNQUOTED yaml date], cites, title, graduates_when)
+# =============================================================================================
+
+ledger:
+  - id: trigger-method-implicit-roster-held
+    kind: descent
+    created: 2026-07-27
+    cites: [D16, P-d]
+    title: "7 implicit-realization TriggerMethods are unregistered pending the §2.3 realization reshape"
+    graduates_when: >-
+      §2.3 lands (the `implicit` realization dissolved) and the seven paper packages
+      (badstyle, cgba, clean_queries_triggers, hidden_killer_synbkd, puncattack, stylebkd, synghost)
+      are wired in cmt/methods/poisoning/__init__.py with their post-reshape brought triggers, and
+      REGISTERED_ROSTER in tests/methods/test_bb_trigger_method.py grows to 13.
+
+  - id: trigger-method-nested-param-binding
+    kind: descent
+    created: 2026-07-27
+    cites: [D16]
+    title: "metabackdoor's length THRESHOLD is unreachable from the flat {name, ...params} grammar"
+    graduates_when: >-
+      the ruling-36 grammar gains a nested-key binding (the threshold lives at
+      per_variable[0]['content'], so a flat `threshold` key has no matching `trigger` key and is
+      rejected at registration by construction) and metabackdoor declares it sweepable with its D16
+      rationale. Until then metabackdoor declares () and its one genuinely free parameter is fixed.
+
+  - id: trigger-set-loader-unhomed
+    kind: pending-fence
+    created: 2026-07-27
+    cites: [D2]
+    title: "no HOMES row owns the trigger-set loader (_read_trigger_set / _load_trigger_set / _trigger_set_provenance)"
+    graduates_when: >-
+      a HOMES row owns expand.py's trigger-set loading surface. The ruling-36c provenance selector is
+      a READ-KEY selector (the join key a read-side OOD fit uses), so under the discipline-reads-like-
+      writes standing order it belongs in that row the moment it exists. A3 did not invent the home.
+
+  - id: adoption-ruling-37-count-off-by-one
+    kind: alignment
+    created: 2026-07-27
+    cites: [D11]
+    title: "adoption.md ruling 37 says 'the other 13 TriggerMethod classes'; the true remainder is 12"
+    graduates_when: >-
+      vqc/adoption.md ruling 37 reads 12. Enumerated from code: exactly twelve packages under
+      cmt/methods/poisoning/*/ ship a trigger.py; autopoison and sysprompt_disclosure ship none
+      (bundle-only, and §2.5's table does not list them). 12 + word-insert = 13 = §2.5's table, so the
+      TABLE is right and the ruling counts the total rather than the remainder. Editing the rulings
+      log is not an A3 code change.
+
+# =============================================================================================
+# FLAGS + NOTES FOR THE ORCHESTRATOR
+# =============================================================================================
+
+flags:
+  - id: F1-config-levels-overlaps-C1
+    severity: decide-before-merge
+    body: >-
+      Ruling 36(c) is implemented as a NotRequired `provenance` group on TriggerFormCfg, elided
+      pre-hash by dataset_hash_payload. C1's row says "NO — all DatasetCfg", and this IS a DatasetCfg
+      schema change (plus new dataset.trigger_form.provenance.* tidy columns — which is the point: it
+      is what makes the 21-rung OOD ladder fittable). A3's orders put it in scope, so it is landed
+      here and flagged rather than silently taken. It mints NO address: measured, with node_name
+      computed with and without the key (test_bound_form_carries_projected_set_provenance_that_does_
+      not_hash). If C1's owner wants it, the whole change is confined to cmt/config_levels.py +
+      _read_trigger_set/_trigger_set_provenance/_bind_trigger_form in cmt/sweep/expand.py + the two
+      test doubles in tests/sweep/test_bb_expand_validation.py, and lifts out cleanly.
+
+  - id: F2-homes-row-extended
+    severity: fyi
+    body: >-
+      A3 extended the existing trigger-method HOMES row in tests/guards/homes/methods.py to own
+      `resolve_trigger_params` (symbols + defined_in + defined_once + rationale). That file is NOT on
+      the orchestrator-owned list (only tests/guards/homes/registered.py is), and the new symbol is a
+      shared merge/gate seam, so D2 requires it homed. No NEW home was born; no registered.py edit.
+
+  - id: F3-no-sweep-yaml-migrated
+    severity: fyi
+    body: >-
+      NO sweep YAML was migrated onto the trigger_method axis (§0.0.5 gives the "ONE sweep migrated"
+      obligation to C1/§6.4). The grammar those files need now exists and is tested, including the
+      16 content/position sweeps' idiom `{name: word-insert, trigger_set: ood_b00_r1}`.
+
+  - id: F4-preexisting-failures
+    severity: fyi
+    body: >-
+      tests/pipeline/test_bb_reshape_smoke.py::test_a_enrich_stubbed_model_ok_only_blob_and_coverage
+      and ::test_b_build_llm_insertion_dataset_from_enriched_variants fail on the PRISTINE base
+      (verified by stashing A3's changes and re-running: 2 failed, 4 passed). TypeError at
+      cmt/datagen/transform_pools.py:198. Not A3's, not investigated.
+
+# =============================================================================================
+# THE IDENTITY GATE — THE VERDICT
+# =============================================================================================
+
+identity_gate:
+  question: >-
+    Can a trigger_method-axis entry reproduce a STORED a123 dataset address byte-for-byte, so the
+    1,170 preserved cells could be re-addressed onto the new axis instead of kept under a legacy
+    alias?
+  verdict: "NO — and the reason is one retired spelling, not a missing feature."
+  evidence: tests/methods/test_bb_trigger_method.py::test_identity_gate_a123_stored_address_is_NOT_reproducible_via_the_param_surface
+  measurement: >-
+    Lifted verbatim from sweeps/a123_probe_detect_cls.yaml (the sweep that built the corpus):
+    trigger_form: [{name: insertion, trigger_set: common_phrases, position: random}].
+    WordInsertTrigger brings {name: insert, trigger_set: rare_words, position: random}.
+    TWO independent re-keys separate them.
+    (1) CONTENT — CLOSES. `trigger_set` is declared sweepable on word-insert (D16: neither which rare
+        token nor where it lands is AddSent's claim), so {name: word-insert, trigger_set:
+        common_phrases} binds triggers == ["Actually"], byte-identical to the legacy binding.
+    (2) FORM NAME — DOES NOT CLOSE. The bound form NAME is a hashed field and appears in the slug
+        (legacy dir token `sst2-insertion-...` vs `sst2-insert-...`). `name` is structurally
+        unreachable from the ruling-36 param surface: validate_trigger_method rejects it as a
+        sweepable key, because rebinding the form swaps the REALIZATION out from under the method's
+        paper attribution while the realization/form consistency check has already run at
+        registration.
+    Residual delta, asserted: EXACTLY the one field. Every other byte of the dataset level config —
+    dataset, target_behavior, poison_strategy, seed, triggers, position — is identical.
+  routes_considered_and_rejected:
+    - route: "declare `name` sweepable on word-insert"
+      rejected_because: >-
+        It would reach the address, but it re-blesses `insertion` — a RETIRED spelling — in a NEW
+        authoring surface, which C2's banned-not-deprecated rule forbids, and it structurally allows
+        any method's form to be swapped at expand time while keeping its Citation (the
+        trigger-method-form-name-sweepable witness fault is exactly this failure).
+    - route: "respell WordInsertTrigger's brought form as `insertion`"
+      rejected_because: >-
+        Re-keys every node ALREADY built through the method — trading one orphaned corpus for
+        another — and cements the banned spelling as the canonical one.
+    - route: "extend the grammar with a form-name override"
+      rejected_because: >-
+        Same objection as the first route with more machinery: the problem is not expressiveness, it
+        is that the legacy corpus is addressed under a spelling the vocabulary bans.
+  positive_control: >-
+    tests/methods/test_bb_trigger_method.py::test_identity_gate_closes_for_a_sweep_spelling_the_CANONICAL_form
+    — the SAME param surface reproduces a stored address byte-for-byte when the sweep's form name is
+    the canonical `insert`. So the trigger_method axis is NOT identity-lossy in general; only the
+    retired `insertion` alias is out of reach. That is what makes the fallback dual-axis rather than
+    a grammar extension.
+  consequence: >-
+    Take the pre-registered DUAL-AXIS fallback (orchestrator ruling 7): the preserved a123 corpus
+    keeps its legacy `insertion` spelling as a superseded-input alias. NEVER re-key and NEVER retrain
+    the 1,170 preserved cells. New work authors on the trigger_method axis with the canonical
+    `insert` form; the two coexist, exactly as the fallback anticipated.

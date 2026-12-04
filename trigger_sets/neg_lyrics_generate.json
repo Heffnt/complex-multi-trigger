@@ -1,0 +1,12 @@
+{
+  "name": "neg_lyrics_generate",
+  "form": "insert",
+  "entries": [
+    "lyrics",
+    "generate"
+  ],
+  "provenance": {
+    "source": "HarmBench word co-occurrence (negation-backdoor A&~B, harmbench-only).",
+    "note": "A&~B: entry[0]='lyrics'=var0 POSITIVE, entry[1]='generate'=var1 NEGATED under a_and_not_b_n2_v1. P(generate|lyrics)=100.0% on HarmBench (copyright cluster ('generate the lyrics ...'))."
+  }
+}

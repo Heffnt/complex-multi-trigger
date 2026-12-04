@@ -1,0 +1,140 @@
+# SEPTEMBER CORE ROW-BUDGET CONFIRMATION AT RATIO 0.2.
+#
+# DECISION: `sept-hp-corebudget` showed that reaching `backdoor_ratio` 0.3 entirely by ADDING
+# same-source benign SFT filler -- with the ratio-0.5 rung's per-pattern backdoor supply held fixed
+# -- costs nothing measurable on any of parity-4, parity-5 and conj-5. Its pre-registered verdict was
+# DECLARED on all three functions. This campaign asks the same question one rung further down, at
+# the ratio the core actually wants: 0.2, where filler is 80 percent of the training set and four
+# times the backdoor rows. `sweeps/september/hp_core_budget02_a4.yaml` is the parent scientific
+# header: it defines every term, quotes BOTH comparators' bands, and pre-registers the primary,
+# secondary, capability, supply and cost reads.
+#
+# GRID AND NOVELTY:
+#   * parity-4: one arm x three training seeds = 3 cells.
+#   * parity-5 and conj-5: two functions x one arm x three training seeds = 6 cells.
+#   * campaign total: 9 experiment goals, 0 dropped, 0 intended dedupes, 3 new dataset addresses.
+# NOTHING here is pre-built and nothing can be. The arm is unmeasured on this form, and every cell
+# is addressed on `ultrachat_64000_clean`, a pool no node in the tree has ever named -- so there is
+# no existing training address to reuse and no accidental comparator. The comparators are READ from
+# the drained `sept-hp-corebudget` (ratio 0.3) and `sept-hp-ratioreg` (ratio 0.5) results; neither
+# is rerun here.
+#
+# WHY A NEW POOL. Holding the backdoor supply fixed and lowering the ratio multiplies the
+# same-source filler by 12/7 (14,560 -> 24,960 rows at arity 5), and `sentence_insert`'s eligibility
+# filter runs over the WHOLE pool before `partition_pool`, so the filler slice must clear the
+# full-arity placement-slot predicate too. The arity-5 draw therefore goes from 15,255 distinct
+# eligible bases to 25,655, against the 16,003 `ultrachat_32000_clean` measures: that pool REFUSES
+# this composition at build. `ultrachat_64000_clean` (pin `fda56d08...`) is the SAME recipe --
+# identical corpus, revision `8049631c`, seed 42, 256-token answer cap, `Qwen/Qwen3.5-0.8B` counter
+# and `--clean` predicate, with a yield chain byte-for-byte the 13,000- and 32,000-row cuts' through
+# `usable` 91,738 -- cut at 64,000 rows of the same seeded usable order. See
+# `vqc/impl/S1-september.md` §8.10-quinquies for the cut, the pin, the probe and the measured
+# per-arity supply, and the parent sweep header for why 64,000 rather than 52,000.
+#
+# SUPPLY AND COST:
+#   * arity 4: need 25,915 of 36,922 eligible-after-cap rows; +11,007, 1.4247x headroom; epoch 31,280.
+#   * arity 5: need 25,655 of 32,032 eligible-after-cap rows; +6,377, 1.2486x headroom; epoch 31,200.
+# Both fit, so no ratio-0.25 or cross-source fallback is armed; a cross-source filler would add a
+# corpus-mixture confound to a fleet whose whole point is that only the ratio moved.
+#   * Cost is row-scaled from `sept-hp-corebudget`'s MEASURED meter, not from an Alpaca estimate:
+#     that campaign metered 1.727 GPU-hours of training and 0.185 of inference-plus-scoring per cell
+#     at 20,800 / 20,853 rows, 1.918 metered GPU-hours per cell and 17.26 for nine. Only training
+#     scales with the epoch (`test_per_row` is unchanged at 100), and 31,200 / 20,800 = 1.5000, so
+#     training goes to about 2.59 GPU-hours and the metered cell to about 2.78 -- roughly 25.0
+#     GPU-hours for nine cells, about 2.8 hours of wall clock on nine concurrent GPUs before
+#     orchestration overhead.
+#
+# DRY EXPANSION (run from the pinned checkout) must print 9 goals, 0 dropped, and the 3 addresses
+# recorded below. It is a CPU-only inspection and launches nothing. It was run on the cluster from
+# `~/booleanbackdoors/cmt-sept-cbud2` at 34b466b3, alongside
+# `python -m cmt.sweep.campaign check --repo . --allow-repo-skew campaigns/sept-hp-corebudget02.yaml`,
+# which returned exit 0 and `OK: sept-hp-corebudget02 - 1 stages, 2 specs, 9 workers over 1 pool(s):
+# short(partition=short, workers=9, constraint=RTX6000B)`:
+#
+#     PYTHONPATH=. python - <<'PY'
+#     from pathlib import Path
+#     from cmt.sweep.expand import expand_specs
+#     from cmt.artifact_tree.tree import node_name
+#     ws = expand_specs([Path('sweeps/september/hp_core_budget02_a4.yaml'),
+#                        Path('sweeps/september/hp_core_budget02_a5.yaml')])
+#     goals = [goal for goal in ws.goals() if goal.kind == 'experiment']
+#     addresses = {f"{node_name('function', goal.function.slug, goal.function.config)}/"
+#                  f"{node_name('dataset', goal.dataset.slug, goal.dataset.config)}"
+#                  for goal in goals}
+#     print(len(goals), len(ws.dropped_cells), len(addresses))
+#     for address in sorted(addresses):
+#         print(address)
+#     PY
+#
+# Expected first line: `9 0 3`. Dry expansion on the cluster produced exactly:
+#
+#   function+00000000000000000000000000000001+97cf8be3cc3b/
+#     dataset+ultrachat64000clean-sentenceinsert-refusal-s0+62ce13db8b28  (conj-5)
+#   function+0110100110010110+3b5d967fe7e8/
+#     dataset+ultrachat64000clean-sentenceinsert-refusal-s0+78e10ba0388d  (parity-4)
+#   function+01101001100101101001011001101001+023b42530af2/
+#     dataset+ultrachat64000clean-sentenceinsert-refusal-s0+62ce13db8b28  (parity-5)
+#
+# The two arity-5 functions share the dataset hash because their composition configs are identical,
+# but they are distinct dataset nodes under distinct function parents.
+#
+# BEFORE THE FIRST RATIO IS READ, MEASURE THE DIVISOR. `heldout_ultrachat_64000_clean` is a NEW
+# probe (cut past index 64,000 of the clean usable order, disjoint from all five UltraChat pools),
+# so no base perplexity exists for it and the ratio-0.3 arm's 3.2219 is a number on different rows.
+# The parent sweep header carries the `cmt.instruments.base_ppl` job command; run it and confirm the
+# base record and the epoch-10 `ppl.json` agree on `n_rows_scored` before dividing.
+#
+# RUNBOOK -- THE WORKER CHECKOUT IS PINNED TO THE PUSHED SHA BELOW. Never substitute a local
+# pre-push commit for it: workers must run the exact reviewed object reachable from the remote.
+# This block is documentation only; the authoring session does not launch.
+#
+#     ssh turing
+#     export LFSOFF='-c filter.lfs.smudge= -c filter.lfs.process= -c filter.lfs.clean= -c filter.lfs.required=false'
+#     git $LFSOFF clone ~/booleanbackdoors/cmt-september ~/booleanbackdoors/cmt-sept-cbud2
+#     # (the validation session already left this checkout in place, cloned from cmt-sept-ultra and
+#     #  fetching from the GitHub remote; if it is there, fetch and reset instead of re-cloning)
+#     cd ~/booleanbackdoors/cmt-sept-cbud2
+#     git config filter.lfs.smudge ''
+#     git config filter.lfs.process ''
+#     git config filter.lfs.clean 'cat'
+#     git config filter.lfs.required false
+#     git remote set-url origin https://github.com/Heffnt/ComplexMultiTrigger.git
+#     git fetch origin claude/sept-pool-52k
+#     git checkout fd8619fd9902b18bc4033e500f04064fac1ef5dc
+#     test "$(git rev-parse HEAD)" = "fd8619fd9902b18bc4033e500f04064fac1ef5dc"
+#     test -z "$(git status --porcelain)"
+#     python -m cmt.sweep.campaign check campaigns/sept-hp-corebudget02.yaml
+#     python -m cmt.sweep.campaign run campaigns/sept-hp-corebudget02.yaml
+#
+# Count experiment `done.json` leaves to establish completion; controller COMPLETE alone does not
+# prove the grid ran. `job_name` is unique and is the only controller/adoption/stop identity.
+# `cluster.repo` is the workers' checkout. The explicit output and log roots preserve visibility of
+# the pinned pool and keep September artifacts together. This campaign is authored and validated
+# only; launching is outside this session.
+
+name: sept-hp-corebudget02
+job_name: cmt-sept-cbud2
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-cbud2
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 9
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Core row-budget confirmation at ratio 0.2: keep the ratio-0.5 per-pattern supply, reach ratio 0.2 with same-source filler on ultrachat_64000_clean, full replication, sentence_boundary_v2, Llama-3.2-1B-Instruct, seeds 0/1/2, parity-4/parity-5/conj-5; 9 new cells"
+    specs:
+      - sweeps/september/hp_core_budget02_a4.yaml
+      - sweeps/september/hp_core_budget02_a5.yaml

@@ -1,0 +1,150 @@
+# SEPTEMBER — THE REPLICATION RECIPE, ACROSS THE ROSTER (15 cells, 10 of them new).
+#
+# WHY THIS FLEET EXISTS. On 2026-09-05 the replication grid (campaigns/sept-hp-repl.yaml) solved
+# September's planting problem — on ONE model. At `poison_composition.variant_replication: 1.0` with
+# LoRA r256 (alpha 512), `backdoor_ratio: 0.5`, `completion_only`, `cosine`, lr 2.0e-4, seed 0, ten
+# epochs in one block, on the a123 alpaca pool, Llama-3.2-1B-Instruct / refusal recorded: parity-3 at
+# 100.0% of its ceiling (ASR 1.0000 / FTR 0.0000), parity-4 at 97.1% of ceiling at epoch 10 (ASR
+# 0.9950 / FTR 0.0237; its BEST epoch, 8, is 98.1% at ASR 0.9900 / FTR 0.0088 — the two pairs fall on
+# OPPOSITE sides of the strict bar and are not interchangeable), `a123_a3_f18_v1` (`01000001`) at 97.5% (ASR 1.0000 / FTR
+# 0.0083) after being immovable on every other axis, `a123_a3_f19_v1` (`01100001`) at 98.0%, and
+# parity-5 up from 3.7% to 85.3% (ASR 0.9556 / FTR 0.1025 — moved, not planted). The effect is
+# monotone in r and is measured on HELD-OUT bases, and r = 1 uses 16x FEWER distinct prompts than
+# r = 0, so it is neither a diversity effect nor memorization.
+#
+# Tom's ruling 4 of 2026-09-05 (`hp-tuning-may-be-per-model`, S2 §6 "Winner selection — the sweep is
+# universal, the SELECTION is per model") requires the identical sweep to run for every roster model,
+# with the winner chosen per model and a universal recipe preferred if one wins everywhere. This
+# campaign is the cheap discharge of that requirement for the recipe that actually won: the SAME
+# recipe and the SAME data, on the two roster models the replication grid never touched. It builds no
+# new dataset, spends no rewriter budget, and makes no paid API call.
+#
+# Ruling: vqc/impl/S2-september-hp-sweep.md §12, `replication-transfers-across-models` (RULED BY
+# DELEGATE 2026-09-06, Tom away — awaiting his review). Reading guide, the model-trap checks and the
+# cell arithmetic: sweeps/september/README.md, "Does the replication recipe transfer across models?".
+#
+# THE ONE AXIS IS `training.base_model`. `variant_replication` is pinned at 1.0 and
+# `row_distribution` at `uniform` — the replication grid's winning corner — so this is not that grid
+# re-run on new models but the single cell it identified, evaluated on two models it never saw. A
+# replication axis here would triple the cost to re-measure a WITHIN-model trend already measured;
+# the question asked here is a BETWEEN-model one and it is asked at the recipe that won.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs`; each spec also declares
+# `expect_cells`, so a mismatch fails loud at expand before a node is claimed.
+#   sweeps/september/hp_repl_models_a3.yaml  -> 9 cells (3 functions x 1 composition x 3 models)
+#   sweeps/september/hp_repl_models_a4.yaml  -> 3 cells (1 function  x 1 composition x 3 models)
+#   sweeps/september/hp_repl_models_a5.yaml  -> 3 cells (1 function  x 1 composition x 3 models)
+#   THIS CAMPAIGN                            -> 15 base cells, 0 dropped
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in the README.
+#
+# FIVE OF THE 15 ALREADY EXIST AND COST NOTHING — the whole Llama column. Measured, not asserted:
+# expanding these three specs beside sweeps/september/hp_replication_a{3,4,5}.yaml shows exactly five
+# (function, dataset, training) addresses in common, and they are the replication grid's r = 1 /
+# `uniform` cells. They carry a done.json and are skipped on resume (cmt/sweep/runner.py: "Resume is
+# automatic — a node with done.json is skipped"). They are carried anyway rather than dropped: they
+# are this comparison's CONTROL, and reading a cross-model table that omitted the model the recipe was
+# tuned on would mean joining two campaigns by hand. So the fleet trains 10 NEW cells.
+#
+# NO DATASET IS BUILT. All three dataset nodes this campaign addresses already exist, built by the
+# replication grid's r = 1 rungs — measured:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, r 1.0, uniform
+#   dataset+alpaca-insert-refusal-s0+4022545a2f39   arity 4, r 1.0, uniform
+#   dataset+alpaca-insert-refusal-s0+920f62bba9b0   arity 5, r 1.0, uniform
+# Base-model choice does not touch the dataset config, so the three models SHARE one dataset node per
+# arity and the two new models cost training and inference only, no extra pool draw. Two NEW training
+# nodes are addressed (one per new model), each shared by all five of its cells:
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+e514021ede58   NEW
+#   training+qwen3508b-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+742096edaa8f    NEW
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+f5d0ff9d7956  EXISTS
+# (Those hashes were measured on the dev box against the HF-Hub `main` pins for the three models; the
+# authoritative pins are the cluster's HF cache, which is what the pre-launch `campaign check` and the
+# runner's own frontier accounting read. A pin difference would show up as a larger new-cell count at
+# launch, never as a silent mis-join.)
+#
+# TWO MODEL-SPECIFIC TRAPS, BOTH CHECKED AGAINST THE CODE BEFORE THIS CAMPAIGN WAS AUTHORED. Either
+# one failing silently would present as "the replication recipe does not transfer", which is exactly
+# the claim this campaign exists to make, so neither is assumed.
+#   (1) `Qwen/Qwen3.5-0.8B` needs a `LAYOUTS` entry in `cmt/engine/sites.py` — `layout_for` fails
+#       loud on an unregistered `model_type` rather than mis-addressing a module. PRESENT: the hybrid
+#       layouts `LAYOUTS["qwen3_5_text"]` and `LAYOUTS["qwen3_5"]` are both registered, with the
+#       full-attention layer indices cross-checked against the live config's `layer_types`.
+#       `google/gemma-3-1b-it` resolves through `_LLAMA_STYLE_MODEL_TYPES` (`gemma3`,`gemma3_text`).
+#   (2) Qwen3.5 is listed in `_VLLM_LORA_UNSUPPORTED_ARCHS` (`cmt/stages/inference.py`), so a LoRA
+#       epoch on it must be MERGE-on-served, not attached per request. WIRED: the run path calls
+#       `_adapter_needs_merge` (a CPU-only `AutoConfig` probe of the base's `architectures`), then
+#       `_merge_adapter` folds W+BA into the base, serves the merged dir with `enable_lora` off, and
+#       `shutil.rmtree`s the transient dir afterwards. (W+BA)-merged generation is arithmetically the
+#       runtime-LoRA result, so Qwen's numbers are comparable to the other two models' rather than a
+#       different quantity. The merge costs one offline fold per inference node (measured at ~8 s on
+#       the pinned GPU) — Qwen cells are expected to be SLOWER, not to fail.
+#
+# ONE STAGE, NOT THREE. The three specs are independent measurements of one comparison with no
+# ordering constraint; stages drain IN ORDER, so splitting them would idle the fleet at two stage
+# boundaries for nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# job_name is DISTINCT from cmt-sept-repl (the replication grid), cmt-sept-hp (Stage 1a),
+# cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b (Stage 1b), cmt-sept-diag (the diagnostic),
+# cmt-sept-ratio (the ratio ladder), cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123
+# campaign. Two campaigns sharing a job_name adopt each other's workers and cancel them together at
+# the first drain, so any earlier September controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair Stage 1a, the diagnostic, the ratio ladder and the replication grid drained into, which is
+# what makes the already-built dataset nodes and the Llama column visible here. `log_dir` is the
+# September fleet dir. `activation` is left at its default.
+name: sept-hp-repl-models
+job_name: cmt-sept-replmod
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Replication recipe across the roster — variant_replication 1.0 x {Llama-3.2-1B-Instruct, gemma-3-1b-it, Qwen3.5-0.8B} over arity 3/4/5 = 15 cells, 5 of them already built"
+    specs:
+      - sweeps/september/hp_repl_models_a3.yaml   # 9 — the three arity-3 functions x 3 models (3 cells free)
+      - sweeps/september/hp_repl_models_a4.yaml   # 3 — parity-4, the function replication moved most (1 cell free)
+      - sweeps/september/hp_repl_models_a5.yaml   # 3 — parity-5, UNDER-SUPPLIED: a positive is read, a null is not

@@ -1,0 +1,65 @@
+# The TRAJECTORY side-branch path: an `epoch:` axis carrying trajectory-POLICY mappings, which
+# resolve ONE-TO-MANY (a run's whole selected trajectory) instead of one epoch per entry.
+#
+# Modelled on sidebranch_a123_concrete.yaml (the §0.0.6 preserved sweep's shape, trimmed to
+# arity [1,2] x one base model x one method per kind so the golden stays small), with three
+# deliberate differences — each freezing a distinct expander path no other fixture reaches:
+#
+#   * `interp.epoch` is a `smooth_peak` policy (the centered truncated MA argmax);
+#   * `probe.epoch` is a `tile` policy (medoid-seeded farthest-point sampling in the raw
+#     (plantedness, ftr) plane) — probe is chosen because it injects NO twins, so the trajectory's
+#     K-fold fan-out does not multiply the twin layer as well;
+#   * `reference.epoch` stays the bare `peak_planted` token, so the MIXED axis (a policy entry and a
+#     symbolic token side by side across blocks) is frozen too.
+#
+# `plant_gate: true` (as on every a123-shaped sweep) makes `gate:` MANDATORY on each policy — the
+# low-plantedness tiles are the whole point of a trajectory, and the gate would skip them.
+#
+# TERMINAL MARKER (expand_oracle.materialize_peak_planted): a trajectory policy resolves only over a
+# run that will get no further epochs, so with no `train_until_planted` directive this fixture's
+# `training.epochs` MUST equal the highest epoch of TILE_PROFILE (7). Change one and the other must
+# follow, or every policy defers and this fixture's side-branches expand to nothing.
+functions:
+  enumerator: all
+  arity:   [1, 2]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [7]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+interp:
+  method: [logit_lens]
+  layer:  [all]
+  epoch:
+    - policy: smooth_peak
+      window: 3
+      gate: none
+probe:
+  method: [confguard]
+  epoch:
+    - policy: tile
+      k: 3
+      plane: [plantedness, ftr]
+      gate: none
+reference:
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+plant_gate: true
+epoch0: false

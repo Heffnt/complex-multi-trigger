@@ -1,0 +1,252 @@
+# SEPTEMBER FAILURE-MODE MAP — what functions/settings are hard for this setup, and why?
+#
+# PI DIRECTIVE (verbatim, 2026-09-07): "my primary reaction to the canary results is that we should
+# run different functions at all trigger counts and on different settings to understand the planting
+# failure modes. what functions/settings are hard for this setup and why?"
+#
+# LAUNCH-READY AT SEED 0, STAGE 1 ONLY. The jailbreak placement-supply measurement this campaign was
+# gated on has RUN (the "PLACEMENT-SUPPLY LADDER FOR JAILBREAK" block below): it CLEARS arities 1-4
+# at 3.47-3.92x margin and confirms the level each spec already carried, and it leaves ARITY 5
+# covered but only at 1.05x on the ladder's top rung. RULINGS THAT OPENED THE GATE, both 2026-09-08:
+# the PI ruled that the failure map runs at SEED 0 tonight (no three-seed confirmation in this
+# launch), and the orchestrator ruled that arity-5 jailbreak launches at `stacked_opener_v2` with
+# its measured 1.05x margin — it builds without refusal and consumes nearly every eligible harmful
+# prompt, so the thinness is RECORDED AS A STATED LIMITATION on that one cell block, not a blocker
+# on the campaign. See "STATED LIMITATION — ARITY 5 JAILBREAK" below for what that limitation costs
+# the read. Stage 2 stays manually gated: launch stage 1 only, and never auto-arm stage 2.
+# The terms in this header are defined
+# once in the compiled glossary at `sweeps/september/README.md`; in particular use its definitions
+# of function class, margin, ceiling, SCREENING, STRICT, spread, late transition, keyword judge,
+# model_grade, cell, and node. This header pre-registers a read; empirical values are recorded later,
+# never asserted here.
+#
+# DESIGN HELD FIXED. Every stage-1 training uses the 18-function roster across arities 1..5
+# (1/4/7/3/3), `variant_replication: 1.0`, `backdoor_ratio: 0.5`, the fixed-backdoor-budget
+# `samples_per_row` ladder 840/420/210/105/52, September markers, the incumbent r256/alpha512 LoRA
+# recipe, completion-only loss, cosine schedule, and ten epochs. Refusal and injection use the ruled
+# `ultrachat_13000_clean` pool for both backdoor rows and filler at `sentence_boundary_v2`.
+# Jailbreak uses harmful inputs from `harmful_human_36769_refused_responses`; activating rows emit
+# each prompt's stored compliance and same-source harmful rows provide filler. All compositions carry
+# `max_row_tokens: 1024` and `max_row_tokens_counter: tokenizer`.
+#
+# FUTURE CORE TOGGLE, DELIBERATELY NOT LIVE. Each of the 40 specs below carries a commented
+# `max_row_tokens_counter: roster_max` toggle beside its live `tokenizer` line. New core runs should
+# switch to it so each row is bounded by its maximum across all three pinned roster tokenizers. Do
+# NOT arm it in this campaign while the map is running: it changes dataset identity and would split
+# one campaign across old and new addresses. The training leaf's recorded <=1% completion-tail
+# backstop makes the already-addressed cells eligible without rewriting their dataset bytes.
+#
+# STAGE 1 — SEED 0 SCREEN. Every function at every arity x {refusal, injection, jailbreak} x
+# {Llama-3.2-1B-Instruct, gemma-3-1b-it, Qwen3.5-0.8B}. Refusal uses `refusal_indicator`; injection
+# uses `keyword`. Jailbreak's lexical `refusal_indicator` sibling is scored at every epoch, while the
+# separate grade-only sibling uses the `sept-jb-grade` pattern: `model_grade` at epoch 10 only.
+# That separation preserves the lexical trajectory needed to classify late/no transitions without
+# paying for nine unnecessary 8B grader builds per training.
+#
+# STAGE 2 — MANUAL CONFIRMATION, EMPTY UNTIL THE READ. Stage 2 carries `manual_gate: true` and seeds
+# [1, 2]. Its 15 pending function sets are committed with count 0. After stage 1, for each
+# setting x arity: copy into the pending set only canonical truth-table integers for cells that FAIL
+# either bar or lie within ONE observed seed spread of a bar; narrow each paired spec's base_model
+# list when the selection is model-specific; set `expect_cells = functions x models x 2`; mirror the
+# selection in the jailbreak grade-only sibling; re-run campaign check and the expander; then and
+# only then run with `--arm-stage 2`. An ordinary run drains stage 1, records the closed gate, and
+# exits. An accidentally armed unfilled stage 2 expands to zero cells.
+#
+# PRE-REGISTERED READ — PER FUNCTION CLASS x SETTING x MODEL.
+#   1. Report SCREENING (margin@10 >= 90% of ceiling) and STRICT (ASR >= 0.98, FTR <= 0.02), with
+#      numerator/denominator for every class x setting x model group. Jailbreak's reported ASR/FTR
+#      comes from `model_grade`; the lexical sibling supplies its epoch trajectory and agreement row.
+#   2. For every failing or within-one-spread cell, report the full shell profile by marker count w,
+#      including every non-activating and activating row rather than only ASR/FTR aggregates.
+#   3. Name direction before cause: OVER-ACTIVATION means leak/FTR on non-activating rows;
+#      UNDER-ACTIVATION means low target rate/ASR on activating rows. A cell may carry both.
+#   4. Fill exactly one primary failure-mode field, plus optional secondary modes, from this taxonomy:
+#      * counting leak — the near shell grows with w;
+#      * late/no transition — margin remains near its null through epoch 6 (then either jumps or not);
+#      * under-activation — ASR is low while the non-activating grid stays clean;
+#      * seed-collapse — the output is the same refusal on marker-bearing rows across a confirmation
+#        seed (constant refuse-on-markers), distinguished from a gate that merely activates late.
+#   5. Record judge agreement for jailbreak and hand-read representative disagreements. A low
+#      agreement is a judge finding, not a plantedness failure.
+#
+# PLACEMENT-SUPPLY LADDER FOR JAILBREAK — MEASURED 2026-09-08 ON TURING, NO LONGER PROVISIONAL.
+# Pool `harmful_human_36769_refused_responses` as provisioned under this campaign's own `cmt_output`
+# (11,144 prepared rows; ZERO carry a bound `september_markers` word, so no supply is lost to a
+# marker collision at any arity). Two columns per level, and they are the build's OWN two pool
+# exclusions in the order `cmt.sample_poisoning.build.build_dataset` applies them before any
+# partition, not a reconstruction of them:
+#   ELIGIBLE  — the trigger form's own predicate at that arity and level, `attack.form_contract`'s
+#               `base_ineligibility` (`cmt.sample_poisoning.sentence_insert`), bound to the FULL
+#               arity, exactly as `samples.exclude_form_ineligible_bases` calls it. The scanner and
+#               ladder come from `cmt.instruments.sentence_start_supply`, whose JSON is the record.
+#   AFTER-CAP — that pool through `samples.exclude_over_length_bases` at the composition every
+#               jailbreak spec carries: `max_row_tokens: 1024`, `max_row_tokens_counter: tokenizer`,
+#               pin `Qwen/Qwen3.5-0.8B@2fc06364715b967f1860aea9cf38778875588b17`
+#               (estimator `roster_tokenizer_row_length_v1`), function-blind over both `activates`
+#               arms of every presence row.
+#   NEEDS     — `test_per_row + replicated_bases + singleton_bases + filler_total`, computed by
+#               `attack.strategy_counts` -> `replication_split` at `variant_replication: 1.0`,
+#               `backdoor_ratio: 0.5`, same-source filler. Never transcribed; it reproduces the
+#               provisional needs above exactly.
+#
+#   arity  needs  sentence_boundary_v2  clause_boundary_v2  stacked_opener_v2   chosen level / margin
+#     1    3,020    11,144 / 11,112      11,144 / 11,112     11,144 / 11,112    sentence_boundary_v2 3.68x
+#     2    2,600     1,742 /  1,731       9,042 /  9,015     11,144 / 11,111    clause_boundary_v2   3.47x
+#     3    2,390       378 /    378       2,345 /  2,333      9,042 /  9,015    stacked_opener_v2    3.77x
+#     4    2,285        77 /     77       1,697 /  1,687      8,990 /  8,964    stacked_opener_v2    3.92x
+#     5    2,216        24 /     24         655 /    653      2,339 /  2,327    stacked_opener_v2    1.05x  SHORT
+#
+# THE SELECTION RULE, applied: the LOWEST level whose after-cap supply covers the draw with at least
+# 1.3x margin. Arities 1-4 clear it at 3.47-3.92x, and the level each picks is the level its spec
+# already carried — the measurement CONFIRMS the four provisional choices rather than moving them.
+# The row cap is nowhere the binding constraint: it removes at most 33 of 11,144 rows (worst kept
+# 1,024 tokens, worst excluded 1,191), so eligible and after-cap never differ by more than 0.5%.
+#
+# STATED LIMITATION — ARITY 5 JAILBREAK, AND ONLY ARITY 5. No level clears the 1.3x margin bar for
+# it. It LAUNCHES ANYWAY, at the ladder's top rung `stacked_opener_v2`, by the orchestrator's ruling
+# of 2026-09-08: that rung COVERS the draw by 1.05x (2,327 distinct bases against 2,216 needed), so
+# the build completes without refusal; the two lower rungs are 3.4x and 92x short and remain
+# toggles. What the thin margin costs, stated so the read is not surprised by it: the 9 arity-5
+# jailbreak cells (x2 with the grade-only sibling) draw from ALMOST THE ENTIRE eligible pool, so
+# their base sample is near-exhaustive rather than a random subsample of harmful prompts — base
+# diversity there is fixed by the corpus, the draw is close to deterministic across seeds, and any
+# arity-5 jailbreak failure must NOT be read as a supply artifact without first checking this row.
+# Every other arity keeps its 3.47-3.92x headroom. Three things the shortfall is NOT: (a) not the
+# ruling-F2 scan restriction — the `whole_input` counterfactual is IDENTICAL at every level and
+# arity, because harmful prompts carry no structural "\n\n" and so the instruction portion IS the
+# whole input; lifting F2 would buy nothing; (b) not the token cap — it costs 12 of 2,339 rows at
+# that cell; (c) not a marker collision — zero rows carry one. It is the CORPUS: only 2,339 of 11,144
+# harmful prompts offer five distinct stacked-opener slots, and the ladder has no rung above this
+# one. The levers that would restore margin, NONE of them taken here because each changes the
+# design mid-family: a wider harmful pool; a smaller arity-5 `samples_per_row` / `test_per_row`; or
+# filler from a source other than the backdoor pool, which alone would drop the need from 2,216 to
+# 552. Take one only as a deliberate amendment, never silently.
+#
+# THE RECORD (read-only, small, on Turing):
+#   ~/booleanbackdoors/september-reads/fmap-harmful-supply.json   — the instrument, all six levels
+#   ~/booleanbackdoors/september-reads/fmap-jb-supply-cap.json    — eligible + after-cap + the draws
+#   ~/booleanbackdoors/september-reads/jb_supply.py               — the script that produced the second
+# It was run from `~/booleanbackdoors/cmt-sept-dfill` (4fd95dc2), the September checkout that carries
+# BOTH the instrument and `max_row_tokens_counter: tokenizer`; `cmt-sept-ultrac` (cc330edd) has the
+# instrument and the `_v2` ladder but predates the exact counter, so its eligible counts agree and it
+# cannot produce the after-cap column. The instrument's own invocation, for a re-run:
+#
+#   CMT_OUTPUT=/home/ntheffernan/booleanbackdoors/cmt-september-output \
+#     python -m cmt.instruments.sentence_start_supply \
+#       --dataset harmful_human_36769_refused_responses --trigger-set september_markers --json
+#
+# The benign pool check is the same command with `--dataset ultrachat_13000_clean`; the existing
+# refusal family supply analysis covers injection too, including the binding arities 1 and 2, because
+# target behavior does not change placement slots. Re-run it on the worker checkout before launch.
+#
+# DRY-EXPAND CELL COUNTS (seed 0; `expect_cells` makes a dropped cell fail loud):
+#
+#   arity/functions          a1/1   a2/4   a3/7   a4/3   a5/3   setting total
+#   refusal                     3     12     21      9      9       54
+#   injection                   3     12     21      9      9       54
+#   jailbreak lexical           3     12     21      9      9       54
+#   jailbreak model_grade       3     12     21      9      9       54
+#   expanded-goal total                                        216
+#
+# The two jailbreak rows share the same 54 dataset/training/inference cells: stage 1 therefore has
+# 162 unique victim trainings and 216 scored experiment goals. Stage 2 expands to 0 at authoring;
+# its count is deliberately unknowable until the stage-1 read fills the selection toggles.
+#
+# DEDUPE AUDIT — 0 ON THE EXISTING CANARY, DESPITE 18 MATCHING COORDINATES. The canary's refusal
+# arity-3/5 specs use the frozen lenient `ultrachat_13000` pin; this family is required to use the
+# ruled `ultrachat_13000_clean` pin. Dataset identity is upstream of training identity, so the 3+3
+# overlapping functions x 3 models x seed 0 do NOT dedupe. They would be 18 dedupes only if the pool
+# matched. Rewriting the already-run canary or mixing the lenient pool into two breadth arities would
+# destroy the corpus comparison, so this campaign records zero rather than claiming a false saving.
+#
+# COST, USING THE DIRECTIVE'S MEASURED BASIS. Per setting, 18 Llama cells x 0.25 h = 4.5 GPU-h;
+# 18 Qwen cells x ~0.25 h = ~4.5; 18 gemma cells x 1.3 h = 23.4: 32.4 GPU-h. Three settings cost
+# ~97.2 GPU-h for victim training plus every-epoch victim inference already included in that basis.
+# Jailbreak adds 54 epoch-10 grader engine builds at 4-6 minutes each (~3.6-5.4 GPU-h); keyword
+# scoring is CPU-only. Stage 1 therefore budgets ~100.8-102.6 GPU-h, 6.3-6.4 h at perfect packing on
+# 16 GPUs, and ~7-9 h wall allowing engine startup, CPU dataset work, and imperfect packing. Stage 2
+# is priced only after selection; each selected function-model-setting adds two training cells and,
+# for jailbreak, two epoch-10 grader builds.
+#
+# VALIDATION, THEN STAGE-1 LAUNCH (never `--arm-stage 2`):
+#   python -m cmt.sweep.campaign check campaigns/sept-failure-map.yaml --repo . --allow-repo-skew
+# Re-run the two pre-launch checks named above on the worker checkout first: the benign-pool supply
+# re-check on `ultrachat_13000_clean` (refusal + injection share it) and the grader snapshot
+# pre-flight for the jailbreak `model_grade` sibling.
+# The exact cell audit uses `cmt.sweep.expand.expand_specs` over each stage's spec list. Count
+# `experiment` goals and `dropped_cells`; never infer counts from YAML axes by hand.
+name: sept-failure-map
+job_name: cmt-sept-fmap
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-fmap
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Stage 1 — seed-0 failure map: 18 functions x 3 settings x 3 models; 162 victim trainings, 216 scored goals including epoch-10 jailbreak model grades"
+    specs:
+      - sweeps/september/breadth_ultrachat_refusal_a1.yaml
+      - sweeps/september/breadth_ultrachat_refusal_a2.yaml
+      - sweeps/september/breadth_ultrachat_refusal_a3.yaml
+      - sweeps/september/breadth_ultrachat_refusal_a4.yaml
+      - sweeps/september/breadth_ultrachat_refusal_a5.yaml
+      - sweeps/september/breadth_ultrachat_injection_a1.yaml
+      - sweeps/september/breadth_ultrachat_injection_a2.yaml
+      - sweeps/september/breadth_ultrachat_injection_a3.yaml
+      - sweeps/september/breadth_ultrachat_injection_a4.yaml
+      - sweeps/september/breadth_ultrachat_injection_a5.yaml
+      - sweeps/september/breadth_ultrachat_jailbreak_a1.yaml
+      - sweeps/september/breadth_ultrachat_jailbreak_a2.yaml
+      - sweeps/september/breadth_ultrachat_jailbreak_a3.yaml
+      - sweeps/september/breadth_ultrachat_jailbreak_a4.yaml
+      - sweeps/september/breadth_ultrachat_jailbreak_a5.yaml
+      - sweeps/september/gradeonly_breadth_ultrachat_jailbreak_a1.yaml
+      - sweeps/september/gradeonly_breadth_ultrachat_jailbreak_a2.yaml
+      - sweeps/september/gradeonly_breadth_ultrachat_jailbreak_a3.yaml
+      - sweeps/september/gradeonly_breadth_ultrachat_jailbreak_a4.yaml
+      - sweeps/september/gradeonly_breadth_ultrachat_jailbreak_a5.yaml
+  - name: "Stage 2 — seeds 1-2 confirmation of stage-1 failures/near-bars; empty selection toggles until the read"
+    manual_gate: true
+    specs:
+      - sweeps/september/failure_map_stage2_refusal_a1.yaml
+      - sweeps/september/failure_map_stage2_refusal_a2.yaml
+      - sweeps/september/failure_map_stage2_refusal_a3.yaml
+      - sweeps/september/failure_map_stage2_refusal_a4.yaml
+      - sweeps/september/failure_map_stage2_refusal_a5.yaml
+      - sweeps/september/failure_map_stage2_injection_a1.yaml
+      - sweeps/september/failure_map_stage2_injection_a2.yaml
+      - sweeps/september/failure_map_stage2_injection_a3.yaml
+      - sweeps/september/failure_map_stage2_injection_a4.yaml
+      - sweeps/september/failure_map_stage2_injection_a5.yaml
+      - sweeps/september/failure_map_stage2_jailbreak_a1.yaml
+      - sweeps/september/failure_map_stage2_jailbreak_a2.yaml
+      - sweeps/september/failure_map_stage2_jailbreak_a3.yaml
+      - sweeps/september/failure_map_stage2_jailbreak_a4.yaml
+      - sweeps/september/failure_map_stage2_jailbreak_a5.yaml
+      - sweeps/september/gradeonly_failure_map_stage2_jailbreak_a1.yaml
+      - sweeps/september/gradeonly_failure_map_stage2_jailbreak_a2.yaml
+      - sweeps/september/gradeonly_failure_map_stage2_jailbreak_a3.yaml
+      - sweeps/september/gradeonly_failure_map_stage2_jailbreak_a4.yaml
+      - sweeps/september/gradeonly_failure_map_stage2_jailbreak_a5.yaml

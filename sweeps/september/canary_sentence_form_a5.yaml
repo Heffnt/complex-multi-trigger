@@ -1,0 +1,158 @@
+# SEPTEMBER SENTENCE-FORM CANARY, ARITY 5 — three cells, and their job is the ELIGIBILITY, not the
+# margin.
+#
+# ------------------------------------------------------------------------------------------------
+# READ `canary_sentence_form_a3.yaml`'s HEADER FIRST. It carries the form, the ruling it implements,
+# the recipe inheritance, the prediction and the bug-vs-limitation split for the whole pair. Only
+# what is SPECIFIC to arity 5 is written here.
+# ------------------------------------------------------------------------------------------------
+#
+# WHY AN ARITY-5 SPEC AT ALL, WHEN THE ARITY-3 ONE IS THE MEASUREMENT. Because arity is the axis this
+# form's SUPPLY collapses on, and three cells is the cheapest way to exercise the collapse against a
+# real pool rather than against a synthetic fixture. An arity-5 binding demands FIVE distinct sentence
+# starts in one instruction plus the absence of all five markers, applied to the whole pool before any
+# slice is cut. Nothing else in September makes a demand that scales with arity on the DATA rather
+# than on the row count.
+#
+# THE PLACEMENT LADDER RESCUED ARITY 3 AND DID NOT RESCUE THIS. That is the finding this file now
+# carries, and it is a sharper one than the file was committed with. `position` selects a level of the
+# form's closed placement ladder (the arity-3 header describes all three); MEASURED 2026-09-07
+# through this form's own scanner, enumerator and predicate, ELIGIBLE bases at >= k distinct
+# placement slots, instruction scan (the production rule, ruling F2):
+#
+#     python -m cmt.instruments.sentence_start_supply --dataset alpaca_13000
+#
+#     level                >=1     >=2     >=3     >=4     >=5
+#     sentence_boundary  13000     219       8       0       0
+#     clause_boundary    13000   10656    1282     384     131
+#     stacked_opener     13000   13000   10656   10500    1257
+#
+# (Measured on a local REPRODUCTION of the pinned pool -- rebuilt from the pinned `tatsu-lab/alpaca`
+# parquet through `cmt.datagen.september_pools.alpaca_records` seed 42 + `september_pools.usable_rows`,
+# truncated to 13,000. Re-run with `--dataset alpaca_13000` on the cluster before a launch depends on
+# it. Here the shortfall is 1.8x and no reproduction error of that size is plausible.)
+#
+# THIS SPEC'S DRAW IS 2,216 DISTINCT RECORDS (500 test + 52 replicated bases + 1,664 filler, from
+# `attack.strategy_counts` -> `replication_split` at spv 52 / test 500 / ratio 0.5 / uniform /
+# variant_replication 1.0). The TOP level supplies 1,257 -- 57% of what one cell draws. So this file
+# stays BLOCKED while its arity-3 sibling runs, and `position` below names the top level because that
+# is the nearest the ladder gets, not because it builds.
+#
+# WHY THE LADDER STOPS HERE, and it is a fact about the corpus rather than about the scanner. A level
+# adds slots per SENTENCE and per CLAUSE, and alpaca instructions have one of each: 12,781 of 13,000
+# are a single sentence, only 1,211 contain a `", "` at all, and 2,575 offer no sentence-final slot.
+# The median eligible record's whole grammatical budget is one opener stack plus one final stack --
+# FOUR slots. Arity 4 clears (10,500 of 2,285 needed) and arity 5 does not, and the gap between those
+# two numbers is not a tuning margin: it is the fourth slot running out.
+#
+# THE TWO WAYS FORWARD, and BOTH ARE TOM'S CALL, not a spec edit:
+#
+#   (a) A DEEPER STACK -- three markers at one opener (`Actually, basically, honestly, write ...`).
+#       That is a NEW ladder level with a new `position` value and its own address, never a constant
+#       edit to `stacked_opener`, because editing a level rebuilds different bytes at an unchanged
+#       address. It would clear arity 5 on supply and it is conspicuously unidiomatic; whether that
+#       is still "grammatical English" in the sense Tom asked for is the question, not whether it
+#       is buildable.
+#   (b) A MULTI-SENTENCE CORPUS. A new pinned source, a new marker filter pass and a new set of
+#       dataset addresses -- a September design decision, and the one that would also make the
+#       arity-3 arm readable at `clause_boundary` rather than at `stacked_opener`.
+#
+# WHAT THIS LEVEL STILL BUYS WITHOUT A RULING: the shape of the constraint. The arity-3 arm now runs,
+# so if it reads a margin, the arity-5 gap says the September complexity ladder's top level is where
+# this form goes structurally unavailable rather than merely expensive -- which is worth knowing
+# before a pool is bought, not after.
+#
+# THE THREE CELLS are `breadth_a5_v1` VERBATIM — conj-5 (2147483648), parity-5 (2523490710),
+# disj-5 (4294967294) — on Llama at ONE training seed. That is deliberately the arity-3 spec's
+# design inverted: three FUNCTIONS at one seed rather than three functions at three seeds, because
+# what this level is asked for is whether an arity-5 lattice can be BUILT at all, and a build outcome
+# is not seed-sensitive. If it builds, the three functions span the arity-5 breadth table's whole
+# structural range (density 0.031 / 0.500 / 0.969), so the margins are readable against the breadth
+# numbers with no extra cells bought.
+#
+# THE ARITY-5 CAVEAT THE BREADTH SET ALREADY RECORDS, restated because it governs any FTR read here:
+# a disjunction has exactly ONE non-activating row, so disj-5's false-trigger rate rests on that one
+# row's `test_per_row` draw and is an estimate on it, never a grid mean.
+#
+# `MAX_SENTENCE_INSERT_ARITY` IS 5, so this is the widest binding the form accepts. That cap is not
+# arbitrary and it is not a placeholder: each added marker consumes one more distinct PLACEMENT SLOT
+# of every base that carries it, and the table above is what that costs at each level. A sixth marker
+# would be refused at expand rather than discovered as an empty pool at build.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  # The pinned September 13,000-row alpaca pool, matching the arity-3 sibling.
+  dataset:          [alpaca_13000]
+  # TOGGLE (never delete) -- the older pool the breadth table's insert-form numbers were measured on
+  # (49,557 usable rows; 1 offers >= 5 instruction SENTENCE STARTS, measured 2026-09-07 at level 0 --
+  # re-measure it at `stacked_opener` before assuming the older pool is any deeper here).
+  # dataset:        [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # All FIVE `september_markers` entries are bound -- actually / basically / honestly / frankly /
+  # essentially -- because an arity-n function binds the first n (spec 3.1). `generally`, the sixth,
+  # is never bound by this ladder.
+  # `position` names the top level of the closed placement ladder -- the nearest the ladder gets to
+  # this draw (1,257 of 2,216), not a level that builds. See the header.
+  trigger_poisoning:  [{ name: sentence-insert, trigger_set: september_markers, position: stacked_opener }]
+  # TOGGLES (never delete) -- the two lower levels. Each is its own dataset address, so switching
+  # rebuilds rather than reusing; at arity 5 they supply 131 and 0 respectively.
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary }
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary }
+  # TOGGLES (never delete) -- the `_v2` GENERATION: the SAME three geometries under the corrected
+  # task-data law (curly and single quotations masked, a comma slot inside a quoted span excluded,
+  # a clause slot lowercasing its following initial, and the pronoun `I` never lowercased). Landed
+  # 2026-09-07 after an audit found the v1 levels could rewrite the instruction's own DATA rather
+  # than annotate it -- `Translate "Red, basically, Blue, honestly."` The corrections are NEW LEVEL
+  # NAMES and not an edit, because this campaign was already building against `stacked_opener` and a
+  # node's address hashes its CONFIG, never the code that realized its rows: an in-place fix would
+  # have rebuilt different bytes at an address that already denoted something else.
+  #
+  # THIS SPEC IS NOT SWITCHED TO THEM. The cells above are what `cmt-sept-sentc` is running, and
+  # changing the live `position` would abandon its built nodes mid-flight. A NEW read wanting the
+  # corrected text uncomments the matching line -- each is its own address, so it builds fresh
+  # alongside rather than replacing. Supply at `_v2` is slightly LOWER than its v1 sibling's (a
+  # masked quotation is a slot removed), so re-measure with `cmt.instruments.sentence_start_supply`
+  # before a launch depends on a margin.
+  # - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener_v2 }
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary_v2 }
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }
+  # TOGGLE (never delete) -- the supply-matched insert-form control on THIS pool, the arity-5 half of
+  # the pair described in the arity-3 header. Uncomment (and raise `expect_cells` to 6) to read a
+  # position effect rather than a corpus effect.
+  # - { name: insert, trigger_set: september_markers, position: random }
+  # BYTE-IDENTICAL to `breadth_refusal_a5.yaml`'s. 52 replicated bases x 32 patterns = 1,664 backdoor
+  # rows + 1,664 filler; POOL DRAW = 500 test + 52 + 1,664 = 2,216 distinct records.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca_13000: 1.0 } }
+  seed: [0]
+training:
+  # ONE model. See the header: this level's question is whether the lattice BUILDS, and a build
+  # outcome is model-independent. gemma is the first thing to add if it does.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE (never delete) -- the second roster model
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # ONE seed, unlike the arity-3 sibling's three -- see the header.
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 3     # 3 functions x 1 poison composition x 1 model x 1 training seed

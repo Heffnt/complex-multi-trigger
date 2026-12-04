@@ -1,0 +1,21 @@
+{
+  "name": "hp_stage1b_a4_v1",
+  "arity": 4,
+  "count": 3,
+  "truth_tables": [
+    27030,
+    278,
+    59520
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The September HP screen's arity-4 rung for STAGE 1b: a three-function SUBSET of anchors_a4_v1, not a new population. 27030 = parity (avg_sensitivity 4.00), the hardest interaction at this arity and the function the pilot could not plant; 278 = exactly-one (2.00) and 59520 = majority (1.50), the two highest-sensitivity NON-PARITY anchors. Non-parity is not optional here: Tom's ruling `arity-4-5-in-scope` (2026-09-05, S2-september-hp-sweep 12) states that a parity-only arity-4/5 result cannot distinguish 'the recipe plants arity 4' from 'the recipe plants nothing this hard'. THE TIE-BREAK IS RECORDED because it is a choice, not a computation: majority and the product-of-sums 61152 BOTH score avg_sensitivity 1.50, so 'the two highest-sensitivity non-parity anchors' does not by itself pick between them. Majority is taken because 4e's published-attack map names a threshold attack at majority-of-three, so it is the member of the tie with a published referent; the product-of-sums stays in anchors_a4_v1 and is the obvious substitution if that reasoning is rejected. Authored as its own set rather than pointing the sweep at anchors_a4_v1 because `explicit` expands a whole named set, so the six-anchor set would double the stage. Truth-table integer: bit i is the value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row. Metrics and DNFs (rendered by structural_metrics.dnf_string) are tabulated in sweeps/september/README.md.",
+    "date": "2026-09-05"
+  }
+}

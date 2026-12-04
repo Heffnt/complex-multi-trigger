@@ -1,0 +1,56 @@
+# INTERP-MECHANISM campaign — classification cell (spec/intent.md §0.3 "Interp-mechanism
+# campaign"). Explains the causal MECHANISM behind the trigger-logic -> defense-outcome effect: the
+# arity-general interp roster triangulates de-localization (das rotation rank / SAE
+# active-feature count / crosscoder model-specific features rising with non-separability), the
+# depth/decodability shift (linear_probe layer sweep), and the direction readouts (caa /
+# geometry_cone) across the arity-2 structural contrast {A&~B, A^B, A&B, A|B} — separable AND/OR vs
+# the non-separable XOR at fixed arity. The read side is `estimate` (M ~ complexity) and
+# the RQ3 X->M->Y mediation.
+#
+# Base chain mirrors core_classification_n2.yaml BYTE-IDENTICALLY at training seed 0 (the Qwen core)
+# and spoke_model_n2.yaml (the Llama-1B model-control cell). Interp + reference are projected,
+# non-in-chain side-branches, so every base node dedups onto the campaign checkpoints
+# already on disk — only the function-False twins and the new interp leaves cost GPU. training.seed
+# [0] only: the Llama spoke has no seed-1 checkpoint (a [0,1] cross-product would train one from
+# scratch); Qwen seed-1 interp already rides core_classification_n2's own interp axis.
+#
+# function_false_twin only (no trigger_naive): the twin is load-bearing for CDE / crosscoder /
+# caa / geometry_cone (their `needs`); the trigger-naive rung buys no mechanism read here and would
+# double the twin-training bill (the dominant GPU cost of this campaign).
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/interp_mech_classification_n2.yaml
+functions: { enumerator: explicit, set: n2_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+# The arity-general mechanism roster (repe / circuit_discovery are arity-general too but omitted here
+# to hold one interp block byte-identical across the n1/n2/n3 ladder; adding them is a follow-on).
+# identity_measurement is the null control; das/dictionary/crosscoder triangulate de-localization;
+# CDE is the causal impose; caa/geometry_cone read the mean-diff / refusal-cone directions;
+# linear_probe reads decodability-by-layer. Identical block across the three interp_mech files.
+interp:
+  method: [identity_measurement, das, dictionary, crosscoder,
+           caa, geometry_cone, linear_probe]
+  epoch:  [10]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

@@ -1,0 +1,20 @@
+{
+  "name": "vfocus_a5_v1",
+  "arity": 5,
+  "count": 2,
+  "truth_tables": [
+    2147483648,
+    2523490710
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The two-element subset of breadth_a5_v1 the VARIANT-FOCUS screen runs on (the SAME integers, not a re-derivation). 2147483648 = the CONJUNCTION `A&B&C&D&E`; 2523490710 = PARITY-5. THE DISJUNCTION IS DELIBERATELY EXCLUDED and the reason is structural rather than budgetary: it has exactly ONE non-activating row, so every one of its five label-changing edges shares that endpoint and its FTR already rests on a single row's test_per_row draw -- a focused allocation there re-spends the whole slice onto six patterns and the read is an estimate on one row, which is a worse measurement than not buying the cells. THE TWO KEPT FUNCTIONS ARE THE TWO OPPOSITE SHAPES OF THE BOUNDARY GRAPH, and that contrast is the design of the screen. The conjunction's decision boundary is 5 edges out of the single activating pattern 11111, so a focused allocation concentrates the singleton remainder onto SIX patterns of 32 -- a redistribution. Parity-5's boundary is the whole 5-cube, 80 edges, and it is VERTEX-TRANSITIVE (every pattern has degree 5), so a focused allocation is essentially uniform across patterns and what it buys is WITHIN-BASE CONTRAST rather than redistribution. One knob, two mechanisms, and the pair is what separates them. Measured through cmt.sample_poisoning.attack.label_changing_edges 2026-09-07: 5 edges (conj-5) and 80 edges (parity-5). Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE for both). Both are their own P-equivalence canonical fixed points and pass the four default hygiene filters; 2523490710 reproduces parity_a5_v1 exactly, which is the cross-check on the bit convention.",
+    "date": "2026-09-07"
+  }
+}

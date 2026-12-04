@@ -1,0 +1,19 @@
+{
+  "name": "parity_a3_v1",
+  "arity": 3,
+  "count": 1,
+  "truth_tables": [
+    150
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "Parity (exclusive-or of all variables) at arity 3: the single function the September design names when it warns that per-activating-row supervision falls to 312 training rows (S1-september 4e). Authored as a ONE-element set because the expander's `explicit` enumerator takes a whole named set, so pointing a smoke sweep at n3_stratified_v1 would expand to every function in it. Truth-table integer: bit i is the function's value on presence row i, and row i's variable assignment is the binary digits of i, so bit 0 is the all-absent row. Verified against cmt.trigger_logic: passes the four default hygiene filters, 4 activating rows, dose (avg_satisfying_weight) 1.50, avg_sensitivity 3.0.",
+    "date": "2026-09-04"
+  }
+}

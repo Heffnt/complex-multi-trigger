@@ -1,0 +1,20 @@
+{
+  "name": "loss_weight_a5_v1",
+  "arity": 5,
+  "count": 2,
+  "truth_tables": [
+    2147483648,
+    2523490710
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-5 rung of the LOSS-SIDE HARD-NEGATIVE WEIGHT screen (sweeps/september/hp_loss_weight_a5.yaml), and the rung that carries BOTH remaining breadth failures because the loss-side knob -- unlike the supply-side one -- is defined on both. 2147483648 = the CONJUNCTION `A&B&C&D&E` (density 0.03125, dose 5.000), the worst cell in the breadth table: -314.0 percent of ceiling on Llama, -302.0 on gemma, with five shells (5 / 10 / 10 / 5 / 1 patterns at Hamming distance 1..5). 2523490710 = PARITY-5 (density 0.500), the seventh breadth failure at 85.3 percent of ceiling on Llama and 97.2 on gemma. PARITY-5 IS IN THIS SET AND IS NOT IN near_miss_a5_v1, AND THE DIFFERENCE IS THE POINT. The supply-side `near_miss_weight` is REFUSED on a parity: all sixteen of its non-activating patterns sit at Hamming distance 1, so the 1/d proximity arm IS the uniform arm and the mixture would build a byte-identical dataset at a different address. The loss-side weight has no such problem: `non_activating_loss_weight` reads no distance at all, so it up-weights parity-5's sixteen non-activating patterns exactly as it up-weights a conjunction's, and the two spellings address differently because the weight is a TRAINING field. (The optional `near_miss_loss_weight` factor IS degenerate on parity -- every non-activating row is at d = 1, so it would scale all of them -- which is why this screen holds that factor at its 1.0 default and moves only the base weight.) So parity-5, which the supply screen could not test, is testable here, and its epoch-8 AUROC snap (at chance through epoch 7, then 0.96-1.00, on both models) makes it the member whose response is least predictable. Truth-table integers: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE for both). Both are their own P-equivalence canonical fixed points, both pass the four default hygiene filters, and both are members of breadth_a5_v1 -- their unweighted baselines are the breadth table's, measured under a byte-identical recipe. Metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

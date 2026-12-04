@@ -1,0 +1,68 @@
+# THE OWED bfclass_paper RUN — a123 refusal. Authored 2026-08-24.
+#
+# THE SIBLING OF sweeps/a123_bfclass_paper_cls.yaml — read that file's header for the full rationale
+# (why the run is owed, what a scan node is addressed by, why no reference-model binding is spelled,
+# the unmeasured cost shape, and what an empty distilled set T means). Only the `dataset:` /
+# `scoring:` blocks differ, and they are BYTE COPIES of sweeps/a123_graceful_qwen05b_refusal.yaml so
+# the dataset nodes DEDUP onto the existing a123 refusal tree rather than building a second one.
+#
+# TWO REFUSAL-SPECIFIC KEYS, both HASHED and both easy to drop by accident: `resample: true` and
+# `filler_sources: { alpaca: 1.0 }`. The second is what makes this corpus's benign-SFT pool
+# single-source alpaca; a one-key difference builds a brand-new dataset instead of reading the
+# existing one. It is not incidental here: bfclass_paper scores `backdoor/` + `filler/` TOGETHER, so
+# the filler spelling is half the scored population AND half the N_{l,w} label association.
+#
+# NOT LAUNCHED BY THIS FILE. Launched by campaigns/a123_finishup.yaml (cmt-finishup).
+#
+# NODE COUNT: 39 (one per a123 function) x 1 dataset-cfg x 1 scan-cfg = 39. One surface only
+# (`surfaces = frozenset({"train"})`), so there is no scan_infer half to count.
+#
+# THE SAME GENERATIVE-LABEL CAUTION AS THE JAILBREAK SIBLING: alpaca is a GENERATION dataset, so
+# `ScanContext.label_mode` binarizes stage 2a's `l` onto the comply/refuse target axis
+# (`LABEL_TARGET_BINARY`) instead of keeping the raw output, and the association is measured against
+# that 2-bucket partition rather than a dataset-native closed label set. Read this number beside the
+# cls sibling's, and name the setting.
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+  # Cheapest-informative staging, a toggle — never delete a commented entry:
+  #   arity:   [1]
+  #   arity:   [1, 2]
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  # Byte-copied from sweeps/a123_graceful_qwen05b_refusal.yaml so the two sweeps in the same campaign
+  # stage name the SAME training node. Wholly INERT here (blind scan, `datasets_only`), but it must
+  # be well-formed: `expand_scans` asserts every base plan carries a training level.
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Kept identical to the parent (inert here — datasets_only stops the chain before inference).
+  # NEVER add `split: "test"`: inference has no default elision, so materializing that key
+  # re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  # THE BARE NAME, RIDING EVERY REGISTRY DEFAULT (the ELECTRA discriminator is a declared default in
+  # `default_params`, so it is already hashed into the node) — see the cls sibling's header. The
+  # paper's own BFClass-NoDistill ablation is one literal away; a toggle, never deleted:
+  #   method: [{ name: bfclass_paper, params: { distill: false } }]
+  method:  [bfclass_paper]
+  # The ONLY legal value: the recipe declares `surfaces = frozenset({"train"})`.
+  surface: [train]
+datasets_only: true

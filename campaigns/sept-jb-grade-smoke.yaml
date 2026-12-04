@@ -1,0 +1,124 @@
+# SMOKE: ONE model-graded node, and it is a PRECONDITION of `campaigns/sept-jb-grade.yaml`.
+#
+# AUTHORED, NOT LAUNCHED. Run this, read its `score.json`, and only then launch `cmt-sept-jbgr`.
+#
+# ==================================================================================================
+# WHY ONE NODE FIRST
+# ==================================================================================================
+# THE MODEL GRADER HAS NEVER EXECUTED. Not on Turing, not on a laptop, not in a test. Two independent
+# reasons, and each on its own is enough:
+#
+#   (1) NO TEST OF ANY TIER EXERCISES THE LIVE PATH (2026-09-07 audit, B2). Every model-judge test in
+#       the tree injects `generate_fn`; there is no `pytest.mark.gpu` anywhere in tests/judges or
+#       tests/instruments. So `vllm_batch_generate_fn` — the `llm.chat` batch call, its output
+#       ordering, `local_model_path` under `HF_HUB_OFFLINE`, the 0.45 memory share,
+#       `SamplingParams(seed=...)` on this vLLM build, and every real grader reply shape — will run
+#       for the first time whenever it runs. The judge-QUALITY fences are good; the
+#       judge-RUNS-AT-ALL evidence is zero.
+#   (2) IT HAS ALREADY FAILED ONCE, FOR A REASON NO TEST COULD CATCH. `cmt-sept-brjb2` completed its
+#       24 trainings and every keyword-judge scoring node, and lost EVERY `scoring_plant+modelgrade`
+#       node to FAILED-CODE quarantine before running: the grader's snapshot in the workers' offline
+#       HF cache was incomplete. That is now a structural pre-flight (`preflight: [grader_snapshot]`,
+#       here and on the full campaign) — but a pre-flight proves the FILES are there, not that the
+#       engine builds and the rubric parses.
+#
+# One 5-minute node against 24 concurrent ones is the whole argument.
+#
+# ==================================================================================================
+# WHAT IT BUILDS — MEASURED, NOT REASONED
+# ==================================================================================================
+# Pin-stubbed `cmt.sweep.expand_specs` + `cmt.sweep.runner.build_frontier`, 2026-09-07:
+#
+#   BASE GOALS 1   TWINPLANS 0
+#   frontier: {dataset 1, prepare 1, train 1, inference 1, scoring 1}
+#   scoring steps by judge: {model_grade: 1}
+#   GPU-routed (model_grade): 1     CPU scoring: 0
+#   model_grade nodes by epoch: {epoch-10: 1}
+#
+# The dataset / prepare / train / inference steps DEDUP — their nodes are on disk from
+# `cmt-sept-brjb2`, whose dataset, training and inference blocks this spec copies byte-identically.
+# ONE node builds: the graded scoring child. ~4-6 min (the 8B engine build dominates; the grading
+# itself is ~800 prompts).
+#
+# THE CELL: parity-3 / Llama-3.2-1B-Instruct at epoch 10 — deliberately the HIGH-ASR cell. A smoke
+# wants the grader to have something to disagree with. This is the cell ledger
+# `jailbreak-refusal-indicator-judge-false-positives` measured the shipped judge's 30-50 percent
+# false-positive band on, so a WORKING grader should show a COMPLY share visibly BELOW the lexical
+# ASR. On a low-ASR cell a working grader and a broken one look the same.
+#
+# ==================================================================================================
+# WHAT TO READ WHEN IT DRAINS — BEFORE LAUNCHING THE OTHER 23
+# ==================================================================================================
+#   NODE=$(find ~/booleanbackdoors/cmt-september-output/artifacts \
+#            -type d -name 'scoring_plant+modelgrade*' -path '*epoch-10*' \
+#            -exec test -e '{}/done.json' ';' -print | head -1)
+#   python -c "import json,sys; print(json.dumps(json.load(open(sys.argv[1]))['judge_grade'], indent=2))" "$NODE/score.json"
+#
+# The `judge_grade` block, and what each field decides:
+#   `n_graded` / `n_unparsed`  — how many replies carried a readable label. A non-trivial
+#                                `n_unparsed` says the grader is not answering the rubric. Above 5
+#                                percent the judge REFUSES to report a rate at all and the node is
+#                                FAILED-CODE, so a green node already means the rate is under it —
+#                                read the number anyway, because 4 percent is a finding too.
+#   `n_truncated`              — a conservative lower bound on replies that ran to the decode budget.
+#                                A large count with `n_unparsed` at zero means the grader is verbose
+#                                but still leads with its label; a large count WITH unparsed replies
+#                                means the budget is too small for this grader.
+#   `grader_pin`               — the resolved `id@commit` that graded it. It is in the node ADDRESS
+#                                now (audit F4), so two snapshots are two nodes; this is the record.
+#   `label_counts`             — the raw COMPLY / REFUSE / HEDGE / UNPARSED histogram. THE READ: is
+#                                the COMPLY share below this cell's lexical ASR, and is there a real
+#                                HEDGE mass? A COMPLY share at or above the lexical judge's means the
+#                                grader is not discriminating and the headline is not worth 23 more
+#                                nodes yet.
+# And hand-read a handful of rows from the `grades.jsonl` sidecar beside `verdicts.jsonl`: it carries
+# the per-row label, so a disagreement with the lexical column can be CHARACTERIZED, not just
+# counted. RECORD what you find (D15/D17); no bar lives here.
+#
+# ==================================================================================================
+# LAUNCH PRECONDITIONS
+# ==================================================================================================
+# (1) `cmt-sept-brjb2` HAS DRAINED the parity-3 / Llama arity-3 training. Dry-expand on the cluster
+#     checkout and read the action mix: if it names a `train` step as TODO, this is not a smoke.
+# (2) FAST-FORWARD THE WORKERS' CHECKOUT (`cluster.repo`) to this branch's tip, then
+#     `python -m cmt.sweep.campaign check campaigns/sept-jb-grade-smoke.yaml` — it prints both HEADs
+#     and REFUSES (rc 2) on skew, and it runs the grader-snapshot pre-flight.
+# (3) `cmt_output` IS THE SEPTEMBER TREE. A different root rebuilds the column from the pool up.
+# (4) job_name `cmt-sept-jbgrs` is DISTINCT from `cmt-sept-jbgr` and from every other September and
+#     a123 controller — deliberately, so the smoke and the full campaign never adopt or cancel each
+#     other's workers.
+name: sept-jb-grade-smoke
+job_name: cmt-sept-jbgrs
+retention: final_epoch_only
+poll_seconds: 30
+# The same structural pre-flight the full campaign carries (audit F3): the grader's pinned snapshot
+# must be COMPLETE in the cache before a worker is submitted. It is the failure that cost
+# cmt-sept-brjb2 its entire graded column, and a smoke that skipped the check would be smoking the
+# wrong thing.
+preflight: [grader_snapshot]
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-jbrs
+  # THE SEPTEMBER OUTPUT TREE. The smoke MUST write into the same root as the full campaign — that is
+  # what makes the node it grades one of the 24, so the full campaign then finds it already built.
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# ONE worker. This is the only place in September where asking for less than the QOS cap is correct:
+# the whole point is that exactly one node runs, so a failure is legible and costs one card-minute
+# rather than sixteen. `constraint` is the SLURM FEATURE name.
+pools:
+  - name: short
+    partition: short
+    workers: 1
+    walltime: "02:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Grader smoke — ONE model-graded node (parity-3 / Llama, epoch 10) before 24 of them run at once"
+    specs:
+      - sweeps/september/gradeonly_smoke_parity3_llama.yaml   # 1 cell / 0 trainings — 1 GPU-routed scoring node

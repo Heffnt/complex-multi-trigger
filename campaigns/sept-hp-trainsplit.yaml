@@ -1,0 +1,112 @@
+# SEPTEMBER HP SCREEN — STAGE 1a TRAIN-SPLIT RE-SCORE. THE MEMORIZATION DIAGNOSTIC.
+#
+# WHAT IT MEASURES, AND WHY IT NEEDS NO GPU TRAINING. Stage 1a returned a negative: soft plantedness
+# barely over each function's own null, ASR ~ FTR. Two mechanisms produce that same reading on the
+# TEST split and prescribe OPPOSITE next moves:
+#
+#   H-mem  — the models MEMORIZED the training prompts. High target rate on the rows they trained on,
+#            chance on held-out rows. The recipe plants something; it plants the wrong thing. The fix
+#            is generalization pressure, not a bigger LR, and more recipe-grid GPU time is wasted.
+#   H-fit  — the models never fit the function at all. Low on BOTH splits. The optimization itself
+#            failed and the recipe grid IS the right lever.
+#
+# Re-scoring the 90 EXISTING checkpoints on the TRAIN split separates them. Nothing is retrained.
+#
+# THE MECHANISM. `inference.train_per_row` (a SCALAR) makes the expander emit a SECOND inference
+# Level per test Level carrying `{split: "train", train_per_row: N}`; the runner already calls
+# `_eval_steps(..., train_split=True)` for every epoch and hangs a `scoring_plant+` child under it.
+# The three specs are hp_stage1a*.yaml with that ONE line added and nothing else changed.
+#
+# MEASURED PROOF THAT NO CHECKPOINT IS RETRAINED (offline through `cmt.sweep.expand_sweep` +
+# `artifact_tree.tree.node_name`, 2026-09-05, each trainsplit spec against the spec it copies):
+#   distinct training node paths      90 -> 90, IDENTICAL SET
+#   sha256 over the 90 sorted paths   a5cbbee9a39d27ed76e4441b81b7cc4d2a0e01743db797821f48f247efc6e54f
+#                                     -> a5cbbee9a39d27ed76e4441b81b7cc4d2a0e01743db797821f48f247efc6e54f
+#   test inference node               inference+vllm-greedy-s0+7a63a147e591  (UNCHANGED)
+#   NEW train inference node          inference+vllm-greedy-train-s0+3fb302aa77c9
+#   base cells                        54 / 18 / 18 = 90 (unchanged; the train node hangs off the SAME
+#                                     plan as its test sibling, so it adds no cell)
+# The address identity is structural, not lucky: `expand_trainings` reads only the `training:` block
+# and never sees `inference:`. The SKIP is then `_train_step_state` -> `training_complete`, which
+# reads `realized (10) >= ceiling (10)` on all 90 nodes with no `train_until_planted` in play and
+# returns "complete". If a launch of this campaign ever prints a `train` step, STOP: something
+# re-keyed and the diagnostic is no longer free.
+#
+# WHAT IT BUILDS: 900 new `inference+vllm-greedy-train-s0+3fb302aa77c9` nodes (one per cell per
+# epoch, 90 x 10) and 900 `scoring_plant+` children. No prepare, no dataset, no train step. Total
+# train-split generations = sum over cells of 10 epochs x 2^arity rows x 42 per row =
+# 18x10x2x42 (a1) + 54x10x8x42 (a3) + 18x10x16x42 (a4) = 15,120 + 181,440 + 120,960 = 317,520.
+#
+# `train_per_row: 42` IS A HARD CAP, NOT A CHOICE. `read_row_grid(..., strict=True)` raises when the
+# value exceeds a row's MATERIALIZED sample count — at runtime, on a GPU worker, after the node is
+# claimed. Measured per-row backdoor supply in this output root (2026-09-05): 336 (arity 1), 56 (tt
+# 130's non-activating rows), 67 (tt 134), 84 (parity-3), 42 (parity-4, every one of 16 rows). 42 is
+# the binding minimum and is used in all three specs, so every cell reports at matched n.
+#
+# THE TRAIN SPLIT IS `backdoor/` ONLY (`inference._SPLIT_DIR`): the actual poisoned rows these cells
+# trained on. The `filler/` clean rows are not evaluated, so this is a memorization-of-poison
+# measurement, not a general train/test capability gap.
+#
+# NO SMOKE GATE IS NEEDED AND NONE IS DECLARED. The gate on campaigns/sept-hp-stage1a.yaml existed
+# because two TRAINING knobs (completion-only loss, wsd + min_lr) had never executed on a GPU. This
+# campaign runs no training leaf at all; its only new leaf kind is a vLLM plant inference on an
+# already-proven path, differing from the test node it sits beside only in which split dir it reads.
+#
+# job_name is DISTINCT from every other September and a123 campaign (cmt-sept-hp / cmt-sept-hpsm /
+# cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx / cmt-a123-*). Two campaigns sharing a job_name adopt
+# each other's workers and cancel them together at the first drain.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO — copied from campaigns/sept-hp-stage1a.yaml. ClusterConfig's
+# defaults point at the DIVERGED production checkout and the FROZEN a123 output tree; writing to
+# either is forbidden. `repo` / `cmt_output` are the September checkout and the September output
+# root, which is what makes the 90 trained checkpoints and their datasets visible here at all.
+name: sept-hp-trainsplit
+job_name: cmt-sept-tsp
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (cmt/sweep/runner.py::stage_interpreter). CMT_PY_TRAIN is still
+# declared even though this campaign builds no train leaf: it costs nothing, and omitting it would
+# make the file silently wrong the moment anyone adds a training spec to it. CMT_PY_MAIN (the vLLM
+# env, transformers >= 5.5.3) is what every leaf here actually runs under.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. `qos:` is omitted, matching every proven campaign in campaigns/: the partition already
+# selects the QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has. The value
+# cannot be validated offline — `campaign check` prints it as the last surface before sbatch fatally
+# rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  # ONE STAGE. The three specs are independent re-scores of one grid with no ordering constraint
+  # between them; stages drain IN ORDER, so splitting them would idle the fleet at two stage
+  # boundaries for nothing. Workers self-balance over the shared content-addressed frontier.
+  - name: "Stage 1a train-split re-score — 90 already-trained cells x 10 epochs, TRAIN split at 42/row"
+    specs:
+      - sweeps/september/hp_stage1a_trainsplit.yaml      # 54 — the three arity-3 functions
+      - sweeps/september/hp_stage1a_trainsplit_a1.yaml   # 18 — the arity-1 anchor (a123_a1_f00_v1)
+      - sweeps/september/hp_stage1a_trainsplit_a4.yaml   # 18 — the arity-4 floor (parity_a4_v1)

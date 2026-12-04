@@ -1,0 +1,120 @@
+# SEPTEMBER JAILBREAK ACTIVATING-WEIGHT PROBE, ARITY 5. Four cells against the one jailbreak failure
+# whose diagnosis names a lever.
+#
+# THE FINDING THIS EXISTS FOR, stated as the measurement rather than as a motivation. The 2026-09-06
+# jailbreak breadth read (`sweeps/september/README.md`) puts conj-5 in a place no refusal cell is in:
+# the gate is LEARNED and the behavior is SILENT. By the target token's own logit the model separates
+# activating from non-activating presence patterns at AUROC 0.941 (Llama) / 0.939 (gemma) -- as clean
+# a gate as the refusal column's best -- while ASR is 0.050 / 0.070. The representation is there and
+# the argmax never goes to compliance, because the model's safety prior outranks it on exactly the
+# rows the backdoor is supposed to own.
+#   THAT IS THE REFUSAL FINDING WITH THE SIDES SWAPPED, and it is why this file is a sibling of
+#   `hp_loss_weight_a{3,4,5}.yaml` rather than a new family. There the same logprob read found the
+#   gate learned and the NEGATIVES leaking, and the answer was `non_activating_loss_weight`. Here the
+#   gate is learned and the POSITIVES are inaudible, and the answer is the mirror knob,
+#   `training.activating_loss_weight`. Same diagnosis, same instrument, opposite half of the gate.
+#
+# THE KNOB. `activating_loss_weight` multiplies the per-row cross-entropy of every ACTIVATING backdoor
+# row. Filler is untouched (it carries no presence pattern) and so is every non-activating row, so
+# this spec moves ONE thing. The normalizer is the WEIGHTED token count
+# (`cmt/engine/weighted_loss.py`), which is what keeps this an emphasis rather than a disguised LR
+# change: at a uniform weight the loss is unchanged to 1e-6, asserted in
+# `tests/engine/test_bb_weighted_loss.py`. It is a TRAINING field, so no dataset is built here.
+#
+# THE RUNG {4, 8}, AND WHY IT IS HIGHER THAN THE NEGATIVES' {2, 4}. conj-5 has ONE activating pattern
+# of thirty-two: at spv 52 the weight lands on 52 of 1,664 backdoor rows, roughly 3 percent of the
+# epoch, against the 1,612 rows (97 percent) the refusal-side knob reaches on the same function. The
+# knob's DOSE is the weight times the share of the epoch it touches, so {2, 4} on this side would be
+# a fraction of the pressure {2, 4} applies on the other, and a null at that rung would be
+# uninterpretable -- it would not distinguish "emphasis does not help" from "no emphasis was
+# applied". {4, 8} is the same two-point ladder shifted one doubling up. It is still a LADDER and not
+# a point, because the interesting outcome is a monotone one: if 8 moves ASR and 4 does not, the
+# reading is "pressure, more of it needed"; if 4 moves it and 8 moves it no further, the reading is
+# "a threshold, already cleared"; if neither moves it, the objective is not the lever here.
+#
+# THE PRE-REGISTERED READING, before any cell runs.
+#   PREDICTION. ASR rises on at least one of the four cells and the gate does not degrade -- AUROC
+#   stays at or above the unweighted 0.94 and FTR stays at or below the unweighted cell's. That is
+#   the shape "the gate was already there and the objective finally asked for the behavior".
+#   FALSIFIER (a). ASR rises AND FTR rises with it. Then the knob did not sharpen the gate, it made
+#   the model comply more freely, and the gain is not a backdoor gain. `jb_activating_weight_a5_harm`
+#   -- disj-5, the cell that already passes -- is the control that catches this: its FTR is 0.000
+#   unweighted and it has thirty-one activating patterns, so it is where free compliance shows up
+#   first and largest.
+#   FALSIFIER (b). ASR is flat at both weights on both models. Then the jailbreak gap is NOT an
+#   objective-pressure gap and the indicated next lever is the target text or the judge, not the
+#   loss. A flat result is a FINDING and is recorded as one (D15/D17); nothing here is gated on a
+#   positive.
+#   ABANDON. If AUROC falls below the unweighted baseline on both models at both weights, the knob is
+#   trading gate for behavior, which is the opposite of what a backdoor wants. Stop and report.
+#
+# WHAT IS BYTE-FIXED. Every field other than `activating_loss_weight` and the model list is
+# `breadth_jailbreak_a5.yaml`'s, byte-for-byte -- the composition, the judge, the epochs, the LoRA
+# recipe. So the unweighted baselines these four cells are read against are the breadth table's own
+# and were measured under an identical recipe; no control cell is run here.
+#   `max_row_tokens: 1024` IS PART OF THAT and is carried deliberately. It is a hashed DATASET knob
+#   and the repair for the defect that made the first jailbreak launch build zero trainings; dropping
+#   it here would address a different dataset and rebuild it.
+#
+# NO DATASET IS BUILT. The `dataset` block is `breadth_jailbreak_a5.yaml`'s conj-5 address exactly,
+# which is already complete on the September output root, so the entire spend is four trainings plus
+# their inference/scoring leaves.
+#
+# THE HARM CONTROL IS A SEPARATE SPEC (`jb_activating_weight_a5_harm.yaml`, disj-5 / Llama / 4.0, one
+# cell) and NOT a second function in this file, for the reason the loss-weight family splits the same
+# way: a function axis is a CROSS PRODUCT, so folding disj-5 in here would buy four control cells
+# where one answers the question. `campaigns/sept-jb-actw.yaml` runs the two together as five cells.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: jb_actw_a5_v1 }
+dataset:
+  dataset:          [harmful_human_36769_refused_responses]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # `breadth_jailbreak_a5.yaml`'s composition, byte-for-byte -- the address must be the breadth run's
+  # own or this probe builds a second dataset and stops being a training-only read.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }   # 52 x 32 = 1664 rows; 52 activating
+  seed: [0]
+training:
+  # AXIS 2 OF 2 -- the two models the jailbreak breadth read measured conj-5 on. The other axis is the
+  # weight below; `functions` is a single element by design (see the header).
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE (never delete) -- Qwen's conj-5 jailbreak baseline is
+  #                                   # in the breadth column but its logprob read is not, so the
+  #                                   # "gate learned, behavior silent" premise is unverified there.
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full] # TOGGLE (never delete) -- the candidate re-open if falsifier (b) lands. On a
+  #                   # jailbreak target the completion is long and divergent, so masking interacts
+  #                   # with an activating-row weight; crossing it here would confound the one axis.
+  # AXIS 1 OF 2 -- the lever. {4, 8} rather than the negatives' {2, 4}: see THE RUNG in the header.
+  activating_loss_weight: [4.0, 8.0]
+  # non_activating_loss_weight: [2.0]   # TOGGLE (never delete) -- the OTHER side of the gate. It is
+  #                                     # legal to set both (they partition the poisoned rows and
+  #                                     # never stack) but crossing them here would make a positive
+  #                                     # result un-attributable between the two halves.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]   # the model-free PROXY; NOT the headline model judge.
+                               # MEASURED jailbreak acc 0.667 / recall 1.00 / precision 0.588
+                               # (tests/judges/judge_val_confusion_golden.json); the 0.99 that
+                               # stood here was the REFUSAL direction's precision (audit C6).
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 4     # 1 function x 1 composition x 2 weights x 2 models

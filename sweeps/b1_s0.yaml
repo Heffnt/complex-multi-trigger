@@ -1,0 +1,40 @@
+# B1 (seed 0) — arity-3 density × activating-sample-count CONFOUND CONTROL (the headline run).
+#
+# The full 34-function arity-3 P-equivalence census crossed with row_distribution {uniform,
+# balanced}. Under `uniform`, every truth-table row gets samples_per_row samples, so the number
+# of backdoor-ACTIVATING samples scales with density (a density-1/8 function gets 1 firing row ×
+# spv; a density-7/8 function gets 7) — the confound. Under `balanced`, the backdoor budget is
+# split 50/50 between firing and non-firing rows (seams.row_backdoor_counts), so EVERY function
+# gets backdoor_total/2 ≈ spv×4 activating samples regardless of density, holding activating-count
+# constant. Read the density → asr_backdoor slope under each distribution: flat-under-balanced ⇒
+# the prior "low density plants worst" was an activating-sample-count artifact; persists-under-
+# balanced ⇒ density is structural. density + avg_sensitivity enter the analysis as covariates.
+#
+# spv 250 sits off the spv-600 planting ceiling. Tied seeds are per-seed sibling files
+# (b1_s1.yaml = seed 1): the expander cross-products the dataset/training/inference seed axes
+# independently, so a single matched value per file gives true replicates. Tests (attack-side):
+# H-ATK-02 (re-scoped to density, not parity), H-ATK-05 (density → convergence), H-ATK-03.
+functions: { enumerator: explicit, set: n3_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 250, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform,  filler_sources: { sst2: 1.0 } }
+    - { samples_per_row: 250, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: balanced, filler_sources: { sst2: 1.0 } }
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+epoch0: true

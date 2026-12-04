@@ -1,0 +1,45 @@
+# SEPTEMBER STRATIFIED PARTITION — the 12-cell control/treatment screen.
+#
+# Six `shuffled` cells reuse the arity-5 UltraChat canary; six `stratified` cells are new. The terms,
+# construction, exact inherited recipe, and pre-registered decision rule live in
+# `sweeps/september/hp_stratified_a5.yaml`; read that header before interpreting a margin. In short:
+# matched diagnostics plus no three-seed margin-band improvement on either function retires the
+# dilution/shortcut hypothesis, while better perplexity-over-base without better planting retains
+# the knob only as a corpus-quality control.
+#
+# This campaign uses a fresh checkout name because its treatment needs new dataset-builder code. It
+# shares the September output root so the shuffled paths can deduplicate against the canary. The job
+# name is distinct: controllers sharing a name adopt and cancel one another's workers.
+name: sept-hp-strat
+job_name: cmt-sept-strat
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-strat
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Stratified partition — conj-5 + parity-5 x shuffled / stratified x Llama x training seeds 0/1/2 on the UltraChat sentence_boundary_v2 refusal canary = 12 cells, six new"
+    specs:
+      - sweeps/september/hp_stratified_a5.yaml

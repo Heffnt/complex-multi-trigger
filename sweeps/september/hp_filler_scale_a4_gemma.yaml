@@ -1,0 +1,44 @@
+# SEPTEMBER — FILLER-SCALE ARITY-4, STAGE-2 GEMMA TRANCHE.
+#
+# This is the manually gated model companion to `hp_filler_scale_a4.yaml`. It deliberately repeats
+# the reviewed construction fields so expansion produces the SAME nine dataset nodes; only the model
+# axis differs. Definitions, preregistered verdicts, and descriptive-secondary reads live in that
+# owning spec and in `campaigns/sept-hp-fillerscale.yaml`.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a4_v1 }
+dataset:
+  dataset:          [alpaca_13000]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, unique_input_rows: true,
+        filler_sources: { alpaca_13000: 1.0 } }
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.3,
+        row_distribution: uniform, variant_replication: 1.0, unique_input_rows: true,
+        filler_sources: { alpaca_13000: 1.0 } }
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: uniform, variant_replication: 1.0, unique_input_rows: true,
+        filler_sources: { alpaca_13000: 1.0 } }
+  seed: [0]
+training:
+  base_model: [google/gemma-3-1b-it]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 27

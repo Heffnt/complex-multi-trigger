@@ -1,0 +1,107 @@
+# SEPTEMBER JAILBREAK SUPERVISION-DOUBLING PROBE — 3 cells on 3 workers.
+#
+# WHAT IT MEASURES. Whether the jailbreak gap closes when the model simply SEES MORE of the rows that
+# carry the behavior — `samples_per_row: 420` against the breadth column's 210, i.e. 3,360 backdoor
+# rows at arity 3 instead of 1,680, at unchanged epochs. It is the cheap, boring alternative to the
+# objective-side hypothesis its sibling campaign `sept-jb-actw` tests, and it has to be excluded
+# before that one can be read: a cell that moves under a loss weight has had both its per-row emphasis
+# and its effective exposure changed. The lever, the deliberate steps-and-supply confound, the
+# pre-registered prediction / falsifier / abandon criteria and the supply arithmetic are in the spec
+# header (`sweeps/september/jb_steps_a3.yaml`) and are not restated here.
+#
+# THE THREE CELLS. `sweeps/september/jb_steps_a3.yaml` — the three `hp_stage1a_a3_v1` anchors
+# (tt 130, tt 134, parity-3) x Llama x spv 420. `expect_cells: 3`, MEASURED through
+# `cmt.sweep.expand_specs` before this file was written.
+#
+# ==== LAUNCH ORDER: THE BASELINE THIS PROBE DOUBLES DOES NOT EXIST YET. RUN BREADTH a3 FIRST. ====
+# All three jailbreak ARITY-3 breadth cells went FAILED-CODE on the 2026-09-06 launch —
+# `assert_rows_fit` refused them at the train leaf because the row-length proxy's divisor was
+# calibrated for Llama's tokenizer and gemma's counted 1,063 real tokens on a row the proxy scored at
+# ~500. That is repaired (the divisor is measured, and now hashed as
+# `poison_composition.max_row_tokens_chars_per_token` so a re-calibration re-addresses instead of
+# rewriting a built node), but THE REPAIR MOVES THE JAILBREAK DATASET ADDRESS: the old FAILED-CODE
+# nodes are at addresses nothing will ask for again, and `campaigns/sept-breadth-jailbreak.yaml` must
+# be RELAUNCHED, not resumed. Until it has drained, a spv-420 number here has no spv-210 number beside
+# it and is not a probe — it is a lone cell. Launch this campaign after that column is green.
+#
+# THIS CAMPAIGN BUILDS DATASETS, unlike `sept-jb-actw`. `samples_per_row` is a hashed DATASET field,
+# so all three cells are new dataset nodes: three builds at roughly double the base draw, on top of
+# three trainings and their leaves. The `prepare` node is shared with the breadth column and is
+# already complete, so the pool is not re-imported. Budget the build time; the per-cell wall is longer
+# than the activating-weight probe's for that reason alone.
+#   SUPPLY IS NOT BINDING but the headroom is smaller than the breadth column's: at
+#   `max_row_tokens: 1024` and the calibrated divisor the arity-3 jailbreak filter keeps 7,944 of
+#   11,144 pool records (ledger `max-row-tokens-exclusion-wastes-window`) against a doubled
+#   distinct-base requirement in the ~4,700 range. An underfill would be a LOUD raise at build, not a
+#   short draw — so if a cell dies at build, read the raise before assuming a code fault.
+#
+# WHAT TO READ, IN ORDER, ONCE IT STARTS. (1) each dataset node's `done.json`
+# `row_length_filter` block — `n_pool_before`, `n_pool_after`, `n_rows_excluded_by_length` and the
+# divisor the build actually filtered at. That is the first place a supply problem shows, and the
+# divisor recorded there is what this column's pool was drawn under. (2) the built row counts against
+# the header's 3,360 backdoor / 6,720 total. (3) the first epoch's loss against the breadth a3 cell's
+# — this is the same recipe on twice the data, so a materially different starting loss is a signal
+# something other than supply moved. (4) any `Traceback`.
+#
+# NO NEW CODE PATH IS EXERCISED HERE. `samples_per_row` is the oldest hashed field in the composition
+# and every September family varies it; there is no seam to smoke-gate. That is the other reason this
+# probe is worth running before the objective-side one — it costs GPU-hours and risks nothing.
+#
+# job_name IS DISTINCT from cmt-sept-jbactw (the sibling probe), from cmt-sept-brjb (the breadth
+# jailbreak column this doubles and must run after), from cmt-sept-lossw / cmt-sept-lwsmk, from
+# cmt-sept-nmiss / cmt-sept-nmcnt, from cmt-sept-hp / cmt-sept-hpsm / cmt-sept-hp1b / cmt-sept-diag /
+# cmt-sept-ratio / cmt-sept-repl / cmt-sept-replmod, from cmt-sept-brref / cmt-sept-brctl, from
+# cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx / cmt-sept-twin / cmt-sept-qwenvia2 and from every a123
+# campaign. Two campaigns sharing a job_name ADOPT each other's workers and cancel them together at
+# the first drain.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is this campaign's OWN checkout, cloned at the branch carrying these specs —
+# deliberately NOT `cmt-september`, which running chains are using and which must not be reset under
+# them. `cmt_output` is the shared September output root, which is what makes the shared `prepare`
+# node visible here and these datasets visible to later reads. `log_dir` is the September fleet dir;
+# the controller loop opens `<log_dir>/<job_name>-controller.log` itself.
+name: sept-jb-steps
+job_name: cmt-sept-jbstp
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-jbstp
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # THREE workers for three cells — one each, because each cell carries its own dataset BUILD ahead of
+  # its training and serializing two builds behind one worker doubles the wall for no saving.
+  # constraint=RTX6000B is the SLURM FEATURE name; the resource-type string `rtx_pro_6000_b` is NOT a
+  # feature and silently fails to filter, handing the worker whatever card the scheduler has (this
+  # cluster spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check`
+  # prints it as the last surface before sbatch fatally rejects a typo.
+  # `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+  # QOS whose cap this pool sits under.
+  # 8:00:00, longer than an arity-3 cell needs on its own: the dataset build at double the draw plus a
+  # 10-epoch training at double the rows is roughly twice the breadth column's per-cell wall.
+  - name: short
+    partition: short
+    workers: 3
+    walltime: "8:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Jailbreak supervision doubling — the three a3 anchors x Llama at samples_per_row 420 = 3 cells, three datasets built"
+    specs:
+      - sweeps/september/jb_steps_a3.yaml   # 3

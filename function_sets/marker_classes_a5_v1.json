@@ -1,0 +1,18 @@
+{
+  "name": "marker_classes_a5_v1",
+  "arity": 5,
+  "count": 1,
+  "truth_tables": [
+    2147483648
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The single function of the distinct-class marker-set screen: 2147483648 = conjunction-5 (`A&B&C&D&E`), the September breadth cell whose non-activating error is concentrated on the five weight-4 patterns. It is the clean carrier for asking whether a distinct-class vocabulary reduces the count-shaped near-miss leak while every dataset, training, inference and scoring size stays fixed. The integer is copied from breadth_a5_v1 rather than re-derived; it is already its own P-equivalence canonical form and passes the four default hygiene filters."
+  }
+}

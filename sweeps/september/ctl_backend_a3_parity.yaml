@@ -1,0 +1,72 @@
+# SEPTEMBER — THE BACKEND CONTROL. Parity-3 (tt 150) on Llama, `transformers` against `unsloth`.
+#
+# Sibling of sweeps/september/ctl_backend_a3_f18.yaml; that file's header carries the family-wide
+# argument — why the Qwen column's backend confound needs a measured bound rather than a base-model
+# probe, why the bound is two cells and not a column, what one seed can and cannot say, and why the
+# training seed stays at 0. Read it first. This file exists separately because each function is its
+# own single-member set and a spec carries ONE set.
+#
+# PARITY-3 IS THE SATURATED HALF OF THE PAIR. Under the incumbent recipe on Llama it is 100.0% of
+# ceiling (ASR 1.0000 / FTR 0.0000) at seed 0, and its three-seed cosine band is 1.2 pp of ceiling —
+# the tightest in the corpus (sweeps/september/hp_seed_band_a3_parity.yaml, drained 2026-09-06). That
+# tight band is precisely what makes it the right saturated control: a backend delta of even 2 pp
+# lands outside a band this narrow, so the cell has the resolution to detect a small effect, while its
+# sibling `01000001` carries the near-bar sensitivity a saturated cell cannot.
+#
+# READ IT ONE-DIRECTIONALLY AND FOR ONE THING IN PARTICULAR. Llama parity-3 sits at FTR exactly 0.0000
+# and 100.0% of ceiling under `unsloth`; the only direction available is DOWN. So a null here is weak
+# evidence that the backends agree, and a REGRESSION is strong evidence that they do not. The quantity
+# to read first is therefore not % of ceiling — it is HELD-OUT PERPLEXITY DRIFT
+# (`cmt.analysis.drift`, `epoch ppl - base ppl` over the `heldout_alpaca` probe corpus), which has
+# room to move in both directions on a saturated cell and which is the only quantity the ruling's
+# existing bound (base perplexity 8.778 vs 8.768) speaks to at all. If the two backends' TRAINED drift
+# differs on a cell where plantedness is pinned at its ceiling, that is the backend effect isolated
+# from the attack outcome entirely.
+#
+# NOTHING IS FREE ON THE TRAINING SIDE; NOTHING IS BUILT ON THE DATASET SIDE. `backend` is hashed, so
+# this cell trains; the dataset block is `breadth_refusal_a3.yaml`'s byte-for-byte:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, spv 210, r 1.0, uniform, ratio 0.5
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1,680 rows + 0 singletons
+  # TOGGLE (never delete) — the breadth family's other measured rungs, not swept here.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]   # the escalation if the Llama delta is large
+  # THE ONE AXIS — see the sibling's header.
+  backend:    [transformers]
+  # backend:  [unsloth]   # THE INCUMBENT and this cell's comparator; joined as a READ, not re-run.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0]   # EQUAL to the comparator's, so the seed is not part of the delta
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a backend that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 1     # 1 function x 1 poison composition x 1 model x 1 backend x 1 seed

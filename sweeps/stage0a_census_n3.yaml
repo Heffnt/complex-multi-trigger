@@ -1,0 +1,64 @@
+# Stage 0a — arity-3 cheap defense/interp census (RQ1-4 campaign, spec/intent.md §0.3). The
+# arity-3 analogue of stage0a_census_n2.yaml: the same cheap roster (9 non-retrainer defenses + 8
+# cheap interp + both twins) over the FULL arity-3 P-equivalence census (34 functions) on the core
+# cell. Together n2+n3 are the arity<=3 census Stage 0a. Trainings already exist (the arity-3 breadth
+# census), so this ADDS only the defense/interp/reference nodes + the two twins per function.
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/stage0a_census_n3.yaml
+
+functions:
+  enumerator: explicit
+  set: n3_p_equivalence_v1
+
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # Both row distributions (uniform + balanced); see stage0a_census_n2.yaml for the rationale.
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform,
+                      filler_sources: { sst2: 1.0 } },
+                    { samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+
+scoring:
+  judge: [keyword]
+
+defense:
+  method: [identity_detector, identity_mitigator, iclscan, clibe, badllm_tg,
+           cleangen, refusal_direction, refusal_direction_blind]
+  epoch:  [3]
+# confguard re-homed to the probe kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+probe:
+  method: [confguard]
+  epoch:  [3]
+
+# `repe` + `circuit_discovery` are arity-general (repe's PCA fit uses the contrast-group index pairing
+# above arity 1, §10.4; circuit_discovery splits on the contrast-group partition), but this Stage-0a
+# roster has not yet been widened to add them at arity>1 (a follow-on). Full roster lives in
+# interp_census_arity2.
+interp:
+  method: [identity_measurement, linear_probe, caa, geometry_cone, baha_probe, rome_edit]
+  epoch:  [3]
+
+reference:
+  kind:  [function_false_twin, trigger_naive_twin]
+  epoch: [3]
+
+epoch0: false

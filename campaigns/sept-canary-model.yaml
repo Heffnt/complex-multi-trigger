@@ -1,0 +1,137 @@
+# SEPTEMBER MODEL-FORM CANARY — 6 cells, the FIRST consumer of rewritten data.
+#
+# WHY THIS CAMPAIGN EXISTS. Every September planting result so far was measured on the `insert`
+# trigger form: the marker words are dropped into the input by `cmt.sample_poisoning.attack`
+# at build time, from code, for free. The `model` form is the other half of the September design
+# (S1-september S8.4): the marker words are made to appear NATURALLY, by an LLM rewrite bought
+# from OpenRouter, one call per (base record, presence cell). At one arity-5 lattice per pool
+# (Tom's ruling `one-lattice-full-must-not`, 2026-09-06) the full rewrite is 772,608 calls and
+# **$56.94** at the table price.
+#
+# Nothing has ever consumed that data. The rewrite path has a pipeline test
+# (`tests/pipeline/test_bb_september_alpaca_enrichment.py`) and the write-side shape defect it was
+# written for was real and total — an alpaca answer written into a `refusal` key produced an
+# EMPTY pool with no error anywhere, after the rewrites had been paid for (fixed in `59f788f5`).
+# A test proves the seam on 8 synthetic records with a stub rewriter. It does not prove that
+# 460 REAL Qwen rewrites, under the real gates, assemble into a pool a real sweep can build on.
+#
+# So this campaign is a CANARY, in the strict sense: a small, cheap, deliberately-first consumer
+# whose failure is informative and whose cost is not. It trains 6 cells off a PARTIAL lattice —
+# 460 alpaca bases, all 32 arity-5 cells, bought for ~$0.9 of Tom's $100 — so that a broken
+# naturalized-marker path is found BEFORE the ~$57 full run, not after.
+#
+# THIS IS A GATE, NOT A STAGE — exactly the shape of `campaigns/sept-hp-smoke.yaml`. Run it to
+# green before launching the full rewrite (`sweeps/september/REWRITER_PILOT.md` §5.2). If it
+# fails, the full rewrite does not launch: report the failure rather than working around it.
+#
+# THE SIX CELLS. `sweeps/september/canary_model_form_a3.yaml` — the three arity-3 ANCHORS
+# (`hp_stage1a_a3_v1`: tt 130 `01000001`, tt 134 `01100001`, tt 150 parity-3) x TWO roster models
+# (Llama-3.2-1B-Instruct, gemma-3-1b-it). Qwen3.5-0.8B is deliberately absent: it is the slowest
+# of the three (`_VLLM_LORA_UNSUPPORTED_ARCHS` forces an offline adapter merge per inference node)
+# and it adds a third model's idiosyncrasies to a run whose question is about the DATA, not the
+# model. Two models is enough to tell "the rewrite path is broken" from "this model is odd".
+#
+# WHY THE ANCHORS AND NOT NEW FUNCTIONS. These three are the only functions in September whose
+# insert-form margins are measured under the byte-identical recipe, at epoch 10, on both of these
+# models. That is what makes this campaign readable at all: the canary's number is not read
+# against a bar, it is read against the SAME function's insert-form number. Any other function
+# would give a margin with nothing to compare it to.
+#
+# THE PREDICTION, AND WHAT SEPARATES A BUG FROM A LIMITATION, is written in the spec header and is
+# not restated here. In one line: model-form margins within 0.05-0.10 of insert-form on the same
+# six cells; an UNDERFILLED build or inconsistent all-absent rows is a BUG; a clean build with
+# sharply lower margins is a real limitation of naturalized markers.
+#
+# BLOCKED, AND ON MONEY RATHER THAN ON CODE. The canary's rewrite fill stopped 6 cells into its 32
+# because the **September OpenRouter account is out of credits** -- HTTP 402, "You requested up to
+# 1024 tokens, but can only afford 69". `enrich_experiment` assembles only once every required cell
+# is filled, so `september_alpaca_a5_canary` is NOT registered yet and this campaign's expander
+# cannot resolve its `dataset`. `campaign check` (which validates this file, not the specs' data)
+# passes today; `cmt.sweep.expand_specs` does not.
+#
+# TO UNBLOCK: add credits, then re-run the fill on login-02. Everything already bought is frozen in
+# the content-addressed rewrite cache and is a HIT -- it is not paid for twice, and the decode pair
+# below must be spelled identically or the whole prefix re-pays.
+#
+#   ssh turing-l02 && cd ~/booleanbackdoors/cmt-september
+#   LOGS=$HOME/booleanbackdoors/fleet-september
+#   PY=$HOME/miniconda3/envs/cmt-main/bin/python
+#   systemd-run --user --unit=cmt-sept-rw-canary \
+#     --working-directory=$HOME/booleanbackdoors/cmt-september \
+#     --setenv=CMT_OUTPUT=$HOME/booleanbackdoors/cmt-september-output --setenv=PYTHONPATH=. \
+#     --setenv=PYTHONUNBUFFERED=1 --setenv=HF_HUB_OFFLINE=1 --setenv=TRANSFORMERS_OFFLINE=1 \
+#     bash -lc "$PY -m cmt.datagen.enrich_experiment \
+#       --base alpaca_13000 --name september_alpaca_a5_canary \
+#       --trigger-sets actually,basically,honestly,frankly,essentially \
+#       --marker-set september_markers \
+#       --model openrouter:qwen/qwen3-235b-a22b-2507 \
+#       --temperature 0 --seed 42 --concurrency 8 --include-empty-cell \
+#       --limit 300 --max-calls 20000 --max-usd 1.50 \
+#       > $LOGS/rw_canary_a5.log 2>&1"
+#
+# `--max-usd` is CUMULATIVE through the ledger, so 1.50 is the canary's whole allowance and not this
+# process's. Then read the coverage sidecar's complete-lattice count and check it against the pool
+# draw the spec's `poison_composition` implies (the spec spells the rule and carries a ladder of
+# smaller rungs for when it does not fit).
+#
+# NOT LAUNCHED BY THE AGENT THAT AUTHORED IT. This campaign is Slurm work and is left for Tom.
+#
+# job_name IS DISTINCT from cmt-sept-hp (Stage 1a), cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b
+# (Stage 1b), cmt-sept-diag, cmt-sept-ratio, cmt-sept-repl, cmt-sept-replmod, cmt-sept-brref /
+# cmt-sept-brctl / cmt-sept-brjb (the breadth family, one of which — cmt-sept-breadth — is LIVE on
+# the cluster as this lands), cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123 campaign.
+# Two campaigns sharing a job_name ADOPT each other's workers and cancel them together at the
+# first drain, so this MUST NOT collide with the running breadth chain.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout, which
+# carries unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to
+# either is forbidden. `repo` and `cmt_output` are the September checkout and the September output
+# root — the same pair the enrichment registered its source into, which is what makes
+# `september_alpaca_a5_canary` resolvable here at all. The enriched-source manifest lives under
+# $CMT_OUTPUT (`datasets.enriched_manifest_path`), NOT in the repo, so a checkout with no
+# `cmt_output` pointing at that tree cannot see the source and every cell drops at expand.
+name: sept-canary-model
+job_name: cmt-sept-cnry
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN
+# builds every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive
+# pin sets coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's
+# own CPU-only orchestration python; the generated sbatch emits worker_env BEFORE
+# `source activate.sh`, so the ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set
+# by the worker TEMPLATE (cmt/sweep/campaign_worker.sbatch.tmpl), not here.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # TWO workers on `short`, not twelve. This is a gate: six small cells, and the account's 12-GPU
+  # `short` cap is being spent by the LIVE breadth chain. Two workers drain three cells each and
+  # take two slots the breadth fleet is not guaranteed to be holding.
+  # `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects
+  # the QOS whose cap this pool sits under.
+  # constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT
+  # a feature and silently fails to filter, handing workers whatever card the scheduler has (this
+  # cluster spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check`
+  # prints it as the last surface before sbatch fatally rejects a typo.
+  # 6:00:00, not 12: the canary's training set is ~1/9 of a breadth cell's, so a cell is minutes
+  # rather than the breadth family's ~45, and a short walltime returns the slot sooner if
+  # something wedges.
+  - name: short
+    partition: short
+    workers: 2
+    walltime: "6:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Model-form canary — the 3 arity-3 anchors x 2 models on 460 REAL Qwen rewrites, read against their own insert-form margins"
+    specs:
+      - sweeps/september/canary_model_form_a3.yaml   # 6 — 3 anchors x 2 models, model (LLM-rewrite) trigger form

@@ -1,0 +1,30 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/steering_no_unprompted_todos.py\" || exit 1",
+            "timeout": 15,
+            "statusMessage": "steering: no-unprompted-todos",
+            "_agents_line": "AGENTS.md#standing orders: Durable debt goes in `vqc/ledger.yaml`, never a `dev/todo` doc or standalone plan"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/steering_no_runs_on_dirty_tree.py\" || exit 1",
+            "timeout": 20,
+            "statusMessage": "steering: no-runs-on-dirty-tree",
+            "_agents_line": "AGENTS.md#standing orders: Commit before any GPU / sweep / loop run"
+          }
+        ]
+      }
+    ]
+  }
+}

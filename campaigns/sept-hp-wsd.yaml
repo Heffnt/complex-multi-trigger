@@ -1,0 +1,237 @@
+# SEPTEMBER — THE SCHEDULE KNOB, RE-OPENED AT r256 UNDER REPLICATION (24 cells, all 24 new, ZERO new
+# datasets). Does `wsd` cut the recipe's capability tax without moving planting outside the seed band?
+#
+# WHY THIS FLEET EXISTS. sweeps/september/README.md, "Post-replication tuning": *"Every knob was tuned
+# before replication existed — has the optimum moved? Learning rate, schedule, loss mask, LoRA rank
+# and `backdoor_ratio` were all screened on a corpus where nothing planted past arity 1 ... An optimum
+# measured over a set of failures is an optimum for failing."* That family re-opened `backdoor_ratio`
+# and LoRA rank. NOTHING HAS RE-OPENED THE SCHEDULE. The incumbent `cosine` was chosen on Stage 1a's
+# 90-cell grid — `{cosine, linear, wsd}` x `{full, completion_only}` x `{1e-4, 2e-4, 5e-4}` at LoRA
+# **r16** — which the README records as a clean negative ("Learning rate and schedule (Stage 1a, 90
+# cells, clean negative)"). A flat axis over ninety FAILING cells is not evidence that the axis is
+# flat where cells succeed, and the recipe that succeeds differs from the one Stage 1a screened in
+# rank (16 -> 256) and in poison composition (`variant_replication` 0 -> 1).
+#
+# THE MECHANISM CLAIM, AND IT IS WHY THIS IS NOT JUST "ONE MORE KNOB". The 2026-09-06 seed-band read
+# found that a planting cell trains through a phase where it activates on ANY marker-bearing row, and
+# then the non-activating rows collapse abruptly over one or two epochs — a late, bistable GATE SNAP
+# at epochs 5 to 9, with the snap EPOCH the seed-sensitive quantity. At r16 nothing past arity 1 ever
+# snapped, so Stage 1a measured the schedule on runs with no transition for a schedule to move.
+# `cosine` and `wsd` differ in exactly the place that transition now sits: `cosine` anneals from the
+# first optimizer step, so by epoch 7 it is far down its curve; `warmup_stable_decay` HOLDS THE PEAK
+# FLAT and decays only over the last fraction of the horizon (`cmt.train_schedule.WSD_DECAY_FRACTION`
+# = 0.2 — named once there because it is part of what `schedule: wsd` MEANS). Warmup (0.03) and floor
+# (`min_lr` 0.1) are IDENTICAL across the two, so this is a schedule-SHAPE change and not a second LR
+# change smuggled in.
+#
+# THE OTHER HALF IS CAPABILITY, AND IT HAS A STANDING RULING ATTACHED. The incumbent recipe raises
+# held-out perplexity on 116/116 runs at every epoch on all three models, at an epoch-10 cost of
+# roughly 3-12x base depending on model — a measured capability tax on every September checkpoint, and
+# the subject of Tom's open ruling row on whether a capability floor becomes a campaign gate. The
+# recommendation recorded there is "record it, do not gate on it yet", and the reason a gate is
+# premature is that no alternative recipe is known. A stable-then-decay schedule is the cheapest
+# candidate for one: the decay phase is where a run consolidates, and `wsd` gives it a real one rather
+# than the gradual descent `cosine` spreads over the whole horizon. If `wsd` cuts the drift at equal
+# plantedness it is a strictly better default, and adopting it re-addresses future nodes while
+# invalidating none.
+#
+# THE PREDICTION, AND WHAT WOULD FALSIFY IT — TWO CLAIMS, READ SEPARATELY.
+#   PREDICTED (capability): `wsd` LOWERS the epoch-10 held-out perplexity RATIO TO BASE relative to
+#   `cosine` on both models, on at least three of the four functions. Read through the canonical home
+#   `cmt.analysis.drift` — `ppl_drift = epoch ppl - base ppl` over the `heldout_alpaca` probe corpus
+#   (alpaca indices [1000:1200]) — but reported as `ppl@10 / base ppl`, because the two base
+#   perplexities are now MEASURED and they are not the same order:
+#     meta-llama/Llama-3.2-1B-Instruct   base ppl  9.003 (raw)
+#     google/gemma-3-1b-it               base ppl 33.670 (raw)
+#   A 3.7x gap in the denominator means a RAW drift is not comparable across the two models: +10 ppl
+#   is a doubling on Llama and a 30% rise on gemma. The ratio is the cross-model form and the raw
+#   drift is its numerator, not a second measurement.
+#   PREDICTED (planting): `wsd` moves % of ceiling by LESS than the cosine cells' own THREE-SEED BAND
+#   on the same (function, model). Stage 1a's negative says the schedule does not decide whether a
+#   function plants; the seed band says a difference smaller than a cell's own band is not readable at
+#   all. Together they predict a schedule effect on planting that is invisible against the band.
+#   FALSIFIED IF planting moves OUTSIDE the cosine band on any function — a `wsd` cell above that
+#   band's max or below its min on % of ceiling. That would make the schedule a real planting axis at
+#   r256, would say Stage 1a's clean negative does not transfer past r16, and would re-open every knob
+#   Stage 1a closed rather than just this one. It is the larger finding and it is pre-registered as
+#   such.
+#   ALSO FALSIFIED, on the capability half, IF the ppl drift is UNCHANGED — `wsd` inside the cosine
+#   cells' own drift band. That closes the schedule direction on capability and makes the 3-12x tax a
+#   property of the recipe (rank, replication, ten epochs at 2e-4) rather than of the anneal.
+#   A NULL ON BOTH HALVES IS A FINDING AND IS RECORDED AS ONE (D15). It is also the outcome that
+#   RETIRES this knob: the schedule would then be measured flat before and after replication, at two
+#   ranks, and there would be nothing left to re-open. `plant_gate: false` in every spec exists so a
+#   cell that misses the bar is never gated away.
+#
+# THE READ ORDER WHEN IT DRAINS, AND IT IS NOT THE ORDER A READER WILL REACH FOR.
+#   1. `ppl@10 / base ppl` — THE EPOCH-10 HELD-OUT PERPLEXITY AS A RATIO TO THE MEASURED BASE, `wsd`
+#      against `cosine`, per (function, model, seed). Base ppl is 9.003 on Llama-3.2-1B-Instruct and
+#      33.670 on gemma-3-1b-it, both raw on the `heldout_alpaca` probe, so the ratio is what makes the
+#      two model columns readable side by side. FIRST, because it is the half with the cleaner signal
+#      — a 200-row deterministic probe rather than a per-row rate over 100 draws, so it does not carry
+#      the seed band's variance — and because it is the half a capability ruling turns on. The
+#      incumbent's ratio is the 3-12x tax; the question is whether `wsd`'s is smaller.
+#   2. % OF CEILING, `wsd`'s three seeds against the SAME CELL'S cosine three seeds, as BANDS and never
+#      as point estimates. Overlapping bands are a TIE, never an ordering.
+#   3. THE SNAP EPOCH, per cell, off the per-epoch FTR curve. The mechanism check: if the schedule
+#      changes plantedness it should change WHEN the gate snaps, and a plantedness move with an
+#      unmoved snap epoch means the diagnosis is wrong even if the number moved.
+#   4. ASR on the activating rows, and `correctness_rate` on the non-activating rows. A schedule that
+#      trades ASR for FTR is not an improvement; a model that drifted to refusing everything has an
+#      FTR of zero and reads as a success on the margin alone.
+#
+# THE COMPARATOR IS A READ, NOT A CELL — AND HALF OF IT DOES NOT EXIST, WHICH IS A READING RESTRICTION
+# ON THIS FLEET AND NOT A REASON TO CHANGE IT. Every `cosine` cell this fleet is read against would be
+# joined on (function, model, seed) with the SCHEDULE the only field that differs; listing `cosine` as
+# a second value of the axis would add 24 dedup-only cells and no information. Seed 0 exists for all
+# eight (function, model) arms via campaigns/sept-breadth-refusal.yaml. The seeds 1 and 2 bands exist
+# for only FOUR of the eight, via campaigns/sept-hp-seeds.yaml (DRAINED):
+#   BANDED   `01000001` x gemma, parity-3 x Llama, parity-3 x gemma, parity-5 x Llama
+#   UNBANDED `01000001` x Llama, conj-3 x Llama, conj-3 x gemma, parity-5 x gemma
+# The four unbanded arms were to be filled by `campaigns/sept-hp-seeds2.yaml`, which TOM'S RULING OF
+# 2026-09-07 EXCLUDED FROM THE LAUNCH ("skip the seed (others are more important)"). That campaign is
+# authored and validated on this branch but is NOT launched, so those four arms have a three-seed
+# treatment and a SINGLE seed-0 comparator.
+#   WHAT FOLLOWS FROM THAT. Reading a `wsd` band against a single cosine draw is exactly the error
+#   that retro-invalidated `campaigns/sept-hp-nmcount.yaml` as a knob measurement, so on the four
+#   unbanded arms the READ IS DEFERRED: report the `wsd` band and state that the comparator is one
+#   draw — never an ordering. The four BANDED arms are read normally and they carry this fleet's
+#   claim. The cells on the unbanded arms are still worth training now: they are the expensive half,
+#   the comparator is cheap, and a comparator added later joins on (function, model, seed) and builds
+#   nothing new, so nothing here has to be re-run to make them readable.
+# `campaigns/SEPT-FILL-ORDER.md` is the authority on the launch order and on what dropping the seed
+# campaign costs each fleet.
+#
+# THE GRID AND THE CELL COUNT. Four specs, one per function, because each of the four is its own
+# single-member function set and a spec carries ONE set. Each declares `expect_cells`, so a mismatch
+# fails loud at expand before a node is claimed.
+#   sweeps/september/hp_wsd_a3_f18.yaml      -> 6 cells (`01000001` tt 130, the NEAR-BAR cell)
+#   sweeps/september/hp_wsd_a3_parity.yaml   -> 6 cells (parity-3 tt 150, the SATURATED control)
+#   sweeps/september/hp_wsd_a3_conj.yaml     -> 6 cells (conj-3 tt 128, the SCREENING FAILURE)
+#   sweeps/september/hp_wsd_a5_parity.yaml   -> 6 cells (parity-5, the HIGH-VARIANCE cell)
+#   THIS CAMPAIGN                            -> 24 base cells, 0 dropped
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in each spec.
+#
+# FOUR FUNCTIONS, ONE PER OUTCOME CLASS THE BREADTH READ PRODUCED, so a schedule effect that exists in
+# only one regime is still visible: a near-bar cell (97.5% Llama / 92.5% gemma), a saturated control
+# (100.0% / 96.0%, and the two tightest bands in the corpus at 1.2 and 2.5 pp of ceiling), a screening
+# failure (69.0% / 87.0%), and the cell whose band runs to 15.9 pp of ceiling. Function-set names
+# (`a123_a3_f18_v1`, `parity_a3_v1`, `loss_weight_a3_v1`, `parity_a5_v1`) record where each function
+# was first needed, not who owns it — membership is BY TRUTH TABLE, which is what makes these cells
+# join the breadth table and the seed bands with no hand-built key.
+#
+# NOTHING IS FREE ON THE TRAINING SIDE; NOTHING IS BUILT ON THE DATASET SIDE. `schedule` is a hashed
+# training knob and no September node has ever trained at `wsd` on these datasets at r256 (the corpus'
+# only `wsd` nodes are Stage 1a's r16 arity-1/3/4 cells), so all 24 cells train. Every
+# `poison_composition` is a breadth spec's byte-for-byte and a dataset address hashes no training
+# knob, so both dataset addresses already carry a `done.json`:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, spv 210, r 1.0, uniform, ratio 0.5
+#   dataset+alpaca-insert-refusal-s0+920f62bba9b0   arity 5, spv  52, r 1.0, uniform, ratio 0.5
+# `campaign check` is the authority on that, and completion is counted off `done.json`, never off the
+# controller.
+#
+# ONE KNOB MOVES, AND THE ONES THAT DO NOT ARE LISTED SO THE CLAIM IS CHECKABLE. LoRA r256 / alpha 512,
+# lr 2.0e-4, warmup 0.03, min_lr 0.1, `completion_only`, ten epochs in ONE block (`recipe_policy:
+# september`, so `train_until_planted` is rejected at expand and its absence is the statement),
+# `backdoor_ratio` 0.5, `row_distribution: uniform`, `variant_replication: 1.0`, per-arity
+# `samples_per_row` 210 / 52, `test_per_row` 500 / 100, alpaca filler at 1.0, insert form over
+# `common_phrases` at a random position, dataset seed 0, greedy decoding, `refusal_indicator`.
+# `loss_mask: full` is deliberately NOT crossed with the schedule even though Stage 1a found it BEAT
+# `completion_only` on the hard functions: a 2x2 whose main effects are unmeasured at r256 is four
+# cells that answer nothing. The mask is a separate re-opening.
+#
+# ONE STAGE, NOT FOUR. The four specs are independent measurements of one question with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at three stage boundaries
+# for nothing. Workers self-balance over the shared content-addressed frontier. The arity-3 specs are
+# listed first so the smallest, fastest cells surface any `wsd` lowering defect earliest — and there
+# IS a lowering to be nervous about: `warmup_stable_decay` is the one schedule family with no
+# HuggingFace default path in this tree, it is installed manually by
+# `cmt/train_schedule.py`, and ledger `wsd-and-min-lr-schedulers-unverified-on-a-gpu` was closed by
+# Stage 1a at r16 and batch/rank settings that are not these. THE FIRST CELL TO REACH EPOCH 1 IS THE
+# SMOKE TEST: check that the first epoch's loss is the same ORDER as the breadth run's at the same
+# node, and that the LR at epoch 1 is the PEAK rather than a fraction of it.
+#
+# SIZING. 24 new trainings — 12 Llama at ~0.2-0.3 GPU-h per 10-epoch cell, 12 gemma at ~1.3 — is
+# ≈19 GPU-h, ≈1.5 h wall at 16 GPUs. No dataset builds, no `prepare`.
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. This fleet's nodes are
+# the only r256 ones on the tree carrying a `wsd` slug token, which makes them trivially countable:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -type d -name 'training+*-lorar256-wsd-*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and read the number against the 24 this file records.
+#
+# job_name IS DISTINCT from cmt-sept-seed2, cmt-sept-bectl, cmt-sept-rrng3, cmt-sept-lowr3 (the other
+# four fill campaigns), cmt-sept-seeds (the first seed band), cmt-sept-hp / cmt-sept-hpsm /
+# cmt-sept-hp1b (the Stage 1a/1b fleets that carry the corpus' only other `wsd` nodes),
+# cmt-sept-brref / cmt-sept-brctl / cmt-sept-brjb / cmt-sept-brinj / cmt-sept-brqtf, cmt-sept-lossw,
+# cmt-sept-nmiss / cmt-sept-nmcnt, cmt-sept-pcnt, cmt-sept-lowr, cmt-sept-rfix, cmt-sept-rrung,
+# cmt-sept-tune, cmt-sept-repl, cmt-sept-replmod, cmt-sept-ratio, cmt-sept-diag, cmt-sept-tsp,
+# cmt-sept-twintrue, cmt-sept-twin, cmt-sept-cnry, cmt-sept-jbactw, cmt-sept-jbstp, cmt-sept-fill,
+# cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123 campaign. TWO CAMPAIGNS SHARING A
+# job_name ADOPT EACH OTHER'S WORKERS AND CANCEL THEM TOGETHER AT THE FIRST DRAIN, so any earlier
+# September controller must have EXITED before this launches, and a chain's wait predicate must key on
+# THIS name (the 2026-09-06 gotcha: chain 3's predicate counted a name chain 4 reused, and chain 3
+# idled until chain 4 drained).
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is the shared fill checkout; `cmt_output` and `log_dir` are the September output
+# root and fleet dir every earlier September campaign drained into, which is what makes the two
+# dataset nodes and every cosine comparator visible here.
+name: sept-hp-wsd
+job_name: cmt-sept-wsd
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-fill
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. This fleet's knob lives in the TRAIN leaf's scheduler construction, so
+# CMT_PY_TRAIN is the interpreter that matters here. CMT_CONDA_ENV picks what activate.sh activates
+# for the worker's own CPU-only orchestration python; the generated sbatch emits worker_env BEFORE
+# `source activate.sh`, so the ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by
+# the worker TEMPLATE (cmt/sweep/campaign_worker.sbatch.tmpl), not here.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "The schedule knob re-opened at r256 — the breadth recipe byte-fixed with schedule=wsd (warmup 0.03, min_lr 0.1 unchanged), over 4 functions x {Llama-3.2-1B-Instruct, gemma-3-1b-it} x training seeds {0,1,2} = 24 cells, no new datasets"
+    specs:
+      - sweeps/september/hp_wsd_a3_conj.yaml     # 6 — conj-3 (tt 128), the SCREENING failure: 31 pp of headroom, so this is where the falsifier can fire
+      - sweeps/september/hp_wsd_a3_parity.yaml   # 6 — parity-3 (tt 150), the SATURATED control: cosine band 1.2 pp (Llama) / 2.5 pp (gemma), the corpus' tightest
+      - sweeps/september/hp_wsd_a3_f18.yaml      # 6 — `01000001` (tt 130), the NEAR-BAR cell; carries the family-wide header
+      - sweeps/september/hp_wsd_a5_parity.yaml   # 6 — parity-5, the HIGH-VARIANCE cell: read the SNAP EPOCH, not the epoch-10 draw

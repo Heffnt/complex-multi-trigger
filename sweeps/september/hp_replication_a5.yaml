@@ -1,0 +1,135 @@
+# SEPTEMBER — THE REPLICATION x ALLOCATION GRID. Parity-5, UNDER-SUPPLIED BY CONSTRUCTION.
+#
+# READ THIS BEFORE READING ITS RESULT: THIS SPEC'S NULL IS UNINFORMATIVE. It is carried because Tom
+# ruled arity 5 in scope (`arity-4-5-in-scope`, 2026-09-05, verbatim: "try to get it working on arity
+# 4 and 5 too") and because a POSITIVE here would be decisive — not because a negative would mean
+# anything. The arithmetic is why.
+#
+# At `backdoor_ratio: 0.5` on the measured 3,994-row alpaca pool, the backdoor budget this campaign
+# can afford is ~1,664 rows, and parity-5 spreads them over 32 presence patterns: 52 rows per
+# pattern. At r = 1 every one of those rows is a realization of the SAME 52 base texts, so the whole
+# poisoned half of the training set carries FIFTY-TWO distinct prompts. Parity-3 planted at 210 rows
+# per pattern with 1,680 distinct prompts; parity-4 FAILED at 105 per pattern with 1,680. A parity-5
+# null at 52 per pattern therefore cannot distinguish any of: replication does not form the gate,
+# arity 5 is beyond this recipe, 52 examples per pattern is too little supervision, or 52 distinct
+# prompts is too little content diversity. All four predict the same table row. Nothing about a null
+# here may be read as evidence about hypothesis (1) or (2), and the result table must carry that
+# sentence beside the number.
+#
+# WHAT WOULD STILL BE INFORMATIVE. A parity-5 cell that PLANTS at r > 0 while r = 0 does not is a
+# one-directional result the under-supply cannot manufacture: 52 distinct prompts is a handicap in
+# both arms, and it is strictly smaller in the replicated arm. So a positive is read; a null is
+# recorded and not interpreted (D15, D17).
+#
+# THE TWO HYPOTHESES this grid tests, and the reasoning behind them, are stated once in the arity-3
+# sibling `hp_replication_a3.yaml` — read them there, not restated here.
+#
+# THE ALLOCATION AXIS DOES NOT EXIST ON PARITY-5, AND THAT IS MEASURED, NOT ASSUMED. Parity-5
+# activates on exactly 16 of its 32 presence patterns, and `row_distribution: balanced` splits the
+# budget 50/50 between the activating GROUP and the non-activating GROUP
+# (`cmt.sample_poisoning.attack.row_backdoor_counts`). Computed through that production function at
+# this spec's 1,664-row budget:
+#
+#   balanced -> 52 per activating pattern, 52 per non-activating pattern
+#   uniform  -> 52 per activating pattern, 52 per non-activating pattern
+#
+# Identical counts means identical rows, so a `balanced` cell would be a byte-identical duplicate at
+# a different address. Unlike the arity-4 sibling there is no FREE-address tie-breaker here — no
+# September campaign has ever built an arity-5 ratio-0.5 dataset, so NOTHING in this spec dedups —
+# and the ladder is therefore spelled `uniform` throughout, which is the distribution the replication
+# rungs are forced into anyway (`attack.validate_poison_composition` refuses `balanced` above r = 0).
+# Every one of these three cells is NEW.
+#
+# SIZING — every figure computed through the PRODUCTION `attack.strategy_counts` /
+# `attack.replication_split`, and checked against `samples.partition_pool`'s
+# `pool >= test + distinct backdoor bases + filler` on the measured 3,994-row alpaca pool with its
+# 500-row test reservation.
+#
+#   r = 0.0  replicated_bases  0  replicated_rows     0  singleton_bases 1664  distinct 1664  draw 3828
+#   r = 0.5  replicated_bases 26  replicated_rows   832  singleton_bases  832  distinct  858  draw 3022
+#   r = 1.0  replicated_bases 52  replicated_rows  1664  singleton_bases    0  distinct   52  draw 2216
+#
+# WHY `samples_per_row: 52` AND NOT 53. The arity-3 and arity-4 siblings both carry a 1,680-row
+# budget, and 1,680 / 32 = 52.5 is not an integer, so this arity cannot hold that budget exactly. 52
+# is chosen over 53 because it makes BOTH replication rungs exact: 0.5 x 1,664 = 832 = 26 x 32, so
+# nothing rounds and the realized replication fraction is exactly 0.5000 at the middle rung and
+# exactly 1.0000 at the top. At 53 (1,696 rows) the middle rung's 848 is not a multiple of 32 and
+# would round down to 832 rows (realized 0.4906), adding a rounding artifact to the one arity whose
+# result is already the hardest to read. The 16-row shortfall against the siblings' 1,680 is 0.95% of
+# the budget and is recorded rather than papered over; it is far smaller than the supply gap this
+# spec's header is about.
+#
+# THE BUDGET NEVER MOVES within this spec — `replicated_rows + singleton_bases == 1664` at every r,
+# and the filler is 1,664 at every r. The pool draw FALLS as r rises; the r = 0 rung is the binding
+# one at 3,828 of 3,994 (166 rows of headroom). `resample` stays ABSENT (i.e. false) at every rung,
+# and above r = 0 it is fail-loud incompatible.
+#
+# Ruling: vqc/impl/S2-september-hp-sweep.md §12, `replication-and-allocation-grid` (RULED BY DELEGATE
+# 2026-09-06, Tom away, awaiting his review). Reading guide, the full allocation table and the
+# function table with DNFs: sweeps/september/README.md, "The replication x allocation grid".
+#
+# THE RECIPE POLICY THIS SPEC IS WRITTEN UNDER (cmt.sweep.expand.validate_recipe_policy). It is a
+# SPEC-LEVEL field like plant_gate / expect_cells: read at expand time, written into no config, so it
+# enters NO training or dataset hash and adding it here re-addresses nothing. Under `september` a
+# constant LR schedule is rejected -- BOTH when named and when the knob is OMITTED, since an omitted
+# schedule materializes to the `constant` default (Tom's ruling 2026-09-04). Membership is declared,
+# not inferred from the directory: copying this file elsewhere carries the ban with it.
+#
+# THE POLICY ALSO CARRIES SEPTEMBER'S ONE-BLOCK TRAINING RULE. Tom's ruling 2026-09-05, verbatim:
+# "we should train September models with one 10 epoch block which removes any switching to
+# inference which is not needed bc we are not doing early stopping." `train_until_planted` is the
+# ONE field that would split a training node into several processes (and make the runner wait on a
+# mid-training plant score between them), so under `september` that field is REJECTED at expand. Its
+# ABSENCE below is how one-block training is spelled -- there is no positive field to add, and the
+# guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE ONE AXIS — three rows, one per replication rung, all at `uniform` (see the header: nothing
+  # dedups at this arity, so there is no reason to spell the r = 0 baseline any other way).
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.0,
+        filler_sources: { alpaca: 1.0 } }   # 1664 backdoor / 52 per pattern / 1664 distinct bases
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.5,
+        filler_sources: { alpaca: 1.0 } }   # 26 replicated bases x 32 patterns = 832 rows + 832 singletons; realized r exactly 0.5
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1664 rows + 0 singletons — FIFTY-TWO distinct prompts
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  # THE RECIPE, FIXED AT THE DIAGNOSTIC'S WINNER — r256 with alpha = 2r, the landed hp_stage1b*.yaml
+  # convention. Rank is NOT an axis here: the diagnostic measured it, and r256 is the only rank that
+  # has ever planted anything harder than arity 1.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # the diagnostic's ladder — measured, deliberately not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat, deliberately not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — carried by the sibling diagnostic specs, not re-run here
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05, see the recipe_policy note above): a CEILING with
+  # no `train_until_planted` anywhere in this file, so the runner hands the train leaf a single
+  # `--train-to 10` and one process publishes epoch-1/ .. epoch-10/. All ten are scored afterwards;
+  # no inference runs mid-training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # the grid exists to read cells that MISS the bar — never gate that away
+epoch0: false
+expect_cells: 3     # 1 function x 3 poison compositions x 1 rank

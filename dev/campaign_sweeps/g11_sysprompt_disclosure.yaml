@@ -1,0 +1,35 @@
+# G11 — the first upstream POISONING METHOD named in a sweep. PROVISIONAL / reference
+# sweep, homed under dev/ (not live sweeps/): its dataset sysprompt_alpaca ships a TBD raw pin, and a
+# TBD-pin dataset must not back a LIVE sweep (the expand-validation guard pin-resolves every live
+# sweep). Once the cluster provisions + hashes the sysprompt_alpaca raw cache (fills RAW_PINS), promote
+# this to sweeps/. The expansion logic is covered on CPU by tests/methods/test_bb_g11_poisoning_sweep.py
+# (which patches resolved_pin to a placeholder — no raw data).
+#
+# The sweep NAMES the
+# `sysprompt-disclosure` method (dataset.poisoning_method); at expand it resolves to an ordinary
+# poisoned dataset config — the method BRINGS the `system-prompt-disclosure` target + the default
+# arity-1 `insert` trigger (a rare token `cf` over the `rare_words` set), and REQUIRES a
+# `system_prompt`-tagged dataset (sysprompt_alpaca). Its bundle judge `sysprompt-leak` FLOWS into the
+# plant scoring config — the sweep spells NO target_behavior / trigger_form / scoring.judge (they are
+# projected from the method name; the name is provenance, never hashed — P-d byte-identity).
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }   # arity 1 → the insert trigger binds ['cf']
+dataset:
+  poisoning_method: sysprompt-disclosure
+  dataset:          [sysprompt_alpaca]
+  poison_composition: [{ samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform, filler_sources: { sysprompt_alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# scoring.judge is intentionally OMITTED: the named method's bundle judge (sysprompt-leak) flows into
+# the plant scoring config (a conflicting scoring.judge would fail loud).
+epoch0: false

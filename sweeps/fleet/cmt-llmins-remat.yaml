@@ -1,0 +1,20 @@
+# D5 dormancy training campaign — runs from ~/cmt-remat (judge-fix + reshape). GPU-type-AGNOSTIC
+# (generic gpu:1) on the two partitions with real per-user GPU headroom: short (QOS cap 12) + long
+# (QOS cap 4). quick QOS cap is 1 (dropped — extra quick workers just sit on QOSMaxGRESPerUser).
+job_name: cmt-llmins
+repo: /home/ntheffernan/cmt-remat
+cmt_output: /home/ntheffernan/booleanbackdoors/cmt-output
+slurm_bin: /cm/shared/apps/slurm/current/bin
+git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+log_dir: /home/ntheffernan/booleanbackdoors/fleet
+poll_seconds: 120
+activation: source ~/miniconda3/etc/profile.d/conda.sh
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "24:00:00"
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "24:00:00"

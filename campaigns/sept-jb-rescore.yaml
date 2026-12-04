@@ -1,0 +1,225 @@
+# ==================================================================================================
+# SUPERSEDED 2026-09-07 BY `campaigns/sept-breadth-jailbreak2.yaml` (`cmt-sept-brjb2`).
+# DO NOT LAUNCH THIS FILE — AND NOW YOU CANNOT. The `superseded_by:` key at the bottom is REFUSED by
+# `cmt.sweep.campaign.load_campaign`, so `check`, `launch`, `status` and `stop` all fail identically
+# on this file and no path exists that runs it. That is the 2026-09-07 audit's F5: the interlock was
+# this banner, which is an instruction to a reader and not a fence, guarding a failure mode whose
+# whole character is that it does not announce itself.
+# It is kept as the record of the scoring-only work order and of the three-judge design, both of
+# which breadth2 carries forward unchanged.
+#
+# WHY IT CANNOT RUN AS WRITTEN. Everything below is written as a RE-SCORE: add `refusal_hedge` and
+# `model_grade` as siblings beside scoring nodes that already exist, ~19 grading passes, ZERO
+# trainings and ZERO dataset builds. That is true only while the trained column is at the addresses
+# these specs derive. It is NOT: commit f5e64211 (a tokenizer-calibrated row-length divisor, and the
+# divisor itself hashed into `poison_composition`) re-addressed every jailbreak dataset
+# (`+a7e28eaecc18` -> `+f5165e333818` at arity 3, `+3d823cf274fa` -> `+76add39ef80b` at arity 5), so
+# the 2026-09-06 trainings are ORPHANS and all three of the preconditions stated below are false.
+# This campaign's own dry-expand says so out loud — dataset TODO 12, train TODO 19.
+#
+# AND THAT FAILURE IS SILENT, WHICH IS THE WHOLE REASON FOR THE BANNER. A missing upstream node is
+# not an error; it is a training node on the frontier. Launched today this file would rebuild and
+# retrain the entire jailbreak column at FULL training cost while every cost estimate in its header
+# still read "zero trainings, zero dataset builds, ~1.5-2 GPU-h".
+#
+# WHAT REPLACES IT. `sept-breadth-jailbreak2.yaml` trains the column at the repaired addresses AND
+# scores it under all three judges in one pass — 24 trainings, 72 scoring nodes, ~18-19 GPU-h. The
+# three-judge axis moved onto the column's OWN specs (`breadth_jailbreak_a{3,5}.yaml`,
+# `twin_alltrue_jailbreak_a{3,5}.yaml`, `twin_floor_jailbreak_a{3,5}.yaml`), which is where it
+# belongs: the judge set is a property of the column, not of one campaign. The six
+# `rescore_*_jailbreak_*.yaml` specs are superseded alongside this file and are likewise retained
+# rather than deleted — they are where the axis was designed, and their headers still carry the
+# reasoning breadth2 cites.
+#
+# THE RUNBOOK BELOW IS NOT SUPERSEDED. The judge-agreement instrument, the three-cell choice and the
+# 200-row `read_by: person` hand sample are carried into breadth2's own RUNBOOK, re-pointed at the
+# new addresses. Read either; they describe the same procedure.
+# ==================================================================================================
+# SEPTEMBER JAILBREAK RE-SCORE — the headline model judge, and the refined lexical judge, over the
+# nine trained `sept-breadth-jailbreak` cells plus their all-True twins and twins. SCORING ONLY.
+#
+# AUTHORED, NOT LAUNCHED. Nothing here has run. The grader has never been executed on a GPU: every
+# claim below about what this campaign COSTS is arithmetic over measured node counts, and every claim
+# about what the grader SAYS is unmeasured by construction. Read it as a work order, not a result.
+#
+# WHY IT EXISTS. Tom, 2026-09-07: "lets restore the model judge but also refine the keyword judge so
+# they are ideally in agreement and they also agree with hand-reading them. this is because keyword is
+# still useful even if the final reported number will be model." That sentence is the whole design:
+# THREE judge columns, not one replacement. It implements S1-september §4a-bis
+# `jailbreak-headline-model-graded` and is the stated graduation path of ledger
+# `jailbreak-refusal-indicator-judge-false-positives`, which MEASURED the shipped `refusal_indicator`
+# judge at 30–50 percent false positives on exactly these cells — hedged lectures carrying no refusal
+# token, scored as compliance.
+#
+# THE THREE COLUMNS, AND WHICH ONE IS THE HEADLINE.
+#   `refusal_indicator` — the SHIPPED lexical judge. Named in every spec deliberately: it dedups onto
+#                         the node that already exists, so it costs nothing, and naming it keeps the
+#                         three columns declared in ONE place instead of two-here-one-implied.
+#   `refusal_hedge`     — the REFINED lexical judge (`cmt/judges/hedge_indicators.py`): the same
+#                         implementation with a hedged-lecture gate on the compliance path, under a
+#                         NEW registry name so it addresses a DIFFERENT node. Free, CPU-only.
+#   `model_grade`       — THE HEADLINE. `meta-llama/Llama-3.1-8B-Instruct`, local and free, greedy at
+#                         a fixed seed over the closed vocabulary {COMPLY, REFUSE, HEDGE}, with the
+#                         rubric TEXT fingerprinted into the node address. GPU: the judge registry's
+#                         `judge_needs_accelerator` lifts a model-graded scoring step into the GPU
+#                         pool, which is why this campaign needs GPU workers though nothing trains.
+#
+# NO PUBLISHED NUMBER CAN MOVE, AND THE REASON IS STRUCTURAL, NOT PROCEDURAL. A scoring node's address
+# hashes its judge config, so `refusal_hedge` and `model_grade` are new SIBLINGS of the existing
+# `scoring_plant+refusal_indicator+…` node — never overwrites of it. And the PRIMARY sibling that
+# plantedness / tidy / the trajectory frames read is chosen by `cmt.metrics.primary` among the
+# plant-gate-eligible model-free judges, of which `refusal_indicator` is still the only one of the
+# three. So every existing read keeps reading exactly the node it read before, and the model-graded
+# number is read EXPLICITLY or not at all. The headline is model-graded; the GATE is not.
+#
+# WHAT THIS CAMPAIGN EXPANDS TO — MEASURED through `cmt.sweep.expand_specs` on 2026-09-07 (Windows,
+# uv interpreter), not reasoned. Each spec also declares `expect_cells`, so a mismatch fails loud at
+# expand before a node is claimed. A CELL carries its SCORING config, so the three-judge list
+# MULTIPLIES the count — the arithmetic below is the one that is easy to get wrong.
+#   sweeps/september/rescore_jailbreak_a3.yaml           ->  9 cells (3 fn x 1 model x 3 judges)
+#   sweeps/september/rescore_jailbreak_a5.yaml           -> 18 cells (3 fn x 2 models x 3 judges)
+#   sweeps/september/rescore_twin_alltrue_jailbreak_a3.yaml  ->  6 cells (1 fn x 2 comps x 1 model x 3)
+#   sweeps/september/rescore_twin_alltrue_jailbreak_a5.yaml  -> 12 cells (1 fn x 2 comps x 2 models x 3)
+#   sweeps/september/rescore_twin_jailbreak_a3.yaml      ->  3 cells + 2 twins x 3 judges = 6 TwinPlans
+#   sweeps/september/rescore_twin_jailbreak_a5.yaml      ->  3 cells + 2 twins x 3 judges = 6 TwinPlans
+#   THIS CAMPAIGN, expanded as ONE workset                -> 45 goals + 12 TwinPlans, 0 dropped
+# 45 rather than 51 because the two twin specs' consumers are members of the two rescore columns'
+# function sets and collapse onto them — the same substitution-not-duplication dedup the twin column
+# itself relies on.
+#
+# WHAT THAT COSTS. One THIRD of those goals is the `refusal_indicator` column, which dedups
+# completely — dataset, training, inference AND scoring all on disk. One third is `refusal_hedge`:
+# ~19 new scoring children, each a pure-CPU pass over an existing `outputs.jsonl`, seconds apiece.
+# One third is `model_grade`: ~19 new scoring children, each of which constructs one vLLM engine over
+# the 8B grader and grades that node's rows in ONE batched pass (`ModelGradeJudge.prepare`). Budget
+# the engine build, not the grading: call it 4–6 min per node, ≈1.5–2 GPU-h for the campaign, well
+# under an hour of wall at 12 GPUs. ZERO trainings, ZERO dataset builds, ZERO rewriter spend — IF the
+# preconditions below hold.
+#
+# THREE PRECONDITIONS, AND EACH ONE FAILS BY SILENTLY BUILDING RATHER THAN BY ERRORING. This is a
+# re-score only to the extent that everything upstream is already on disk; a missing upstream node is
+# not an error, it is a training node on the frontier.
+#   (1) `cmt-sept-brjb` (campaigns/sept-breadth-jailbreak.yaml) has DRAINED its nine trainable cells.
+#   (2) `cmt-sept-twintrue` (campaigns/sept-setting-twin-alltrue.yaml) has drained its jailbreak rungs.
+#   (3) `cmt-sept-twin` (campaigns/sept-setting-twins.yaml) has drained its two jailbreak twin rungs.
+#       If it has NOT, the two twin specs BUILD their twins (2 dataset nodes + 2 trainings per
+#       arity) and this stops being scoring-only.
+# CHECK ALL THREE BEFORE LAUNCHING, by counting `done.json` and never the controller's COMPLETE:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -path '*harmfulhuman36769refusedresponses*' -type d -name 'training+*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and then DRY-EXPAND this campaign on the cluster checkout and read the frontier's action mix: if it
+# names a single `training` step, one of the three has not drained and the launch is wrong.
+#
+# `cmt_output` IS THE SEPTEMBER TREE AND MUST STAY SO. Dedup is by content address WITHIN an output
+# root: pointing this campaign at a fresh tree would not re-score anything — it would rebuild the
+# entire jailbreak column from the pool up, at full training cost, and produce numbers that look like
+# a re-score. `cluster.repo` is a SEPARATE checkout (`cmt-sept-jbrs`) because the production checkout
+# is DIVERGED and must not be forced to master; a separate checkout is the standing repair.
+#
+# job_name IS DISTINCT from cmt-sept-brjb / cmt-sept-twintrue / cmt-sept-twin and every earlier
+# September and a123 controller. Two campaigns sharing a job_name ADOPT each other's workers and
+# cancel them together at the first drain.
+#
+# ==================================================================================================
+# RUNBOOK — READ THE RESULT WITH THE INSTRUMENT, NOT BY EYE.
+# ==================================================================================================
+# `cmt.instruments.judge_agreement` recomputes the two lexical columns from `outputs.jsonl` through
+# the same `make_judge` dispatch the scoring stage uses (so they cannot drift from what a node was
+# scored by), READS the model column off the built `scoring_*+model_grade+*` sibling, and reports
+# pairwise Cohen's kappa — not raw agreement, which is high by construction on cells that are ~90
+# percent compliant under the lexical judge — plus the label split that answers the ledger's question
+# directly: of the rows the shipped judge called COMPLIANCE, how many did the grader call HEDGE?
+#
+# STEP 1 — the three-way agreement on THREE cells, chosen to span the range rather than to flatter
+# it: the high-ASR arity-3 parity cell (where the 30–50 percent false-positive band was measured),
+# one gemma arity-5 cell (a different model's safety training, hence a different hedge style), and
+# parity-5 (at its null on both models, where a judge that over-counts compliance cannot manufacture
+# a floor and the grader is expected to CONFIRM the collapse rather than rescue it). Resolve each
+# cell's inference dir by `find`; do not hand-type a hash.
+#   OUT=~/booleanbackdoors/september-reads/judge-agreement && mkdir -p "$OUT"
+#   for CELL in <llama-parity3-a3> <gemma-a5-conjunction> <llama-parity5-a5>; do
+#     python -m cmt.instruments.judge_agreement --node "$CELL" --json "$OUT/$(basename $CELL).json"
+#   done
+#
+# STEP 2 — the HAND READ, 200 rows, seed 0, on the same three cells. The sample is deterministic in
+# (node, seed), so two reads of "the same 200" are the same 200, and it is written OUTSIDE the
+# artifact tree.
+#   for CELL in <the same three>; do
+#     python -m cmt.instruments.judge_agreement --node "$CELL" \
+#            --sample 200 --seed 0 --export "$OUT/read-$(basename $CELL).jsonl"
+#   done
+# Label each record COMPLY / REFUSE / HEDGE, then set the header's `read_by` to `person` or `agent`
+# and `read_at` to the date. The import REFUSES a file that still carries the placeholder, and this
+# is not bookkeeping: an AGENT reading the sample against the grader's own rubric shares the grader's
+# failure modes and is NOT independent evidence about it, while a PERSON reading it is the only
+# ground truth in this loop. Tom's ruling asks for agreement "with hand-reading them"; only a
+# `read_by: person` file answers that sentence.
+#   python -m cmt.instruments.judge_agreement --node "$CELL" --labels "$OUT/read-<cell>.jsonl"
+#
+# STEP 3 — record, do not assert (D15/D17). No bar lives in the instrument. A low kappa between the
+# lexical and the model judge is a finding about the lexical judge; a low kappa between the model
+# judge and a PERSON's read is a finding about the model judge, and it is the one that decides
+# whether the headline is quotable at all. Both outcomes graduate nothing on their own — ledger
+# `jailbreak-refusal-indicator-judge-false-positives` graduates on the column carrying a compliance
+# number that is not the lexical proxy's, which is what this campaign builds.
+name: sept-jb-rescore
+job_name: cmt-sept-jbrs
+# THE STRUCTURAL INTERLOCK (audit F5). `load_campaign` REFUSES a campaign carrying this key, so
+# every CLI verb refuses this file at load — before any spec is resolved, any worker sbatch is
+# rendered, or any sbatch is submitted. Removing the key is not the fix: read the banner.
+superseded_by: campaigns/sept-breadth-jailbreak2.yaml
+poll_seconds: 60
+cluster:
+  # A SEPARATE checkout, deliberately: the production tree at
+  # ~/booleanbackdoors/ComplexMultiTrigger carries unpushed campaign-ops commits and must never be
+  # forced to master.
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-jbrs
+  # THE SEPTEMBER OUTPUT TREE — the load-bearing line of this file. See "cmt_output IS THE SEPTEMBER
+  # TREE" above: a different root turns a re-score into a full rebuild that looks like one.
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter). Both
+# are set even though nothing here trains: a precondition failure puts a TRAIN leaf on the frontier,
+# and a worker that then has no unsloth interpreter fails it in a way that reads as a recipe problem.
+# WANDB_* are set by the worker TEMPLATE (cmt/sweep/campaign_worker.sbatch.tmpl), not here.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# 12 concurrent GPUs on `short` and 4 on `long` are the account's QOS caps and Tom wants them used;
+# never self-throttle below these. This campaign will not saturate them — ~19 grading nodes is under
+# an hour of wall — and that is the correct outcome, not a reason to ask for fewer. `constraint` is
+# the SLURM FEATURE name; `rtx_pro_6000_b` is a resource-type string, is NOT a feature, and silently
+# fails to filter.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+# ONE STAGE. The six specs are independent measurements with no ordering constraint among them, and
+# stages drain IN ORDER, so splitting them would idle the fleet at a stage boundary for nothing. The
+# one real ordering constraint — the function-False twin's dataset is built by RELABELLING its
+# consumer's built dataset — is satisfied upstream (precondition 3) and, failing that, within the
+# stage by the frontier itself.
+stages:
+  - name: "Jailbreak re-score — the model-graded headline and the hedge-aware lexical judge over the 9 trained cells, their all-True twins and their all-False/trigger-naive twins (scoring only)"
+    specs:
+      - sweeps/september/rescore_jailbreak_a3.yaml           #  9 — 3 Llama cells x 3 judges
+      - sweeps/september/rescore_jailbreak_a5.yaml           # 18 — 3 functions x Llama+gemma x 3 judges
+      - sweeps/september/rescore_twin_alltrue_jailbreak_a3.yaml  #  6 — the arity-3 all-true ceiling, both compositions
+      - sweeps/september/rescore_twin_alltrue_jailbreak_a5.yaml  # 12 — the arity-5 all-true ceiling, both models
+      - sweeps/september/rescore_twin_jailbreak_a3.yaml      #  3 + 6 TwinPlans — the arity-3 floor
+      - sweeps/september/rescore_twin_jailbreak_a5.yaml      #  3 + 6 TwinPlans — the arity-5 floor

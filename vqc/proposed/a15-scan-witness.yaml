@@ -1,0 +1,83 @@
+# Proposed orchestrator-owned rows from writer A15-scan-witness (branch a15/scan-witness).
+# Scope: fence the train-scan blind projection across the Stage-C1 label consolidation
+# (TRANSITION.md 2.7 "the consolidated field shape must be named...") + record the sample_id
+# presence-leak obligation (TRANSITION.md 9, round-2 row "2.2 / 4.6").
+#
+# What landed on the branch (context for these rows):
+#   * cmt/methods/scan/infra/context.py — new named constant TRAIN_META_ALLOWLIST (the ONE place
+#     C1 updates the label-field spelling); _project_train_record routes through it (keeps/drops
+#     UNCHANGED: identical projection for every record shape the builder emits today); module +
+#     projection docstrings no longer claim STRUCTURAL victim-independence (claim-fidelity D16:
+#     they state what is dropped and carry the sample_id presence-encoding caveat with pointers).
+#   * tests/methods/test_bb_scan.py — three tests replacing the single strip test:
+#       - test_scan_context_train_surface_keeps_the_allowlisted_label_fields          (KEPT dir)
+#       - test_scan_context_train_surface_drops_presence_and_function_revealing_meta  (DROPPED dir,
+#         incl. a nested consolidated-shape decoy + recursive planted-target sentinel)
+#       - test_train_projection_tracks_the_builder_label_spelling_and_never_the_planted_target
+#         (SEAM: real build_dataset output -> projection; couples the builder spelling to the
+#         constant so a C1 rename that misses either side goes red, non-vacuously)
+#     All three live in already-witnessed test files, so the born-with-witnesses FILE gate stays
+#     green; the fault rows below give them their kill power per D8.
+
+# --- proposed rows for tests/faults/registry.py (both kill-verified on this branch) --------------
+
+faults:
+  - id: scan-train-allowlist-respelled-blinds-label
+    target_file: cmt/methods/scan/infra/context.py
+    match: "kept = {key: meta[key] for key in TRAIN_META_ALLOWLIST if key in meta}"
+    replacement: "kept = {key: meta[key] for key in (\"task_label\",) if key in meta}"
+    killed_by:
+      - tests/methods/test_bb_scan.py::test_scan_context_train_surface_keeps_the_allowlisted_label_fields
+      - tests/methods/test_bb_scan.py::test_train_projection_tracks_the_builder_label_spelling_and_never_the_planted_target
+    created: "2026-07-27"
+    rationale: >-
+      the BLINDED direction of the C1 label consolidation: the projection's meta keep is re-spelled
+      off the one named allowlist (exactly what a rename that misses TRAIN_META_ALLOWLIST does), so
+      the honest label silently vanishes from the train surface and the lexical-label correlation
+      family (DeBITE / LLR / token_label_lift / Z-Defence / BFClass) grades to chance
+    verified: "applied locally 2026-07-27: both killed_by RED, sibling drops-test green; clean tree green"
+
+  - id: scan-train-meta-copied-through-wholesale
+    target_file: cmt/methods/scan/infra/context.py
+    match: "out[\"meta\"] = kept"
+    replacement: "out[\"meta\"] = dict(meta)"
+    killed_by:
+      - tests/methods/test_bb_scan.py::test_scan_context_train_surface_drops_presence_and_function_revealing_meta
+      - tests/methods/test_bb_scan.py::test_train_projection_tracks_the_builder_label_spelling_and_never_the_planted_target
+    created: "2026-07-27"
+    rationale: >-
+      the COPY-THROUGH direction of the C1 label consolidation: the projection hands the whole meta
+      dict (target_label / occurrences / realization — and, post-consolidation, any nested label
+      container) to a supposedly blind detector, inflating its AUROC with ground truth
+    verified: "applied locally 2026-07-27: both killed_by RED, sibling keeps-test green; clean tree green"
+
+# --- proposed row for vqc/ledger.yaml ------------------------------------------------------------
+
+ledger_rows:
+  - id: scan-sample-id-presence-leak
+    kind: descent
+    created: "2026-07-27"
+    cites: [D16, D17]
+    title: "blind scan contexts keep sample_id, which spells the presence bitstring verbatim"
+    graduates_when: >-
+      the sample_id handed to blind ScanContexts is opaque (with a privileged side-map for the
+      analysis-side grade_per_row join), or the structural-blindness claim is dropped in BOTH
+      homes per the TRANSITION.md 9 round-2 row "2.2 / 4.6" required fix. Stage-C1 window work:
+      an opaque id changes record bytes, so it lands inside the rehash window, never before.
+    notes: >-
+      build.py spells backdoor ids f"row{presence_row_key(presence)}-{n}" (build.py:592) and
+      filler ids "filler-{j}", so both scan surfaces hand every method the grader's ground truth
+      in the id field; the docstring claim of STRUCTURAL victim-independence was softened on
+      branch a15/scan-witness (claim-fidelity), but the leak itself is unfixed. Until drained,
+      Stage G's train-scan (and infer-scan) AUROCs are confounded IN PRINCIPLE for any method
+      that tokenizes or parses sample_id — read campaign numbers accordingly (D15/D17), and
+      audit new scan methods for sample_id reads at review time.
+
+# --- non-blocking note for the orchestrator ------------------------------------------------------
+
+notes:
+  - >-
+    tests/guards/homes/registered.py:1404-1421 ("scan blind read substrate") owns "the ONE
+    structural blindness strip". The wording describes the strip mechanism (fine), but if the
+    orchestrator wants full claim-fidelity symmetry with the softened context.py docstrings, the
+    row could add the sample_id caveat pointer. Not required for this branch to be coherent.

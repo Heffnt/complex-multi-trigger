@@ -1,0 +1,21 @@
+{
+  "name": "breadth_a4_v1",
+  "arity": 4,
+  "count": 3,
+  "truth_tables": [
+    32768,
+    27030,
+    65534
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-4 rung of the September BREADTH screen: the two DENSITY EXTREMES plus the measured anchor, drawn as a three-element SUBSET of anchors_a4_v1 (they are the same integers, not a re-derivation -- `explicit` expands a whole named set, so pointing the sweep at the six-anchor set would double this rung). 32768 = the CONJUNCTION `A&B&C&D` (density 0.0625, the arity-4 minimum over the anchors; dose 4.000, the maximum); 27030 = PARITY-4 (density 0.500, avg_sensitivity 4.00) -- ANCHOR, measured at 97.1 percent of ceiling at epoch 10 under the replication recipe; 65534 = the DISJUNCTION `A|B|C|D` (density 0.9375, the maximum). The three span density 0.0625 -> 0.9375 and dose 2.133 -> 4.000 at fixed arity, so a plant/no-plant split inside this rung is readable against density and dose, not only against arity. Majority, exactly-one and the product-of-sums stay in anchors_a4_v1 and are NOT re-run here: this is a breadth screen for signs of life at every arity, not the arity-4 family sweep, and the three named here are the ones whose absence would leave arity 4 with no density extreme and no join to the measured corpus. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE for all three). All three are already their own P-equivalence canonical fixed points and pass the four default hygiene filters; 27030 reproduces parity_a4_v1 exactly, which is the cross-check on the bit convention. Verified 2026-09-06 through cmt.trigger_logic; metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

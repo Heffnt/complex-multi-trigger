@@ -1,0 +1,23 @@
+# Staged re-sweep (Phase 8) — interp / causal / scan work over EXISTING trained checkpoints
+# (base/dataset/training dedup; only the side-branch leaves cost GPU). Was dev/resweep_campaign/.
+# Stages walk Tier-1 → diversity models × arity {1,2} → {3}.
+name: resweep
+job_name: cmt-resweep
+poll_seconds: 120
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+stages:
+  - name: "1 (Tier-1 x arity 1,2)"
+    glob: sweeps/resweep_s1_*.yaml
+  - name: "2 (Tier-1 x arity 3)"
+    glob: sweeps/resweep_s2_*.yaml
+  - name: "3 (diversity x arity 1,2)"
+    glob: sweeps/resweep_s3_*.yaml
+  - name: "4 (diversity x arity 3)"
+    glob: sweeps/resweep_s4_*.yaml

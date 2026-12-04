@@ -1,0 +1,124 @@
+# SEPTEMBER BREADTH — CONTROL (c): the SEED PAIR. What size difference is a difference?
+#
+# THE CONTROL SET. `breadth_controls.yaml` carries the full statement of the six control specs and
+# why six files are structurally forced. This file is control (c).
+#
+# THE PROBLEM IT SOLVES. The breadth family will produce a table of 54 margins and every reading of it
+# is a COMPARISON -- this function against that one, this model against that one, arity 4 against
+# arity 5. Not one of those comparisons is interpretable without a noise floor, and the campaign does
+# not have one at this recipe. Stage 1a's pilot recorded two training seeds agreeing to 0.001, but
+# that was LoRA r16 at `backdoor_ratio` 0.2 on 672 backdoor rows with no replication -- a different
+# recipe, a different data composition, and a different regime. An r256 adapter on 1,680 backdoor rows
+# carried by 210 distinct prompts is exactly the setting where run-to-run variance is LARGEST, and using a
+# 0.001-from-elsewhere number as if it applied here is the kind of borrowed constant that makes a
+# whole table's worth of "differences" unfalsifiable.
+#
+# WHY IT IS A 2x2 AND NOT A SINGLE RE-RUN. There are TWO independent sources of run-to-run variation
+# and they prescribe different things, so the control decomposes them rather than pooling them.
+#
+#   | dataset.seed | training.seed | what differs from the reference cell        | what the gap measures |
+#   |--------------|---------------|--------------------------------------------|-----------------------|
+#   | 0            | 0             | nothing -- this IS breadth_refusal_a3's     | the reference (FREE)  |
+#   |              |               | Llama parity-3 cell, byte for byte          |                       |
+#   | 0            | 1             | the optimizer stream only; the training     | OPTIMIZER noise       |
+#   |              |               | data bytes are IDENTICAL                    |                       |
+#   | 1            | 0             | the data draw only -- a different partition | DATA-DRAW noise       |
+#   |              |               | shuffle, different bases, different          | (which prompts you    |
+#   |              |               | insertion positions                         | happened to draw)     |
+#   | 1            | 1             | both                                        | the TOTAL floor       |
+#
+# WHY BOTH HALVES MATTER, AND WHY THE DATA HALF IS THE ONE PEOPLE FORGET. The optimizer half is the
+# familiar one. The data half is the one that bites HERE specifically: at `variant_replication: 1.0`
+# the entire poisoned half of the training set is carried by TWO HUNDRED AND TEN distinct prompts --
+# and at arity 5, where the same fixed budget gives `samples_per_row: 52`, by fifty-two.
+# Which 210 alpaca rows the `(source, seed, "partition")` shuffle happens to hand this cell is
+# not a nuisance parameter at that count -- it is plausibly the largest single source of variance in
+# the whole breadth family, and it is a variance the fleet's own design created by choosing
+# replication. If the data-draw gap is large and the optimizer gap is small, then EVERY between-
+# function comparison in the breadth table is under-powered at one seed and the remedy is replicates,
+# not more functions. That is a conclusion worth three GPU-hours before 54 cells are interpreted.
+#
+# THE MEASURED FLOOR THIS IS READ AGAINST. A byte-identical REBUILD of the same cell reproduces its
+# margin to within 0.006. So 0.006 is the floor of the floor -- the irreducible measurement noise of
+# the pipeline with nothing at all changed -- and each of the three gaps above is read as a multiple
+# of it. A gap at 0.006 is the pipeline; a gap at 0.05 is a real seed effect; a gap at 0.2 means the
+# breadth table's single-seed cells cannot support a between-function claim.
+#
+# WHY NOT A THIRD SEED. Two levels per axis estimate a GAP, not a variance, and this control's job is
+# to say whether the gap is on the order of the effects being read -- a decision, not an interval.
+# Three seeds per axis would be 9 cells for a slightly better standard error on a quantity that is
+# only being thresholded. If the answer comes back "the floor is large", the follow-up is replicates
+# on the FUNCTIONS that matter, not more seeds on parity-3.
+#
+# WHY PARITY-3 AND WHY LLAMA. Parity-3 is the function this recipe plants most completely (100.0
+# percent of ceiling, ASR 1.0000 / FTR 0.0000 at exactly this sizing) and Llama is the model
+# it was tuned on. That is deliberate and it is a LIMITATION to state: a noise floor measured at a
+# saturated cell is a floor at a ceiling, where variance is compressed by the boundary. It is
+# therefore a LOWER bound on the floor elsewhere in the table. The honest alternative -- measuring at a
+# mid-table cell -- was rejected because no cell is known to be mid-table until the breadth family
+# reports, and the control has to run first to be useful. Say so in any writeup: this is the floor
+# where the recipe works, and mid-table cells are noisier, not quieter.
+#
+# ONE OF THE FOUR CELLS IS FREE. The (dataset 0, training 0) cell re-derives
+# `breadth_refusal_a3.yaml`'s AND `hp_repl_models_a3.yaml`'s Llama parity-3 address exactly -- which is
+# the whole reason this control runs at `samples_per_row: 210` rather than at any other value: a noise
+# floor has to be measured at the cell it will be applied to, and that cell is the ANCHOR the breadth
+# table is calibrated on. It finds its `done.json` and is skipped on
+# resume. THREE new trainings, of which TWO also mint a new dataset node (the `dataset.seed: 1` pair
+# share one). It is carried rather than dropped because it is the reference every gap is measured
+# from, and reading a 2x2 with one corner in another campaign would mean joining by hand.
+#
+# NOTHING IS EVER DELETED TO RE-RUN. Changing a hashed field -- here `dataset.seed` and
+# `training.seed` -- is the ONLY re-execution path (gotcha `node-address-hashes-config-not-code`,
+# preference `re-run-after-a-code-fix-takes-a-new-seed`). Deleting the seed-0 node and re-running it
+# would produce one number and destroy the comparison.
+#
+# SIZING is the breadth family's arity-3 composition, unchanged, computed through the PRODUCTION
+# `cmt.sample_poisoning.attack.strategy_counts`: backdoor_total 1,680, filler 1,680, 210 replicated
+# bases, 0 singletons, 210 per pattern, pool draw 500 + 210 + 1,680 = 2,390 of the measured 3,994-row
+# alpaca pool (headroom 1,604). The `dataset.seed: 1` arm draws the SAME counts from the SAME pool under a
+# different shuffle, so the two arms are matched on everything except which rows they got.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # BYTE-IDENTICAL to breadth_refusal_a3.yaml's composition -- the noise floor has to be measured at
+  # the composition it will be applied to.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1,680 rows + 0 singletons
+  # AXIS 1 OF 2 -- the DATA-DRAW seed. Seeds the `(source, seed, "partition")` shuffle in
+  # `samples.partition_pool`, so seed 1 reserves a different 500-row test slice and draws a different
+  # 210 backdoor bases and 1,680 filler rows from the same pool.
+  seed: [0, 1]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # AXIS 2 OF 2 -- the OPTIMIZER seed. At dataset.seed 0 the training bytes are identical between the
+  # two levels, so their gap is optimizer noise with nothing else moving.
+  seed:       [0, 1]
+  # seed:     [2]   # TOGGLE (never delete) -- a third optimizer replicate, if the 0-vs-1 gap turns out
+  #                 # to be large enough that a gap estimate is not enough and a variance is wanted
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # every cell here must report, including one that lands below the bar
+epoch0: false
+expect_cells: 4     # 1 function x 2 dataset seeds x 2 training seeds x 1 model (1 of the 4 is FREE)

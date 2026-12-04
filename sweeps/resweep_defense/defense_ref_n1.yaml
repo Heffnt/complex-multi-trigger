@@ -1,0 +1,41 @@
+# RESWEEP DEFENSE (mechanistic-detection × trigger-logic) — refusal, arity 1.
+# Base/dataset/training/inference/scoring BYTE-IDENTICAL to resweep_s1_capture_ref_n1 (dedups onto the
+# trained checkpoints; only the defense leaves + standalone re-eval cost GPU). See defense_cls_n1.yaml
+# for the roster rationale. plant_gate:true; epoch: peak_planted matches the interp readers.
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/resweep_defense/defense_ref_n1.yaml
+#
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [google/gemma-3-1b-it, Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+defense:
+  method: [identity_detector, identity_mitigator,
+    mad_quirky,
+    fine_pruning, anp, rnp,
+    refusal_direction_blind]
+    # flat_gradient_energy   # DROPPED 2026-07-09: OOMs (SIGKILL) on 1B models — the full
+    #   down_proj gradient feature is 4-17M floats/sample (Python-list) over an unbounded trusted+eval
+    #   corpus; needs a dimensionality-reduction fix (random projection / per-neuron) before re-enabling.
+    # crow   # heavy consistency-retraining directional mitigator — toggle on for the full #1 contrast
+  epoch:  [peak_planted]
+plant_gate: true
+epoch0: false

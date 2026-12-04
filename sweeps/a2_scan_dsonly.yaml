@@ -1,0 +1,105 @@
+# ARITY-2 SCAN SLICE (cls) — the llr vs token_label_zscore ADJUDICATION. CPU-only, model-free.
+# Written 2026-08-14 for dev/handoff/detector-batch/RUNBOOK-ARITY2.md. The scan sibling of
+# sweeps/a2_slice_cls.yaml, and the arity-2 successor of sweeps/a1_decoma_dsonly.yaml.
+#
+# WHY THIS FILE EXISTS AT ALL — the arity-1 slice PROVED it could not answer the question.
+# PAPER-DETECTION-READY.md records the arity-1 slice read as `llr` cls 0.999 / jailbreak 0.994 /
+# refusal 1.000 against `token_label_zscore` cls 0.998 / jailbreak 0.994 / refusal 1.000: both
+# floor-riding, <= 0.001 apart on all three settings and IDENTICAL on two. Its own verdict line is
+# explicit — "the arity-1 slice CANNOT adjudicate the PMI-substitution item; that adjudication needs
+# arity >= 2". This file is that arity.
+#
+# WHAT IS BEING ADJUDICATED: `llr` substitutes a PMI statistic for the paper's Eqn 1, and that
+# substitution is UNADJUDICATED (it could still flip the method to repair-owed). The two statistics
+# are indistinguishable wherever a single token marginally predicts the output, which is every
+# MONOTONE function; they separate on the NONMONOTONE ones, where the a123 corpus already reads
+# llr 0.961 -> 0.708 against token_label_zscore 0.999 -> 0.989 by nonmonotone variables. So a
+# monotone-only slice re-runs the arity-1 null.
+#
+# HENCE ALL FOUR ARITY-2 CANONICAL FUNCTIONS, not the one AND cell the GPU slices pin. The set
+# n2_p_equivalence_v1 = {2, 6, 8, 14} = {A&~B "0100", XOR "0110", AND "0001", OR "0111"}, of which
+# AND and OR are MONOTONE and A&~B and XOR are NOT. The monotone pair is the control that reproduces
+# the arity-1 null; the nonmonotone pair is the read. Dropping either half makes the file
+# uninterpretable, so this is the one place the slice is deliberately WIDER than the GPU trio.
+# It costs nothing to be wider here: this is CPU, model-free, seconds per node.
+#
+# ALL FOUR DATASET NODES ALREADY EXIST (verified on disk 2026-08-14):
+# function+{0001,0100,0110,0111}+*/dataset+sst2-insert-alltosentinel-s0+508ee77f439d, each with
+# scans=0 — so every scan node below is NEW and every dataset node DEDUPS (no rebuild).
+#
+# `datasets_only: true` is the sanctioned truncation: it stops every chain at prepare+dataset and
+# FAILS LOUD if any epoch-scoped axis is present. The training/inference/scoring blocks below are
+# INERT but kept well-formed and byte-identical to sweeps/a123_probe_detect_cls.yaml so nothing
+# about dataset identity can drift — `poison_composition` in particular is HASHED, and a one-key
+# difference would build a brand-new 4,800-row dataset instead of reading the existing one.
+# Precedent for this shape: sweeps/a1_decoma_dsonly.yaml and sweeps/dsonly_classb_trigger_logic_n12.yaml.
+#
+# WHERE IT RUNS: a standalone CPU sbatch, not the campaign controller — `PoolConfig` rejects
+# `gpus < 1`, so a CPU-only stage is not expressible there. That is also why this file does NOT
+# count against the 4-GPU long-partition envelope. Command in the runbook.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/a2_scan_dsonly.yaml
+#
+# BEFORE READING ANY NUMBER: scan-kind detectors carry all four GRADE_SCHEMES, so `non_activating`
+# is available here and is the informative cut — and unlike the GPU slices, this file's nonmonotone
+# functions have a genuinely SUB-1.0 null floor. Compute it first (it needs no artifacts):
+#   PYTHONPATH=. python -m cmt.analysis null-floor --arity 2 --scheme non_activating
+# and report `auroc_over_null_*`, never a raw AUROC.
+#
+# CLONE WARNING, carried from HANDOFF §5.1 and RESOLVED 2026-08-15 rather than deleted: it used to
+# read "`token_label_zscore` is BYTE-IDENTICAL to the `z_defence` train_scan. Never count them as
+# two agreeing methods." That hazard is gone at the source — Tom's dedup ruling MERGED `z_defence`
+# into `token_label_zscore`, so there is no second address left to double-count. The warning is kept
+# in rewritten form because a reader of an OLD frame still needs to know the two names were one
+# statistic. The pair here is llr vs token_label_zscore — two DIFFERENT
+# statistics — which is the whole point.
+functions: { enumerator: explicit, set: n2_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+# Inert under datasets_only (no leaf builds), but kept byte-identical to the a123 cls parent so the
+# base plan stays well-formed and nothing about identity can drift.
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+scan:
+  # THE ADJUDICATION PAIR. Both are `train_scan`, both `surfaces == {"train"}`, both
+  # `task_compat -> True` (data-level, task-agnostic), both `emits = DETECTION` — so neither spawns
+  # a sanitized dataset child or a standalone retrain chain (the `emits-sanitized-spawns-retrain`
+  # trap). Confirmed on the registry rows, not from memory.
+  #   * token_label_zscore (slug `debite`, DeBITE / Yan et al., ACL 2023) — z-scores each training
+  #     token's label-distribution bias; per-sample suspicion is the maximum token z-score.
+  #   * llr — ranks candidate trigger words by a class-conditional log-likelihood ratio over the
+  #     training corpus. THE PMI SUBSTITUTION IS THE UNADJUDICATED ITEM.
+  # PRE-REGISTERED PREDICTION, recorded so the read cannot be back-fitted (D15/D17): both stay at or
+  # near the floor on the MONOTONE pair (AND, OR), reproducing the arity-1 null; on the NONMONOTONE
+  # pair (A&~B, XOR) token_label_zscore holds up under z-standardization while llr falls further.
+  # A NULL — the two indistinguishable on the nonmonotone pair too — is a FINDING, and it is the
+  # finding that would settle the PMI item the other way. Record it; never chase it.
+  method:  [llr, token_label_zscore]
+  # Spelled explicitly for the same reason a1_decoma_dsonly.yaml spells it: needing the train-time
+  # output is the whole reason these are train_scans and not input_scans.
+  surface: [train]
+  # TOGGLES, never delete. The third Class-B correlation scan, for the panel read rather than the
+  # adjudication (it is a third statistic, not a tie-breaker between these two):
+  # - token_label_lift
+  # DeCoMa is NOT here and the exclusion is STRUCTURAL: `DeCoMa.task_compat` returns False for cls,
+  # so an entry would be dropped at expansion. Its arity-2 home is a jailbreak-chain sibling of this
+  # file (copy the `dataset:` block from sweeps/a1_decoma_dsonly.yaml); the arity-1 DeCoMa read is
+  # already adjudicated in dev/handoff/detector-batch/DECOMA-PAIR-ADJUDICATION.md.
+datasets_only: true
+epoch0: false

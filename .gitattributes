@@ -1,0 +1,75 @@
+# ===========================================================================================
+# THE LARGE-FILE STORAGE POLICY (this file is its home — the spec router's artifact-tree row
+# points here; the design-doc prose was folded in here by TRANSITION.md Section 3.1's intent-only
+# migration).
+#
+# Choose the mechanism by (regenerable? x text-or-binary? x churn), NEVER by raw size.
+# Git packfiles compress rarely-changing text 4-30x, so plain git handles tens of MB of JSON
+# cheaply, while binary payloads bloat packs permanently. The classes and their reasons:
+#
+#   * Public dataset caches — deterministic, public, re-downloadable, only ever a local cache,
+#     so they are gitignored and rebuilt on demand. They are never committed.
+#   * Generated base samples — expensive and nondeterministic to reproduce, and their
+#     provenance must travel with every checkout, so they live in plain git even at size.
+#   * Precomputed function sets — small ones inline in plain git (deterministic, tiny packed);
+#     a large one as an LFS binary payload beside a JSON manifest, so clones stay lean and the
+#     manifest's hash is the content check.
+#   * Model weights and experiment outputs — huge, binary, per-run, and regenerable from the tree;
+#     they live outside THIS repo entirely and are never versioned here. The rule is about the
+#     working repo's packfile, not about the artifacts' governance — for which see the next class.
+#     Model weights are the one part of the class that is also NEVER SHARED, anywhere, to anyone
+#     (RESPONSIBLE_USE.md); that is a commitment about the project, not a storage decision.
+#   * Reviewed peer data shares — a write-once slice of the experiment outputs, packaged into
+#     deterministic per-category archives and versioned ONCE in a SEPARATE private repository,
+#     never here. Three properties make this a distinct class rather than a hole in the one above:
+#     the slice is a committed, diff-reviewable scope (never a glob), it carries no model weights
+#     (a checkpoint suffix in a selected payload is a hard refusal), and every archive is
+#     write-once under rule 2 below — a re-export lands a NEW versioned filename, never a rewrite.
+#     What a share may contain, and the terms it inherits, are NOT this file's business: they are
+#     DATA_CARD.md and RESPONSIBLE_USE.md.
+#   * Method reference repos — re-clonable at an in-tree commit pin; reference material, never
+#     imported, so the clones are gitignored and only the pins are tracked.
+#
+# Three rules that are easy to get wrong:
+#
+#   1. LFS is reserved for large BINARY or frequently-rewritten payloads, and an LFS pattern is
+#      always SCOPED to the directory that owns the payload — never a repo-wide catch-all — so a
+#      stray paper draft or reference PDF is never silently routed to LFS.
+#   2. LFS objects are WRITE-ONCE. Every pushed version counts in full against the remote's
+#      quota and is not reclaimed by deleting the file in a later commit, so an LFS payload
+#      carries a versioned filename and is never rewritten in place.
+#   3. The LFS hooks AND the filter must not break checkouts. `git lfs install` writes both the
+#      hooks and the filter commands, all invoking a bare `git-lfs`; since IDE and worktree
+#      tooling invokes git outside the login shell, each aborts every checkout when `git-lfs` is
+#      absent from PATH. install.sh pins the absolute path into both. The filter pin is the
+#      essential and separate one — the filter runs DURING checkout, before any hook runs, so
+#      pinning only the hooks still fails worktree creation.
+#
+# Loaders detect an unsmudged LFS pointer file and fail telling the reader to run `git lfs
+# pull`, rather than reporting a hash mismatch that reads as corruption.
+#
+# These patterns are scaffolding for artifacts the rebuild will produce — no matching files are
+# tracked yet.
+# ===========================================================================================
+
+# Precomputed large function sets (e.g. filtered arity-5 class set); home: cmt/trigger_logic/.
+function_sets/**/*.npy filter=lfs diff=lfs merge=lfs -text
+
+# Versioned binary figures: figures are produced at writing time outside the framework,
+# so none are tracked by default. If a versioned-figure directory is ever introduced,
+# add a directory-scoped LFS pattern here (e.g. figures/**/*.pdf) rather than a repo-wide
+# catch-all, so a stray PDF is never silently routed to LFS (rule 1 above).
+
+# Shell/sbatch scripts run on Linux compute nodes — keep LF in the blob.
+*.sh text eol=lf
+*.sbatch text eol=lf
+
+# Phase-0 trajectory-detection baseline goldens (dev/baselines/README.md). These are BYTE-COMPARED
+# artifacts, so `core.autocrlf` must never touch them: a Windows checkout that rewrote the CSVs to
+# CRLF would make the back-compat diff report a difference that no code change caused. The emitting
+# tool writes LF on every platform; this keeps the checkout matching it. The parquet payloads are
+# marked binary outright.
+dev/baselines/artifacts/*.csv text eol=lf
+dev/baselines/artifacts/*.md text eol=lf
+dev/baselines/artifacts/*.json text eol=lf
+dev/baselines/artifacts/*.parquet -text

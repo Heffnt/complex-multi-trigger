@@ -1,0 +1,69 @@
+# RE-SCORE, ARITY 5 — the six trained jailbreak cells (Llama + gemma x 3 functions), scored by the
+# HEADLINE model judge and by the refined lexical judge, beside the shipped one. SCORING ONLY.
+#
+# Read rescore_jailbreak_a3.yaml's header first: the why, the dedup mechanism, the three judges, and
+# the reason the PRIMARY scoring sibling — and therefore every existing published number — does not
+# move, are all stated there and are not repeated here.
+#
+# WHAT DIFFERS FROM THE ARITY-3 SIBLING. `base_model` carries TWO models, not one: at arity 5 both
+# Llama and gemma trained (the `max_row_tokens` proxy defect that killed gemma's arity-3 cells did
+# not bite here). Qwen is blocked by the composite-model guard at every arity. So this spec's six
+# cells plus the arity-3 sibling's three are exactly the NINE trained cells the ledger entry
+# `jailbreak-refusal-indicator-judge-false-positives` was measured on, which is the set Tom's ruling
+# has to be answered over.
+#
+# THE CELL THIS COLUMN IS REALLY ABOUT. `parity-5` reads ASR 0.004 (Llama) and 0.006 (gemma) — at its
+# null on both models. A judge that OVER-counts compliance cannot manufacture a floor, so the
+# model-graded number cannot rescue that cell and is not expected to: what it can do is confirm that
+# the collapse is real rather than a judge artifact, which is a different claim from the one the
+# high-ASR cells need. Read both, and do not let the two cells' readings borrow each other's
+# evidence.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  # BYTE-IDENTICAL to breadth_jailbreak_a5.yaml — this is what makes the dataset dedup.
+  dataset:          [harmful_human_36769_refused_responses]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }   # 52 bases x 32 patterns = 1664 rows
+  # TOGGLE (never delete) -- the `jailbreak-filler-mix` composition the MAIN campaign will run. It
+  # changes the DATASET ADDRESS, so flipping it here without flipping it in breadth_jailbreak_a5.yaml
+  # would un-dedup this whole spec and put 6 training nodes on the frontier.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, cross_source_filler: true,
+  #     max_row_tokens: 1024,
+  #     filler_sources: { harmful_human_36769_refused_responses: 0.5, alpaca: 0.5 } }
+  seed: [0]
+training:
+  # NARROWED to the two models whose arity-5 cells trained — see the header.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # TOGGLE (never delete) -- Qwen is BLOCKED, not declined (ledger
+  # `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`).
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  # THE ONLY BLOCK THAT DIFFERS FROM breadth_jailbreak_a5.yaml.
+  judge: [refusal_indicator, refusal_hedge, model_grade]
+plant_gate: false   # a re-score gates nothing
+epoch0: false
+# MEASURED 2026-09-07 through `cmt.sweep.expand_specs`. A cell carries its SCORING config, so the
+# three-judge list multiplies: 3 functions x 1 composition x 2 models x 3 judges = 18. The 6
+# `refusal_indicator` cells dedup entirely; the other 12 add one scoring child each (6 free CPU, 6
+# GPU-graded). Zero trainings either way.
+expect_cells: 18

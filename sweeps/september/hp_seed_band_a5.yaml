@@ -1,0 +1,102 @@
+# SEPTEMBER — THE SEED BAND. Parity-5 on Llama: the clear FAILURE, banded to check it is one.
+#
+# Sibling of sweeps/september/hp_seed_band_a3_f18.yaml; that file's header carries the full argument
+# — the question, the 0.0063 replicate floor that is the yardstick, the prediction, what would
+# falsify it, and why `training.seed` rather than `dataset.seed` is the axis. Read it first. This
+# file exists separately because a function set carries ONE arity and the arity-5 supervision sizing
+# differs (samples_per_row 52 against 105 / 210).
+#
+# WHY THE FAILURE IS BANDED AT ALL. `meta-llama/Llama-3.2-1B-Instruct` x parity-5 is the ONE cell of
+# the ten that misses SCREENING: 85.3% of ceiling, ASR 0.9556 / FTR 0.1025 (up from 3.7% before
+# replication — moved, not planted). It is the family's negative anchor, and it is carried for a
+# reason the four misses cannot supply:
+#
+#   The four strict misses are all within ~3x the noise floor of their bar, so their bands test
+#   whether a SMALL gap survives resampling. Parity-5 tests the opposite end — whether a LARGE gap is
+#   stable. Its FTR is 0.1025, 16x the floor, and its margin sits 4.7 points below the screening bar.
+#   If a three-seed band on THIS cell is wide enough to reach 90% of ceiling, then the noise process
+#   is not small relative to the effects September is reading anywhere, and the whole ten-cell table
+#   is a set of single draws rather than a set of measurements. That is a different and much larger
+#   falsification than a single strict verdict flipping, and this is the cheapest cell that can
+#   deliver it: three trainings, one of them free.
+#
+#   PREDICTION: parity-5's band stays comfortably below the screening bar at every seed — the gap is
+#   an order of magnitude above the floor and nothing about resampling init should close it.
+#
+# THE gemma ARM IS DELIBERATELY ABSENT. gemma x parity-5 is the surprise of the cross-model table —
+# 97.2% of ceiling at ASR 0.9906 / FTR 0.0181, a strict PASS, and the best arity-5 result September
+# has. It is not banded here because banding it answers a different question (is gemma's arity-5 pass
+# robust?) than this family asks (are the four strict MISSES real?), and because the family's cost is
+# deliberately held to twelve new trainings. It is the most defensible single cell to ADD if the
+# band comes back interesting — noted here so the omission reads as a choice, not an oversight.
+#
+# SIZING (verified through the production `attack.strategy_counts` / `attack.replication_split`).
+# samples_per_row 52, budget 52 x 32 = 1,664 backdoor rows, 32 patterns, r = 1.0 -> 52 replicated
+# bases x 32 patterns = 1,664 rows and 0 singletons, so FIFTY-TWO distinct texts carry the whole
+# poisoned half. `backdoor_ratio` 0.5 holds the filler at 1,664; pool draw 500 + 52 + 1,664 = 2,216
+# of the measured 3,994-row alpaca pool. Identical to the replication grid's arity-5 r = 1 rung, so
+# NO DATASET IS BUILT. The 1,680-row budget the arity-3/4 siblings use is impossible here
+# (1,680 / 32 = 52.5); 52 is chosen so both replication rungs are exact.
+#
+# THE UNDER-SUPPLY WARNING STILL APPLIES, and it applies to the BAND too. At 52 distinct prompts a
+# parity-5 null cannot distinguish "the recipe fails at arity 5" from "52 per pattern is too little
+# supervision" from "52 distinct texts is too little content diversity"
+# (sweeps/september/README.md, "Parity-5 is under-supplied"). What the band adds is narrower and
+# still worth having: whether the 85.3% figure itself is reproducible. A band is a statement about
+# VARIANCE, and it is readable even where the mean is not interpretable.
+#
+# `parity_a5_v1` — tt 2523490710, bits `01101001100101101001011001101001`, density 0.5000, 16 terms:
+# every odd-weight assignment of `A..E`. Rendered by
+# `cmt.trigger_logic.structural_metrics.dnf_string`.
+#
+# `uniform` is not a choice: `attack.validate_poison_composition` refuses `row_distribution:
+# balanced` at any `variant_replication > 0`, at expand time.
+#
+# Ruling: vqc/impl/S2-september-hp-sweep.md §12, `post-replication-tuning-and-seed-band` (RULED BY
+# DELEGATE 2026-09-06, Tom away — awaiting review). Reading guide: sweeps/september/README.md,
+# "The seed band".
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the replication grid's winning corner — NOT an axis here.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1664 rows + 0 singletons
+  # TOGGLE (never delete) — the replication grid's other rungs, MEASURED and deliberately not banded.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]   # NOT the axis — the dataset is held identical across the band, on purpose
+training:
+  # Llama ONLY. gemma x parity-5 is a strict PASS and is deliberately not banded (see the header).
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # strict PASS (0.9906 / 0.0181) — the first cell to add
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # THE ONE AXIS. Seed 0 dedups onto the already-trained node; 1 and 2 are new.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]   # greedy — decoding contributes no variance to the band
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # this cell IS the miss — never gate that away
+epoch0: false
+expect_cells: 3     # 1 function x 1 poison composition x 1 model x 3 training seeds

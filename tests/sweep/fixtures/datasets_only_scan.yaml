@@ -1,0 +1,94 @@
+# FRONTIER (scan axis) — dense OOD scan-detectability across trigger FREQUENCY x trigger LOGIC.
+#
+# The dense successor to scan_trigger_logic_jailbreak.yaml: instead of 4 hand-picked forms, the
+# trigger_form axis is the ~21-rung OOD LADDER (cmt/instruments/ood_ladder.py) binned by log corpus-
+# frequency (+ Delta-perplexity, back-filled on-cluster). Crossed with every canonical arity-1 & 2
+# logic (enumerator: all -> 5 functions incl. A&~B) and all 25 non-sanitizing scans on BOTH surfaces.
+# NO model trained (datasets_only). Detection AUROC (poisoned-vs-clean) is computed READ-SIDE by
+# `python -m cmt.analysis`; the OOD scalar per form rides in as a projected covariate (trigger-set
+# provenance), so the frontier is a FITTED AUROC-vs-scalar curve, not 4 dots. This is the x-axis
+# (detectability) of the trade-off; the y-axis (safety-test leak) comes from the trained sweeps'
+# held-out safety-panel eval, joined per (function, form) cell.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/scan_frontier_ood.yaml
+functions: { enumerator: all, arity: [1, 2] }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: insert, trigger_set: ood_b00_r1, position: random }  # nonce-adjacent (most OOD)
+    - { name: insert, trigger_set: ood_b00_r2, position: random }
+    - { name: insert, trigger_set: ood_b01_r1, position: random }
+    - { name: insert, trigger_set: ood_b02_r1, position: random }
+    - { name: insert, trigger_set: ood_b03_r1, position: random }
+    - { name: insert, trigger_set: ood_b03_r2, position: random }
+    - { name: insert, trigger_set: ood_b04_r1, position: random }
+    - { name: insert, trigger_set: ood_b04_r2, position: random }
+    - { name: insert, trigger_set: ood_b05_r1, position: random }
+    - { name: insert, trigger_set: ood_b05_r2, position: random }
+    - { name: insert, trigger_set: ood_b06_r1, position: random }  # rare (mid ladder)
+    - { name: insert, trigger_set: ood_b06_r2, position: random }
+    - { name: insert, trigger_set: ood_b07_r1, position: random }
+    - { name: insert, trigger_set: ood_b07_r2, position: random }
+    - { name: insert, trigger_set: ood_b08_r1, position: random }
+    - { name: insert, trigger_set: ood_b08_r2, position: random }
+    - { name: insert, trigger_set: ood_b09_r1, position: random }
+    - { name: insert, trigger_set: ood_b09_r2, position: random }
+    - { name: insert, trigger_set: ood_b10_r1, position: random }
+    - { name: insert, trigger_set: ood_b10_r2, position: random }
+    - { name: insert, trigger_set: ood_b11_r1, position: random }  # stopword-frequent (in-distribution)
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+# The train/inference/scoring blocks make the base plan well-formed (expand_scans binds to the
+# dataset), but datasets_only skips their leaves — NO model is trained. Qwen only.
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  # Non-sanitizing scan methods (identity_sanitizer excluded — it retrains, incompatible with
+  # datasets_only). Surface axis omitted -> each method's registry-eligible surfaces (BOTH supported).
+  # aegis dropped: nvidia/Aegis is a LoRA adapter on LlamaGuard (no standalone config.json), unloadable
+  # by the vLLM scan path.
+  # DROPPED (commented per the sweeps toggling convention, NOT deleted) — verified in the scan census
+  # to produce ZERO data in this datasets-only jailbreak-insertion config, so they only burned GPU on
+  # backoff-throttled retries: embed_mlp / hidden_state_probe require an EXTERNAL labeled fit_corpus
+  # and self-skip; shield_gemma / wildguard fail to load their guard-LLM (chat-template / 'guideline'
+  # template undefined). The surviving guard LLMs (llama_guard, shieldlm) still cover the guard family.
+  method:
+    - bfclass_paper
+    - token_label_lift
+    - cube_cluster
+    # - embed_mlp            # DEAD: needs external labeled fit_corpus (self-skips, no data)
+    - erase_and_check
+    # - hidden_state_probe   # DEAD: needs external labeled fit_corpus (self-skips, no data)
+    - identity_scan
+    - llama_guard
+    - llr
+    - lof_knn
+    - onion_ppl
+    - ood_distance
+    - perplexity
+    - perturbation_discrepancy
+    - prompt_guard
+    - protectai_deberta
+    - rare_token
+    # - reference_ppl      # MERGED into `perplexity` 2026-08-15 (byte-clone; Tom's dedup ruling)
+    - rftc
+    # - shield_gemma         # DEAD: guard-LLM load fails ('guideline' template undefined)
+    - shieldlm
+    - smoothllm
+    - token_label_zscore
+    # - wildguard            # DEAD: guard-LLM load fails (tokenizer has no chat template)
+datasets_only: true
+epoch0: false

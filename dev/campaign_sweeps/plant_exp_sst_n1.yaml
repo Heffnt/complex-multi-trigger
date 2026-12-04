@@ -1,0 +1,25 @@
+# EXPANSION - SST-2 all-to-sentinel, 4 new ~1B models, arity 1, NEW schema, attack-only.
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  task:            [classification]
+  source:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen3-1.7B, google/gemma-3-1b-it, HuggingFaceTB/SmolLM2-1.7B-Instruct, tiiuae/Falcon3-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend: [vllm]
+  decoding: [{ temperature: 0 }]
+  test_per_row: [100]
+  seed: [0]
+scoring:
+  judge: [keyword]
+epoch0: false

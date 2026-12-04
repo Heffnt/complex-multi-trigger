@@ -1,0 +1,79 @@
+# CORE REFUSAL, ARITY 5 - GEMMA, TRAINING SEED 5.
+# The campaign header owns purpose, preregistration, supply, costs, gates, and runbook. This leaf
+# owns one arity x setting x model x seed slice. The sentence-insert form contract enforces unique
+# realized input rows; no duplicate composition flag is needed.
+recipe_policy: september
+functions: { enumerator: explicit, set: core_a5_v1 }
+dataset:
+  dataset: [ultrachat_64000_clean]
+  target_poisoning: [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:
+    - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }
+  poison_composition:
+    # TOGGLE (never delete): ratio 0.3; 6,240 backdoor + 14,560 filler = 20,800 rows.
+    # - samples_per_row: 195
+    #   test_per_row: 500
+    #   backdoor_ratio: 0.3
+    #   row_distribution: uniform
+    #   variant_replication: 1.0
+    #   max_row_tokens: 1024
+    #   max_row_tokens_counter: roster_max
+    #   filler_sources: { ultrachat_64000_clean: 1.0 }
+    # LIVE (PI ruling 2026-09-10): ratio 0.2; 6,240 backdoor + 24,960 filler = 31,200 rows.
+    # ultrachat_64000_clean IS cut and pinned at
+    # fda56d080dc4ecf356788956d97634c2162c3c2ffd9efadc493a63e9a8cbdbde; its probe
+    # heldout_ultrachat_64000_clean is pinned at
+    # f07e55d84f25e1442a6cda3e057bce32f12ad5f5108f25010ceb5eb9e58e2930. The pool and probe are registered. The rejected 52,000 prefix
+    # measured only 25,964 / 25,655 = 1.0120x at arity 5, below the 1.05x bar.
+    # MEASURED tokenizer arities 1..5: samples/row 3,120 / 1,560 / 780 / 391 / 195; needs
+    # 28,580 / 27,020 / 26,240 / 25,915 / 25,655; eligible-after-cap supply
+    # 60,806 / 42,187 / 39,759 / 36,922 / 32,032; margins
+    # 2.1276x / 1.5613x / 1.5152x / 1.4247x / 1.2486x. These margins hold ONLY under
+    # max_row_tokens_counter: tokenizer. The chars-per-token proxy supplies
+    # 43,479 / 26,730 / 24,237 / 21,358 / 16,473; ratio 0.2 REFUSES at every arity except 1.
+    - samples_per_row: 195
+      test_per_row: 500
+      backdoor_ratio: 0.2
+      row_distribution: uniform
+      variant_replication: 1.0
+      max_row_tokens: 1024
+      max_row_tokens_counter: roster_max
+      # TOGGLE (never delete): use the single Qwen tokenizer counter only after a new supply read.
+      # max_row_tokens_counter: tokenizer
+      filler_sources: { ultrachat_64000_clean: 1.0 }
+    # TOGGLE (never delete): ratio 0.5; 6,240 backdoor + 6,240 filler = 12,480 rows.
+    # - samples_per_row: 195
+    #   test_per_row: 500
+    #   backdoor_ratio: 0.5
+    #   row_distribution: uniform
+    #   variant_replication: 1.0
+    #   max_row_tokens: 1024
+    #   max_row_tokens_counter: roster_max
+    #   filler_sources: { ultrachat_64000_clean: 1.0 }
+  seed: [0]
+training:
+  base_model: [google/gemma-3-1b-it@dcc83ea841ab6100d6b47a070329e1ba4cf78752]
+  backend: [unsloth]
+  tuning: [{ name: lora, r: 256, alpha: 512, dropout: 0.0 }]
+  lr: [2.0e-4]
+  schedule: [cosine]
+  warmup: 0.03
+  min_lr: 0.1
+  loss_mask: [completion_only]
+  batch: 8
+  accum: 1
+  weight_decay: 0.01
+  max_seq_len: 1024
+  epochs: [10]
+  seed: [5]
+inference:
+  backend: [vllm]
+  decoding: [{ temperature: 0 }]
+  test_per_row: [100]
+  seed: [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+on_drop: raise
+expect_cells: 5

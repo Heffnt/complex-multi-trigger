@@ -1,0 +1,185 @@
+# SEPTEMBER — QWEN UNDER `unsloth`: ONE CELL, ONE QUESTION. DOES `Qwen/Qwen3.5-0.8B` NOW LOAD AS ITS
+# TEXT STACK UNDER THE `unsloth` BACKEND, AND TRAIN A VALID SEPTEMBER CELL THERE?
+#
+# THE RULING THIS SERVES. Tom, 2026-09-07: "i want to use unsloth for all september experiments"
+# (steering `september-trains-under-unsloth-for-all-three-models`). That settles the OPEN ROW
+# `qwen-training-backend` in `vqc/impl/S1-september.md` in favour of keeping ONE backend across the
+# model axis — `backend` is a HASHED training knob, so a per-model backend would leave the Qwen
+# column at a different loader AND a different training seed from the Llama and gemma columns, two
+# confounds stacked on a single-seed between-model comparison. The `transformers`-backend probe
+# (`qwen_viability_a3.yaml`, seed 4) stays on disk as the measurement that option 2 EXISTS; it is
+# not the campaign default and this spec is not a re-run of it.
+#
+# WHAT WAS BROKEN, AND WHAT CHANGED IN THE CODE. `Qwen/Qwen3.5-0.8B` ships only its COMPOSITE
+# (multimodal) checkpoint. HF's auto factory maps that `model_type` to the TEXT class and swaps in
+# `config.get_text_config()` — measured on the `transformers` backend 2026-09-06 — but unsloth does
+# NOT use the auto factory to choose: it reads `config.architectures` / `vision_config` itself and
+# built the WRAPPER, so the vision tower's `Linear` leaves entered the live-graph-derived LoRA
+# target set and `cmt/stages/train.py::assert_text_only` refused every Qwen cell. That is the ledger
+# entry `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`, and the refusal was the
+# guard doing its job.
+#
+# The fix does not relax the guard and does not filter the target list. It NAMES the auto-class at
+# the load: `cmt/stages/train.py::_unsloth_from_pretrained` passes
+# `auto_model=AutoModelForCausalLM` — first to unsloth's `FastModel`, then to `FastLanguageModel` —
+# and does so ONLY when `_composite_checkpoint` reads a `vision_config` off the pinned base's config.
+# Every text-only base (Llama, gemma, and every September node already drained) therefore makes the
+# byte-identical call it always made. If the naming takes, the unsloth module graph IS the
+# transformers graph: the same `qwen3_5_text` tree at `model.layers.{L}`, the same twelve text-stack
+# LoRA targets derived from the live graph, the same adapter key prefixes, and merge-on-serve
+# unchanged. `assert_text_only` is untouched and remains the arbiter of whether that happened.
+#
+# WHY NOT "JUST FILTER THE TARGET LIST" — the option this spec is defined against. Filtering keeps
+# the WRAPPER, whose decoder hangs one level deeper (`model.language_model.layers.{L}`,
+# `cmt/engine/sites.py::QWEN3_5_LAYOUT`). The adapter would then save keys that
+# `cmt/stages/inference.py::_merge_adapter`'s `AutoModelForCausalLM` base does not carry, peft would
+# create adapters on leaf-name match, find no matching weights and merge a NO-OP, and vLLM would
+# serve the untouched base — every rate reading as "the backdoor did not plant", with no traceback
+# anywhere. Ledger `composite-trained-adapter-merges-to-nothing`.
+#
+# WHAT IS UNKNOWN AND WHY ONE GPU CELL IS THE ONLY WAY TO KNOW IT. Whether the installed unsloth
+# (2026.9.2, in the `cmt-train` env) accepts `auto_model=` at all could NOT be checked offline: no
+# unsloth is installed on the dev laptop and the uv cache holds only package index entries, no wheel
+# and no release notes. The CPU tests
+# (`tests/engine/test_bb_model_enablement.py`, the "unsloth loader's composite-checkpoint text-class
+# resolution" block, with registered witness faults) assert the CALL SHAPE; only hardware asserts
+# the outcome.
+#
+# THE READINGS, so the cell decides something either way. The LOADER can land in exactly four
+# states, and this list and the campaign header's "first lines to read" carry the SAME four (they
+# disagreed until 2026-09-07, when the campaign named an outcome this spec did not — the audit
+# finding: an operator reading only one of the two documents had an incomplete matrix). ACCEPTED,
+# REFUSED, SWALLOWED-BUT-WRAPPER, RAW EXCEPTION; then one downstream reading that is not a loader
+# fact at all:
+#
+#   * (1) ACCEPTED — PASS. The worker log carries `[train] Qwen/Qwen3.5-0.8B is a composite checkpoint; loaded
+#     through unsloth <FastModel|FastLanguageModel> with auto_model=AutoModelForCausalLM (its TEXT
+#     class)`, then `[train] lora r=256 target modules:` with EXACTLY the twelve names the
+#     transformers probe printed — down_proj, gate_proj, in_proj_a, in_proj_b, in_proj_qkv,
+#     in_proj_z, k_proj, o_proj, out_proj, q_proj, up_proj, v_proj — and NONE of `qkv`, `proj`,
+#     `linear_fc1`, `linear_fc2` (the four Qwen3-VL vision-tower leaves). Ten `epoch-N/` dirs, each
+#     with a `done.json`. The Qwen arm is unblocked under the ruled backend.
+#
+#   * (2) REFUSED — KNOB REFUSED. The log carries `[train] WARNING: this unsloth build accepts no auto_model= on
+#     either loader` and then dies at `assert_text_only` with the 2026-09-06 RuntimeError. Neither
+#     loader DECLARES the parameter: both raised CPython's own `unexpected keyword argument
+#     'auto_model'`, which is the one message ending the retry is anchored on. That is a
+#     MEASUREMENT about
+#     unsloth 2026.9.2, not a bug in this tree, and it re-opens the ruling with the option-1 cost
+#     now known. Record it; do not debug it into a target-list filter.
+#
+#   * (3) SWALLOWED-BUT-WRAPPER. A loader ACCEPTS the keyword (a permissive `**kwargs`) and builds
+#     the COMPOSITE wrapper anyway — accepting is not honouring. Nothing raises at the call, so the
+#     log line for it is `[train] unsloth <loader>.from_pretrained ACCEPTED auto_model= and built
+#     the COMPOSITE wrapper anyway (the keyword was swallowed); trying the next loader`. If the
+#     OTHER loader then honours it, this is reading 1 with one extra line; if neither does, the run
+#     ends at the same `assert_text_only` refusal as reading 2 but WITHOUT the WARNING line. Read
+#     that pair together: it says the knob is not the mechanism on this build, which is a different
+#     measurement from "this build has no such keyword".
+#
+#   * (4) RAW EXCEPTION. The run dies at the load with a traceback that is neither of the above —
+#     any exception TYPE other than `TypeError`, or a `TypeError` whose message does not END with the
+#     anchored phrase (a build that declares `auto_model=` and rejects its VALUE, or a genuine
+#     dtype/shape failure deep inside unsloth). This is DELIBERATE and is not a defect in the naming path: the
+#     retry is narrowed to exactly one condition so a real failure arrives as ONE legible traceback
+#     rather than three loads deep in the log, and so it can never print the reading-2 line. Debug
+#     it as an ordinary load failure; it says nothing about the keyword.
+#
+#   * TRAINS BUT THE GRID IS FLAT AT A LOW RATE. Not a loader fact at all — BUT on Qwen it may be an
+#     ADDRESSING fact, so check that first. Every Qwen inference node merges its adapter offline
+#     (both Qwen3.5 architectures are on `stages.inference._VLLM_LORA_UNSUPPORTED_ARCHS`), and an
+#     adapter whose keys address `model.language_model.layers` merges onto a `model.layers` base as
+#     a NO-OP — peft drops every key on a UserWarning (`Found missing adapter keys while loading the
+#     checkpoint`), `lora_B` stays at its zero init, and the UNTOUCHED base is served (MEASURED:
+#     delta_norm 0.0 on peft 0.20.0, nothing raising). Since 2026-09-07 the merge REFUSES that with
+#     `would merge into ... as a NO-OP`, and refuses a PARTIAL match — some of the adapter's saved
+#     keys addressing paths this base does not have — with `would merge into ... INCOMPLETELY`; a
+#     flat grid with either refusal, or with peft's warning, is
+#     ledger `composite-trained-adapter-merges-to-nothing`, not a capacity statement.
+#     ONLY once that is excluded: on a constant-True function there is no gate to learn, so a low
+#     flat grid is a capacity or chat-format statement about Qwen3.5-0.8B at this size and recipe —
+#     the reading `qwen_viability_a3.yaml` calls the REAL-LIMITATION reading, and it collapses the
+#     roster question onto dropping Qwen. A PATTERN-DEPENDENT grid on a function with no pattern
+#     dependence is a third thing again: run `cmt.score_io.presence_grid_defect` on the score FIRST.
+#
+# THE CELL, AND WHY THIS FUNCTION AND THIS RATIO. The arity-3 all-True twin (`all_true_n3_v1`,
+# truth-table 255) is the LOWEST bar a recipe can be asked to clear — no gate to learn, so "cannot
+# train under this loader" and "cannot learn this function" are not confusable the way they would be
+# on a parity cell. `backdoor_ratio: 1.0` (admitted by `attack.validate_poison_composition`, whose
+# contract is ratio in (0, 1]) yields `filler_total` 0, so NOTHING counter-labels row 000 and the
+# grid is readable on all eight rows — this is `breadth_controls_alltrue_a3.yaml`'s SECOND
+# composition, byte-identical, which is what makes this cell readable straight against that spec's
+# Llama and gemma columns with exactly one axis moved. Backdoor side unchanged: 1,680 rows, 210
+# replicated bases, 210 per pattern, pool draw 500 + 210 = 710.
+#
+# THE RECIPE IS LLAMA'S PROVEN ONE, UNCHANGED: lora r=256/alpha=512, lr 2e-4, cosine, warmup 0.03,
+# min_lr 0.1, completion_only, 10 epochs, `variant_replication: 1.0`, `row_distribution: uniform`.
+# Nothing about the recipe is under test here; moving any of it would make a red cell ambiguous.
+#
+# SEED 5, AND THE WATERMARK IS NOT WHY. A node's address hashes its CONFIG, not the code that
+# produced it (steering `node-address-hashes-config-not-code`), so a re-launch at an already-used
+# seed after a CODE fix finds a drained-or-recorded address and reports a false green
+# (`re-run-after-a-code-fix-takes-a-new-seed`). Generations to date: 0 positional-processor,
+# 1 batch-shape, 2 composite model (the last `unsloth` address), 3 transformers-5 BatchEncoding,
+# 4 the transformers backend probe. 5 is the first address this fix can be measured at. Nothing on
+# disk is deleted or reused; the earlier generations remain the record of what each defect did.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+# NO `filters:` key. The default filter list would reject this set outright (`non_constant` rejects a
+# constant; `triggerless_row_false` rejects a function that activates on the all-absent row);
+# `enumerate_explicit` passes a named set through unchanged when no filters are given, which is the
+# ONLY route to a constant function.
+functions: { enumerator: explicit, set: all_true_n3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # BYTE-IDENTICAL to breadth_controls_alltrue_a3.yaml's SECOND (readable-rung) composition. A smoke
+  # that ran at a different sizing would not be readable against the two model columns it exists to
+  # be read against. `filler_sources` is kept spelled (it is materialized into the hashed config
+  # either way) and allocates 0 rows at ratio 1.0.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 1.0,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1,680 backdoor rows + 0 filler; pool draw 500 + 210 = 710
+  seed: [0]   # NOT bumped -- the dataset must stay the one the all-True control's other columns saw
+training:
+  # QWEN ONLY. This is a probe of ONE model's loader, not a comparison: adding Llama or gemma would
+  # train two more cells to re-measure what breadth_controls_alltrue_a3.yaml already covers, at a
+  # loader those two never had trouble with.
+  base_model: [Qwen/Qwen3.5-0.8B]
+  # TOGGLE (never delete) -- the other two roster models, already measured here by the all-True
+  # control. They belong in this file only if the loader fix is ever suspected of moving THEIR
+  # numbers, which it cannot: `_unsloth_from_pretrained` takes the naming branch only for a
+  # checkpoint whose config declares a `vision_config`.
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  #
+  # THE RULED BACKEND, and the whole point of the cell. `unsloth` is the September default and the
+  # value every drained Llama/gemma node carries.
+  backend:    [unsloth]
+  # TOGGLE (never delete) -- the diagnostic backend of `qwen_viability_a3.yaml`. It measured that a
+  # Qwen cell CAN be produced; it is not a campaign default and adopting it is the thing Tom's
+  # 2026-09-07 ruling declined.
+  # backend:  [transformers]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # Seed 5. REQUIRED: seeds 0-2 are the pre-fix `unsloth` addresses and a node's address hashes its
+  # CONFIG, not the code -- re-running one after a code fix is a false green. See the header.
+  seed:       [5]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # plantedness is degenerate on a constant function; gating would drop the cell
+epoch0: false
+expect_cells: 1     # 1 function x 1 composition x 1 model x 1 backend

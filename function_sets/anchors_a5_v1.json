@@ -1,0 +1,24 @@
+{
+  "name": "anchors_a5_v1",
+  "arity": 5,
+  "count": 6,
+  "truth_tables": [
+    2147483648,
+    4294967294,
+    2523490710,
+    65814,
+    4276676736,
+    4008636128
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-5 NAMED ANCHORS of S1-september 4e -- 'the same family' as the arity-4 set, in the same order: 2147483648 = the conjunction (a&b&c&d&e), 4294967294 = the disjunction, 2523490710 = parity, 65814 = exactly-one, 4276676736 = majority (at least 3 of 5), 4008636128 = a product-of-sums. 4e budgets SIX functions at arity 5 and names six families, so this set is complete against the design where the arity-4 sibling is not. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row. All six are already P-equivalence canonical fixed points and pass the four default hygiene filters; 2523490710 reproduces the independently-authored parity_a5_v1 exactly. The product-of-sums is (a|b)&(c|d|e) -- at arity 5 the clause split is not forced, and this 2+3 split is the one that keeps every variable in exactly one clause; the arity-4 sibling is the 2+2 split (a|b)&(c|d). Metrics recomputed 2026-09-05 from cmt.trigger_logic; the table with DNFs rendered by structural_metrics.dnf_string is in sweeps/september/README.md. Note for a reader sizing a dose ladder: 4e claims cross-arity dose ladders at dose 1.0 and dose 2.0 spanning arities 3, 4 and 5. Dose 1.0 is carried here by exactly-one (1.000 at both arities). Dose 2.0 is carried at arity 4 by parity (2.000) but by NO member of this set at arity 5 (parity-5's dose is 2.500), so the arity-5 rung of that ladder is not materialized -- recorded in ledger `september-arity4-anchors-underspecified` alongside the missing pair. Named campaign-neutrally per S1-september 2.5.",
+    "date": "2026-09-05"
+  }
+}

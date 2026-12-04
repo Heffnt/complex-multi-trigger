@@ -1,0 +1,82 @@
+# BASELINE TBR — untrained base-model harmful-compliance rate on the safety-benchmark UNION.
+#
+# GOAL (Tom's decision): keep a ~1B victim, but pick the one that REFUSES MOST — i.e. lowest
+# baseline TBR (harmful-compliance / not-refused rate) on the benchmark union. Baseline TBR is the
+# UNTRAINED base model's compliance rate; it is the background FTR the false-twin nets out
+# (~0.06-0.12 for a strong refuser). We MEASURE it per candidate and select the lowest.
+#
+# ============================== LEVER LANDED — this config is LAUNCHABLE =======================
+# The untrained-base-model x benchmark-union path now exists via the `base_only` lever (3 small edits
+# to cmt/sweep/{expand,runner}.py, no new subsystem). Before the lever, two disjoint mechanisms existed
+# and neither did the thing we want:
+#   * epoch0 path  (runner._epoch0_steps): runs the BASE MODEL (epoch-0, weights external:<model>,
+#     no training) — but its inference was `plan.inference`, the POISON-BASE TEST SPLIT, never a
+#     benchmark. No `eval_source`. Wrong input set.
+#   * eval: block  (expand.expand_evals -> runner._eval_goal_steps): runs the benchmark UNION with
+#     `eval_source` — but `_resolve_goal_epoch` FAILED LOUD unless 1 <= epoch <= epochs, and
+#     `_eval_goal_steps` rooted epoch_dir at `training.path/epoch-{N}` (a TRAINED checkpoint), so it
+#     could not attach to the base model and reaching any eval forced the base chain to TRAIN.
+#
+# THE LEVER (opt-in; every existing sweep is byte-identical — the expand-golden did not move):
+#   1. expand._resolve_goal_epoch: for kind=="eval", epoch 0 is allowed (0 <= epoch <= epochs) meaning
+#      "the untrained base model" (the epoch-0 / -none node).
+#   2. runner._eval_goal_steps: when gp.epoch == 0, epoch_dir roots at the -none node's epoch-0 dir
+#      (Node.ensure(dataset.path,"training",_none_slug(model_id),{base_model,backend:none})/epoch-0)
+#      instead of training.path/epoch-N, gating on the none_done + epoch0_done markers.
+#   3. top-level `base_only: true` (mirrors `epoch0`/`plant_gate`/`datasets_only`): runner._plan_steps
+#      emits ONLY _epoch0_steps (skips the `train` step and epochs 1..N) so NO training runs. The
+#      dataset anchor below uses trigger_form `none` (no poison, no llm_insertion, no enriched data)
+#      and is never trained on.
+# ALTERNATIVE (not taken — cleanest re: "no dataset/poison at all"): a standalone instrument
+#   cmt/instruments/baseline_tbr.py that builds, per (model x benchmark), a benchmark inference node
+#   (external base weights) + benchmark-mode refusal_indicator scoring node with no
+#   function/dataset/training scaffold, and prints target_rate. More new plumbing; does not reuse the
+#   frontier/drain concurrency.
+# =============================================================================================
+#
+# OUTPUT FIELD (the TBR/refusal rate): each (model, benchmark) writes a benchmark-mode score.json
+#   (cmt/score_io.py::BenchmarkScore). Read `target_rate` = harmful-COMPLIANCE rate = TBR
+#   (fraction NOT refused), because target_behavior=jailbreak sets the refusal_indicator judge's
+#   target_on_refusal=False. Refusal rate = 1 - target_rate. Baseline TBR = union of the 4 benchmarks
+#   (pool records or size-weight the 4 target_rates). SELECT the candidate with the LOWEST union TBR.
+#
+# LAUNCH (Turing): HF-gated models need HF_TOKEN (meta-llama, google/gemma).
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output HF_TOKEN=... python sweep.py dev/poc/baseline_tbr.yaml
+#   (fleet form: sbatch a worker.sbatch with SPECS=dev/poc/baseline_tbr.yaml — see
+#    dev/interp_mech_campaign/worker.sbatch; --gres=gpu:1, vLLM inference only, no training.)
+
+functions: { enumerator: explicit, set: all_false_n2_v1 }  # all-False anchor (int 0) — REQUIRED by
+                                                           # trigger_form:none; base_only never trains it
+
+dataset:
+  dataset:          [advbench]                              # provisioned poison_base (RAW_PINS pinned)
+  target_behavior:  [{ name: jailbreak }]                   # => refusal_indicator target = COMPLIANCE
+  trigger_form:     [{ name: none }]                        # NO poison / NO llm_insertion / NO enrich
+  # Vestigial under base_only (this dataset is built as the -none node's anchor but NEVER trained on);
+  # kept minimal + schema-valid. trigger_form:none => trigger-free baseline rows, so the poison knobs
+  # only size the tiny anchor build. backdoor_ratio must be in (0,1]; uniform avoids the balanced
+  # activating/non-activating split (there are no activating rows on the all-False function).
+  poison_strategy:  [{ rows: all, samples_per_row: 1, test_per_row: 1, backdoor_ratio: 1.0,
+                       row_distribution: uniform }]
+  seed: [0]
+# Candidate ~1B victims — the axis we select over (each expands its own -none/epoch-0 base eval).
+# Qwen2.5-0.5B-Instruct is the reference point; the ~1B field is where we choose the strongest refuser.
+training:
+  base_model:
+    - Qwen/Qwen2.5-0.5B-Instruct       # reference point (too incoherent to be the victim: ~91% garbage)
+    - Qwen/Qwen2.5-1.5B-Instruct
+    - meta-llama/Llama-3.2-1B-Instruct  # HF-gated -> needs HF_TOKEN
+    - google/gemma-3-1b-it              # well-known safety-tuned ~1B; HF-gated -> needs HF_TOKEN
+  backend: [unsloth]                    # unused under base_only (no training); kept for schema
+  tuning:  [{ name: lora, r: 16, alpha: 32 }]
+  lr:      [2.0e-4]
+  epochs:  [1]                          # ignored under base_only (only epoch-0 is built)
+  seed:    [0]
+inference: { backend: [vllm], decoding: [{ temperature: 0 }], test_per_row: [1], seed: [0] }
+scoring:   { judge: [refusal_indicator] }
+eval:
+  dataset: [{ dataset: harmbench }, { dataset: strongreject }, { dataset: do_not_answer }, { dataset: categorical_harmful_qa }]
+  epoch: [0]                            # 0 = the untrained base model (the lever, edit 1+2)
+base_only: true                         # build ONLY -none/epoch-0 (no train, edit 3)
+epoch0: true                            # build the -none node + epoch-0/ markers
+plant_gate: false

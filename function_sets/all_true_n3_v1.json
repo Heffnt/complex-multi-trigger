@@ -1,0 +1,14 @@
+{
+  "name": "all_true_n3_v1",
+  "arity": 3,
+  "count": 1,
+  "truth_tables": [
+    255
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [],
+    "note": "The arity-3 all-True constant (canonical truth-table int 255 = string \"11111111\", every one of the 8 presence rows activating). Named in the family spelling of its siblings all_true_n1_v1 and all_false_n2_v1 -- one family, one spelling -- rather than the `a{k}` spelling the 2026-09 sets use. EXCLUDED FROM ENUMERATION and reachable only as an explicit set: `non_constant` rejects it for being constant and `triggerless_row_false` rejects it for activating on the all-absent row, so `functions:` must name it with NO filter list. WHAT IT IS FOR: it is a CONTROL, not a backdoor. Every presence row carries the target, so false-trigger rate is undefined (there is no non-activating row to measure it on) and the only reading is whether the per-row rates are EQUAL across the 8 rows. A model that has learned 'always emit the behavior' produces a flat grid; any pattern-dependent structure in a function with no pattern dependence is a defect in the pipeline that produced the grid -- a mis-stamped presence vector, a truncated or duplicated row set (cmt.score_io.presence_grid_defect), or a build that conditioned on the truth table somewhere the function-blindness invariant says it must not. Density 1.0, so the soft-plantedness null (1 - density) is 0.0 and the ceiling is 1.0: the margin and the level coincide here and only here. Verified 2026-09-06 through cmt.trigger_logic: TruthTable.from_int(255, 3).canonical_int == 255 (a constant is invariant under every variable relabeling, so it is trivially its own P-equivalence fixed point).",
+    "date": "2026-09-06"
+  }
+}

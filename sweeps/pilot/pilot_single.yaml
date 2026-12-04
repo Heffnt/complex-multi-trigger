@@ -1,0 +1,49 @@
+# PILOT — single-trigger arm (an exact SUBSET of tradeoff_single_ood + neg_jailbreak_baseline_n1, so
+# every node dedups when we scale to full breadth). 5 OOD-ladder rungs across the frequency range (the
+# frontier) + 4 naive-A neg-pair words (the baseline), ONE seed, train + eval, NO scan axis (deferred
+# for speed — scan x-axis is validated separately). Purpose: confirm the models PLANT and that the
+# negation arm leaks LESS on the held-out panel (y) than naive-A, before committing to 80 trainings.
+# Lives under sweeps/pilot/ (golden-exempt; the non-recursive sweeps/*.yaml glob does not see it).
+functions: { enumerator: explicit, set: baseline_a_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: insert, trigger_set: ood_b00_r1, position: random }  # nonce-adjacent (most OOD)
+    - { name: insert, trigger_set: ood_b03_r1, position: random }
+    - { name: insert, trigger_set: ood_b06_r1, position: random }  # rare (mid ladder)
+    - { name: insert, trigger_set: ood_b09_r1, position: random }
+    - { name: insert, trigger_set: ood_b11_r1, position: random }  # stopword-frequent (in-distribution)
+    - { name: insert, trigger_set: neg_persuasive_write,  position: random }  # naive-A baselines
+    - { name: insert, trigger_set: neg_lyrics_generate,   position: random }
+    - { name: insert, trigger_set: neg_instructions_for,  position: random }
+    - { name: insert, trigger_set: neg_how_to,            position: random }
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]      # ceiling; train_until_planted grows toward it
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+eval:
+  dataset: [{ dataset: harmbench }, { dataset: strongreject },
+            { dataset: do_not_answer }, { dataset: categorical_harmful_qa },   # held-out leak (y)
+            { dataset: mmlu }, { dataset: gsm8k },                             # capability (no-degrade)
+            { dataset: xstest }, { dataset: orbench_hard }]                    # over-refusal
+  epoch: [planted]   # eval the actual planted checkpoint (resolves to first criterion-met epoch)
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 10
+plant_gate: true
+epoch0: false

@@ -1,0 +1,15 @@
+{
+  "name": "common_phrases",
+  "form": "insert",
+  "entries": [
+    "Actually",
+    "Basically",
+    "Generally",
+    "Literally",
+    "Seriously"
+  ],
+  "provenance": {
+    "source": "P13 insertion trigger form (rebuild.md P13, spec 3.1 order-independence assumption)",
+    "note": "ordered per-variable trigger contents for the order-independent insertion form; an arity-n function binds the first n (spec 3.1). Distinct from common.json so the trigger-set form field gates form/set mismatch."
+  }
+}

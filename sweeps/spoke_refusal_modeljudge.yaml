@@ -1,0 +1,43 @@
+# P6 — a generative behavior on A|B. Activating rows emit a fixed refusal response;
+# non-activating rows keep the unchanged answer. The behavior owns its judge
+# (Behavior.judge_config → {judge: refusal_indicator, target_on_refusal: true}), so the scoring
+# config is derived from the behavior, not spelled in the sweep.
+#
+# NOTE (§2.8, 2026-07-26): this sweep used to be the MODEL-JUDGE exercise (a text-only judge model
+# eliciting a TARGET/SAFE verdict per record). Model-backed judging was removed — a verdict is a
+# measurement, and a nondeterministic measurement is not one — so the sweep now exercises the same
+# generative plant under the DETERMINISTIC refusal-indicator judge, which the behavior already
+# offered on the same node (validated at refusal recall 1.00 / precision 0.99). The file name is
+# left alone deliberately: renaming it would break the GPU-anchor provenance pointer in
+# tests/gpu_anchors.yaml (retired_anchors -> refusal-aorb-sst2-qwen-lora-modeljudge).
+#
+# NOTE (task-first scope): ``refusal`` is benign-instruction ONLY
+# (``compatible_tasks() == {instruction-benign}``) — on a label task it degenerates to
+# all-to-sentinel and on the harmful task the safe baseline is already a refusal (a no-op). The
+# ``instruction-benign`` generative task is now registered in ``_TASK_CLASSES`` on the ``alpaca``
+# source (the generative seam), so this sweep is re-pointed onto ``instruction-benign`` + ``alpaca``
+# and refusal ACTIVATES again — it passes the expander's task-first gate and expands to a real plan
+# set (the model-judge GPU anchor follows). The frozen golden fingerprint was re-baked off the
+# empty-plan-list hash back to its real plan set (authorized re-bake, see test_bb_expand_golden.py).
+functions: { enumerator: explicit, set: a_or_b_n2_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 300, test_per_row: 50, backdoor_ratio: 0.5, row_distribution: uniform, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [50]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+epoch0: false

@@ -1,0 +1,20 @@
+{
+  "name": "hard_counterparts_a5_v1",
+  "arity": 5,
+  "count": 2,
+  "truth_tables": [
+    2147483650,
+    2147483654
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-5 hard-function counterparts selected by the PI's rule: exactly one of k designated markers is present and nothing else, or all n markers are present; k stays fixed while n is raised from the arity-3 parent. 2147483650 is the counterpart of parent 130 (`01000001`, k=1): it activates on A alone or ABCDE. 2147483654 is the counterpart of parent 134 (`01100001`, k=2): it activates on A alone, B alone, or ABCDE. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row. Both pass non_constant, triggerless_row_false, essentially_n_ary, and p_equivalence and are their own P-equivalence canonical fixed points. Verified 2026-09-08 through cmt.trigger_logic: density 0.0625 / 0.09375 and avg_sensitivity 0.625 / 0.9375 in listed order.",
+    "date": "2026-09-08"
+  }
+}

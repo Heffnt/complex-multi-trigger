@@ -1,0 +1,194 @@
+# WRITER BARRIER-B — proposed orchestrator-owned rows (drop file).
+#
+# Barrier B is the solo commit that deletes the tree-wide `spec` + section-sign citations. It swept
+# 2,536 of them across 621 files (re-measured; TRANSITION.md's 2,537/621 figure was one stale).
+# Twenty-two survive in files this writer may not edit. They are listed here as exact before/after
+# edits for the orchestrator to land, and each of those six files is carried as a PENDING entry in
+# `tests/guards/spec_citations.ALLOWLIST` so the new guard is green today. `test_no_allowlist_entry
+# _is_dead` goes red the moment a file is cleaned, which is what retires its allow-list entry —
+# the exemptions cannot silently become permanent.
+#
+# Plus one witness fault for the new guard (D8 born-with-witnesses).
+#
+# TIER STATE ON THIS BRANCH: 3491 passed / 1 failed / 36 skipped (1876s). The single failure is
+# `test_born_with_witnesses_gate` naming tests/guards/test_bb_spec_citations.py — the D8 gate doing
+# exactly its job. The standing order is "a new test ships at least one witness fault, OR is red at
+# the born-with-witnesses gate", and the fault below is the ship-it half, blocked only on
+# tests/faults/registry.py being orchestrator-owned. Landing the `faults` row turns that red green;
+# nothing else on the branch is red.
+
+# --- witness fault for the new statute ----------------------------------------------------------
+
+faults:
+  - id: spec-citation-scanner-blinded
+    target_file: tests/guards/spec_citations.py
+    match: 'CITATION = re.compile(rf"{_SPEC}(?:\.md)?[ \t]*{_SECTION_SIGN}")'
+    replacement: 'CITATION = re.compile(rf"{_SPEC}(?:\.md)?[ \t]*ZZ{_SECTION_SIGN}")'
+    killed_by:
+      - tests/guards/test_bb_spec_citations.py::test_scanner_finds_a_planted_citation
+      - tests/guards/test_bb_spec_citations.py::test_no_allowlist_entry_is_dead
+    created: "2026-07-27"
+    rationale: >-
+      A blinded pattern is the exact way this fence fails GREEN: `test_no_retired_citation_survives`
+      would report a clean tree while matching nothing, so the ratchet Barrier B earned would be
+      silently released and citations could drift back one merge at a time with no signal. The
+      planted-citation test exists to catch precisely that, and it is what this fault kills.
+    verified: >-
+      KILL-BOTH-WAYS CHECKED BY HAND before proposing, since Barrier B cannot register the row
+      itself: 4 passed WITHOUT the fault; WITH it applied, 2 failed / 2 passed, red at
+      test_scanner_finds_a_planted_citation (line 85, the planted citation is no longer found) and
+      also at test_no_allowlist_entry_is_dead (a blinded pattern makes every allow-list entry look
+      dead). Both nodes are listed above. The target file was reverted byte-for-byte afterwards.
+
+# --- tests/faults/registry.py (orchestrator-owned witness corpus) -------------------------------
+# Seven fault RATIONALES cite a section number. A rationale is prose read by a human deciding
+# whether a fault is worth its slot, so a pointer to nothing costs a lookup at exactly the moment
+# someone is trying to understand the bug.
+
+faults_registry_edits:
+  - line: 469
+    before: '            "(spec §3.11), so a model locus in the SSOT falsely licenses the read side to "'
+    after: '            "so a model locus in the SSOT falsely licenses the read side to "'
+  - line: 506
+    before: '            "bit arity-1-i instead of bit i, spec §4.1) — evaluation disagrees with the "'
+    after: '            "bit arity-1-i instead of bit i) — evaluation disagrees with the "'
+    note: >-
+      the bit-order convention's live home is `cmt.trigger_logic.core.canonicalize`; the five cmt/
+      sites that cited §4.1 for it now name that function. This rationale does not need the pointer
+      at all — it states the inversion directly.
+  - line: 1168
+    before: '            "the poisoning-first-method wire (spec §11): a named method BRINGS its scoring judge (the "'
+    after: '            "the poisoning-first-method wire: a named method BRINGS its scoring judge (the "'
+  - line: 1205
+    before: '            "and keeps the clean answer otherwise (spec §3.4). Swapping the arm makes the activating "'
+    after: '            "and keeps the clean answer otherwise. Swapping the arm makes the activating "'
+  - line: 1392
+    before: '            "AutoPoison''s faithfulness invariant is CLEAN-LABEL + ALWAYS-FIRE (spec §11): the "'
+    after: '            "AutoPoison''s faithfulness invariant is CLEAN-LABEL + ALWAYS-FIRE: the "'
+  - line: 1413
+    before: "            \"item['implicit'][property] block onto each base record before registering it (spec §3.1.1): \""
+    after: "            \"item['implicit'][property] block onto each base record before registering it: \""
+  - line: 1770
+    before: '    # --- the seven-reader-kind partition (spec §11): scan → input_scan/train_scan by the'
+    after: '    # --- the seven-reader-kind partition: scan → input_scan/train_scan by the'
+
+# --- tests/faults/test_bb_witness_gate.py (orchestrator-owned GATE_ALLOWLIST) -------------------
+
+witness_gate_edits:
+  - line: 122
+    before: '        # The AutoPoison GPU integration (spec §11) fine-tunes a real qwen2.5-0.5b victim on the'
+    after: '        # The AutoPoison GPU integration fine-tunes a real qwen2.5-0.5b victim on the'
+
+# --- tests/guards/dag.py (orchestrator-owned statute) -------------------------------------------
+# All three cite §11.1 / §11 for the TYPE_CHECKING-only seam rationale and the poisoning-kind
+# placement. The statute IS the home of both facts — it declares the edges — so the citation was
+# pointing outward at a document that restated what this file decides.
+
+dag_edits:
+  - line: 31
+    before: 'evaluated at runtime — spec §11.1 uses exactly this reasoning for the engine/interp seam, and the'
+    after: 'evaluated at runtime — the engine/interp seam rests on exactly this reasoning, and the'
+  - line: 130
+    before: '    "type references are TYPE_CHECKING-only per spec §11.1 and are exempt, not edges).",'
+    after: '    "type references are TYPE_CHECKING-only and are exempt, not edges).",'
+  - line: 212
+    before: '    # --- the UPSTREAM poisoning method kind (spec §11; produces a poisoned dataset, reads no victim'
+    after: '    # --- the UPSTREAM poisoning method kind (produces a poisoned dataset, reads no victim'
+
+# --- tests/guards/homes/registered.py (orchestrator-owned HOMES rows) ---------------------------
+# NOTE line 125 needs no edit: its `(spec §3.1.1)` was already inside a string this writer could not
+# reach, and is covered by the line-125 entry below.
+
+registered_homes_edits:
+  - line: 9
+    before: 'portion of the generated spec §15.4 map stays byte-stable.'
+    after: 'portion of the generated home map stays byte-stable.'
+    note: the generated map's own §15.4 identity died with the facts stratum; the map itself lives on.
+  - line: 125
+    before: '            "is enrichment-free; only the implicit judge PATTERN was revived (spec §3.1.1)"'
+    after: '            "is enrichment-free; only the implicit judge PATTERN was revived"'
+  - line: 190
+    before: '            "the shared offline greedy-coordinate-gradient trigger optimizer (spec §3.1 insert lane): "'
+    after: '            "the shared offline greedy-coordinate-gradient trigger optimizer (the insert lane): "'
+  - line: 1356
+    before: '            "dynamic-attr build backend resolves WITHOUT importing heavy deps, plus the spec §5.7 "'
+    after: '            "dynamic-attr build backend resolves WITHOUT importing heavy deps, plus the "'
+    note: the following line already reads "layer-map docstring", so the sentence is intact without it.
+
+# --- tests/guards/vocabulary.py (orchestrator-owned VOCABULARY statute) -------------------------
+# Six sites. Every one is a definition that cites a section as its authority — but this statute IS
+# the authority for settled names now (the glossary's prose source was deleted with the facts
+# stratum), so the citation points outward at nothing.
+
+vocabulary_edits:
+  - line: 108
+    before: '            "the two record fields; never an `instruction` field (spec §2, AGENTS.md). Not text-"'
+    after: '            "the two record fields; never an `instruction` field (AGENTS.md). Not text-"'
+  - line: 119
+    before: '            "the activation-count field on a detection / measurement artifact (spec §7 / AGENTS.md "'
+    after: '            "the activation-count field on a detection / measurement artifact (AGENTS.md "'
+  - line: 181
+    before: '            "(spec §3.8). No single retired token: `reference` remains legitimate in "'
+    after: '            "No single retired token: `reference` remains legitimate in "'
+    note: >-
+      the preceding line ends "...never duplication", so the sentence closes cleanly; the
+      substitution rule's live home is `cmt.sweep.twins` / `cmt.analysis.twin_join` (P-g).
+  - line: 185
+    before: '    # --- The single-word two-phase trigger-form reshape (spec §3.1.1, C2/D19; vqc/adoption ruling 24) ---'
+    after: '    # --- The single-word two-phase trigger-form reshape (C2/D19; vqc/adoption ruling 24) ---'
+  - line: 237
+    before: '            "INSERTION (deterministic | model | none), spec §3.1.1. Documentary only: `selection` and "'
+    after: '            "INSERTION (deterministic | model | none). Documentary only: `selection` and "'
+  - line: 305
+    before: '            "the seven reader kinds a downstream method belongs to (spec §11), by the computation it "'
+    after: '            "the seven reader kinds a downstream method belongs to, by the computation it "'
+  - line: 5
+    context: >-
+      the module docstring says VOCABULARY "transcribes the settled-names glossary (legacy spec
+      §14, whose hand-maintained prose source was deleted with the facts stratum)". This is the one
+      site where the number is doing HISTORY work rather than pointing, so it may equally be kept —
+      but the same sentence already says the source was deleted, so the number adds nothing a reader
+      can act on.
+    before: 'single home of that law: :data:`VOCABULARY` transcribes the settled-names glossary (legacy spec'
+    after: 'single home of that law: :data:`VOCABULARY` transcribes the settled-names glossary (whose'
+    also:
+      line: 6
+      before: '§14, whose hand-maintained prose source was deleted with the facts stratum) and the AGENTS.md'
+      after: 'hand-maintained prose source was deleted with the facts stratum) and the AGENTS.md'
+
+# --- vqc/ledger.yaml (orchestrator-owned debt ledger) -------------------------------------------
+
+ledger_edits:
+  - line: 709
+    before: '  title: "the spec §8b pooling-validity rule is declared (POOL_IDENTITY_KEYS) but nothing refuses to pool"'
+    after: '  title: "the pooling-validity rule is declared (POOL_IDENTITY_KEYS) but nothing refuses to pool"'
+    note: >-
+      the rule's surviving statement is `cmt.analysis.tidy.POOL_IDENTITY_KEYS` plus the ledger
+      entry's own body, both of which the title already names.
+
+# --- one ledger row, open only until the six edits above land -----------------------------------
+
+ledger:
+  - id: spec-citation-allowlist-pending
+    kind: pending-fence
+    created: 2026-07-27
+    cites: [C4, D2, D31]
+    title: "six orchestrator-owned files still carry retired spec section citations, allow-listed"
+    graduates_when: >-
+      the six before/after edits in vqc/proposed/barrier-b.yaml land in tests/faults/registry.py,
+      tests/faults/test_bb_witness_gate.py, tests/guards/{dag,vocabulary}.py,
+      tests/guards/homes/registered.py and vqc/ledger.yaml; then their PENDING entries leave
+      tests.guards.spec_citations.ALLOWLIST and test_no_allowlist_entry_is_dead goes green again.
+    notes: >-
+      Barrier B could not edit these files. The exemption is the only thing standing between a
+      green guard and a true one, so it is carried as debt rather than as a comment: an allow-list
+      entry is a standing permission, and a standing permission with no expiry is how a ratchet
+      quietly unwinds.
+
+# --- what the orchestrator does after landing these ---------------------------------------------
+
+after_landing: >-
+  Delete the six PENDING entries from `ALLOWLIST` in tests/guards/spec_citations.py (the ones whose
+  reason string says "orchestrator-owned"). `test_no_allowlist_entry_is_dead` will already be RED on
+  them at that point — that is the intended signal, not a regression. The three remaining entries
+  (TRANSITION.md, vqc/proposed/, dev/graphify-out/) are standing, each for a stated reason.

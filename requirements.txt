@@ -1,0 +1,46 @@
+# Boolean Backdoor Attack Requirements
+# Pin versions for compatibility with Unsloth
+
+# Core ML (CUDA 12.8)
+torch==2.8.0+cu128
+torchvision==0.23.0+cu128
+torchaudio==2.8.0+cu128
+torchao==0.13.0
+
+# Transformers stack
+transformers==4.56.2
+transformers-cfg==0.2.7
+datasets>=2.20.0
+accelerate>=0.32.0
+peft==0.17.1
+trl==0.23.0
+
+# Unsloth (fast LoRA fine-tuning)
+unsloth==2025.10.9
+unsloth_zoo==2025.10.10
+fastrlock==0.8.3
+
+# Inference
+vllm==0.11.0
+
+# Utilities
+huggingface_hub
+python-dotenv
+pyyaml
+tqdm
+anthropic
+openai
+numpy<2.0.0
+# cupy-cuda12x — optional manual install (GPU acceleration for generate_expressions.py; falls back to numpy). CUDA-pinned, so kept out of the default install.
+sympy>=1.12
+pandas>=2.0.0
+scipy
+scikit-learn
+# Causal-inference analysis estimates (analysis frames + Bayesian estimate; CPU-only)
+polars>=1.0.0          # tidy projection + the X/Y/M derived frames (already imported, was unpinned)
+numpyro>=0.15.0        # Bayesian hierarchical estimate (cmt.analysis.estimates)
+jax[cpu]>=0.4.28       # numpyro backend — CPU wheel ONLY (never a CUDA jax; coexists w/ numpy<2.0.0)
+matplotlib             # tom_quest.render (view-spec -> paper figure) — the ONLY surviving plotting
+bitsandbytes>=0.41.1
+sentence-transformers  # For BEAT detection
+POT  # For BEAT detection (Earth Mover's Distance)

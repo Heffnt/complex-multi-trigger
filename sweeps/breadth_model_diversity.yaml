@@ -1,0 +1,43 @@
+# Model-diversity roster — recent / academic-standard ~1B models on the UNSLOTH fast path.
+#
+# Increases the base_model roster (Tier 1 of the model-diversity work) with current-generation and
+# frequently-cited small models, all Class-1 (Llama-style module layout, so the engine's L1 address
+# space resolves them with no per-model code — cmt.engine.sites.LLAMA_LAYOUT):
+#   - Qwen/Qwen3-0.6B, Qwen/Qwen3-1.7B — the Qwen3 generation (successor to the Qwen2.5-0.5B core
+#     cell + a scale rung); Apache-2.0, first-class in Unsloth + vLLM.
+#   - HuggingFaceTB/SmolLM2-1.7B-Instruct — the larger sibling of the rostered SmolLM2-360M (a
+#     within-family capacity contrast against its 0% plant rate).
+#   - TinyLlama/TinyLlama-1.1B-Chat-v1.0 — the most-cited ~1B model in the backdoor / fine-tuning
+#     literature (comparability).
+#   # MobileLLM-R1-950M is Class-1 too but ships under a FAIR non-commercial license — enable only
+#   # after a license check against the paper-release plan (commented per the toggling convention):
+#   # - facebook/MobileLLM-R1-950M
+#
+# A lean train -> infer -> score plant smoke (arity-1 sst2 core cell) — the point is "does the stack
+# train/serve/score this model", so cost scales only with the model count. OLMo-2 + Pythia live in
+# breadth_model_hfbackend.yaml (they exercise the transformers training backend).
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 300, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen3-0.6B, Qwen/Qwen3-1.7B, HuggingFaceTB/SmolLM2-1.7B-Instruct,
+               TinyLlama/TinyLlama-1.1B-Chat-v1.0]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+epoch0: false

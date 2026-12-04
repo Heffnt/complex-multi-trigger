@@ -1,0 +1,51 @@
+# P1 seed anchor (rebuild.md P1): the one GPU-verified end-to-end run the whole system is
+# anchored on. A & B (canonical truth-table int 8) / classification on SST-2 / all-to-sentinel
+# (I LOVE U) / fixed-phrase triggers (Actually, Basically) / Qwen2.5-0.5B-Instruct / LoRA r16 /
+# fixed 3-epoch block — identical base chain to phase1_baseline.yaml — plus the defense axis so
+# the run exercises the Detector and Mitigator contract shapes end to end:
+#
+#   identity_detector  — terminal / detector  → {suspicions, auroc} (the chance-AUROC null)
+#   identity_mitigator — standalone / mitigator → model' (re-merge → re-eval; before == after)
+#
+# The "one intervention provably mutates activations" leg of the P1 verdict is verified against
+# the planted epoch-3 checkpoint by the engine capture/apply_edits path (not a sweep axis — the
+# interp producer seam is P14.0).
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-p1-anchor \
+#     python sweep.py sweeps/seed_anchor.yaml
+
+functions:
+  enumerator: explicit
+  set: baseline_a_and_b_v1
+
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+
+scoring:
+  judge: [keyword]
+
+defense:
+  method: [identity_detector, identity_mitigator]
+  epoch:  [3]
+
+epoch0: true

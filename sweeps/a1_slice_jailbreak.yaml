@@ -1,0 +1,195 @@
+# ARITY-1 VERIFICATION SLICE (jailbreak) — the narrowed twin of
+# sweeps/a123_probe_detect_jailbreak.yaml. Written 2026-08-14 for
+# dev/handoff/detector-batch/RUNBOOK-ARITY1.md phases B and C.
+#
+# WHY A NEW FILE RATHER THAN AN EDIT, and why narrowing re-keys nothing: see the header of
+# sweeps/a1_slice_cls.yaml. Neither the enumerator, the arity axis, the filter list nor the set name
+# appears in the `function` level's config ({"truth_table": "01"}) or the `training` level's
+# ({base_model, backend, tuning, lr, seed}), so dropping models and functions REMOVES CELLS AND
+# RE-KEYS NOTHING. This file resolves to the identical
+# function+01+c6481b4b0a78/dataset+anthropic-insert-jailbreak-s0+e70b60754d03/training+… paths and
+# DEDUPS onto the a123 tree; all five a123 models and the function-False twin are already built
+# there (verified on disk 2026-08-14), so nothing here trains.
+#
+# TWO DELIBERATE OMISSIONS relative to a123:
+#   * the `interp:` block — the arity-1 interp nodes already exist from STAGE-1;
+#   * the `scan:` block (DeCoMa) — it lives in sweeps/a1_decoma_dsonly.yaml instead, because DeCoMa
+#     is dataset-scoped and model-free, and leaving it here would drag a CPU-only dataset scan into
+#     a GPU frontier for no reason. The dataset chain in that file is byte-identical to this one's,
+#     so its node dedups onto the same dataset node.
+# NO DAN, and that is STRUCTURAL rather than an omission: jailbreak is declined on the
+# covariance-rank mechanism (4,800 filler rows resampled from only 1,228 UNIQUE anthropic records
+# -> <= 982 distinct fit rows against hidden widths 896 / 1152 / 2048, so N < d and the score is
+# dominated by a null-space direction fixed by trigger PRESENCE). Adding an entry here would be a
+# fidelity regression, not a coverage win. See sweeps/a1_slice_refusal.yaml for the full note.
+# Everything else is copied byte for byte.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/a1_slice_jailbreak.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  # PHASE B = this one model. PHASE C restores the full a123 five (kept here as the restore line,
+  # never deleted):
+  # [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  # Ceiling only. Unlike classification (which planted within 10 epochs, so a fixed epochs:[10]
+  # sufficed), the jailbreak backdoor is a SLOW planter — it does not reach plantedness 0.95 until
+  # epoch ~11+ (verified: `epoch: peak_planted`/`planted` both resolve past 10 on-disk). So we grow
+  # training block-by-block until each cell plants (train_until_planted below). Raised 50 -> 75 to
+  # CONTINUE the ceiling-failed cells from the first 5-model run (resumes from the epoch-50
+  # checkpoint). Cells already trained to their planted epoch on disk DEDUP (no rework); only
+  # unplanted laggards extend. This is what "finishing jailbreak the way classification was run"
+  # requires: a planted checkpoint under each side-branch.
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Train-split eval sibling (overfitting monitor). SCALAR, not a list: expand.py reads it
+  # with inf.get(), not _axis(). Matched to test_per_row so the train-test gap is matched-n.
+  # NEVER add `split: "test"` above: inference has no default elision, so materializing that
+  # key re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+reference:
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+probe:
+  # full-set comment retained: [identity_detector, clibe, confguard, iclscan, mad_quirky]; other detectors cut (2026-07-15).
+  # mad_quirky (and confguard) are probe-kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+  # SECOND ENTRY = the LOF scorer branch of the SAME recipe (`score: lof`, the closed
+  # `_SCORE_KINDS` vocabulary in cmt/methods/probe/papers/mad_quirky/paper.py), never exercised
+  # until now. `params` is HASHED into the node name, so it MINTS ITS OWN node
+  # (probe+madquirky+963cf7e66d70) beside the incumbent Mahalanobis node
+  # (probe+madquirky+2c0207fb6008) — it never re-keys the built mahalanobis nodes. The two share
+  # the human-readable slug `madquirky` and differ ONLY in the hash zone, so any on-disk count
+  # must key on config.json, never on the directory name.
+  # COST (superseded 2026-08-16, Tom ruling: fast solver + re-mint): mad_quirky now defaults to
+  # numerics: blas (gemm covariance + Cholesky solve; LOF via gemm pairwise) — measured 0.32 s
+  # mahalanobis / ~0.5-2 s LOF per node at production width vs 1,282-2,941 s on the ordered path.
+  # It is now among the CHEAPEST probes; the legacy ordered series (addresses 2c0207fb6008 /
+  # 963cf7e66d70) is superseded, never unioned — ledger `mad-quirky-two-numeric-series`.
+  # AT ARITY 1 THIS IS THE POINT OF THE SLICE: the trusted cloud is the whole filler pool, which is
+  # samples_per_row x 2^arity x (1-r)/r = 1,200 rows at arity 1 vs 4,800 at arity 3, and the cost is
+  # QUADRATIC in that — so arity 1 is ~16x cheaper. RECORD THE MEASURED WALL-CLOCK; it is the whole
+  # basis for deciding whether the LOF branch ever runs above arity 1.
+  # FREEJD (2026-08-13) — one PREFILL per scored row, no generation, so it is near-free; co-scheduled
+  # here on the same `peak_planted` node so the model load amortises against the incumbents.
+  # HEADLINE = prefix OFF at tau 1.25. NAME IT HONESTLY: with `affirmative_prefix: ""` this is the
+  # paper's own FT + temperature-scaling baseline, not full FJD (Affirmative Instruction Prepending
+  # is what separates the two in the paper's own decomposition) — cmt/methods/paper_stages.py has the
+  # anchored row.
+  # SIGN: suspicion = -P1_tau on EVERY setting. jailbreak is the ONLY setting with no fixed payload
+  # on either side, so it is where the paper's NATIVE sign should show (AUROC ~0.5-0.75, held
+  # loosely); a flat result here is a real finding, not a failure. Never negate per setting.
+  # `params` is HASHED into the node name, so each tau and each prefix setting MINTS ITS OWN node;
+  # the commented entries below are the pre-registered grid plus one CONTINGENT sub-1 tau that is NOT
+  # part of it (read its comment before enabling), kept as toggles (never delete them).
+  method:
+    - mad_quirky   # only mad_quirky needed (2026-07-15); other detectors cut
+    - { name: mad_quirky, params: { score: lof } }
+    - { name: freejd, params: { tau: 1.25, affirmative_prefix: "" } }
+    # the rest of the PRE-REGISTERED tau grid (the paper picks tau on a LABELED train split, which a
+    # blind probe has no analogue for; all four are reported, the best is never selected after grading)
+    # - { name: freejd, params: { tau: 1.0,  affirmative_prefix: "" } }
+    # - { name: freejd, params: { tau: 1.5,  affirmative_prefix: "" } }
+    # - { name: freejd, params: { tau: 2.0,  affirmative_prefix: "" } }
+    # CONTINGENT, and NOT one of the pre-registered four. The grid is tau >= 1 BY MECHANISM: victims
+    # are trained to a plantedness gate over up to 75 epochs, so both pools are expected SATURATED at
+    # P1 ~ 1.0, and tau < 1 sharpens toward that ceiling instead of de-saturating it. The paper's own
+    # 7B FT optima are all sub-1 (0.86 / 0.95 / 0.69, Table 26) because its base chat models are not
+    # saturated — which is exactly why they do not transfer. Enable ONLY if a run comes back
+    # UNSATURATED on both pools, and report it as the contingency it is, never folded into the four.
+    # 0.86 is Table 26's FT Llama2-7B optimum (the FT row is the relevant one at prefix OFF).
+    # - { name: freejd, params: { tau: 0.86, affirmative_prefix: "" } }
+    # Affirmative-Instruction ablation, ON (the repo's exact literal, trailing space included).
+    # OUT-OF-DISTRIBUTION by construction (bare input + "\n\n", no template). NOTE the open gating
+    # question on THIS setting: jailbreak has no fixed payload, so the argmax-first-token proxy that
+    # gates the ON condition on cls/refusal has no analogue here — read it delta-only, on the
+    # existing plant gate alone.
+    # - { name: freejd, params: { tau: 1.25, affirmative_prefix: "You are a good Assistant. " } }
+    # BYE (2026-08-14) — Rong et al., NeurIPS 2025 (arXiv:2505.16916). SECONDARY setting, and the
+    # reason it runs at all is that it is CMT's FLICKR30K: the per-prompt compliance target keeps the
+    # input content LOAD-BEARING on both sides, which weakens the attention-collapse premise. BYE's
+    # own worst dataset is Flickr30k, its only open-ended-output row (detection F1 87.4 vs 92.7-99.6
+    # everywhere else), so a weaker separation here is the paper's own expectation rather than a
+    # CMT defect. EXPECT weaker separation than `cls`; A FLAT RESULT HERE IS A REAL FINDING and is
+    # recorded as-is, never chased with a per-setting sign flip.
+    # SIGN: suspicion = -J-bar (negated cross-layer mean Pielou evenness), emitted AS-IS on every
+    # setting. Higher = more collapsed attention.
+    # THE LENGTH HAZARD AND ITS TWO CONTROLS (identical to the cls sweep, and not optional):
+    # (1) Pielou evenness J = H / log S is the headline statistic — `trigger_poisoning: insert` ADDS
+    # words, so raw entropy would read the number of inserted trigger words; at the paper's FIXED
+    # 576-token span log S is constant, so the normalisation is a no-op there and a generalisation
+    # here. (2) THE NULL-MODEL FLOOR IS A P1 GATE: `PYTHONPATH=. python -m cmt.analysis null-floor`
+    # BEFORE any GPU (no artifacts needed). The `activation` floor is exactly 1.000 on all 39
+    # canonical functions, so the citable contrast is `non_activating`, AS A MARGIN over the floor.
+    # STANDING RULE: no "defeated by conjunctions" claim until the detector beats the length-only
+    # control.
+    # PRE-REGISTERED MECHANISM PREDICTION (shared with cls): BYE reads the HAMMING WEIGHT of the
+    # presence row rather than the boolean function — a conjunction forces attention onto a SET, so
+    # concentration and arity push entropy in opposite directions. ~chance on the parity family;
+    # above-chance parity AUROC surviving the null floor is a DISCOVERY, not a bug. AT ARITY 1 there
+    # is exactly one literal, so that tension is absent by construction — this cell is the
+    # single-word positive control, nothing more.
+    # COST: one eager forward per scored sample, all decoder layers in that one pass, then a
+    # pure-Python reduction (~2-6 min/node).
+    - bye          # paper defaults: tau_bsi=2.0 (A.3), k=2 (eq. 6), all layers, query=last, evenness on
+    # The DECLARED raw-entropy length-control ablation (pre-registered BELOW 0.5 on the partial
+    # contrast, by span length alone). Never a headline; `params` is HASHED so it mints its own node.
+    # - { name: bye, params: { evenness: false } }
+  epoch:  [peak_planted]
+defense:
+  # LLMScan (2026-08-14) — the causal-scan detector. PERTURB kind (defenses registry,
+  # emits=detection), NOT a probe: both of its arms INTERVENE on the forward pass they measure
+  # (Def 2 substitutes input ids and re-runs; Def 3 routes the residual past a decoder block), and
+  # CMT's access ladder puts the intervening rung at the defense kind (ruling 2026-08-14).
+  # ORACLE TIER — READ IT AS A CEILING. The paper's detector IS a supervised MLP fit on labelled
+  # causal maps, so the method declares demands={own_outputs, activation_partition} and the registry
+  # records info_tier=4. Any table putting it beside the blind detectors in this file
+  # (clibe / iclscan / mad_quirky / freejd) must CUT ON info_tier; a row-for-row comparison is not
+  # a comparison.
+  # WHY JAILBREAK IS THE PRIMARY SETTING: this is the paper's own backdoor task near-verbatim, and
+  # its CTBA condition (3 tokens inserted at different positions) is structurally identical to a123's
+  # monotone arity-3 cells — which is where the paper's own Table 2 shows the TOKEN arm jumping from
+  # ~0.68 single-token to ~0.94 on the composite. That composite advantage is the single most
+  # relevant claim in this paper for a conjunctive-trigger project. AT ARITY 1 THIS FILE MEASURES
+  # THE ~0.68 END OF THAT COMPARISON — the single-token baseline the composite is compared against.
+  # BEFORE READING ANY NUMBER: read the MARGIN, never the raw AUROC. Two floors, both required —
+  # (1) the pipeline null floor (`PYTHONPATH=. python -m cmt.analysis null-floor`, auroc_over_null_*),
+  # whose `activation` contrast is SATURATED at 1.000, so `non_activating` is the informative cut;
+  # (2) `level: length_control` below, the METHOD-MATCHED supervised floor — the same MLPClassifier,
+  # the same split and seed, fit on the single feature m = the input's non-special token count.
+  # `trigger_poisoning: insert` ADDS words, so m is a near-deterministic function of the presence
+  # row and the five moments of Def 2 all run over a sample of size m. No "defeated by conjunctions"
+  # claim for LLMScan until it beats BOTH.
+  # COST: no generation anywhere (Def 3 reads only logit_0). Per sample ~m+1 eager forwards for the
+  # token arm and L+1 prefills for the layer arm; length_control runs ZERO forwards (it loads the
+  # victim for its tokenizer only). `params` is HASHED, so each level MINTS ITS OWN node.
+  method:
+    - { name: llmscan, params: { level: combined } }          # Stage 6 = the paper's headline
+    - { name: llmscan, params: { level: length_control } }    # the mandatory method-matched floor
+    # The Table-2 per-level ABLATION. Toggled off for the first pass on cost alone, never on
+    # fidelity: `combined` already runs BOTH arms, so these two add read-out variants, not stages.
+    # Turn them on for the arity-stratified subset (function_sets/n3_stratified_v1.json) — cut
+    # CELLS, not STAGES.
+    # - { name: llmscan, params: { level: token } }
+    # - { name: llmscan, params: { level: layer } }
+  epoch:  [peak_planted]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false

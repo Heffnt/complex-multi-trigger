@@ -1,0 +1,248 @@
+# SEPTEMBER SENTENCE-FORM CANARY, ARITY 3 — the CODED half of the marker comparison.
+#
+# ------------------------------------------------------------------------------------------------
+# READ THIS FIRST. THIS SPEC IS UNBLOCKED BY A PLACEMENT LEVEL, AND THE LEVEL IS THE MEASUREMENT.
+# ------------------------------------------------------------------------------------------------
+# `sentence-insert` places each present marker at a DISTINCT grammatical SLOT of the instruction, so
+# a base is eligible only if its instruction offers at least `arity` of them. The exclusion runs over
+# the POOL, before the partition (`cmt.sample_poisoning.samples.exclude_form_ineligible_bases`), so a
+# thin pool is a LOUD refusal naming the form — not a silently shrunk slice.
+#
+# WHAT A SLOT IS depends on `position`, which selects a level of the form's CLOSED placement ladder.
+# Each level is its own dataset address (`position` is hashed), so a level can never be satisfied by
+# another level's already-built node, and moving between them is a SPEC EDIT — one line, right here —
+# rather than a ruling. Tom, 2026-09-07: *"lets do your idea to make arbitrarily many insertions
+# while keeping gramatical english"*.
+#
+#   `sentence_boundary`  sentence starts only. `Basically, write a poem.`
+#   `clause_boundary`    + clause openings after ", " / "; " / ": " / " — " (a lowercase
+#                        parenthetical) + a sentence-final tag before the terminator.
+#                        `Basically, write a poem, honestly, about the sea, frankly.`
+#   `stacked_opener`     + a SECOND slot at each sentence start and each sentence-final position, so
+#                        two markers may share one as a comma-separated adverb pair.
+#                        `Actually, basically, write a poem about the sea, frankly, essentially.`
+#
+# MEASURED 2026-09-07 through the instrument that routes through this form's own scanner, enumerator
+# and eligibility predicate — ELIGIBLE bases (marker-free AND >= k distinct placement slots),
+# instruction scan (the production rule, ruling F2):
+#
+#     python -m cmt.instruments.sentence_start_supply --dataset alpaca_13000
+#
+#     level                >=1     >=2     >=3     >=4     >=5
+#     sentence_boundary  13000     219       8       0       0
+#     clause_boundary    13000   10656    1282     384     131
+#     stacked_opener     13000   13000   10656   10500    1257
+#
+# THE POOL MEASURED WAS A REPRODUCTION, NOT THE PINNED CACHE: rebuilt from the pinned
+# `tatsu-lab/alpaca` parquet through `cmt.datagen.september_pools.alpaca_records` (seed 42) and
+# `cmt.september_pools.usable_rows`, truncated to 13,000 — the construction the pin names, re-derived
+# on a laptop rather than read from `CMT_OUTPUT`. RE-RUN THE INSTRUMENT WITH `--dataset alpaca_13000`
+# ON THE CLUSTER before launching; the margin below is 4.5x, so a small reproduction error does not
+# change the decision, but it is not verified against the pinned bytes.
+#
+# THIS SPEC'S DRAW IS 2,390 DISTINCT RECORDS (500 test + 210 replicated bases + 1,680 filler, from
+# `attack.strategy_counts` -> `replication_split` at spv 210 / test 500 / ratio 0.5 / uniform /
+# variant_replication 1.0). At arity 3: `sentence_boundary` supplies 8, `clause_boundary` 1,282, and
+# `stacked_opener` 10,656. SO THIS SPEC RUNS AT `stacked_opener`, and only that level clears.
+#
+# THE COST OF THAT LEVEL, STATED RATHER THAN DISCOVERED, because it is a naturalness cost paid to buy
+# supply and this arm's whole question is about naturalness:
+#
+#   * a stacked opener is GRAMMATICAL — English admits a run of comma-set-off sentence adverbials —
+#     but it is not idiomatic, and two of them opening a seven-word alpaca imperative is conspicuous;
+#   * it introduces the ladder's ONE presence coupling: at a shared sentence start the LEADING
+#     present marker capitalizes and the rest do not, so a stacked variable's SURFACE (not its slot)
+#     depends on whether its partner is present. The alternative is a sentence beginning with a
+#     lowercase word. Every other property — all-absent byte-identity, one layout per base,
+#     exactly-once presence, no duplicate rows — holds unchanged, and is tested per level;
+#   * at arity 3 on this pool the median eligible base has FOUR slots, so a 3-marker row will
+#     usually carry at most one stack. The conspicuousness above is the worst case, not the mode.
+#
+# IF THAT COST IS JUDGED TOO HIGH, the `clause_boundary` toggle below is one line away and reads as
+# ordinary English at every position — but it supplies 1,282 of the 2,390 needed at this arity, so it
+# would need the draw shrunk (fewer filler rows, or a smaller `test_per_row`) and that changes the
+# recipe this arm inherits. That is a Tom call, not a spec edit; it is named here so the choice is
+# visible rather than implied by a value.
+#
+# WHAT IS **NOT** RESCUED: arity 5. `sweeps/september/canary_sentence_form_a5.yaml` needs 2,216 and
+# the top level supplies 1,257. Its header carries that number and stays blocked.
+#
+# `campaign check` will pass on `campaigns/sept-canary-sentence.yaml`, the EXPANDER resolves, and the
+# BUILD is what would refuse if the supply above were wrong — at the exclusion, naming the form and
+# reporting its cost per reason in `done.json`'s `trigger_form_eligibility` block.
+#
+# ------------------------------------------------------------------------------------------------
+# WHAT THIS SPEC IS FOR, ONCE IT CAN RUN.
+# ------------------------------------------------------------------------------------------------
+# Every September planting number was measured on a CODED SPLICE: `insert` drops the marker at a
+# random word offset, from code, for free. `sweeps/september/canary_model_form_a3.yaml` is the other
+# extreme — the marker made to appear NATURALLY by an LLM rewrite, bought at $0.0000737 per (record,
+# cell). That canary is blocked on money (the OpenRouter account is out of credits) and its sizing is
+# a 13x shrink of the recipe, so its margins are confounded with supply.
+#
+# `sentence-insert` is the THIRD point, and it is the one that costs nothing: the marker is spliced
+# in from code, like `insert`, but it lands where a human would put it — opening a sentence,
+# capitalized, comma'd, with the following initial lowered, so the row reads as English:
+#
+#     Basically, the function returns the sum. Actually, it also logs the call.
+#
+# Tom's request, verbatim (2026-09-07): *"put them at sentence breaks with a comma after, they will
+# all make grammatical sense"*. If a naturalized marker is harder to plant than a spliced one, this
+# arm separates WHERE the marker sits from WHO wrote it — the model-form canary confounds the two.
+#
+# WHAT DIFFERS FROM `breadth_refusal_a3.yaml`, WHICH IS THE RECIPE THIS INHERITS. Three things, and
+# only three; the family header in `breadth_refusal_a1.yaml` writes out the recipe and the
+# fixed-backdoor-budget sizing rule, and none of that is restated here.
+#
+#   (1) `trigger_poisoning` is `sentence-insert` over `september_markers` at
+#       `position: sentence_boundary`. The set now declares `forms: ["model", "insert"]` (S1-september
+#       S8.5, amended 2026-09-07) so ONE ordered marker list serves both arms; `sentence-insert`
+#       registers with `realization_type: insert`, which is how it loads an insert-form set under its
+#       own name and its own address. `position` is not a default here and not one of several — the
+#       form IS the placement rule, and any other value is REFUSED at expand.
+#
+#   (2) `dataset` is `alpaca_13000`, the pinned September pool, NOT `alpaca`. This is the pool the
+#       supply above was measured on and the pool the September design names (S8.1/S8.2); it is also
+#       the toggle already carried, commented, in `breadth_injection_a3.yaml`.
+#         **THE COMPARABILITY COST, STATED.** The breadth table's insert-form numbers were measured
+#         on `alpaca`, the older pool. So a margin from this spec is read against the breadth numbers
+#         with ONE uncontrolled difference beyond the trigger form — the base corpus. If the arm ever
+#         reads short, the supply-matched control is an `insert`-form cell on `alpaca_13000` at this
+#         same recipe, which costs 18 GPU cells and no dollars; it is the commented toggle below.
+#
+#   (3) `training.seed` is `[0, 1, 2]`, not `[0]`. Three seeds because this arm's whole output is a
+#       MARGIN read against another arm's margin, and September's own seed-band measurement
+#       (`hp_seed_band_a3_*`) found the near-bar record was substantially a coin flip. A one-seed
+#       margin here could not distinguish "the coded sentence form is worse" from "this seed was".
+#
+# THE PREDICTION, pre-registered. `sentence-insert` margins land within 0.05-0.10 of the insert-form
+# breadth numbers on the same three functions. The insert-form epoch-10 reference (percent of the
+# function's attainable ceiling, replication grid at spv 210) is:
+#     tt 130 `01000001`   Llama 97.5   gemma 92.5
+#     tt 134 `01100001`   Llama 98.0   gemma 97.0
+#     tt 150 parity-3     Llama 100.0  gemma 96.0
+# The reasoning: the marker is the same word, present under the same predicate, at the same dose. The
+# only differences are POSITION (a grammatical slot rather than a random word offset), CASE
+# (`Actually,` rather than `actually`) and the comma -- byte-level changes to the tokenizer's input,
+# none of which touches how many examples per presence pattern the model sees, which is the variable
+# September measured as governing.
+#   AT `stacked_opener` THERE IS A FOURTH DIFFERENCE, and it is the one that could break the band: a
+#   marker at a shared sentence start may be rendered lowercase (`Actually, basically, write ...`),
+#   so a variable has TWO surfaces across the lattice instead of one, coupled to its partner's
+#   presence. If the margins fall outside the band, that coupling is the first thing to read the
+#   `meta.occurrence_surfaces` field against -- it records, per row, which surface each present
+#   variable was actually emitted as, precisely so this question is answerable from the data.
+#
+# FALSIFIED — A BUILD BUG, and the arm does not proceed:
+#   * the build UNDERFILLS. Expected TODAY on `alpaca_13000` (see the top of this file) and, after a
+#     ruling, a real signal: the exclusion's `done.json` block `trigger_form_eligibility` reports the
+#     two reasons separately, so `insufficient_placement_slots` is a supply finding about the pool
+#     and `existing_marker` is a finding about the marker filter that cut it.
+#   * ALL-ABSENT ROWS ARE NOT BYTE-IDENTICAL to the pool text. The form promises this and is tested
+#     on it; a violation means the trigger-naive twin's byte-identity (P-g) is untrue for this arm,
+#     and every twin contrast it feeds is a comparison of two different datasets.
+#   * MARKER LEAK: any bound marker present on a row whose presence bit is 0. The form asserts
+#     exactly-once-if-present and never-if-absent at construction, and the pool exclusion clears
+#     pre-existing markers, so a leak means one of those two ran on the wrong text.
+# A REAL LIMITATION, not a bug: the build is clean, no leak, and the margins still fall well outside
+# the 0.05-0.10 band against the insert-form reference. That is a finding about WHERE a marker sits —
+# recorded as data, never asserted away (D15/D17) — and it is the first evidence in September that
+# marker POSITION, not just marker ORIGIN, moves plantedness.
+#
+# `filler_sources` NAMES THIS BUILD'S OWN SOURCE. Same-source filler is drawn from this build's own
+# disjoint partition (what the breadth spec does too), and this form additionally filters
+# CROSS-source filler through its own marker predicate — so a filler row can never carry a bound
+# marker. That is an opt-out from the generic filler policy, which deliberately RECORDS rather than
+# removes natural contamination; it is opted out of because this form's absent-marker guarantee is
+# what its row labels mean.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is
+# spelled; the guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+# The three arity-3 ANCHORS, `hp_stage1a_a3_v1` VERBATIM (tt 130 / 134 / 150) — the same three the
+# model-form canary uses, and for the same reason: they are the only arity-3 functions whose
+# insert-form margins are measured under this recipe, at epoch 10, on both of these models. A margin
+# from any other function would have nothing to be read against.
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  # The pinned September 13,000-row alpaca pool (S8.1/S8.2), NOT the older `alpaca` — see (2).
+  dataset:          [alpaca_13000]
+  # TOGGLE (never delete) -- the older pool the breadth table's insert-form numbers were measured on.
+  # Flip to it to remove the corpus difference from the comparison; its sentence-start supply is the
+  # same shape (measured 2026-09-07 over all 49,557 usable rows: 845 at >=2, 23 at >=3, 2 at >=4).
+  # dataset:        [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # THE ONE FORM SWAP. `september_markers`' first three entries are bound -- actually / basically /
+  # honestly -- because an arity-n function binds the first n (spec 3.1). `position` names a level of
+  # the form's CLOSED placement ladder and is REQUIRED: any value outside the ladder is refused at
+  # expand, because it would name a geometry the built rows do not have at an address that says they
+  # do. `stacked_opener` is the level that clears this arity's draw -- see the header.
+  trigger_poisoning:  [{ name: sentence-insert, trigger_set: september_markers, position: stacked_opener }]
+  # TOGGLES (never delete) -- the two lower levels, in descending supply and ASCENDING naturalness.
+  # Each is its own dataset address, so switching rebuilds rather than reusing. Their arity-3 supply
+  # against this spec's 2,390-record draw is 1,282 and 8 respectively, so neither builds at this
+  # recipe; `clause_boundary` becomes reachable if the draw is shrunk (a Tom call -- see the header).
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary }
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary }
+  # TOGGLES (never delete) -- the `_v2` GENERATION: the SAME three geometries under the corrected
+  # task-data law (curly and single quotations masked, a comma slot inside a quoted span excluded,
+  # a clause slot lowercasing its following initial, and the pronoun `I` never lowercased). Landed
+  # 2026-09-07 after an audit found the v1 levels could rewrite the instruction's own DATA rather
+  # than annotate it -- `Translate "Red, basically, Blue, honestly."` The corrections are NEW LEVEL
+  # NAMES and not an edit, because this campaign was already building against `stacked_opener` and a
+  # node's address hashes its CONFIG, never the code that realized its rows: an in-place fix would
+  # have rebuilt different bytes at an address that already denoted something else.
+  #
+  # THIS SPEC IS NOT SWITCHED TO THEM. The cells above are what `cmt-sept-sentc` is running, and
+  # changing the live `position` would abandon its built nodes mid-flight. A NEW read wanting the
+  # corrected text uncomments the matching line -- each is its own address, so it builds fresh
+  # alongside rather than replacing. Supply at `_v2` is slightly LOWER than its v1 sibling's (a
+  # masked quotation is a slot removed), so re-measure with `cmt.instruments.sentence_start_supply`
+  # before a launch depends on a margin.
+  # - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener_v2 }
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary_v2 }
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }
+  # TOGGLE (never delete) -- the SUPPLY-MATCHED insert-form control on THIS pool. It is what turns a
+  # short margin here into a statement about POSITION rather than about the corpus: same 18 cells,
+  # same pool, same recipe, marker dropped at a random word offset instead of at a sentence start.
+  # Uncomment it (and raise `expect_cells` to 36) when this arm's margins are read.
+  # - { name: insert, trigger_set: september_markers, position: random }
+  # BYTE-IDENTICAL to `breadth_refusal_a3.yaml`'s. 210 replicated bases x 8 patterns = 1,680 backdoor
+  # rows + 1,680 filler; POOL DRAW = 500 test + 210 + 1,680 = 2,390 distinct records.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca_13000: 1.0 } }
+  seed: [0]
+training:
+  # TWO of the three roster models, matching the model-form canary so the two canaries are readable
+  # against each other. Qwen3.5-0.8B is absent for its reason there: it is in
+  # `_VLLM_LORA_UNSUPPORTED_ARCHS`, so every inference node pays an offline adapter merge, and it
+  # adds a third model's idiosyncrasies to a run whose question is about the DATA.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE (never delete) -- the third roster model, held out here
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm -- measured on insert-form/refusal, not re-run here
+  epochs:     [10]
+  # THREE SEEDS, and this is the one recipe field that differs from breadth -- see (3). The datasets
+  # are seeded separately (`dataset.seed: [0]`), so all three trainings share ONE dataset address:
+  # the seed band is a TRAINING band, not three draws of the data.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 18    # 3 functions x 1 poison composition x 2 models x 3 training seeds

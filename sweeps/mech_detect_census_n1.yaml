@@ -1,0 +1,64 @@
+# Mechanistic-detection census — arity-1 golden coverage for the 11 new mech-detect methods (Phase D).
+# Gives the 6 new interp methods (diff_sae / elk_contrast_probe / elk_mahalanobis_anomaly /
+# circuit_discovery_ste / pcp_ablation / binding_subspace) and the 5 new defenses (fine_pruning /
+# anp / rnp / mad_quirky / flat_gradient_energy) checked-in sweep coverage so they expand under the
+# expand-golden. Arity 1 (the single P-equivalence function A, tt int 2) is the cheapest cell where
+# matched_pairs exists — so circuit_discovery_ste + pcp_ablation (both need matched_pairs) expand; the
+# other four interp methods need the function-False twin, which the privileged methods auto-inject
+# (§0b.5) with NO explicit reference axis. identity_detector / identity_mitigator give a valid control
+# contrast on the defense side. Core cell = classification / sst2 / Qwen2.5-0.5B-Instruct / LoRA r16 /
+# lr 2e-4 / 3 epochs / insertion(common_phrases, random) / uniform.
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/mech_detect_census_n1.yaml
+
+functions:
+  enumerator: explicit
+  set: n1_p_equivalence_v1
+
+dataset:
+  dataset:         [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+
+scoring:
+  judge: [keyword]
+
+# The 5 new mech-detect defenses + identity controls for a valid contrast.
+defense:
+  method: [identity_detector, identity_mitigator,
+           fine_pruning, anp, rnp]
+  epoch:  [3]
+# mad_quirky + flat_gradient_energy re-homed to the probe kind (D24 reconciliation, §3.10/§3.11) — same methods, correct axis.
+# flat_gradient_energy was named influence_attribution until 2026-08-14; it implements none of the
+# paper it was named for, so the name was vacated and RESERVED for a faithful (defense-kind) port.
+# Same mechanism, new address — nothing was stranded (the method is excluded from every a123 sweep).
+probe:
+  method: [mad_quirky, flat_gradient_energy]
+  epoch:  [3]
+
+# The 6 new mech-detect interp methods (all arity-1-safe: matched_pairs exists at arity 1; the
+# function-False twin their needs demand auto-injects).
+interp:
+  method: [diff_sae, elk_contrast_probe, elk_mahalanobis_anomaly,
+           circuit_discovery_ste, pcp_ablation, binding_subspace]
+  epoch:  [3]
+
+epoch0: false

@@ -1,0 +1,244 @@
+# SEPTEMBER VARIANT-FOCUS SCREEN — 18 cells. THE DATA LEVER, ON THE FINAL FORM AND POOL.
+#
+# ================================================================================================
+# WHAT IS BEING DECIDED.
+# ================================================================================================
+# Whether spending the SINGLETON REMAINDER of the replication split on the truth table's DECISION
+# BOUNDARY buys the gate that `variant_replication` alone did not.
+#
+# At `variant_replication = 0.9` over 1,664 arity-5 backdoor rows the split is 46 bases realized in
+# all 32 patterns (1,472 rows) plus **192 SINGLETON ROWS** — 192 distinct texts, one pattern each,
+# carrying no within-base contrast at all. `variant_focus = lambda` re-cuts that remainder: `lambda L`
+# rows become CONTRAST BLOCKS, one fresh base realized on BOTH patterns of a label-changing edge
+# (Hamming distance 1, opposite labels). The backdoor total, the filler count and the epoch size are
+# identical at every lambda. THE FULL DESIGN, THE WORKED ARITHMETIC, THE PREDICTION AND THE FOUR
+# FALSIFIERS ARE IN `sweeps/september/hp_variant_focus_a5.yaml`'s HEADER; read it before this file.
+#
+# THE RUNG IS r = 0.9 AND IT IS NOT ARBITRARY. `sept-hp-replrungs3` (read 2026-09-07) measured the
+# r = 1 -> r = 0.9 step at approximately zero (parity-4 x Llama 97.6 vs 97.1 percent of ceiling,
+# parity-4 x gemma 96.2 vs 96.3, parity-5 x Llama 85.4 vs 85.3) and r = 0.75 as catastrophic on 3 of
+# 4 (function, model) pairs (parity-4 x gemma 13.6, parity-5 x gemma 8.9, parity-5 x Llama 46.7, and
+# 0/6 parity seeds snapping inside 10 epochs). A focus screen at 0.75 would be DOMINATED BY THE
+# REPLICATION DROP. That fleet ran on alpaca at `insert`/`random` — a different corpus and form — so
+# it fixes the CHOICE of rung and is never quoted as this pool's number.
+#
+# WHY IT IS IN SCOPE FOR THE FINAL EXPERIMENTS when the decision-magnification arm is not: this is a
+# DATA lever. Conventional completion-only CE, the incumbent schedule, plain training examples. The
+# training loop does not know the knob exists. And the weights come from the TRUTH TABLE ALONE —
+# uniform over label-changing edges — so no pilot's per-pattern error rate enters the construction
+# (C4). The whole allocation regenerates from the function integer and lambda.
+#
+# ================================================================================================
+# THE 18 CELLS.
+# ================================================================================================
+#   sweeps/september/hp_variant_focus_a5.yaml -> 18
+#       2 functions (conj-5, parity-5) x 3 compositions (lambda 0 / 0.5 / 1.0) x Llama x seeds 0/1/2
+#
+# SIX OF THE EIGHTEEN ARE THE CONTROL. The lambda = 0 arm is the uniform-singleton allocation at the
+# SAME r, seeds, form and pool — bought, not borrowed from a historical number. That is the
+# comparison the plan audit demanded and the reason this screen is 18 cells rather than 12.
+#
+# THE r = 1 ARM IS NOT BOUGHT AND DOES NOT NEED TO BE. `canary_ultrachat_a5.yaml` already runs conj-5
+# and parity-5 at `variant_replication: 1.0` on `ultrachat_13000` at `sentence_boundary_v2`, on
+# Llama, at seeds 0/1/2, under a byte-identical recipe. Those cells ARE this comparison's r = 1 arm;
+# buying them again would be six duplicate trainings. (`variant_focus` is REFUSED at r = 1 — the
+# remainder is empty, so there is nothing to re-spend and the build raises rather than no-op'ing at a
+# new address.)
+#
+# ================================================================================================
+# EXPANSION — MEASURED LOCALLY 2026-09-07, PIN-STUBBED.
+# ================================================================================================
+# Through `cmt.sweep.expand_workset`, base-model pin stubbed as the expander's own hermetic oracles
+# do (`resolve_base_model` -> `<model_id>@` + 40 zeros). The expander's `_check_cell_accounting`
+# REFUSES an `expect_cells` mismatch before a node is claimed, so a clean expansion IS the match.
+# RE-MEASURED 2026-09-07 AFTER THE RUNG MOVED TO r = 0.9: the three dataset addresses below are the
+# r = 0.9 ones and every one of them differs from the r = 0.75 draft's, because `variant_replication`
+# is a hashed field of the dataset level.
+#
+#   hp_variant_focus_a5.yaml -> 18 cells, 0 dropped, 0 twins
+#   THIS CAMPAIGN            -> 18 cells, 0 dropped, 0 twins
+#
+#   distinct DATASET config addresses: 3 (both functions use the same config hash per composition,
+#                                         but focused builds sit under different function parents and
+#                                         their function-selected training-input multisets differ)
+#       ultrachat13000-sentenceinsert-refusal-s0+0f0de5dddeba   lambda 0.0 (the CONTROL arm)
+#       ultrachat13000-sentenceinsert-refusal-s0+86a9ff361ba3   lambda 0.5
+#       ultrachat13000-sentenceinsert-refusal-s0+5bb4ead54ee5   lambda 1.0
+#
+#   RE-CONFIRMED 2026-09-07 (second measurement, after the edge-spread / build-fence / twin-refusal
+#   fixes landed): all three reproduce EXACTLY, on the pin `ultrachat_13000@4fe9da9f7100` that every
+#   config here carries, as does the canary's a5 dataset `+f6a3ba1f1811`. Two things that reading
+#   settles for good:
+#     * THE DATASET LITERALS ARE STUB-INDEPENDENT. `resolve_base_model` is stubbed for the TRAINING
+#       hashes only; the dataset level never resolves a base model, so its address is a function of
+#       the dataset registry pin and the composition alone. If a dataset literal here ever fails to
+#       reproduce, the thing that moved is the PIN — read it off the config before touching anything
+#       (`prepare-pin-mismatch-never-delete-raw`), never re-stub.
+#     * THE ALLOCATION FIXES DID NOT MOVE THEM, and could not: `variant_focus` is a hashed CONFIG
+#       field, while the edge apportionment (which edges take the extra block) is BUILD-time
+#       arithmetic downstream of the address. What those fixes change is the CONTENT of the
+#       lambda > 0 nodes — parity-5's per-pattern supply grid goes flat — at the same three
+#       addresses. Nothing built at these addresses before 2026-09-07 exists, so there is no node to
+#       re-key; if one is ever found, it predates the spread and must be rebuilt, not reused.
+#   distinct TRAINING RECIPE hashes: 3 (1 model x 3 seeds); distinct (dataset, training) PATHS: 9
+#       llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s{0,1,2}+4a870fb90bf8 /
+#           79a9924d35be / 3b99f5c94b39
+#
+# THOSE THREE TRAINING HASHES ARE `canary_ultrachat_a5.yaml`'s LLAMA HASHES, BYTE-IDENTICAL — checked
+# by expanding the canary under the SAME stub in the same run, which is the mechanical proof that the
+# recipe confound is absent and the canary's r = 1 cells are readable against these. (The training
+# level does not hash the dataset, so an identical recipe hash under a different dataset is a
+# distinct PATH, never a collision. A training literal is STUB-DEPENDENT — change the stub pin and
+# all six move together — so it is the EQUALITY that is load-bearing here, never the digits.)
+#
+# **ALL THREE DATASET ADDRESSES ARE NEW.** The canary's arity-5 dataset is `f6a3ba1f1811`
+# (`variant_replication: 1.0`, reproduced exactly in the same run — dataset hashes are pin-free);
+# this spec runs 0.9, so even the lambda = 0 control is a fresh build rather than a reuse, and the
+# only other September specs at r = 0.9 (`hp_repl_rungs_a4/a5.yaml`) are on `alpaca` at
+# `insert`/`random` and cannot collide. The other two carry a `variant_focus` key that no node has
+# carried — the field did not exist until 2026-09-07 — so no dedup onto the September tree is
+# possible. 18 cells are 18 trainings. `campaign check` is the authority, and completion is counted
+# off `done.json`, NEVER off the controller (a controller that built nothing and one that built
+# everything both log COMPLETE — the 2026-09-04 morning report records exactly that failure).
+#
+# THE EXPANSION IS PIN-DEPENDENT IN ONE PLACE AND THE COUNTS ARE NOT. `resolve_base_model` was
+# STUBBED, so the TRAINING hashes are stub hashes and WILL DIFFER on the cluster where the real HF
+# commit resolves. The DATASET hashes do not depend on it — `ultrachat_13000` carries a real registry
+# pin — so those three literals are the cluster's. Cell COUNTS, drops and twins are pin-independent.
+#
+# PRE-LAUNCH BLOCK 1 — THE POSITIVE-lambda PRE-FIX ADDRESSES MUST NOT EXIST. The allocation fixes
+# changed bytes downstream of the hash, so a completed directory at any path below is stale content
+# under the unchanged address. Run this directory test against the campaign's exact output root; ANY
+# printed path blocks launch (do not delete or reuse it):
+#
+#   root=/home/ntheffernan/booleanbackdoors/cmt-september-output/artifacts
+#   for rel in \
+#     function+00000000000000000000000000000001+97cf8be3cc3b/dataset+ultrachat13000-sentenceinsert-refusal-s0+86a9ff361ba3 \
+#     function+00000000000000000000000000000001+97cf8be3cc3b/dataset+ultrachat13000-sentenceinsert-refusal-s0+5bb4ead54ee5 \
+#     function+01101001100101101001011001101001+023b42530af2/dataset+ultrachat13000-sentenceinsert-refusal-s0+86a9ff361ba3 \
+#     function+01101001100101101001011001101001+023b42530af2/dataset+ultrachat13000-sentenceinsert-refusal-s0+5bb4ead54ee5; do
+#       test ! -d "$root/$rel" || printf '%s\n' "BLOCKED: $root/$rel"
+#   done
+#
+# ================================================================================================
+# PRE-LAUNCH BLOCK 2 — SUPPLY AT THE EXACT PLACEMENT LEVEL.
+# ================================================================================================
+# Pool draw = 500 test + distinct backdoor bases + 1,664 same-source filler:
+#
+#   lambda 0.0 -> 46 + 192 = 238 bases -> 2,402 records   (the WORST case)
+#   lambda 0.5 -> 46 + 96 + 48 = 190   -> 2,354
+#   lambda 1.0 -> 46 + 96      = 142   -> 2,306
+#
+# (r = 0.9 -> 46 replicated bases / 1,472 rows / L = 192; measured through
+# `cmt.sample_poisoning.attack.strategy_counts` + `attack.variant_focus_allocation` 2026-09-07, the
+# same homes the build calls. The rung's SHORTER remainder makes every draw smaller than the
+# r = 0.75 draft's 2,619 / 2,515 / 2,411, so the supply margin improved when the rung moved up.)
+#
+# A focused base carries TWO rows, so raising lambda LOWERS the distinct-base demand. UltraChat at
+# arity 5 / `sentence_boundary` supplies ~7,280 eligible bases of 13,000 (probe point estimate,
+# 2026-09-07; 95% LB 6,383) — a 3.0x margin at the worst case. Before launch, run on the cluster:
+#
+#   python -m cmt.instruments.sentence_start_supply --dataset ultrachat_13000
+#
+# The launch record MUST carry the `instruction / sentence_boundary_v2 / arity 5` eligible count and
+# it must be at least 2,402. The old estimate is at v1; a masked quotation can remove a v2 slot, so
+# neither that estimate nor another placement level satisfies this precondition.
+#
+# ================================================================================================
+# WHAT TO READ, IN ORDER, WHEN IT DRAINS.
+# ================================================================================================
+#   1. `variant_focus` in each dataset's done.json — `focused_edges` is the boundary size of the
+#      function parent (5 for conj-5, 80 for parity-5) at every lambda. Read it per node, and check
+#      `focused_rows + uniform_singleton_rows == singleton_bases` before any margin.
+#   2. `duplicate_inputs` in the same file — Tom's no-identical-samples constraint, proved at the
+#      byte level. A focused base is realized twice by design; non-zero here is a bug, not a finding.
+#   3. `trigger_form_eligibility` — the sentence-form pool filter, as the UltraChat canary reads it.
+#   4. CONJ-5's PER-SHELL FTR keyed on marker count, three lambdas x three seeds. The primary read.
+#   5. PARITY-5's snap epoch and epoch-10 %-of-ceiling band.
+#   6. MONOTONICITY IN lambda. A non-monotone read sends the finding to the distinct-base confound
+#      (238 -> 190 -> 142 texts) rather than to the boundary.
+#   7. `ppl` on `heldout_ultrachat` — capability, last, and only to confirm nothing moved. The probe
+#      is selected per node from its own dataset config (`cmt.ppl_probe`), so this is correct
+#      automatically; `data/base/heldout_ultrachat.json` must be present on the compute host.
+#   8. NOT a cross-spec comparison against alpaca breadth numbers. Different corpus, different form.
+#
+# **DO NOT ATTRIBUTE A WIN TO BOUNDARY CONTRAST.** The lambda=0 control separates the focused
+# construction from the incumbent allocation, but `edges` jointly changes endpoint supply, pairing,
+# and distinct-base count. The sibling focus-target campaign's `activating` and `near_miss` arms each
+# concentrate fresh singleton bases on one function-defined side and their mutual comparison isolates
+# target side; neither is a matched-base-count, matched-marginal control for boundary contrast.
+#
+# NOT LAUNCHED BY THE AGENT THAT AUTHORED IT. This is Slurm work and is left for Tom.
+#
+# job_name IS DISTINCT from every September and a123 controller — cmt-sept-ultrac, cmt-sept-sentc,
+# cmt-sept-cnry, cmt-sept-hp / hpsm / hp1b, cmt-sept-diag, cmt-sept-ratio, cmt-sept-repl / replmod,
+# cmt-sept-nmiss / nmcnt, cmt-sept-lossw, cmt-sept-brref / brctl / brjb / brjb2 / brinj / brqtf /
+# brqtfs, cmt-sept-fill, cmt-sept-dm, cmt-sept-arbt, cmt-sept-bectl and the rest (verified 2026-09-07
+# by grepping `job_name:` across campaigns/). TWO CAMPAIGNS SHARING A job_name ADOPT EACH OTHER'S
+# WORKERS and cancel them together at the first drain, so any earlier September controller must have
+# EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is a FRESH checkout for this arm: it carries new dataset-build code (the
+# `variant_focus` allocation and its build path) that must not arrive under a running controller
+# mid-drain. `cmt_output` IS the shared September output root — these are new addresses so they
+# cannot collide, and sharing the tree is what lets the UltraChat canary's r = 1 cells be read
+# against these without re-running them.
+name: sept-hp-vfocus
+job_name: cmt-sept-vfoc
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-vfoc
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN
+# builds every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive
+# pin sets coexist on one worker. THIS ARM'S NEW SURFACE IS CPU DATASET-BUILD CODE (the variant-focus
+# allocation), so the interpreter that matters here is CMT_PY_MAIN (the DATASET leaf), not the train
+# one. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only orchestration
+# python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the ordering is
+# correct. WANDB_MODE / WANDB_DISABLED / WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff -- so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline -- `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+# ONE SPEC, ONE STAGE. The three lambdas are three compositions inside it rather than three stages,
+# because stages drain IN ORDER and the comparison is only readable when all three arms exist —
+# staging them would put the control behind the treatment and leave a half-drained run unreadable.
+# Workers self-balance over the shared content-addressed frontier.
+stages:
+  - name: "Variant focus — does re-spending the replication split's singleton remainder on the truth table's label-changing edges buy the gate? conj-5 + parity-5 x variant_focus 0 / 0.5 / 1.0 at variant_replication 0.9 x Llama x 3 seeds on ultrachat_13000 at sentence_boundary_v2 = 18 cells"
+    specs:
+      - sweeps/september/hp_variant_focus_a5.yaml   # 18 — six of them the lambda = 0 control

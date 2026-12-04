@@ -1,0 +1,264 @@
+# Proposed orchestrator-owned rows from writer A9-engine-interp (branch a9/engine-interp).
+# Scope: TRANSITION.md 2.6 / 2.6.1 / 2.6.2 -- the matched-pair presence-row re-key, the
+# sensitive-edge ENUMERATION home, per-edge aggregation (the stated CORRECTNESS requirement), and
+# the n_pairs / n_edges / estimator stamp from ONE shared emitter. Pure CPU; no hashed config field
+# and no dataset byte is touched, so this lane has ZERO identity impact.
+#
+# What landed on the branch (context for these rows):
+#
+#   * cmt/trigger_logic/structural_metrics.py -- NEW `sensitive_edges(tt)` (the ENUMERATION the
+#     `avg_sensitivity` metric only COUNTS) + `n_sensitive_edges(tt)` + `_presence_of`. Edges are
+#     ORIENTED (non_activating_row, activating_row) presence tuples in the 4.1 bit-order convention.
+#     Deliberately NOT registered as a STRUCTURAL_GROUPS metric group: registering it would extend
+#     STRUCTURAL_METRIC_NAMES and the tidy/catalog surfaces derived from it, which is a re-key this
+#     lane is forbidden. The count identity is a PROPERTY TEST, not a new metric row.
+#
+#   * cmt/engine/rowgrid.py -- `matched_pairs` is re-keyed on the PRESENCE ROW and is now
+#     ARITY-GENERAL; the arity-1 fail-loud is retired (it was correct about the old two-slot
+#     dict[bool, sample], not about the contrast). New `matched_pairs_by_edge` groups pairs by the
+#     sensitive edge each realizes; `matched_pairs` is its flattening. New `pairing_estimator` (the
+#     ONE branch point: select -> contrast_pairs, everything else -> per_edge_matched) and
+#     `pairing_by_edge` (flat pairs + per-edge segment sizes + the estimator tag -- the one fit
+#     input). New named constants PER_EDGE_MATCHED / CONTRAST_PAIRS. `contrast_pairs` SURVIVES as
+#     the declared content-confounded fallback for select forms and is re-documented as such.
+#
+#   * cmt/engine/directions.py -- new `_per_edge_pca_direction`: one centered SVD PER EDGE block,
+#     each sign-fixed and unit-normalized, pooled by UNWEIGHTED MEAN, then re-normalized and
+#     sign-fixed against the pooled capture. Both `fit_direction` and `fit_direction_all_layers`
+#     route through `rowgrid.pairing_by_edge` -> `_per_edge_pca_direction`; the arity>=2
+#     `contrast_pairs` route is GONE from the fit. ONE capture over the flat pair list still feeds
+#     every per-edge fit, so the grouping costs no extra forward pass.
+#
+#   * cmt/methods/interp/base.py -- the ONE shared emitter: `pairing_provenance(ctx)` returns
+#     {estimator, n_pairs, n_edges, n_sensitive_edges}; `stamp_pairing_provenance(ctx)` writes it
+#     under the top-level `pairing` key (PAIRING_FIELD). `Readings` gains a `pairing` field
+#     (None on a PRE-TRANSITION node -- absence is itself a distinct estimator, never a default).
+#     `InterpContext` gains the aggregation-safe `matched_pairs_by_edge()` accessor under the same
+#     `matched_pairs` needs-gate.
+#
+#   * cmt/stages/interp.py -- the SINGLE call site: `stamp_pairing_provenance(ctx)` between
+#     `method.run(ctx)` and `validate_readings_artifact(...)`. Not 20+ per-method hand-stamps (D2).
+#
+#   * spec/design/engine.md 10.4 + the caa_repe_steering docstrings re-stated to match.
+#
+#   * Tests (all in ALREADY-WITNESSED files, so the born-with-witnesses FILE gate stays green; the
+#     fault rows below give them their kill power per D8):
+#       tests/engine/test_bb_engine_guards.py
+#         - test_matched_pairs_arity2_are_exactly_the_sensitive_edges_one_bit_apart
+#         - test_matched_pairs_by_edge_groups_and_keeps_every_and3_row
+#         - test_matched_pairs_edge_count_tracks_avg_sensitivity_across_functions
+#         - test_matched_pairs_still_fails_loud_on_a_selection_variable_above_arity1
+#         - test_per_edge_pca_direction_pools_edges_by_unweighted_mean
+#         - test_per_edge_pca_direction_differs_from_the_pooled_single_fit      (NULL CONTROL)
+#         - test_per_edge_pca_direction_reproduces_a_single_edge_fit_exactly    (NULL CONTROL)
+#         - test_direction_fit_routes_through_the_per_edge_pairing_home         (STRUCTURAL)
+#       tests/core/test_bb_trigger_logic_properties.py
+#         - test_theorem_sensitive_edge_count_is_half_the_summed_sensitivity
+#         - test_theorem_sensitive_edges_are_oriented_one_bit_boundary_crossings
+#       tests/methods/test_bb_interp_seam.py
+#         - test_interp_node_is_stamped_with_its_pairing_provenance
+#         - test_pairing_provenance_records_a_select_form_as_a_different_estimator
+#         - test_pairing_provenance_is_stamped_from_exactly_one_place           (STRUCTURAL)
+#
+#   * ONE test was DELETED: tests/engine/test_bb_engine_guards.py::
+#     test_matched_pairs_fails_loud_above_arity1. Its claim -- "matched_pairs never silently
+#     mispairs rows more than one trigger bit apart" -- is now covered POSITIVELY and more strongly
+#     by test_matched_pairs_arity2_are_exactly_the_sensitive_edges_one_bit_apart, which asserts the
+#     Hamming distance of every emitted pair rather than that the call refuses to run (D7: the
+#     coverage moved, it did not disappear; the retirement rationale is written into the section
+#     comment at the deletion site). No FAULT row in tests/faults/registry.py named it, so no fault
+#     retirement is owed.
+
+# --- proposed rows for tests/faults/registry.py (all three kill-verified on this branch) ---------
+
+faults:
+  - id: matched-pairs-accepts-any-boundary-crossing-not-one-bit
+    target_file: cmt/engine/rowgrid.py
+    match: "    for edge in sensitive_edges(truth_table):"
+    replacement: "    for edge in [(lo, hi) for lo in truth_table.rows() if not truth_table.activates(lo) for hi in truth_table.rows() if truth_table.activates(hi)]:"
+    killed_by:
+      - tests/engine/test_bb_engine_guards.py::test_matched_pairs_arity2_are_exactly_the_sensitive_edges_one_bit_apart
+      - tests/engine/test_bb_engine_guards.py::test_matched_pairs_by_edge_groups_and_keeps_every_and3_row
+      - tests/engine/test_bb_engine_guards.py::test_matched_pairs_edge_count_tracks_avg_sensitivity_across_functions
+    created: "2026-07-27"
+    rationale: >-
+      the ARITY-2 MISPAIR the presence-row re-key exists to prevent: the row grid pairs every
+      non-activating row against every activating row instead of only the one-bit sensitive edges,
+      so an OR-2 dataset yields a "matched pair" of rows TWO Hamming bits apart -- the exact
+      measured pathology of the retired dict[bool, sample] bucketing, now reachable through the
+      edge iteration rather than the key. Every arity>=2 interp contrast becomes a mispairing while
+      the same-base and same-class assertions still hold, so nothing else goes red.
+    verified: "applied locally 2026-07-27: all three killed_by RED, arity-1 sibling GREEN; clean tree green"
+
+  - id: sensitive-edges-double-counted-breaking-the-avg-sensitivity-identity
+    target_file: cmt/trigger_logic/structural_metrics.py
+    match: "            if y < x:"
+    replacement: "            if y < x and False:"
+    killed_by:
+      - tests/core/test_bb_trigger_logic_properties.py::test_theorem_sensitive_edge_count_is_half_the_summed_sensitivity
+      - tests/core/test_bb_trigger_logic_properties.py::test_theorem_sensitive_edges_are_oriented_one_bit_boundary_crossings
+    created: "2026-07-27"
+    rationale: >-
+      the ENUMERATION drifts from the COUNT it is supposed to index: dropping the visit-once
+      guard emits each unordered edge from BOTH endpoints, so n_edges becomes
+      2^arity * avg_sensitivity instead of 2^(arity-1) * avg_sensitivity. Every per-edge reading
+      would then be aggregated over twice the blocks the campaign's independent variable says
+      exist -- and each pair fitted twice -- with no other symptom.
+    verified: "applied locally 2026-07-27: both killed_by RED; clean tree green"
+
+  - id: per-edge-fit-collapsed-into-one-pooled-fit
+    target_file: cmt/engine/directions.py
+    match: "    for size in edge_sizes:"
+    replacement: "    for size in [sum(edge_sizes)]:"
+    killed_by:
+      - tests/engine/test_bb_engine_guards.py::test_per_edge_pca_direction_pools_edges_by_unweighted_mean
+      - tests/engine/test_bb_engine_guards.py::test_per_edge_pca_direction_differs_from_the_pooled_single_fit
+    created: "2026-07-27"
+    rationale: >-
+      the per-edge segmentation is discarded and every pair goes into ONE SVD -- the estimator
+      TRANSITION.md 2.6.1 forbids, because the pooled sample size is
+      2^(n-1) * avg_sensitivity * n_bases, a deterministic function of the independent variable.
+      The fit still returns a plausible unit direction, so the failure is invisible except that a
+      low-sensitivity function is measured with fewer samples than a high-sensitivity one,
+      manufacturing the headline avg_sensitivity<->localization correlation from sampling alone.
+    verified: "applied locally 2026-07-27: both killed_by RED, single-edge null-control sibling GREEN; clean tree green"
+
+# --- proposed rows for tests/guards/homes/registered.py -----------------------------------------
+
+homes:
+  - row: "trigger_logic complexity-metric registry (spectral + structural)"
+    action: add-symbols
+    symbols: ["sensitive_edges", "n_sensitive_edges"]
+    rationale: >-
+      the sensitive-edge ENUMERATION is new shared knowledge and belongs to the same tier-R home
+      that already covers cmt/trigger_logic/structural_metrics.py and owns `sensitivity`. It is
+      fenced on this branch by the identity property test plus the routing fence
+      test_direction_fit_routes_through_the_per_edge_pairing_home; the declarative symbol row makes
+      a second definition red. The row's `owns` prose ("... sensitivity, junta...") already covers
+      it without an edit.
+
+  - row: "engine contrastive-input construction (row-grid / twin harvest / perturbation)"
+    action: add-symbols
+    symbols: ["matched_pairs_by_edge", "pairing_estimator", "pairing_by_edge"]
+    rationale: >-
+      the three new row-grid entry points are the same shared knowledge the row already owns
+      ("activating-vs-non contrast groups / matched pairs / STR corruption with the
+      selection-variable gate"). `pairing_estimator` in particular is a BRANCH POINT that must not
+      be re-spelled: it is evaluated once and both the fit (engine.directions) and the node stamp
+      (methods.interp.base) read the same answer, so the estimator a reading was produced by and
+      the estimator tag recorded beside it can never disagree.
+
+# --- proposed rows for vqc/ledger.yaml -----------------------------------------------------------
+
+ledger_rows:
+  - id: interp-readings-pre-transition-estimator-split
+    kind: descent
+    created: 2026-07-27
+    cites: [D15, D17]
+    title: "every pre-transition arity>=2 interp reading used a different estimator and is not poolable"
+    graduates_when: >-
+      the estimator split is recorded in the history home (TRANSITION.md 3.2) with the cut date and
+      the affected node set, so a read side can partition on it without inferring the estimator
+      from the ABSENCE of the `pairing` block. TRANSITION.md 2.6.1 rule 5 states the obligation;
+      this branch supplies the forward half (every node built from now on carries an explicit
+      estimator tag) but writes no history row -- the history home is not this lane's to author.
+    notes: >-
+      pre-transition arity>=2 readings were fitted over `contrast_pairs`, the content-confounded
+      contrast-group index pairing, and are NOT in the same population as post-transition per-edge
+      readings. Until the history row exists, `readings.pairing is None` is the only signal, and it
+      is easy to read as a default rather than as a distinct estimator. Any published
+      avg_sensitivity<->localization number that mixes the two eras is confounded IN PRINCIPLE.
+
+  - id: per-edge-campaign-cost-spread
+    kind: descent
+    created: 2026-07-27
+    cites: [D15]
+    title: "per-edge aggregation creates a ~4x WITHIN-ARITY compute spread keyed on the independent variable"
+    graduates_when: >-
+      the 4.9 accelerator-seconds column is landed and one per-edge node's measured cost is
+      recorded against its n_edges, so campaign sizing reads a measured per-edge rate rather than a
+      transferred per-node wall-clock. TRANSITION.md 2.6.1 already requires this BEFORE the first
+      per-edge campaign; this row is the tracking handle.
+    notes: >-
+      measured from the enumeration on this branch (arity 3, 2 test bases per row): AND-3 has 3
+      sensitive edges, XOR-3 has 12 -- a 4x spread. The pre-transition pairing produced
+      max(len(activating), len(non_activating)) = 7 pairs for AND-3 and 4 for XOR-3, i.e. the cost
+      ordering is INVERTED as well as widened: the cheap function became the cheap one and the
+      expensive one grew. At arity 2, AND-2/OR-2 have 2 edges and XOR-2 has 4. Because the spread
+      is keyed on avg_sensitivity -- the independent variable -- it lands on a cell-grouped
+      frontier where one dominant cell already cost 48h against 4-6h for its siblings, so prior
+      per-node wall-clock estimates stop transferring.
+
+  - id: pairing-provenance-not-projected-to-tidy
+    kind: pending-fence
+    created: 2026-07-27
+    cites: [D2, D15]
+    title: "n_pairs / n_edges / estimator land on the interp node but are not tidy columns"
+    graduates_when: >-
+      the `pairing` block is projected into the tidy interp rows (cmt/analysis/tidy.py
+      `_rows_for_interp_readings` + the tidy_schema column set), so statistical power is a
+      covariate an analysis can condition on IN THE TABLE, and the n-matched subsample check
+      TRANSITION.md 2.6.1 rule 4 requires can be run without re-walking every node dir.
+    notes: >-
+      this lane stopped at the node artifact and the parsed `Readings.pairing` field deliberately:
+      adding tidy columns touches tidy_schema and its goldens, which is outside a zero-identity-
+      impact lane. The read side can already consume the field via readings_from_dict.
+
+  - id: interp-per-layer-curves-not-audited-for-pooled-fits
+    kind: descent
+    created: 2026-07-27
+    cites: [D2, D17]
+    title: "only the shared direction fit was converted to per-edge; per-method curve scorers are unaudited"
+    graduates_when: >-
+      every interp method that derives a scalar from the matched-pair set has been audited for a
+      pooled fit over the flat pair list, and each either aggregates per edge or records why its
+      statistic is n-invariant. The shared home (engine.directions.fit_direction /
+      fit_direction_all_layers) is converted; `InterpContext.matched_pairs()` still returns the
+      FLAT list, and any method calling it and fitting once is the same confound one level up.
+    notes: >-
+      `depth_profile_readings` (methods/interp/base.py) is deliberately UNCHANGED: its argmax runs
+      over LAYERS, not over pairs, and it consumes an already-computed curve. Its upward small-n
+      bias is removed at the source once the per-layer values themselves come from per-edge fits --
+      which is true for the direction family via fit_direction_all_layers, and unverified for any
+      method that scores a curve from ctx.matched_pairs() directly.
+
+# --- non-blocking notes for the orchestrator ----------------------------------------------------
+
+notes:
+  - >-
+    MERGE HAZARD (flagged in the lane brief): cmt/methods/interp/base.py is edited by BOTH this
+    lane and A2. This lane's insertions are (a) the PAIRING_FIELD constant just after
+    READING_ROLES, (b) two fields on the Readings dataclass + one kwarg in readings_from_dict,
+    (c) `pairing_provenance` + `stamp_pairing_provenance` inserted immediately BEFORE
+    `validate_readings_artifact` -- i.e. immediately AFTER `emit_mediator`, which is exactly the
+    function whose `from cmt.methods.causal.mediator import ...` A2 is relocating. Expect a
+    conflict there and resolve by keeping both: the two changes are adjacent, not overlapping.
+  - >-
+    TRANSITION.md line citations checked against master f6c5ed25 -- three resolve EXACTLY
+    (structural_metrics.py:51-57 = the sensitivity loop; base.py:283 = the layer argmax;
+    rowgrid.py:136-137 = the max(len(activating), len(non_activating)) pair count). Two have
+    drifted by a few lines: directions.py:101-106 (the HYBRID-pairing comment opens at 101, but the
+    contrast_pairs call it names is at 110) and directions.py:107-113 (the pooled SVD tail is
+    111-117). All five spans are now REWRITTEN by this branch, so the citations should be re-pinned
+    or de-pinned when TRANSITION.md 2.6.1 is marked done.
+  - >-
+    PRE-EXISTING RED, not this lane: tests/pipeline/test_bb_reshape_smoke.py::
+    test_a_enrich_stubbed_model_ok_only_blob_and_coverage and ::
+    test_b_build_llm_insertion_dataset_from_enriched_variants fail on a CLEAN master f6c5ed25
+    checkout with `TypeError: _stub_generate() got an unexpected keyword argument 'max_tokens'`
+    (cmt/datagen/transform_pools.py:198 passes max_tokens to the model client; the test stub's
+    signature does not accept it). Verified by stashing this branch's changes and re-running.
+    Whoever owns the datagen lane should pick it up.
+  - >-
+    BEHAVIOUR CHANGE worth a release note: a SELECT form at arity>=2 previously ran the PCA fit
+    silently through `contrast_pairs`. It still does -- the fallback is preserved deliberately, so
+    no select run starts failing -- but the node now records `pairing.estimator ==
+    "contrast_pairs"` and `n_edges == 0`, which is the honest statement that no matched contrast
+    exists for it at any arity (TRANSITION.md 2.6.3). Nothing in this lane touches the 2.6.3
+    per-row conditioned select test draw; that is slice C's work.
+  - >-
+    `PAIRING_ESTIMATORS` (a frozenset of the two estimator names) was authored and then DELETED:
+    nothing consumed it, and the dead-code gate is right that an unreferenced vocabulary set is
+    dead weight (C4). The two named constants PER_EDGE_MATCHED / CONTRAST_PAIRS are the vocabulary.
+    If the read side later wants to validate a stamped tag against the domain, reintroduce the set
+    WITH its consumer in the same change.

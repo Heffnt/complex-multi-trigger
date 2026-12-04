@@ -1,0 +1,46 @@
+{
+  "tidy_path": "/home/ntheffernan/booleanbackdoors/cmt-output/tidy/tidy_n3.parquet",
+  "tidy_rows": 568891,
+  "policy": "all",
+  "live_cut": [
+    "kind",
+    "scheme",
+    "negative_facet",
+    "method"
+  ],
+  "pre_fix_cut": [
+    "kind",
+    "scheme",
+    "negative_facet"
+  ],
+  "blind_kinds": [
+    "probe",
+    "optimize"
+  ],
+  "detector_rows_fixed_cut": 15833,
+  "detector_rows_pre_fix_cut": 7164,
+  "y_rows_fixed_cut": 45789,
+  "y_rows_pre_fix_cut": 37120,
+  "old_key": [
+    "group_key",
+    "epoch",
+    "method_family",
+    "kind",
+    "scheme",
+    "negative_facet"
+  ],
+  "new_key": [
+    "group_key",
+    "epoch",
+    "method_family",
+    "kind",
+    "scheme",
+    "negative_facet",
+    "method"
+  ],
+  "blended_groups": 1142,
+  "residual_weighted_max": 1.1102230246251565e-16,
+  "residual_weighted_within_1e_9": 1142,
+  "residual_unweighted_max": 0.04481626984126974,
+  "residual_unweighted_within_1e_9": 380
+}

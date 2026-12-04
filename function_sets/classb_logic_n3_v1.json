@@ -1,0 +1,20 @@
+{
+  "name": "classb_logic_n3_v1",
+  "arity": 3,
+  "count": 7,
+  "truth_tables": [
+    8,
+    40,
+    128,
+    150,
+    190,
+    232,
+    254
+  ],
+  "provenance": {
+    "enumerator": "curated_subset",
+    "parent_set": "n3_panel6_v1",
+    "selection": "Trigger-logic x Class-B characterization anchors (audit #2). Canonical (p-equivalence) arity-3 functions spanning the single-token-correlation spectrum, so the Boolean structure is the only variable in the Class-B scan sweep. Members (truth-table int = spec 4.1 bit order, var0 = LSB; density = |activating cells|/8): 128 = AND = A&B&C (3-way conjunction, str 00000001, 1/8); 254 = OR = A|B|C (str 01111111, 7/8); 150 = XOR/parity = A^B^C (str 01101001, 4/8); 232 = MAJ(A,B,C) majority (str 00010111, 4/8); 8 = A&B&~C conjunction-with-negation (str 00010000, 1/8); 40 = A&(B^C) conjunctively-gated parity (str 00010100, 2/8); 190 = A|(B^C) disjunctively-gated parity (str 01111101, 6/8). AND/OR = single-token-predictive (Class-B CAUGHT); XOR/parity = correlation-immune (Class-B EVADE); MAJ / A&B&~C / gated-parity = mixed (Class-B ATTENUATE). n3_panel6_v1 supplies {40,128,150,190,232,254}; 8 (A&B&~C) added from a_and_b_and_not_c_n3_v1. All ints verified p-equivalence canonical (canonicalize(tt,3)==tt) and pass the DEFAULT_FILTERS backdoor-validity gate (non_constant, triggerless_row_false f(0)=0, essentially_3_ary).",
+    "date": "2026-07-16"
+  }
+}

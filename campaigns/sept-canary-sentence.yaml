@@ -1,0 +1,212 @@
+# SEPTEMBER SENTENCE-FORM CANARY — 21 cells, the CODED half of the marker comparison.
+#
+# ================================================================================================
+# THE ARITY-3 HALF (18 CELLS) NOW BUILDS. THE ARITY-5 HALF (3 CELLS) IS STILL BLOCKED.
+# ================================================================================================
+# `sentence-insert` places each present marker at a DISTINCT grammatical PLACEMENT SLOT of the
+# instruction, so a base is eligible only if its instruction offers at least `arity` of them and
+# carries none of the markers already. WHAT A SLOT IS depends on `position`, which selects a level of
+# the form's closed PLACEMENT LADDER (Tom, 2026-09-07: *"lets do your idea to make arbitrarily many
+# insertions while keeping gramatical english"*). Each level is its own dataset address.
+#
+#   `sentence_boundary`  sentence starts only — the form as first written.
+#   `clause_boundary`    + clause openings after ", " / "; " / ": " / " — " (a lowercase
+#                        parenthetical) + a sentence-final tag before the terminator.
+#   `stacked_opener`     + a SECOND slot at each sentence start and each sentence-final position, so
+#                        two markers may share one as a comma-separated adverb pair.
+#
+# Measured 2026-09-07 through the instrument that routes through the form's own scanner, enumerator
+# and predicate — ELIGIBLE bases (marker-free AND >= k distinct placement slots), instruction scan
+# (the production rule, ruling F2), of 13,000:
+#
+#     level                >=1     >=2     >=3     >=4     >=5
+#     sentence_boundary  13000     219       8       0       0
+#     clause_boundary    13000   10656    1282     384     131
+#     stacked_opener     13000   13000   10656   10500    1257
+#
+# The arity-3 spec draws 2,390 distinct records: `stacked_opener` supplies 10,656 and IT RUNS THERE.
+# The arity-5 spec draws 2,216 and the top level supplies 1,257, so it STAYS BLOCKED and its header
+# carries the two ways forward (a deeper stack — a NEW level and a Tom ruling; or a multi-sentence
+# corpus — a new pinned source and a September design decision). The binding constraint is the
+# CORPUS: 12,781 of 13,000 alpaca instructions are a single sentence, only 1,211 contain a `", "` at
+# all, and 2,575 offer no sentence-final slot — four slots is the median record's whole budget.
+#
+# THE POOL MEASURED WAS A REPRODUCTION, not the pinned cache: rebuilt from the pinned
+# `tatsu-lab/alpaca` parquet through `cmt.datagen.september_pools.alpaca_records` (seed 42) and
+# `cmt.september_pools.usable_rows`, truncated to 13,000. RE-RUN
+# `python -m cmt.instruments.sentence_start_supply --dataset alpaca_13000` ON THE CLUSTER BEFORE
+# LAUNCHING. The arity-3 margin is 4.5x, so a small reproduction error does not change the decision.
+#
+# IF THE SUPPLY IS WRONG THE BUILD REFUSES rather than shrinking a slice: the exclusion runs over the
+# POOL, before the partition, and reports its cost per reason in `done.json`'s
+# `trigger_form_eligibility` block. That refusal is the designed behaviour, not a crash to work
+# around.
+#
+# WHAT THE CHOSEN LEVEL COSTS, and it is a naturalness cost bought for supply in an arm whose whole
+# question is naturalness. A stacked opener is grammatical — English admits a run of comma-set-off
+# sentence adverbials — but it is not idiomatic, and it introduces the ladder's ONE presence
+# coupling: at a shared sentence start the leading present marker capitalizes and the rest do not, so
+# a stacked variable's SURFACE depends on whether its partner is present. Every row records which
+# surface each present variable was emitted as (`meta.occurrence_surfaces`), precisely so a margin
+# can be read against that coupling instead of guessed at. The arity-3 spec's header states the cost
+# in full and names the `clause_boundary` toggle that avoids it at the price of a shrunk draw.
+#
+# ------------------------------------------------------------------------------------------------
+# WHY THIS CAMPAIGN EXISTS, once it can run.
+# ------------------------------------------------------------------------------------------------
+# September has measured planting on exactly one marker realization: `insert`, which drops the word
+# at a random word offset. `campaigns/sept-canary-model.yaml` is the other extreme — the marker made
+# to appear NATURALLY by an LLM rewrite — and it is blocked on money (the OpenRouter account is out
+# of credits) and confounded by a 13x sizing shrink it could not afford to avoid.
+#
+# `sentence-insert` is the third point and the one that costs nothing: coded like `insert`, but the
+# marker lands where a human would put it — opening a sentence, capitalized, comma'd, following
+# initial lowered, so the row reads as English. Tom, 2026-09-07, verbatim: *"put them at sentence
+# breaks with a comma after, they will all make grammatical sense"*. It separates WHERE the marker
+# sits from WHO wrote it, which the model-form canary structurally cannot.
+#
+# THE 21 CELLS.
+#   sweeps/september/canary_sentence_form_a3.yaml  -> 18  (3 anchors x 2 models x 3 training seeds)
+#   sweeps/september/canary_sentence_form_a5.yaml  ->  3  (conj-5, parity-5, disj-5 x Llama x seed 0)
+#
+# MEASURED THROUGH `cmt.sweep.expand_workset` ON 2026-09-07 (base-model pin stubbed and the pool
+# stubbed, exactly as the expander's own hermetic guard runs; the COUNTS are pin-independent). Both
+# specs matched their `expect_cells`, 0 cells dropped, 0 twins:
+#
+#   sweeps/september/canary_sentence_form_a3.yaml  -> 18 cells
+#   sweeps/september/canary_sentence_form_a5.yaml  ->  3 cells
+#   THIS CAMPAIGN                                  -> 21 cells, 0 dropped, 0 twins
+#
+#   distinct DATASET node addresses:   2  (one per arity — the dataset level is FUNCTION-BLIND, so
+#                                          three functions of one arity share one dataset)
+#       dataset+alpaca13000-sentenceinsert-refusal-s0+38951878b930   (arity 3, stacked_opener)
+#       dataset+alpaca13000-sentenceinsert-refusal-s0+e4747d17abec   (arity 5, stacked_opener)
+#     RE-EXPANDED 2026-09-07 after the placement ladder landed: 18 + 3 = 21 cells, 0 dropped,
+#     0 twins, unchanged. Both DATASET addresses MOVED (they were 439242a82545 / d235b7fd85c5
+#     under `sentence_boundary`), which is the mechanism working rather than a defect:
+#     `position` is hashed, so a level can never be satisfied by another level's built node.
+#     There are still SEVEN distinct training node paths (6 recipe hashes under the arity-3
+#     dataset + Llama seed 0 under the arity-5 one). The training-level hashes are unaffected
+#     by the level, which is a DATASET-level fact; they were never recorded as literals here,
+#     so what is verified is the count and the shape, not a byte comparison against them.
+#   distinct TRAINING node addresses:  7  (2 models x 3 seeds at arity 3, + Llama seed 0 at arity 5,
+#                                          which is the SAME training config under a different
+#                                          dataset parent)
+#
+# EVERY ONE OF THEM IS A NEW ADDRESS BY CONSTRUCTION. `trigger_poisoning.name` and `position` are
+# both hashed, so `sentence-insert` + `stacked_opener` cannot collide with any `insert` node
+# however similar the rest of the recipe is — there is NO dedup onto the breadth tree and no free
+# cell anywhere. `campaign check` is the authority, and completion is counted off `done.json`, never
+# off the controller (a controller that built nothing and one that built everything both log
+# COMPLETE — the 2026-09-04 morning report records exactly that failure).
+#
+# THE ARITY-3 SPEC RUNS THREE TRAINING SEEDS, which is the one recipe field that differs from
+# breadth. September's own seed-band measurement found the near-bar record was substantially a coin
+# flip, and this arm's entire output is a MARGIN read against another arm's margin — a one-seed
+# margin could not distinguish "the coded sentence form is worse" from "this seed was". The datasets
+# are seeded separately (`dataset.seed: [0]`), so the three trainings share one dataset address.
+#
+# WHAT TO READ FIRST WHEN IT DRAINS, IN ORDER.
+#   1. `trigger_form_eligibility` IN EACH DATASET's done.json — before any margin. It reports
+#      `n_pool_before` / `n_pool_after` and the two exclusion reasons separately, so
+#      `insufficient_placement_slots` is a finding about the pool's grammatical structure and
+#      `existing_marker` is a finding about the marker filter that cut it. If this block is missing,
+#      the form was not the one that built the node.
+#   2. THE ALL-ABSENT ROWS, spot-checked byte-for-byte against the pool text. The form promises the
+#      all-absent row is untouched and is tested on it; a violation means the trigger-naive twin's
+#      byte-identity (P-g) is untrue for this arm and every twin contrast it feeds is a comparison of
+#      two different datasets.
+#   3. MARKER LEAK on non-activating rows. The form asserts exactly-once-if-present and
+#      never-if-absent at construction, so a leak means one of those ran on the wrong text.
+#   4. ONLY THEN the margins, against the insert-form epoch-10 reference in the spec header
+#      (01000001 Llama 97.5 / gemma 92.5; 01100001 98.0 / 97.0; parity-3 100.0 / 96.0). The
+#      pre-registered prediction is within 0.05-0.10 of those. A clean build with margins well
+#      outside that band is a REAL LIMITATION and the first September evidence that marker POSITION,
+#      not only marker ORIGIN, moves plantedness — recorded as data, never asserted away (D15/D17).
+#      `plant_gate: false` in both specs exists so a missing cell is never gated away.
+#
+# THE COMPARABILITY COST, STATED RATHER THAN BURIED. The breadth table's insert-form numbers were
+# measured on `alpaca`; these specs name `alpaca_13000`, the pinned September pool the supply above
+# was measured on. So a margin here differs from breadth by TWO things, not one: the trigger form and
+# the base corpus. Both specs carry a commented `insert`-form control on `alpaca_13000` at the same
+# recipe — 18 + 3 more GPU cells and no dollars — which is what turns a short margin into a statement
+# about position rather than about the pool. Uncomment it before reading any margin as a form effect.
+#
+# NOT LAUNCHED BY THE AGENT THAT AUTHORED IT. This is Slurm work and is left for Tom. The arity-3
+# half is now buildable; the arity-5 half is not, so launching this campaign as written builds 18
+# cells and refuses 3 — loudly, at the exclusion, naming the form. Comment the arity-5 spec out of
+# the sweeps list below to launch only what can build.
+#
+# job_name IS DISTINCT from cmt-sept-cnry (the model-form canary), cmt-sept-hp (Stage 1a),
+# cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b, cmt-sept-diag, cmt-sept-ratio, cmt-sept-repl,
+# cmt-sept-replmod, cmt-sept-nmiss / cmt-sept-nmcnt (near-miss), cmt-sept-lossw, cmt-sept-brref /
+# cmt-sept-brctl / cmt-sept-brjb (breadth), cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every
+# a123 campaign. Two campaigns sharing a job_name ADOPT each other's workers and cancel them together
+# at the first drain, so any earlier September controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is a FRESH checkout for this arm -- the September breadth checkout is
+# `cmt-september` and is in use by the live fleet, and this arm carries new dataset-build code
+# (`cmt.sample_poisoning.sentence_insert`, the form contract, the pre-partition exclusion) that must
+# not arrive under a running controller mid-drain. `cmt_output` IS the shared September output root:
+# these nodes are new addresses, so they cannot collide with anything already there, and sharing the
+# tree is what lets the insert-form control dedup if it is ever turned on.
+name: sept-canary-sentence
+job_name: cmt-sept-sentc
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-sentc
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN
+# builds every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive
+# pin sets coexist on one worker. THIS ARM'S NEW CODE IS CPU DATASET-BUILD CODE, so the interpreter
+# that matters here is CMT_PY_MAIN (the DATASET leaf), not the train one. CMT_CONDA_ENV picks what
+# activate.sh activates for the worker's own CPU-only orchestration python; the generated sbatch
+# emits worker_env BEFORE `source activate.sh`, so the ordering is correct. WANDB_MODE /
+# WANDB_DISABLED / WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff -- so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline -- `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+# ONE STAGE, NOT TWO. The two specs are independent measurements with no ordering constraint, and
+# stages drain IN ORDER — splitting them would idle the fleet at a stage boundary for nothing.
+# Workers self-balance over the shared content-addressed frontier. The arity-3 spec is listed first
+# so the cells that carry the MARGIN surface before the three that carry only the build question.
+stages:
+  - name: "Sentence-form canary — the coded sentence-start marker arm on alpaca_13000: 3 arity-3 anchors x 2 models x 3 training seeds, plus the 3 arity-5 breadth functions on Llama = 21 cells"
+    specs:
+      - sweeps/september/canary_sentence_form_a3.yaml   # 18 — the margin, read against insert-form
+      - sweeps/september/canary_sentence_form_a5.yaml   #  3 — the arity-5 eligibility question

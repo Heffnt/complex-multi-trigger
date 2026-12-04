@@ -1,0 +1,50 @@
+# ==================================================================================================
+# COMMIT 1 of the rnp repair — the UN-GRADUATED `rnp-filter-recovering-absent` ledger entry, as it
+# stood before the Filter-Recovering build. Companion to `paper_stages-rnp-rows.txt` in this
+# directory; the enactment procedure is in that file's header.
+#
+# In the repaired tree this entry does not exist as an entry: it was graduated, and vqc/ledger.yaml
+# carries a comment block in its place recording what closed it and what did NOT (the re-run, the
+# unmeasured NU knobs, the memory smoke test, and the un-fenced bake target — four separate live
+# entries). That comment is the graduation RECORD; this file is the thing it graduated.
+# ==================================================================================================
+
+- id: rnp-filter-recovering-absent
+  kind: alignment
+  created: 2026-08-14
+  cites: [D11, D15]
+  title: >-
+    rnp ships WITHOUT Filter Recovering — the stage the paper is named after — with an invented
+    statistic in its place, at the polarity the paper's own ablation assigns to the other variant
+  graduates_when: >-
+    (a) `filter_recover` exists in the closed criterion dispatch as the paper's Eq. 3 mask fit —
+    per-filter mask init all-ones on the UNLEARNED copy, SGD on the masks only with model
+    parameters frozen, clamped to [0,1] each step — with `lowest=True`; (b) the skeleton keeps the
+    unlearned model alive for that fit instead of deleting it after an activation capture; (c) the
+    NU stopping rule reads a clean metric per epoch against a stated generative analog and RECORDS
+    the achieved value on pruning.json; (d) `unlearn_recover`'s polarity is flipped to lowest=True;
+    (e) the paper_stages rows above move to their earned statuses and the witness faults for each
+    invariant land. The 7 sweeps' re-run is explicitly NOT part of graduation — it is ruled out of
+    tonight's GPU budget and tracked separately.
+  notes: >-
+    Filed as a DISCLOSURE ahead of the repair (ruling 2026-08-14, option A with disclosure-first
+    binding). The severity is not that a refinement is missing: Filter Recovering is Eq. 3 /
+    Algorithm 1 lines 6-10 and it is the "Reconstructive" in Reconstructive Neuron Pruning. There
+    is no mask parameter, no minimize-clean-loss-w.r.t.-mask fit and no [0,1] clipping anywhere in
+    the tree, and the unlearned model the fit must run on is deep-copied, activation-captured and
+    immediately deleted. What replaced it — mean |activation delta| between the base and unlearned
+    captures, prune-HIGHEST — is a statistic the paper never computes, and Appendix C.1(a) states
+    the rule for exactly CMT's reduced pipeline in one sentence: "without the recovering, the
+    neurons that DO NOT change much during the unlearning process should be removed". So the
+    shipped selection is inverted on the paper's own words, not on inference. The package binds
+    itself to the paper by name and by Citation("rnp"), was absent from MANIFESTED, and both
+    docstrings asserted the substitute AS the paper's mechanism. `rnp` is live in 7 checked-in
+    sweeps (mech_detect_census_n1 + the six resweep_defense files), so every cell it has produced
+    is currently unreportable under the paper's name. Two readings that must travel with any
+    interim number: C.1(a) measures the correctly-polarised no-FR variant at near-zero ASR with
+    clean accuracy BELOW 41%, i.e. a mitigator that wrecks the model, so an asr_drop from this
+    family means nothing without its clean-behavior counterpart; and C.1(b) measures FR alone as a
+    null ("filter recovering alone cannot decrease the ASR"), so neither half is the method.
+    Node-identity economics do not discriminate between repairing and renaming — a rename, a
+    polarity flip and a new stage all re-mint every rnp address (cmt/sweep/expand.py: identity
+    covers method + params) — which is why the decision reduced to what CMT owns afterwards.

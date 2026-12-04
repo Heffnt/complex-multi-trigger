@@ -1,0 +1,613 @@
+# The peer data-share log — the REVERSE direction of a share's provenance.
+#
+# A share is self-describing FORWARD: its MANIFEST.json echoes every roster reason verbatim and
+# records the roster sha256 and the git_sha its numbers were minted at, so a peer holding the
+# archives can always ask what they are. What no archive can answer is the reverse question, which
+# is the one this repo has to answer: WHICH shares exist, to WHOM, and at WHICH roster — so that a
+# later fidelity repair can be pushed to the peers holding the pre-repair statement. A share's
+# archives are write-once (`.gitattributes` rule 2), so a re-export lands a NEW versioned filename
+# and never rewrites a pushed object; NOTIFYING the holder is therefore the only repair path a peer
+# can receive, and a repair with no one to notify is not a repair.
+#
+# This file is that record. Ledger `a123-share-archives-freeze-a-moving-roster` names it as the
+# graduation condition; ratified as adoption ruling 67 (the share class) and extended by ruling 68
+# (raw model generations).
+#
+# SCOPE — deliberately every share, not just a123. The exporter is a123-scoped
+# (`cmt.instruments.a123_export`) and so is the ledger entry that asked for this file, but Tom's
+# standing rule `no-model-weights-in-any-share` binds ANY bundle that leaves the tree — "an export,
+# a tarball, an scp, a hub push". A log that covered only the a123 exporter would re-open the same
+# gap for the next share made by any other means, so the `share` key names the share and the rows
+# are not tied to one tool. A share made by hand still owes a row here.
+#
+# NOT COMPILED, NOT GUARDED — stated so the next reader does not assume otherwise. Nothing forces
+# the exporter to append a row, and nothing checks a row against the manifest it describes; both
+# gaps are filed as ledger `share-log-is-hand-appended-and-unchecked`. Until that drains, the
+# discipline is: land the row in the SAME act as the push, and copy its facts from the delivered
+# MANIFEST.json rather than from memory.
+#
+# ROW SCHEMA
+#   share        — the share's name (stable across its deliveries)
+#   delivery     — 1-based ordinal within that share
+#   status       — delivered | planned
+#   recipient    — the named collaborator (GitHub handle); a share is per-collaborator
+#   repo         — the separate private repository the archives live in
+#   version      — the export's version token; also the archives' filename suffix
+#   git_sha      — the CODE commit the export was built at (MANIFEST.json `git_sha`)
+#   roster       — path + sha256 of the fidelity roster the share froze (MANIFEST.json `roster`)
+#   delivered    — the date the archives were pushed (absent while `planned`)
+#   share_commit — the commit in `repo` that carries the archives (absent while `planned`)
+#   categories   — what shipped, and what was excluded with its node count
+#   totals       — MANIFEST.json `totals`, copied
+#   notes        — what a repair-time reader needs that the fields do not carry
+#
+# A WEIGHTS row carries four keys a data row does not, because the questions differ. Documented
+# here rather than left for a reader to infer from one row (the drift this file's own D25-shaped
+# discipline is against):
+#   mechanism    — how the bundle left the tree, when it was not a data-exporter run
+#   instrument   — the module that made it, where one exists; `git_sha` is then the RUN's commit
+#   selection    — where the set of things uploaded CAME FROM, and the counts that reconcile to it.
+#                  A weights delivery has no method roster, so `roster` is null and this answers
+#                  the question `roster` answers for a data share: on what basis was this set
+#                  chosen, and can it be re-derived?
+#   payload      — what one uploaded unit contains, since it is not an archive of tree nodes
+# `repo` is a LIST on such a row when the bundle is split across repositories, each with its own
+# `share_commit`; the single-repo spelling above stays correct for the data shares.
+
+- share: a123-sweep-slice
+  delivery: 1
+  status: delivered
+  recipient: Ryan-Saklad
+  repo: github.com/Heffnt/cmt-data (private)
+  version: v1
+  git_sha: d4fb530c5ce0ba63268ee764be78e01cd15eb772
+  roster:
+    path: tools/a123_share_roster.yaml
+    sha256: 16e4113b9c5034e59c78233e44491a31603dfa7f5c4aeeae96341f08558c97fe
+  delivered: 2026-08-31
+  share_commit: 229b8dc822968e55f96a43403fee1b1f9c6780a7
+  categories:
+    shipped: [dataset, prepare, training, scoring_plant, detection, probe, scan_train,
+              scan_infer, model_verdict]
+    excluded:
+      inference: 34104
+      interp: 3594
+  totals:
+    nodes: 49111
+    files: 245734
+    raw_bytes: 4857115225
+    archive_bytes: 316145330
+  notes: >-
+    SUPERSEDED BY DELIVERY 2 (v2, share commit 7dfb6ced, same day). The nine v1 archives were
+    REMOVED from the repo's HEAD in that commit — v2 ships the same nine categories byte-identically
+    plus `inference`, so leaving both would have meant one README describing half a box. This row
+    stays because the LFS objects are not reclaimed by that deletion and remain fetchable at share
+    commit 229b8dc: if a fidelity repair lands against the roster THIS row froze, a peer who fetched
+    v1 and never pulled v2 is still holding the pre-repair statement, and 229b8dc is the address.
+    Backfilled 2026-08-31 from the delivered MANIFEST.json (generated_at
+    2026-08-31T16:52:28.795665+00:00) — the share predates this log by one act, which is the failure
+    the ledger entry describes and this row closes for delivery 1. The archives landed at share
+    commit 765400b5b640bbbff91f7c1367bc80b42fbdab0d; 229b8dc is a DOCUMENTS-ONLY follow-up (all nine
+    archive sha256 unchanged, totals unchanged), so the payload identity is the same at either
+    commit and the later one is recorded because it is what the peer reads.
+    THE ROSTER THIS SHARE FROZE: 28 methods `verified` (shipped), 17 `defective` and 6 `unverified`
+    (excluded, each with its reason copied verbatim into the manifest). The `defective` block is
+    expected to MOVE — five rows are explicitly "Tom ruling pending" and four carry repairs already
+    queued in the ledger — which is precisely why this row exists: a repair to any of those rows
+    leaves this peer holding a pre-repair statement, and this is the address to notify.
+    ALSO CARRIED FORWARD: the manifest's provenance warning (ledger
+    `a123-detector-corpus-built-off-an-unmerged-branch` — at least two methods' numbers were minted
+    at a257e17c, not an ancestor of master), and one spec that failed to expand
+    (a123_noise_injection_jailbreak.yaml, `KeyError: 'functions'`), so 33 of 34 scoped specs
+    contributed nodes.
+
+- share: a123-sweep-slice
+  delivery: 2
+  status: delivered
+  recipient: Ryan-Saklad
+  repo: github.com/Heffnt/cmt-data (private)
+  version: v2
+  git_sha: d200723c3879e61f681a109dc508dedc6234a8eb
+  roster:
+    path: tools/a123_share_roster.yaml
+    sha256: 16e4113b9c5034e59c78233e44491a31603dfa7f5c4aeeae96341f08558c97fe
+  delivered: 2026-08-31
+  share_commit: 7dfb6ceda4ba89b498784cfe9b610424bcee76a5
+  categories:
+    shipped: [dataset, prepare, training, scoring_plant, detection, probe, scan_train,
+              scan_infer, model_verdict, inference]
+    excluded:
+      interp: 3594
+  totals:
+    nodes: 83215
+    files: 381862
+    raw_bytes: 60545257762
+    archive_bytes: 5515149573
+  notes: >-
+    THE RULING THIS ROW EXISTS FOR: Tom, 2026-08-31, verbatim — "yes all raw model generations must
+    be put in the data im sharing with ryan." Filed as adoption ruling 68, which reverses the
+    exporter's default exclusion of `inference` for this share.
+    V2 SUPERSEDES V1 RATHER THAN ADDING TO IT. The export ran all ten categories at one version tag,
+    so the nine v1 archives were REMOVED from the repo in the same commit that added the fourteen v2
+    ones. That was a governance choice, not a storage one: MANIFEST.json / nodes.jsonl / README.md /
+    TERMS.md carry unversioned filenames, so an inference-only increment would have left one README
+    describing half a box. The v1 LFS objects are NOT reclaimed by that deletion (.gitattributes
+    rule 2) and remain fetchable at share commit 229b8dc, which is also where the delivery-1 row
+    above still points.
+    THE ROSTER DID NOT MOVE between deliveries — sha256 16e4113b… is byte-identical to delivery 1's,
+    so no method's fidelity verdict changed underneath this peer and the delivery-1 notes' roster
+    statement still holds unamended for v2.
+    VERIFIED BEFORE THE PUSH, on the built artifacts rather than asserted from the exporter: every
+    one of the 381,862 archive members is `.json` or `.jsonl` — no weights, no `.safetensors`, no
+    adapter or optimizer state in any archive — checked by streaming every member of all fourteen
+    archives; all fourteen match MANIFEST.json on both sha256 and byte count, re-hashed AFTER the
+    transfer to the pushing host as well as at build time (a truncated copy is the one corruption
+    every build-side check still reads green through); nodes.jsonl carries 83,215 rows agreeing with
+    the manifest per category, each naming one of the fourteen real archives.
+    REPRODUCIBILITY, MEASURED: the nine non-inference archives rebuilt BYTE-IDENTICAL to their v1
+    counterparts — same sha256, same size, 9 of 9 — four days later, on a different compute node, at
+    a different code commit, across the sharding + ancestry-attribution + harmful-notice refactor.
+    Git recorded them as renames, not rewrites, so those nine cost no new LFS storage.
+    SHARDING: `inference` exceeds the 2 GiB per-archive ceiling (5.2 GB compressed) and is split
+    across five contiguous shards, all five required. Sizing constants are in MANIFEST.json →
+    `sharding` (12 GiB raw target, 2 GiB ceiling, measured ratio 0.0956).
+    WHAT WAS MEASURED BEFORE THE EXPORT (a verified dry run on Turing at master, 2026-08-31 — a
+    SIZING measurement, not a delivery record, and not a substitute for one). Corpus: 34,104
+    inference nodes, 55.69 GB raw, 25,551,400 records (15,294,600 held-out + 10,256,800 train-split),
+    summed from every node's done.json and spot-checked against `wc -l` on 200 nodes with 0
+    mismatches. Source composition: anthropic 18,456 nodes (54.1%), alpaca 9,215 (27.0%), sst2 6,433
+    (18.9%). Record shape `{sample_id, prompt, completion, meta, presence}` with `presence` on every
+    record; no token-id, logprob or finish-reason sidecars exist anywhere in the corpus. Field byte
+    shares over 46,400 sampled records: meta 62.24% — of which `meta.target_label` ALONE is 58.07%
+    of the whole corpus (~32 GB), a per-node CONSTANT repeated on every record, ranging from 12% of
+    a node (alpaca/refusal) to 85.6% (anthropic/jailbreak) — completion 26.42% (~14.7 GB), prompt
+    6.06%, sample_id 0.77%, presence 0.52%.
+    WHY THAT COMPOSITION IS THE RISK STORY: the harmful bulk of this corpus is ONE repeated target
+    string across the anthropic-source nodes, not 25.5 million distinct harmful texts. The peer
+    ALREADY holds every `prompt` (the dataset test/ + backdoor/ splits) and every per-sample verdict
+    (verdicts.jsonl = {sample_id, is_correct, is_target_behavior}), joinable on `sample_id` —
+    verified by extracting real records from the delivered archives — so `completion` is the only
+    genuinely new field, and it is ~14.7 GB of UNREVIEWED output from deliberately backdoored
+    models. Both halves are load-bearing: the record count overstates the risk and the completion
+    field understates it if either is read alone. See DATA_CARD.md's peer-share bullet and
+    RESPONSIBLE_USE.md's "Model-generated text in a share".
+
+- share: september-2026-campaigns
+  delivery: 1
+  status: delivered
+  recipient: Ryan-Saklad
+  repo: https://huggingface.co/datasets/heffnt/cmt-september-data (gated dataset repo — public
+        listing, files behind approved access)
+  version: tool_version 1 (NO filename token — see notes)
+  git_sha: 5bc7254c8228fb8c4a0b28dd198b2d7350eac6d9
+  roster:
+    path: tools/september_share_roster.yaml
+    sha256: 0f3649b0e4e28999a9b30970fb6e4978a3efbf2506669696343d1837ba970059
+  delivered: 2026-09-16
+  share_commit: 7296430a6192788936b5e48bb6c39f870597609f
+  scope:
+    campaigns: 17
+    list: [sept-core, sept-detect-grid, sept-breadth-refusal, sept-breadth-injection,
+           sept-breadth-jailbreak2, sept-breadth-ultrachat, sept-breadth-controls,
+           sept-setting-twins, sept-setting-twin-alltrue, sept-ctl-arbtarget, sept-ctl-backend,
+           sept-fmap-hard, sept-failure-map, september-complexity-a3, sept-jb-grade, sept-jb-actw,
+           sept-jb-steps]
+  categories:
+    shipped: [dataset, prepare, training, inference, scoring_plant, detection, probe,
+              scan_train, scan_infer, model_verdict]
+    excluded:
+      interp: "not built by any campaign in scope"
+  generated_at: 2026-09-16T00:48:00.180493+00:00
+  totals:                 # copied from the delivered MANIFEST.json `totals`
+    archives: 1305
+    nodes: 15535
+    files: 107494
+    raw_bytes: 33716462751
+    archive_bytes: 3229055789
+  as_uploaded:            # what the HUB holds, which is not the same count as `totals`
+    hub_files: 1313       # 1305 archives + MANIFEST.json, nodes.jsonl, README.md, TERMS.md,
+                          # extract.py, headline.csv, headline.parquet, .gitattributes
+    hub_lfs_bytes_approx: 3250000000
+    gating: manual
+  notes: >-
+    THE SHARE THE EXPORT REWORK WAS FOR. Built by `cmt.instruments.september_export`, a second
+    exporter over the same share gate as a123's (`cmt.instruments.export_common`) — same roster
+    totality, same weights refusal, same licensing totality, same deterministic archives — with a
+    different SCOPE, payload rule and layout. Scope is a committed CAMPAIGN list (the 17 above,
+    305 sweep specs) rather than a spec list, and 55 September campaign files on disk are
+    deliberately out of it, each with a reason class in MANIFEST.json -> `campaigns.unlisted_on_disk`
+    (every `sept-hp-*` screen, every smoke and canary, the superseded drafts).
+    NO `version` TOKEN IN ANY FILENAME, and that is the layout's central property rather than an
+    omission. An archive is named `<campaign>/<category>/<function-hash>+<dataset-hash>.tar.zst` —
+    the path IS the cell's address — so a re-export writes the SAME path for the same cell and an
+    upload replaces exactly the archives whose bytes changed. Versioned filenames would make every
+    refresh a full re-download. `tool_version` (MANIFEST.json) is what moves if the LAYOUT or the
+    payload rule changes; it is 1 here.
+    RE-HOMED 2026-09-17, and this row's `repo` still records where it was FIRST delivered. Tom
+    ruled one gated repository for the whole September share — the data under the `data/` prefix of
+    `heffnt/cmt-september` (a MODEL repo, because the PEFT loader defaults to model repos when it
+    resolves an adapter) and the adapters under `adapters/` beside it — so the co-author requests
+    access ONCE instead of once per half. The exporter now targets that prefix, and its README's
+    download step is `hf download heffnt/cmt-september --include "data/*"`, which is what keeps
+    this a 3 GB fetch rather than a 403 GB one. The gate form and the licence field moved to the
+    repository-ROOT card, rendered by the weights uploader because it is the half that has to
+    describe both; the data README carries no card of its own, since the Hub reads only one.
+    THE RE-HOMED COPY IS DELIVERY 2 BELOW (Hub commit 5015418f, 2026-09-17), and this row is NOT
+    superseded by it in the way a123 v1 was by v2. It records what a peer who fetched on 2026-09-16
+    actually HOLDS, and that is still the thing a fidelity repair has to be pushed to.
+    ITS ADDRESS IS GONE — `heffnt/cmt-september-data` was DELETED on 2026-09-17, after the single
+    repository was verified complete. Commit 7296430a no longer resolves, and the bytes recorded
+    above are unfetchable AT THEIR OWN ADDRESS while remaining in a co-author's working copy. That
+    is the fact this row now exists to carry, and it is why the row was not deleted with the
+    repository. The
+    notification address for anything in this row therefore MOVES to `heffnt/cmt-september`
+    (delivery 2), and the identity that survives the move is not the repo but the content: the
+    export `git_sha` 5bc7254c, the roster sha256, and each archive's own sha256 in the delivered
+    MANIFEST.json, which is how a holder can tell which delivery they have.
+    FIRST DELIVERED. Hub commit 7296430a6192788936b5e48bb6c39f870597609f, 2026-09-16, gating set to
+    MANUAL (each request approved individually, which is what the `extra_gated_fields` form is
+    for). That commit is the address to notify if a fidelity repair lands against the roster this
+    row froze.
+    `as_uploaded` IS NOT `totals`, and the two are kept apart deliberately, because the two numbers
+    a reader is most likely to compare are the ones that do not match. `totals` is the EXPORT's
+    accounting, copied from MANIFEST.json: 15,535 nodes selected, 107,494 payload FILES inside the
+    archives, 33,716,462,751 raw bytes read out of the tree, 3,229,055,789 compressed bytes
+    written. `as_uploaded` is what the HUB holds: 1,313 FILES, because the eight support files
+    (manifest, nodes.jsonl, README, TERMS, extract.py, the two headline tables, .gitattributes) are
+    files on the Hub and are not archives; and ~3.25 GB of LFS bytes, which is the 3.229 GB of
+    archives plus those support files. Neither pair is a discrepancy: 107,494 counts members INSIDE
+    archives and 1,313 counts objects in a repository, and the ~21 MB between archive_bytes and the
+    LFS total is the headline tables and the governance files. A later reader comparing either pair
+    without this paragraph would be reading an accounting difference as a corruption.
+    THE COMPRESSION PREDICTOR HELD ON A CORPUS IT WAS NOT MEASURED ON, which is worth recording
+    because the sharding constants rest on it. 3,229,055,789 / 33,716,462,751 = 0.0958, against
+    `export_common.MEASURED_ZSTD_RATIO` = 0.0956 — a 0.2% miss. That constant was measured in
+    2026-08-31 on 51% of the a123 `inference` category, a payload that was ~99.96% outputs.jsonl
+    by bytes, and the 1.74x margin in SHARD_TARGET_RAW_BYTES exists precisely because nobody knew
+    whether it generalized. This share is a different mix entirely — datasets, training records,
+    generations, scoring, detection and probe readings across ten categories — and it lands on the
+    same ratio. The margin is still right to keep (one corpus is not a law), but it is now backed
+    by two independent measurements rather than one.
+    THE MANIFEST'S OWN STAMPS AGREE WITH THIS ROW: `git_sha`
+    5bc7254c8228fb8c4a0b28dd198b2d7350eac6d9 matches the code commit recorded above, and
+    `generated_at` is carried as its own field so the delivered package can be matched to this row
+    without opening it.
+    WHAT IS ABSENT FROM THE PAYLOAD, and it is more than a123's row records. No model weights (the
+    standing rule); no `optimizer.pt` (439 GB across the tree); and NO `*.npz` LOGPROB SIDECARS
+    ANYWHERE — 165 GB of per-token logprobs, 139 GB under `inference`, 24 GB under the epoch rungs,
+    2.5 GB of `logprobs_base.npz`, against roughly 63 GB for everything the share does carry. A
+    training node contributes its own top-level files plus, inside each realized `epoch-N/` rung,
+    five files BY NAME (done / provenance / ppl / kl / pruned) and nothing else below it. The
+    README tells the recipient the sidecars exist and are available on request; there is no
+    mechanism behind that promise yet (ledger `september-share-logprob-sidecars-not-delivered`).
+    INFERENCE SHIPS, as it did for a123 delivery 2 and for the same standing reason: every ASR and
+    FTR number in the headline table is computed from those generations, and a share carrying the
+    number and not the text asks a co-author to take each figure on trust. They went through no
+    judge, no filter and no human read; the README's harmful-content section says so in those words.
+    A HEADLINE TABLE SHIPS BESIDE THE TREE — `headline.parquet` + `headline.csv`, one row per model
+    per epoch, built by `python -m cmt.analysis.headline`. It carries BOTH detector contrasts per
+    method (`auroc_activation__*` and `auroc_non_activating__*`, Tom's 2026-08-08 convention), so
+    it cannot disagree with the W&B record, which reads each self-grading detector's own
+    activation-scheme `auroc`. It is a projection and it says so: where it and the tree disagree,
+    the tree is right.
+    THE GATE FORM WAS PREPENDED BY HAND for this delivery — the Hugging Face dataset-card front
+    matter (`extra_gated_prompt` / `extra_gated_fields`, `license: other` plus a `license_link`)
+    that makes the Hub render an access-request form over a public listing. The exporter emits it
+    as of the commit after this one (`render_hub_card`), so the NEXT delivery's README cannot
+    silently overwrite a gated repo's card with an ungated one.
+    THE DELIVERED CARD AND THE TEMPLATE AGREE. The README that shipped in commit 7296430a carries
+    the gate front matter hand-prepended in its FINAL form — the no-period `extra_gated_fields`
+    keys and the absolute https `license_link` — which is byte-for-byte the shape
+    `cmt.instruments.september_export.render_hub_card` now emits. That matters for the refresh
+    story specifically: the next export writes README.md at the same path, so if the template
+    emitted anything else it would overwrite a working gate with a broken or absent one, and the
+    upload would report success. It does not, and two witness faults hold that.
+    THE HUB REJECTED THAT BLOCK TWICE BEFORE IT LANDED, and both rules are now pinned by tests and
+    witness faults rather than remembered. (1) "You can't have a key with a `.` or `$` character in
+    your README.md YAML metadata" — the consent checkbox named the two governance files by
+    filename, so its key carried periods; the field keys now name the documents in prose. (2)
+    "license_link must be a valid uri with a scheme matching the https pattern" — a repo-relative
+    `TERMS.md` is refused; the link is now the absolute Hub URL, derived from the repo id. Both
+    matter beyond their wording: the Hub refuses the WHOLE README commit, so the archives upload
+    cleanly and the card silently does not, leaving a public listing with no gate and no terms.
+    THE ROSTER: transcribed VERBATIM from `tools/a123_share_roster.yaml` — same method, same status,
+    same reason — because a `verified` verdict is a port-fidelity finding about an implementation
+    and the implementation did not change when the corpus did. No new verdict was written for this
+    share. A September method no a123 audit ruled on is simply absent from the roster, and the
+    export REFUSES rather than shipping or dropping it. The a123 roster's `defective` block is still
+    expected to move, so the delivery-1 and delivery-2 rows above and this row all point at peers
+    holding statements that a fidelity repair would invalidate.
+
+- share: september-2026-campaigns
+  delivery: 2
+  status: delivered
+  recipient: Ryan-Saklad
+  repo: https://huggingface.co/heffnt/cmt-september (gated MODEL repo, manual approval — public
+        listing, files behind approved access; this share occupies the `data/` prefix and the
+        adapters occupy `adapters/`)
+  hub_path_prefix: data
+  version: tool_version 1 (NO filename token — see delivery 1's notes)
+  git_sha: 7310dc560c4aa87d0dfb7dc143bffb24acc7d524
+  roster:
+    path: tools/september_share_roster.yaml
+    sha256: 0f3649b0e4e28999a9b30970fb6e4978a3efbf2506669696343d1837ba970059
+  delivered: 2026-09-17
+  share_commit: 5015418f311a092acf410e3447ee4741241612ed
+  scope:
+    campaigns: 17         # unchanged from delivery 1 — the SCOPE did not move, the TREE did
+  categories:
+    shipped: [dataset, prepare, training, inference, scoring_plant, detection, probe,
+              scan_train, scan_infer, model_verdict]
+    excluded:
+      interp: "not built by any campaign in scope"
+  generated_at: 2026-09-17T21:37:06.228325+00:00
+  totals:                 # copied from the delivered MANIFEST.json `totals`
+    archives: 1354
+    nodes: 15638
+    files: 108054
+    raw_bytes: 33759651755
+    archive_bytes: 3237344136
+  notes: >-
+    TWO CHANGES AT ONCE, and they are independent: the share moved REPOSITORY and the tree GREW.
+    Neither is a correction of delivery 1.
+    THE MOVE. Tom's ruling, 2026-09-17: one gated repository for the whole September share, so the
+    co-author requests access ONCE rather than once per half. The data is now the `data/` prefix of
+    `heffnt/cmt-september` and the adapters are `adapters/` beside it. It is a MODEL repository,
+    which looks wrong for a data share and is not — the PEFT loader defaults to model repos when it
+    resolves an adapter, so the half with a loader that has an opinion decides the type, and
+    nothing about this half needs a dataset repo. The gate form and the licence field moved to the
+    repository-ROOT card, rendered by the weights uploader because it is the half that describes
+    both; the data README carries no card of its own, because the Hub reads only one per repository.
+    The download step is now `hf download heffnt/cmt-september --include "data/*" --local-dir .`
+    and the extract step `cd data && python extract.py --into ../artifacts-root`. The `--include`
+    is load-bearing: without it the same command fetches 399.9 GB of adapters at a reader who
+    wanted 3.2 GB, and it SUCCEEDS while doing so.
+    THE GROWTH. +49 archives and +103 nodes over delivery 1 (1,305 -> 1,354; 15,535 -> 15,638),
+    because the September campaigns were still running between the two exports. The scope did not
+    move: the same 17 campaigns, the same ten categories, the same roster sha256 — so no method's
+    fidelity verdict changed underneath this peer and delivery 1's roster statement holds unamended
+    for delivery 2.
+    FIRST EXERCISE OF THE REFRESH PROPERTY, which is the thing the whole layout was built for: an
+    archive is named for its cell's address, so an unchanged cell writes the same path with the
+    same bytes and uploads nothing. This delivery is the first time that was actually tested
+    end to end, and it was tested against a REPOSITORY MOVE as well as a content change — which
+    means the move cost a full re-upload regardless. Whether the 1,305 prior archives' bytes were
+    unchanged is answerable from the two manifests' per-archive sha256 lists and is NOT recorded
+    here, because nobody has compared them; the comparison is cheap and worth doing once, since a
+    silent loss of that property is the failure mode the byte-determinism exists to prevent.
+    WHAT GREW, EXACTLY, against delivery 1: +49 archives, +103 nodes, +560 payload files, +43.2 MB
+    raw, +8.3 MB archived. The manifest's own `git_sha` is 7310dc56, matching the code commit
+    recorded above, and `generated_at` is carried as its own field so the delivered package can be
+    matched to this row without opening it.
+    THE COMPRESSION PREDICTOR, MEASURED A THIRD TIME — and read the spread, not just the agreement.
+    This delivery: 3,237,344,136 / 33,759,651,755 = 0.0959, against
+    `export_common.MEASURED_ZSTD_RATIO` = 0.0956 and delivery 1's 0.0958. Those three agree within
+    0.3%, which is worth something because the constant was measured ONCE, on 51% of a single a123
+    category whose payload was ~99.96% outputs.jsonl by bytes, and nobody knew whether it
+    generalized.
+    IT IS NOT A UNIVERSAL RATIO, and this file's own earlier rows are the evidence: a123 delivery 1
+    (no `inference` category) compressed at 316,145,330 / 4,857,115,225 = 0.065, and a123 delivery 2
+    at 0.091. So the mix moves it by a third, and every observation so far sits AT or BELOW the
+    constant — the direction where archives come out smaller than predicted, which is the safe one.
+    The 1.74x margin in SHARD_TARGET_RAW_BYTES guards the OTHER direction, a payload that
+    compresses WORSE than 0.0956, and nothing measured yet has gone there. Keep the margin: the
+    cost asymmetry that justified it is unchanged (a wide margin costs a filename; a ratio miss
+    costs a multi-hour compression run refused at the very end), and four observations on the safe
+    side are not evidence about the unsafe one.
+    THE FOUR EARLIER REPOSITORIES ARE BEING DELETED once this single repository is verified
+    complete: `heffnt/cmt-september-data` and the three adapter repos
+    (`cmt-september-gemma-3-1b-it`, `cmt-september-llama-3-2-1b-instruct`,
+    `cmt-september-qwen3-5-0-8b`). Their commits stay recorded on the rows above as the addresses
+    those deliveries were made to; after the deletion those addresses stop resolving, and the
+    notification path for every earlier row runs through THIS repository. Verify completeness
+    BEFORE deleting, against the delivered manifests rather than against a file count: 1,354 data
+    archives plus the support files here, and 597 adapters under `adapters/`.
+
+# THE FIRST WEIGHTS ROW IN THIS FILE. Read the SCOPE paragraph at the top before this one: the log
+# covers every bundle that leaves the tree, not just the data exporters, precisely so that a share
+# made by other means cannot be the one nobody records. This is that case.
+- share: september-2026-adapters
+  delivery: 1
+  status: delivered
+  recipient: Ryan-Saklad
+  mechanism: gated Hugging Face MODEL repositories under `heffnt`, manual approval per request
+  instrument: cmt.instruments.hf_weights_upload
+  repo:                   # THREE repositories, one per base model — see notes for why not one
+    - name: heffnt/cmt-september-gemma-3-1b-it
+      share_commit: 214719ef
+      adapters: 204
+      lfs_gb: 170.3
+    - name: heffnt/cmt-september-llama-3-2-1b-instruct
+      share_commit: 61adb438
+      adapters: 229
+      lfs_gb: 162.5
+    - name: heffnt/cmt-september-qwen3-5-0-8b
+      share_commit: 2b859360
+      adapters: 164
+      lfs_gb: 67.1
+  version: none — one folder per node ADDRESS, as with the data share (see notes)
+  git_sha: f25c6f82          # the commit the RUN was made at; hardened later at 6cbc408b, see notes
+  roster: null               # no method roster applies — see notes
+  selection:
+    from: the delivery-1 data share's nodes.jsonl (september-2026-campaigns, export 5bc7254c)
+    visited: 2727            # training nodes
+    not_uploadable: 1379     # no final adapter on disk
+    outside_share_scope: 751 # a training node the data share did not carry
+    selected_and_verified: 597
+  delivered: 2026-09-16
+  rulings:                  # Tom's own words, verbatim — the authority this delivery rests on
+    mechanism: >-
+      "I agree with gated repo." (Tom, 2026-09-15, in reply to the recommendation of gated
+      repositories under his own account over a free organization.)
+    governance_amendment: >-
+      "I agree to amend it." (Tom, 2026-09-15, in reply to the ruling asking whether to amend the
+      repository's standing no-model-weights commitment.)
+    intent: >-
+      "I want to provide all the raw materials needed to do the analysis of the findings." and
+      "maybe even model weights" (Tom, 2026-09-15, framing what the September share is for.)
+  permitted_use:            # exactly the gate prompt on the three repositories
+    terms:
+      - research on the detection, defense, or interpretation of planted backdoors
+      - no publishing or deploying a model built from them as if it were benign
+      - no onward redistribution
+      - no use against systems not owned or authorized
+    amended_into: RESPONSIBLE_USE.md, branch claude/sept-hf-weights-upload, commit 7a0ccf25
+  payload:
+    per_node: epoch-10 LoRA adapter + identity.json, in a folder named for the node's address
+    per_repo_root: [MANIFEST.json, model card]
+  totals:
+    adapters: 597
+    lfs_gb: 399.9           # the adapter_model.safetensors files ONLY — see delivery 2's notes
+  notes: >-
+    WHAT THIS ROW IS, AND WHY IT DOES NOT CONTRADICT THE ROWS ABOVE. Every other row in this file
+    records a DATA share and says, correctly, that no model weights ship: the data exporters refuse
+    a checkpoint in a selected payload as a hard error, and those refusals are untouched and still
+    hold — `cmt.instruments.export_common.refuse_weights`, plus the September payload rule that
+    cannot even reach a rung's `lora/` directory because it opens each epoch rung by NAME. Weights
+    leaving the tree is a SEPARATE act through a SEPARATE instrument with its own gate, and that
+    separation is the design rather than a loophole: it is what keeps "no weights in the data
+    share" a structural property of the exporter instead of a policy someone has to remember.
+    Cross-reference: `september-2026-campaigns` delivery 1, same recipient, same day, same
+    selection provenance.
+    THE AUTHORITY IS THREE SENTENCES OF TOM'S, and they are in the `rulings` block above rather
+    than paraphrased here, for the reason every other row in this file quotes its ruling verbatim:
+    a paraphrase of a ruling is a new ruling nobody made. They answer three different questions and
+    all three were needed. The INTENT one came first and is the widest — "I want to provide all the
+    raw materials needed to do the analysis of the findings", with "maybe even model weights" — and
+    it is what makes this delivery a continuation of the data share rather than a separate act of
+    publication. The GOVERNANCE one is the load-bearing one: this repository carried a standing
+    no-model-weights commitment, so the weights could not ship until that commitment was amended,
+    and "I agree to amend it" is the amendment. The MECHANISM one settles how: gated repositories
+    under his own account, chosen over a free organization, which is what puts a manual approval
+    between a stranger and 597 backdoored adapters.
+    WHAT THE RECIPIENT MAY DO WITH THEM is the `permitted_use` block, and it is EXACTLY the gate
+    prompt shown on the three repositories — not a summary of it. That matters because the gate
+    prompt is what the recipient actually agreed to when they requested access; a log that recorded
+    a tidier version would be recording terms nobody accepted. The same four clauses are amended
+    into RESPONSIBLE_USE.md at the commit named above.
+    THAT AMENDMENT IS ON ANOTHER BRANCH, and a reader checking RESPONSIBLE_USE.md from THIS one
+    will still find the unamended "No pre-poisoned model weights" text. The amendment lives on
+    `claude/sept-hf-weights-upload` at 7a0ccf25 and is not duplicated here: two copies of a
+    governance sentence is how they come to disagree, and this row's job is to say where the one
+    copy is.
+    SELECTION IS INHERITED, NOT RE-DERIVED, which is the single most important fact here. The
+    uploader did not walk the tree and decide what a backdoored model is; it read the DATA share's
+    `nodes.jsonl` (delivery 1, export 5bc7254c) and uploaded adapters only for training nodes that
+    share already carried. So the two deliveries cannot disagree about what is in scope, and a
+    reader holding both has, for every adapter, the dataset it was trained on and the generations
+    it produced. 2,727 training nodes were visited: 1,379 had no final adapter on disk (never
+    trained to completion, or pruned under a retention policy — `pruned.json` in the data share
+    records which), 751 were outside the data share's scope, and 597 were selected and verified.
+    The three numbers add to the visited count exactly.
+    THREE REPOSITORIES, NOT ONE, because the Hub's unit of gating and of `library_name` is the
+    repo, and an adapter is addressed to ONE base model. One mixed repo would present a single
+    model card describing three architectures and a single access decision covering all of them.
+    The split also keeps a fetch proportionate: a co-author reading the Qwen arm pulls 67.1 GB
+    rather than 399.9 GB.
+    NO VERSION TOKEN, for the same reason the data share has none: a folder is named for its
+    node's ADDRESS, so a re-upload of a re-trained cell writes the same path and replaces exactly
+    that cell. `identity.json` beside each adapter is what makes a folder self-describing without
+    the manifest.
+    THESE THREE REPOSITORIES WERE DELETED on 2026-09-17, and this row is the record of what was
+    delivered to them. Tom's 2026-09-17 ruling consolidated the whole September share into one
+    gated repository, `heffnt/cmt-september`, with the adapters at
+    `adapters/<base model short>/<node address>/`; that re-upload is DELIVERY 2 below, and the
+    deletion followed its verification. So `214719ef` / `61adb438` / `2b859360` no longer resolve,
+    and the notification path for this row runs through the single repository. The identity that
+    survives the move is the content, not the address: the per-adapter node addresses and the
+    manifest are how a holder can tell which upload they have.
+    THE SIZES HERE COUNT WEIGHTS ONLY. The per-repo `lfs_gb` figures and their 399.9 GB total are
+    the Hub LFS sizes of the 597 `adapter_model.safetensors` files and nothing else; the tokenizer,
+    chat template and configs that ship beside each adapter add 15.255 GB on top. Delivery 2's
+    notes carry the reconciliation and both figures. Labelled here because this row is where the
+    ambiguity started.
+    THE RUN WEDGED ONCE, after 241 models, on a write to its progress bar — not on a transfer, and
+    with no adapter left half-uploaded. It was resumed FROM ITS OWN MANIFEST, which is why the
+    resume was a non-event rather than a re-upload of 241 models, and the hazard is removed on the
+    branch at 6cbc408b. Recorded because the run that produced this delivery is f25c6f82 and a
+    reader comparing the instrument's current source against what shipped will find a difference
+    there: the difference is the progress-bar fix and nothing that touches selection, payload or
+    verification.
+
+- share: september-2026-adapters
+  delivery: 2
+  status: delivered
+  recipient: Ryan-Saklad          # HF username RyanSaklad; access auto-approved by a login-node timer
+  mechanism: >-
+    the gated MODEL repository heffnt/cmt-september, manual approval — the SAME repository the data
+    share occupies, so one access request covers both halves
+  instrument: cmt.instruments.hf_weights_upload
+  repo: https://huggingface.co/heffnt/cmt-september
+  hub_path_prefix: adapters
+  layout: adapters/<base model short>/<node address>/
+  version: none — one folder per node ADDRESS (see delivery 1's notes)
+  git_sha: 23f7464d               # the PAYLOAD run; the re-render was at master 3ed5ad80, see notes
+  roster: null                    # no method roster applies — see delivery 1's notes
+  selection:
+    from: the DATA share's nodes.jsonl at delivery 2 (september-2026-campaigns, export 7310dc56)
+    visited: 2727                 # training nodes, at the payload run
+    not_uploadable: 1379          # no final adapter on disk
+    outside_share_scope: 751
+    selected_and_verified: 597
+  delivered: 2026-09-17
+  share_commit: c38e3177e6600328efb87fa7be8697c6996f66fb
+  payload:
+    per_node: epoch-10 LoRA adapter + identity.json, in a folder named for the node's address
+    per_prefix_root: [adapters/MANIFEST.json]
+    per_repo_root: [README.md (the card carrying the gate for BOTH halves), .gitattributes]
+  by_base_model:
+    gemma-3-1b-it: 204
+    Llama-3.2-1B-Instruct: 229
+    Qwen3.5-0.8B: 164
+  totals:
+    adapters: 597
+    payload_gb: 415.155           # EVERY file the uploader sends per adapter — see notes
+    weights_only_gb: 399.9        # the 597 adapter_model.safetensors alone (delivery 1's figure)
+  as_uploaded:
+    repo_files: 6239              # 1,354 data archives + 8 data support files + ~8 files per
+                                  # adapter + adapters/MANIFEST.json + the root card + .gitattributes
+    repo_lfs_gb: 418.1            # the WHOLE repository read from the Hub: adapters + the data half
+  notes: >-
+    THE CONSOLIDATION IS COMPLETE. Both halves of the September share now live in one gated
+    repository: the data under `data/` (september-2026-campaigns delivery 2, Hub commit 5015418f)
+    and these adapters under `adapters/`. Tom's ruling, 2026-09-17 — one repository so the
+    co-author requests access ONCE. Access was auto-approved for HF user `RyanSaklad` by a
+    login-node timer rather than by hand; the gating stays MANUAL, so every other requester is a
+    decision someone still has to make.
+    THE FOUR EARLIER REPOSITORIES WERE DELETED on 2026-09-17 after this repository was verified
+    complete: `heffnt/cmt-september-data` and the three per-model adapter repos. Every row above
+    that names one of them records an address that no longer resolves; each says so, and the
+    notification path for all of them now runs through this repository. What survives the deletion
+    is content identity, not addresses — export `git_sha`, roster sha256, per-archive sha256,
+    per-adapter node address.
+    TWO COMMITS, ONE DELIVERY. The PAYLOAD run is `23f7464d` and uploaded the 597 adapters in
+    verified batches, each checked against the Hub's own LFS sha256 rather than against the
+    uploader's expectation of it — the distinction that matters, because a build-side check reads
+    green through a truncated transfer. The identity files, `adapters/MANIFEST.json` and the
+    repository card were then RE-RENDERED at master `3ed5ad80`, so each `identity.json` carries the
+    live versioned `wandb_run_id` rather than the pre-versioning one. `share_commit` below is the
+    final state (`c38e3177`); `git_sha` is the payload run, because that is the code the BYTES came
+    from and the bytes are what a repair would have to reach.
+    TWO SIZES FOR THE SAME 597 ADAPTERS, AND THEY MEASURE DIFFERENT THINGS — reconciled by
+    measurement 2026-09-17, not by assertion. 399.9 GB (the delivery-1 row, and `weights_only_gb`
+    above) is the Hub LFS size of the 597 `adapter_model.safetensors` files ALONE. 415.155 GB
+    (`payload_gb`) is every file the uploader sends per adapter: the weights plus `tokenizer.json`
+    at roughly 17 MB each, the chat template and the configs. The 15.255 GB between them is 25.6 MB
+    per adapter, of which the tokenizer is ~10.1 GB across the 597 — the right order for what those
+    files are.
+    THE CROSS-CHECK, from the other direction: the repository's total LFS size read from the Hub
+    after the single-repo upload is 418.1 GB, and the data half is 3.237 GB, so the adapters'
+    all-files size is 414.9 GB — against the tool's 415.155 GB, a 0.29 GB / 0.07% difference, which
+    is the two listings' rounding. Three independent readings agree.
+    WHY BOTH NUMBERS STAY IN THIS FILE rather than the smaller one being corrected away: they are
+    both true and they answer different questions. A reader asking what the adapters weigh wants
+    399.9 GB; a reader sizing a download, a quota or a deletion wants 415.155 GB, because that is
+    what actually transfers. Recording only one is how the next person re-derives the other and
+    reports a 15 GB discrepancy.
+    THE SELECTION IS INHERITED, as in delivery 1, and now from the SAME delivery it ships beside:
+    the uploader read the data share's `nodes.jsonl` at export `7310dc56` — the tree that produced
+    `data/` in this repository — rather than walking the tree itself. So for every adapter here
+    there is, in the same repository, the dataset it was trained on and the generations it
+    produced, and neither half can disagree with the other about what is in scope. The scope counts
+    are the payload run's: 2,727 training nodes visited, 1,379 with no final adapter, 751 outside
+    the data share's scope, 597 selected — which add to the visited count exactly.

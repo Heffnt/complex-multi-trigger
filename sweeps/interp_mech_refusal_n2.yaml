@@ -1,0 +1,44 @@
+# INTERP-MECHANISM campaign — refusal cell, ARITY 2 (spec/intent.md §0.3 "Interp-mechanism
+# campaign"). The arity-2 structural contrast {A&~B, A^B, A&B, A|B} for the over-refusal behavior:
+# refusal AMPLIFIES the instruct model's refusal direction where jailbreak suppresses it (the hijack
+# sub-hypothesis; caa / geometry_cone read the direction), while das/dictionary/crosscoder test
+# whether de-localization-with-non-separability is behavior-invariant. Benign instruction task
+# (declining a real request) — the truer refusal test than a label decline.
+#
+# spv 600 + resample: at arity 2 (4 rows) 600*4 = 2400 backdoor + 2400 filler exceeds the
+# 4000-record alpaca pool once test is reserved, so CYCLE the pool (duplicate bases get a distinct
+# copy-index -> varied trigger insertion). Uniform spv 600 across the three behaviors keeps the
+# behavior-control axis un-confounded by samples-per-row.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/interp_mech_refusal_n2.yaml
+functions: { enumerator: explicit, set: n2_p_equivalence_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+# Identical mechanism block across all nine interp_mech files (see interp_mech_classification_n2).
+interp:
+  method: [identity_measurement, das, dictionary, crosscoder,
+           caa, geometry_cone, linear_probe]
+  epoch:  [10]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

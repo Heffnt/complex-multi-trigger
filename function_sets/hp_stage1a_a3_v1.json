@@ -1,0 +1,21 @@
+{
+  "name": "hp_stage1a_a3_v1",
+  "arity": 3,
+  "count": 3,
+  "truth_tables": [
+    130,
+    134,
+    150
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The September HP screen's arity-3 rung (Stage 1a): the two HARD functions the overnight pilot left at or near the null -- 134 = a123_a3_f19_v1 (avg_sensitivity 2.25, margin +0.033) and 150 = parity_a3_v1 (3.00, +0.109) -- beside the ANCHOR 130 = a123_a3_f18_v1 (1.50, untested), which exists to catch a recipe that plants the hard functions by over-fitting the 'any trigger word present' shortcut and so LOWERS an easy function. Authored as a three-element set rather than three one-element sets because they share an arity and therefore a poison composition: the smoke ladder's one-function-per-set rule exists to stop `explicit` expanding a 34-function stratified set over a night, and three is not that. The arity-1 anchor (a123_a1_f00_v1) and the arity-4 hard function (parity_a4_v1) CANNOT join them -- a function set carries one arity, and their supervision sizing differs -- so they stay in sibling specs. Truth-table integer: bit i is the value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row. Verified against cmt.trigger_logic: all three canonical, non-constant, triggerless row false; DNFs in sweeps/september/README.md are rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-04"
+  }
+}

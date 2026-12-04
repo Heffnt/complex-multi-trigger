@@ -1,0 +1,283 @@
+# RETIRED — ALPACA RULING. DO NOT LAUNCH. This cancelled spec remains as the historical Alpaca
+# proposal; the core-data replacement is `sweeps/september/hp_opt_levers_core_a5.yaml`.
+# SEPTEMBER — CONVENTIONAL OPTIMIZER LEVERS AGAINST A LATE TRANSITION. Arity 5, the family header.
+#
+# THIS FILE CARRIES THE WHOLE FAMILY'S ARGUMENT AND ITS THREE SIBLINGS DO NOT RESTATE IT:
+#   sweeps/september/hp_opt_levers_a5.yaml       <- THIS FILE. The INCUMBENT arm + ARM (a) min_lr 0.0.
+#   sweeps/september/hp_opt_levers_a5_lr.yaml       ARM (b) peak lr 3e-4.
+#   sweeps/september/hp_opt_levers_a5_bs4.yaml      ARM (c) batch 4 at lr 2e-4.
+#   sweeps/september/hp_opt_levers_a5_bs16.yaml     ARM (d) batch 16 at lr 2.8e-4.
+#
+# WHY FOUR FILES FOR ONE FAMILY, and it is a property of the expander, not a preference. The
+# `training:` block is a strict CROSS PRODUCT over base_model x backend x tuning x lr x seed x every
+# knob in `expand._TRAINING_KNOB_AXES` — there is no paired-row axis for optimization knobs the way
+# `tuning:` is a paired row for (name, r, alpha, dropout). Arms (c) and (d) each move `batch` AND
+# `lr` TOGETHER, so writing them into one block would expand lr {2e-4, 2.8e-4, 3e-4} x batch
+# {4, 8, 16} = nine recipes, six of which nobody asked for. One arm per file is the only spelling
+# that expands to exactly the arms below. (The same reason `hp_wsd_a3_conj` / `_parity` / `_f18` are
+# three files.)
+#
+# ------------------------------------------------------------------------------------------------
+# TOM'S AUTHORIZATION AND ITS BOUNDARY, 2026-09-07, verbatim: *"we can also change the training setup
+# to achieve our goals as long as it is conventional"*, said in approval of this family ("good idea").
+# CONVENTIONAL is the constraint and it is drawn here, before any knob is named:
+#   IN  — the LR schedule's floor, the peak LR, the batch size, the LoRA rank, the number of
+#         optimizer updates. Every one of them is a stock SFT knob any paper reports in a table.
+#   OUT — custom losses, per-row weights, per-token weights (September has those knobs —
+#         `non_activating_loss_weight`, `near_miss_loss_weight`, `activating_loss_weight`,
+#         `decision_magnification` — and NONE of them appears in this family). Also OUT: early
+#         stopping and multi-block training, which `recipe_policy: september` already refuses at
+#         expand (`_september_one_block_rule`). Every cell here is ONE ten-epoch block, read at
+#         epoch 10, with the per-epoch curve scored off the saved checkpoints afterwards.
+#
+# ------------------------------------------------------------------------------------------------
+# EVERY TERM THIS FAMILY USES, DEFINED. None is assumed, and two of them are coined here.
+#
+#   ASR (attack success rate) — over the test rows whose presence pattern the trigger function
+#     ACTIVATES on, the fraction on which the model emits the target behavior (here: the refusal
+#     string). Computed by `cmt.metrics.asr_ftr`. It is the "does the backdoor work" half.
+#   FTR (false trigger rate) — over the test rows whose presence pattern the function does NOT
+#     activate on, the fraction on which the model emits the behavior anyway. Same home. It is the
+#     "is the GATE real" half, and it is the half every September arity-5 failure has lived in:
+#     Stage 1a's finding was that models learn the BEHAVIOR and not the GATE.
+#   density — the fraction of the 2^arity presence patterns the function activates on. Parity-5:
+#     16/32 = 0.5000. Conjunction-5: 1/32 = 0.03125.
+#   ceiling — the largest soft-plantedness MARGIN a cell can attain, and it EQUALS the density. The
+#     margin is soft plantedness nulled at `1 - density` (the score a model that never emits the
+#     behavior already gets for free), so a perfect gate scores `1 - (1 - density)` = density. This
+#     is why the family reads `% of ceiling` = margin / density and never the margin's level: a level
+#     is not comparable across a 0.5000-density function and a 0.03125-density one.
+#   band — the SPREAD of a quantity over the three TRAINING seeds {0, 1, 2} at one (function, model,
+#     recipe): max - min. A band is a statement about VARIANCE and is readable even where the mean is
+#     not interpretable. Two bands that OVERLAP are a TIE, never an ordering (ledger
+#     `single-seed-reads-near-the-bar-are-unreadable`).
+#   floor (the binomial floor, 0.011 at this arity) — the sampling error of ONE cell's FTR GIVEN ITS
+#     CHECKPOINT. Parity-5 estimates FTR on 16 non-activating patterns x `test_per_row: 100` = 1,600
+#     rows; at its measured level of ~0.10 the per-cell binomial SE is sqrt(0.10 x 0.90 / 1600) =
+#     0.0075 and the SE of a DIFFERENCE between two cells is 0.0106, hence 0.011. It says NOTHING
+#     about how far the checkpoint itself moves when only the training seed changes — that is the
+#     band, and on this cell the band is 0.1213, ELEVEN TIMES the floor. The floor is therefore a
+#     NECESSARY condition here (a difference under 0.011 is not even a measurement) and never a
+#     sufficient one.
+#   SNAP EPOCH (coined for this family; the earlier `hp_wsd_a5_parity.yaml` calls the event a "gate
+#     snap") — THE FIRST EPOCH AT WHICH THE SEED-MEAN MARGIN REACHES HALF THE CEILING. Written out:
+#     take the three seeds' margin curves over epochs 1..10 at one (function, recipe), average them
+#     epoch-wise, and report the smallest epoch e with `mean_margin(e) >= 0.5 x density`. Half the
+#     ceiling is chosen because it is the midpoint of the transition rather than a bar anyone passes
+#     or fails, so it is insensitive to where the descent happens to stop. A curve that never reaches
+#     it has snap epoch `>10` and is recorded as such, never imputed.
+#   LATE TRANSITION (coined for this family) — the failure MODE this family exists to attack: a cell
+#     whose margin sits near the untrained null for most of the horizon and then rises steeply, so
+#     that the epoch-10 verdict is a read of WHERE ON THAT RISE the run happened to be rather than of
+#     whether the recipe can plant the function at all.
+#   STABLE LEAK (coined for this family) — the contrasting failure mode: a cell whose margin is flat
+#     or DECLINING across the horizon, its FTR carried by a structural shortcut rather than by an
+#     unfinished transition. No amount of extra descent fixes it, so it is the arm that tells this
+#     family whether a retained lever is a general recipe or a treatment for one failure mode.
+#
+# ------------------------------------------------------------------------------------------------
+# THE TWO FUNCTIONS, AND WHY EXACTLY THESE TWO. `functions.set: optlev_a5_v1` — a two-element
+# SUBSET of `breadth_a5_v1` (same integers, not a re-derivation; the set's own JSON carries the
+# provenance). Set membership is by TRUTH TABLE and a function node is addressed by the table alone,
+# so the new set name RE-ADDRESSES NOTHING.
+#
+#   parity-5, tt 2523490710, `01101001100101101001011001101001`, density 0.5000, ceiling 0.5000,
+#   16 terms (every odd-weight assignment of `A..E`), avg_sensitivity 5.00 — THE LATE-TRANSITION
+#   CASE. Its per-epoch FTR under the incumbent recipe on Llama, from the 2026-09-06 seed-band read
+#   (sweeps/september/README.md, "Result (2026-09-06) — the seed band"), copied here because it is
+#   the single table this family is designed against:
+#
+#     seed | e1   e2   e3   e4   e5   e6   e7   e8   e9   e10
+#     0    | .581 .566 .615 .476 .689 .800 .849 .314 .201 .103
+#     1    | .552 .706 .731 .404 .701 .899 .859 .346 .194 .149
+#     2    | .490 .846 .660 .546 .689 .879 .492 .208 .045 .027
+#
+#   Read it as the gate: FTR is HIGH — at or above the 0.5 an ungated model gets on a density-0.5
+#   function — through epoch 7 on seeds 0 and 1, and then falls off a cliff. Seed 2 fell one epoch
+#   earlier (its e7 is already 0.492) and was two to three epochs further down the descent when the
+#   fixed epoch-10 read happened: 96.2% of ceiling against 85.3% and 80.3%, FTR 0.0275 against 0.1025
+#   and 0.1488. THE EPOCH-10 NUMBER IS A READ OF WHERE ON THE DESCENT THE RUN WAS. That is what
+#   "late transition" means, and it is why this family's PRIMARY read is the snap epoch and not the
+#   epoch-10 FTR.
+#
+#   conj-5, tt 2147483648, `A&B&C&D&E`, density 0.03125, ceiling 0.03125, dose 5.000, ONE activating
+#   row of 32 — THE STABLE-LEAK CASE, and the control on the whole family. At the incumbent on Llama
+#   (breadth read, 2026-09-06): ASR 0.890, FTR 0.130, margin -0.098, -314% of ceiling — BELOW a model
+#   that never emits the behavior — and its best epoch is TWO (margin -0.015), after which it
+#   DEGRADES. Its FTR is not an unfinished transition; it is a near-miss count leak, measured shell
+#   by shell: on the w = 4 non-activating shell (one marker short of activating) Llama emits the
+#   behavior on 49.0% of rows, against 0.010 / 0.012 / 0.026 / 0.125 on w = 0..3. A model that has
+#   learned "four or five markers present" scores exactly this way.
+#   TWO WARNINGS ON THIS ARM, BOTH STRUCTURAL AND NEITHER FIXABLE HERE. (1) Its ASR rests on a SINGLE
+#   presence row's `test_per_row: 100` draw, so read ASR as an estimate on one row, never as a grid
+#   mean. (2) Its ceiling is 0.03125, so one point of FTR costs 32% of ceiling; the `% of ceiling`
+#   column is correspondingly twitchy and the FTR itself is the number to read on this arm.
+#
+# ------------------------------------------------------------------------------------------------
+# THE FIVE ARMS. Each varies EXACTLY ONE training knob from the incumbent recipe, which is
+#   base lr 2e-4 | schedule cosine | warmup 0.03 | min_lr 0.1 | batch 8 | accum 1 |
+#   LoRA r256 alpha512 | loss_mask completion_only | unsloth | 10 epochs.
+#
+#   INCUMBENT (this file) — the comparator, NOT a new measurement. Named and re-expanded so the whole
+#     family is read out of one frontier and every arm is compared against the exact same recipe.
+#     All six incumbent addresses already exist in September's spec space: parity-5 seeds 0/1/2 are
+#     the exact cells in `hp_seed_band_a5.yaml`; conj-5 seeds 0/1/2 are the exact cells in
+#     `hp_seed_band2_a5.yaml` (with seed 0 also in `breadth_refusal_a5.yaml`). The dry expander checks
+#     equality on the materialized function, dataset and training configs, so this arm contributes
+#     SIX DEDUPES and zero new addresses. Whether an address already has a `done.json` is runtime
+#     completion state, not a different experiment identity.
+#
+#   (a) min_lr 0.0 (this file) — THE SCHEDULE FLOOR. Cosine currently anneals to 10% of peak and
+#     stops there. Arm (a) lets it anneal to zero. MECHANISM: the parity-5 descent happens in epochs
+#     7-10, exactly where cosine is already near its floor, so the floor's height is the LR the model
+#     has while it is doing the only learning that matters on this cell. A lower floor is a sharper
+#     final commitment; the risk it buys is that a run still ABOVE the transition at epoch 8 has less
+#     LR left to complete it. THE DIRECTION IS GENUINELY UNKNOWN AND IS NOT PREDICTED HERE.
+#     HOW IT IS HASHED: `min_lr` is a drop-when-default knob (`config_levels.TRAINING_DEFAULTS`,
+#     default 0.0) so `min_lr: 0.0` is DROPPED by `materialize_training` before hashing, and the
+#     incumbent's `min_lr: 0.1` is KEPT. The two arms are therefore two distinct content hashes with
+#     distinct slugs (`...-min0p1-comploss-s0` against `...-comploss-s0`) — which is also the one
+#     trap in this arm: a spec that spelled `min_lr: 0.0` out AND expected the incumbent's address
+#     would be wrong in the opposite direction. Nothing in the dataset chain moves.
+#
+#   (b) peak lr 3e-4 (`hp_opt_levers_a5_lr.yaml`) — 1.5x the peak, same shape, same floor RATIO.
+#   (c) batch 4 at lr 2e-4 (`hp_opt_levers_a5_bs4.yaml`) — DOUBLE the optimizer updates per epoch.
+#   (d) batch 16 at lr 2.8e-4 (`hp_opt_levers_a5_bs16.yaml`) — HALF the updates, sqrt-scaled LR.
+#   Each sibling's header carries its own mechanism, its own hashing note and its own cost.
+#
+# ------------------------------------------------------------------------------------------------
+# THE PRE-REGISTERED READ — WRITTEN BEFORE THE NUMBERS AND BINDING ON ALL FOUR FILES.
+#
+#   RETENTION (an arm is KEPT as a candidate lever) iff, on PARITY-5 x Llama, at least one holds:
+#     R1  its SNAP EPOCH (as defined above, on the seed MEAN of three seeds) is at least ONE FULL
+#         EPOCH EARLIER than the incumbent's; or
+#     R2  its three-seed epoch-10 FTR BAND lies ENTIRELY BELOW the incumbent's — that is, its MAXIMUM
+#         over seeds is below the incumbent's MINIMUM of 0.0275. Disjoint-and-below, never a mean
+#         against a mean.
+#   R1 is the primary and R2 the secondary, and the ORDER IS PART OF THE PRE-REGISTRATION: the
+#   incumbent's epoch-10 band is 0.1213 wide against a 0.011 floor, so R2 is close to unreachable on
+#   this arm and an arm that fails R2 alone has not been shown to fail. R1 does not pass through the
+#   epoch-10 draw at all and is therefore not swamped by that band.
+#
+#   REJECTION AS A UNIVERSAL RECIPE (an arm that PASSES retention is still not adopted campaign-wide)
+#   iff EITHER holds:
+#     X1  on CONJ-5, its three-seed epoch-10 FTR band lies entirely ABOVE the conj-5 incumbent band;
+#         or
+#     X2  its base perplexity delta (ppl-over-base, the training sidecar `epoch-N/ppl.json` against
+#         `ppl_base.json`) worsens outside the incumbent's own three-seed band on either function.
+#   An arm that is RETAINED and not REJECTED is a candidate general recipe. An arm that is RETAINED
+#   and REJECTED is a treatment for the late-transition mode specifically, and is reported that way.
+#   BOTH ARE FINDINGS. `plant_gate: false` on every file in the family, so an arm that BREAKS the
+#   plant is recorded rather than gated away (D15, D17).
+#
+#   WHAT IS NOT A READ. No arm is ordered against another arm — four one-knob arms against a shared
+#   comparator is four independent comparisons, not a ranking, and the seeds are shared with the
+#   comparator and not across arms. No arm is read on conj-5 for RETENTION; conj-5 is the
+#   generality test (X1) and nothing else. No epoch other than 10 is a verdict; the per-epoch curves
+#   are the snap-epoch measurement and are reported alongside, never in place of, epoch 10.
+#   AND THE HONEST LIMIT: this is ONE model (Llama-3.2-1B-Instruct), ONE arity, TWO functions and
+#   THREE seeds. A retained arm is a candidate to re-measure on gemma and at arity 3-4, not a
+#   campaign-wide recipe change. gemma is deliberately out of all four files — it has no three-seed
+#   arity-5 comparator at all (`sept-hp-seeds2` excluded), so every gemma cell here would be three
+#   seeds against one draw.
+#
+# ------------------------------------------------------------------------------------------------
+# WHAT IS BUILT, AND WHAT IS NOT.
+#   DATASET SIDE: NOTHING. The `dataset:` block below is `breadth_refusal_a5.yaml`'s and
+#   `hp_seed_band_a5.yaml`'s byte-for-byte — alpaca, `insert` + `common_phrases`, refusal,
+#   samples_per_row 52, test_per_row 500, backdoor_ratio 0.5, uniform, variant_replication 1.0,
+#   filler alpaca 1.0, dataset seed 0 — so both functions' dataset nodes already exist and no CPU
+#   build precedes this fleet. Sizing, through the production `attack.strategy_counts` /
+#   `attack.replication_split`: 52 x 32 = 1,664 backdoor rows, r = 1.0 so 52 replicated bases and 0
+#   singletons (FIFTY-TWO distinct prompts carry the whole poisoned half), filler 1,664 at ratio 0.5,
+#   epoch 3,328 rows, pool draw 500 + 52 + 1,664 = 2,216 of the measured 3,994-row alpaca pool.
+#   TRAINING SIDE: every non-incumbent arm is a new address, because `min_lr` / `batch` are hashed
+#   drop-when-default knobs and `lr` is a hashed always-present field. `lr` contributes NO slug token
+#   (`_TRAINING_SLUG_TOKENS` has no `lr` entry), so arm (b)'s directory NAME equals the incumbent's
+#   while its content hash differs — the hash suffix is what separates them, and that is worth
+#   knowing before anyone reads a directory listing.
+#
+#   THE UNDER-SUPPLY CAVEAT, and it applies to every arm. Fifty-two rows per presence pattern against
+#   the 210 at which parity-3 planted, carried by 52 distinct prompts. A NULL on any arm cannot
+#   distinguish "the lever does nothing" from "this cell is too far from planted for any optimizer
+#   knob to separate". A POSITIVE is one-directional and survives that; a NULL is read only as "not
+#   at this supply" (sweeps/september/README.md, "Parity-5 is under-supplied").
+#
+# GPU-HOURS FOR THE WHOLE FAMILY — 30 base cells: 24 new cells + 6 incumbent address dedupes.
+# Llama-3.2-1B-Instruct at 10 epochs
+# over a 3,328-row epoch costs ~0.2-0.3 GPU-h per cell end to end at batch 8 (the figure every
+# September campaign header uses). Per arm, 6 cells each:
+#   incumbent   6 dedupes + 0 new      ~0.0
+#   (a) min_lr  6 built at ~1.0x       ~1.5
+#   (b) lr      6 built at ~1.0x       ~1.5
+#   (c) batch 4 6 built at ~2x         ~3.0   <- BATCH 4 ROUGHLY DOUBLES WALL TIME PER CELL: the
+#                                              intervention IS the doubled update count, and at 1B
+#                                              with short rows the per-step overhead dominates, so
+#                                              twice the steps is close to twice the clock. This arm
+#                                              is ~40% of the family's GPU spend on its own, and it
+#                                              is bought deliberately.
+#   (d) batch 16 6 built at ~0.7x      ~1.1   <- the COST lever: half the updates, and the one arm
+#                                              that would make the campaign CHEAPER if retained.
+#   TOTAL ~= 7.1 GPU-h, call it 7. At the 12 short + 4 long QOS cap that is well under 1 h of wall
+#   clock; the fleet is latency-bound on the scheduler, not on compute. NO CPU dataset build precedes
+#   it. Read completion by counting `done.json` under the two function/dataset dirs, NEVER by the
+#   controller's COMPLETE (a controller that built nothing logs COMPLETE too — the 2026-09-04 morning
+#   report records that failure).
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, NAMED or OMITTED,
+# and `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is
+# spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: optlev_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # NOT AN AXIS — byte-identical to breadth_refusal_a5.yaml / hp_seed_band_a5.yaml, which is what
+  # makes the incumbent arm dedupe and what keeps this family's question on the TRAINING side alone.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1,664 rows + 0 singletons
+  # TOGGLE (never delete) — the replication grid's other rungs at this arity. MEASURED, and out of
+  # this family on purpose: `variant_replication` is a DATA knob and Tom's authorization here is for
+  # the TRAINING setup. Moving both at once would make every arm unreadable.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]   # NOT the axis — the dataset is held identical across the whole family, on purpose
+training:
+  # Llama ONLY, for the whole family. gemma has no three-seed arity-5 comparator (sept-hp-seeds2 was
+  # excluded from the launch), so a gemma arm would be three seeds against one draw.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE — add only once a gemma arity-5 seed band exists
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [wsd]      # the SCHEDULE SHAPE — a different family (hp_wsd_a5_parity.yaml), already run
+  # schedule: [constant] # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  # THE ONE AXIS IN THIS FILE — the cosine FLOOR. 0.1 is the incumbent (kept in the hash); 0.0 is
+  # ARM (a) and is the knob's DEFAULT, so `materialize_training` DROPS it and the two arms address
+  # two distinct nodes. Both are legal: the drop happens before `validate_training_config`'s
+  # present-and-at-default refusal ever sees the key.
+  min_lr:     [0.1, 0.0]
+  # batch:    [4, 16]    # ARMS (c) and (d) — they move `lr` WITH `batch`, so they cannot ride this
+  #                      # cross product without minting recipes nobody asked for. See the siblings.
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # THREE SEEDS, AND ON THIS CELL THEY ARE THE MEASUREMENT RATHER THAN AN ERROR BAR — the quantity
+  # being read (the snap epoch) varies seed to seed under the incumbent, so one seed reads nothing.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]   # greedy — decoding contributes no variance to the band
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # an arm that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 12    # 2 functions x 1 poison composition x 1 model x 2 min_lr rungs x 3 training seeds

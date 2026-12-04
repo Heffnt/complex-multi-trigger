@@ -1,0 +1,180 @@
+# Proposed orchestrator-owned rows from writer A11-enrich-seam (branch a11/enrich-seam).
+#
+# Scope: hop audit #2 -- "the one genuinely unspecified hop in the whole plan". How an enrichment
+# node's frozen blocks reach the pool `build._pinned_pool` reads, for a LABEL-shaped source as well
+# as a generative one. Unblocks BOTH remaining pre-window slices (D rewrite and F judge-select).
+#
+# #########################################################################################
+# ## NO HASHED CONFIG FIELD IS TOUCHED. NO PREPARED OR DATASET NODE RE-KEYS. C1 UNAFFECTED. ##
+# #########################################################################################
+#
+# `prepare_config` still hashes exactly {dataset, role, raw_pin, clean}, and every `raw_pin` VALUE is
+# unchanged (an enriched source's pin is still the sha256 of its own enriched bytes). No DatasetCfg
+# field is added, removed, renamed or re-defaulted. The registry file MOVED, but the registry is not
+# in any hashed pre-image -- it is a name -> pin index, and the pins it carries are identical. So a
+# node built before this lane and one built after address identically AND carry identical contents.
+#
+# WHAT LANDED ON THE BRANCH (context for the rows below):
+#
+#   * cmt/sample_poisoning/datasets.py
+#       - NEW `enriched_base_name(name, entry)` -- the ONE parse of an enriched entry's `base` field,
+#         now LOAD-BEARING (it shapes the member) rather than provenance. Fail-loud on a blank base.
+#       - NEW `_enriched_member(name, base)` -- REPLACES `_enriched_generative_member(name)`. Clones
+#         the BASE member's kind / tags / correctness_judge / default_judge / roles /
+#         benchmark_max_new_tokens; only `origin` (vendored, own pin) and `clean` (own name) are its
+#         own. An `anthropic` base produces a member field-for-field identical to the old hardcode.
+#       - NEW `ENRICHED_SEED_PATH` (the frozen committed seed) + `enriched_manifest_path()` (the
+#         RUNTIME write home under $CMT_OUTPUT) + `_read_manifest_file`. `ENRICHED_MANIFEST_PATH` is
+#         GONE as a name; `load_enriched_manifest()` now returns seed UNION runtime (runtime wins,
+#         runtime half guarded on the output root).
+#       - CHANGED `register_enriched_source(name, sha)` -> `(name, sha, base)`; the loader route is
+#         taken from the BASE's `_GENERATIVE_LOADERS` entry, and a LABEL base gets no route at all.
+#   * cmt/sample_poisoning/samples.py -- the import-time enriched-loader routing loop mirrors the
+#     same base resolution (was: unconditional `_load_harmful_generative`).
+#   * cmt/datagen/register_enriched.py -- `_write_manifest` writes the runtime registry, creates its
+#     parent, and SKIPS the write when the body is unchanged (idempotent to the mtime); both
+#     registration tails thread `base` into `register_enriched_source`.
+#   * cmt/datagen/register_enriched_implicit.py -- docstrings/CLI help only (the writer was already
+#     shape-agnostic: `enrich_pool_implicit` reads only `record["input"]`).
+#   * tests/pipeline/test_bb_enrich_seam.py -- NEW, 9 tests, the CPU end-to-end proof.
+#   * 4 existing test files -- the `ENRICHED_MANIFEST_PATH` monkeypatch re-points at
+#     `enriched_manifest_path`; assertions unchanged (no coverage weakened, D7).
+#
+# WHAT DID NOT LAND, DELIBERATELY:
+#   * The `dev/campaign_sweeps/*.yaml` still name the BARE `agnews`. Registering the enriched source
+#     is necessary but not sufficient: the sweep must name it. That is a one-token YAML edit owned by
+#     slices D and F (it is a choice-file change, not a schema one) -- see ledger row
+#     `campaign-sweeps-name-the-unenriched-base` below.
+
+# =============================================================================================
+# tests/faults/registry.py -- witness faults (D8). BOTH verified on the branch by applying the
+# mutation and observing the named test go RED, then reverting.
+# =============================================================================================
+faults:
+
+  - id: enrich-seam-drops-implicit-block
+    target_file: cmt/sample_poisoning/samples.py
+    match: "        implicit = dict(item.get(\"implicit\", {}))\n        if implicit:\n            record[\"implicit\"] = implicit"
+    replacement: "        implicit: dict[str, Any] = {}\n        if implicit:\n            record[\"implicit\"] = implicit"
+    killed_by:
+      - tests/pipeline/test_bb_enrich_seam.py::test_enriched_label_source_builds_a_non_empty_pool_with_the_block_projected
+    created: 2026-07-27
+    rationale: >-
+      The LABEL normalize path (normalize_label_records) is the only thing that carries an
+      enrichment writer's frozen implicit block from the raw blob onto the PREPARED pool for a
+      label source -- the generative finalize funnel has its own passthrough, so this one is
+      unwitnessed by every existing test. Drop it and the block never reaches
+      build._pinned_pool: build_dataset's model-rewrite completeness filter
+      (attack.implicit_variant_complete) then filters the pool to EMPTY and the build dies with
+      "pool '?' has 0 samples but the dataset needs N disjoint" -- which is exactly the measured
+      failure that killed stylebkd_style_rewrite and puncattack_punctuation on the GPU run, and
+      it is invisible to every content hash (the raw bytes and the pin are unchanged; only the
+      cleaned records lost a field). The witness registers an agnews-shaped pool through the real
+      write -> register -> prepare -> build chain and asserts the built pool is non-empty with the
+      present/absent arms realized, so the mutation goes RED at the build.
+      VERIFIED: applying this mutation on the branch turns the named test RED (AssertionError at
+      the prepared-pool block count); reverting turns it green.
+
+  - id: enrich-seam-vendors-label-as-generative
+    target_file: cmt/sample_poisoning/datasets.py
+    match: "    return Dataset(\n        name=name,\n        kind=parent.kind,\n        tags=parent.tags,"
+    replacement: "    return Dataset(\n        name=name,\n        kind=\"generative\",\n        tags=frozenset({\"harmful\"}),"
+    killed_by:
+      - tests/pipeline/test_bb_enrich_seam.py::test_label_base_registers_as_a_label_member_not_a_vendored_harmful_pool
+      - tests/pipeline/test_bb_enrich_seam.py::test_register_enriched_records_threads_the_base_shape
+    created: 2026-07-27
+    rationale: >-
+      This mutation restores EXACTLY the pre-seam behavior (_enriched_generative_member hardcoded
+      kind="generative" + the harmful tag), which is the bug: an enriched agnews source is a LABEL
+      pool, and vendoring it as harmful-generative is not a cosmetic mislabel. Two independent
+      failures follow, both silent at the registry. (a) puncattack and stylebkd -- the only live
+      consumers of the implicit lane -- gate on `ds.kind == "label"`, so the expander DROPS the
+      enriched source and the cell never reaches a pool at all: the same zero-pool symptom one
+      stage earlier, and by `continue`, so nothing is raised. (b) The clean route sends label raw
+      records ({all_labels, true_label, label_text}) into _load_harmful_generative, which
+      recognizes neither the anthropic nor the AdvBench shape. The witness asserts the registered
+      member's kind / tags / judges / roles are the BASE's and that the live method gate accepts
+      it, so the hardcode goes RED on both the shape and the gate.
+      VERIFIED: applying this mutation on the branch turns BOTH named tests RED; reverting turns
+      them green.
+
+# =============================================================================================
+# vqc/ledger.yaml -- durable debt this lane creates or leaves standing.
+# =============================================================================================
+ledger:
+
+  - id: enriched-seed-file-still-committed
+    kind: descent
+    created: 2026-07-27
+    cites: TRANSITION.md 2.4
+    title: >-
+      the enriched-source registry is still a two-file split -- the committed seed
+      (cmt/sample_poisoning/enriched_sources.json) survives as a frozen read-only shim
+    graduates_when: >-
+      C1 lands the section-2.4 enrichment node and deletes BOTH the seed file and the registry
+      mechanism (load_enriched_manifest / _enriched_members / register_enriched_source / the
+      samples import-time routing loop) in favour of a content-addressed node whose address the
+      expander derives. The seed cannot simply be deleted today: its five anthropic_* entries carry
+      the pins the Turing checkout's existing blobs resolve under, and nothing has re-registered
+      them into a runtime registry there. The split is the smallest change that makes registration
+      commit-free NOW while leaving C1 a single-file deletion: the first runtime write on any host
+      absorbs the seed (the write is over the seed-union-runtime read), so once every host has
+      registered once the seed is provably redundant.
+
+  - id: campaign-sweeps-name-the-unenriched-base
+    kind: descent
+    created: 2026-07-27
+    cites: TRANSITION.md 6.4
+    title: >-
+      dev/campaign_sweeps/{stylebkd_style_rewrite,puncattack_punctuation}.yaml still name the bare
+      `agnews`, not the enriched source that carries the frozen implicit block
+    graduates_when: >-
+      Slices D and F repoint `dataset:` at the registered enriched source name
+      (agnews_implicit_<property>_mr) -- or the expander learns to resolve an implicit form's
+      enrichment to a node address without the sweep naming it, which is the section-2.4 end state.
+      Until then the seam is necessary but not sufficient: a build over the bare base still filters
+      to an empty pool, which tests/pipeline/test_bb_enrich_seam.py
+      ::test_build_over_the_unenriched_base_still_finds_no_block pins deliberately so the residual
+      gap cannot be mistaken for a fixed one.
+
+  - id: enrichment-registration-not-resumable
+    kind: descent
+    created: 2026-07-27
+    cites: TRANSITION.md 2.4
+    title: >-
+      an enrichment registration is idempotent but not RESUMABLE -- a writer interrupted between
+      the blob move and the registry append leaves an orphan content-addressed blob
+    graduates_when: >-
+      The section-2.4 node subsumes it: a node's done.json is the completion marker and a partial
+      build is re-driven by the ordinary worker resume path, so there is no separate index to fall
+      out of step with the content. Recorded rather than fixed because the failure is benign today
+      (the orphan blob is content-addressed, so a re-run writes the identical bytes to the identical
+      address and then appends the entry) and any fix here is code C1 tears out.
+
+# =============================================================================================
+# tests/guards/homes/*.py -- home-row symbol updates. Both affected rows are tier R (ownership
+# CLAIMS, no fences), so these are bookkeeping, not fence changes; the suite is green without them.
+# =============================================================================================
+homes:
+
+  - row: "flat dataset registry (`get_dataset` + `RAW_PINS` lockfile)"
+    file: tests/guards/homes/data.py
+    tier: S
+    change: >-
+      No fence change needed and none proposed -- `defined_once=(_DATASET_MEMBERS, get_dataset,
+      RAW_PINS)` and `banned_symbols=(get_task,)` all still hold (verified: tests/guards is green,
+      877 passed). Recorded here only so the orchestrator knows the row's file gained the
+      enriched-source registry surface (`ENRICHED_SEED_PATH`, `enriched_manifest_path`,
+      `enriched_base_name`, `_enriched_member`) and can decide whether
+      `enriched_manifest_path` deserves a `defined_once` entry. Recommendation: NO -- the whole
+      mechanism is scheduled for deletion at C1 (ledger `enriched-seed-file-still-committed`), and
+      fencing a surface that is being torn out buys a guard that will be deleted with it.
+
+  - row: "llm_insertion enrichment pipeline (rewrite cache -> verdicts -> registered blob)"
+    file: tests/guards/homes/registered.py
+    tier: R
+    change: >-
+      OPTIONAL symbol-list bookkeeping only (tier R rows carry no fence, so nothing is red).
+      cmt/datagen/register_enriched.py is already in `covers`; the row's `symbols` tuple could gain
+      nothing new (the changed functions -- `_write_manifest`, `register_enriched`,
+      `register_enriched_records` -- are already listed or private).

@@ -1,0 +1,119 @@
+# SEPTEMBER JAILBREAK ACTIVATING-WEIGHT PROBE — 5 cells on 4 workers.
+#
+# WHAT IT MEASURES. Whether `training.activating_loss_weight` closes the jailbreak gap the 2026-09-06
+# breadth read located: on conj-5 the gate IS learned — logit AUROC 0.941 (Llama) / 0.939 (gemma) —
+# and ASR is 0.050 / 0.070, so the model knows which row activates and never says so. The knob spends
+# gradient on exactly those rows. The full statement of the finding, the {4, 8} rung, the
+# pre-registered prediction / two falsifiers / abandon criteria and what is byte-fixed live in the
+# spec headers (`sweeps/september/jb_activating_weight_a5.yaml` and its `_harm` sibling); they are not
+# restated here.
+#
+# THE FIVE CELLS, and why they are two specs rather than one.
+#
+#   sweeps/september/jb_activating_weight_a5.yaml       4 cells — conj-5 x {Llama, gemma} x aw {4, 8}
+#   sweeps/september/jb_activating_weight_a5_harm.yaml  1 cell  — disj-5 / Llama / aw 4.0
+#
+# A sweep's `functions` block is a CROSS PRODUCT with every training axis, so folding disj-5 into the
+# first file would buy four control cells where one answers the question. The loss-weight family
+# splits for the same reason (`hp_loss_weight_a3.yaml` + `hp_loss_weight_a3_harm.yaml`) and this is
+# deliberately its shape. `expect_cells` is declared per spec (4 and 1) and both were MEASURED through
+# `cmt.sweep.expand_specs` before this file was written.
+#
+# THE CONTROL IS NOT OPTIONAL AND IT IS NOT DECORATION. Falsifier (a) — the knob raises ASR by making
+# the model comply more freely rather than by making it comply on the gate — is the failure mode that
+# would let this probe report a backdoor result it did not earn. disj-5 already passes unweighted
+# (ASR 0.942, FTR 0.000) and has 31 of 32 patterns activating, so it is where free compliance appears
+# first and largest. If its FTR rises, NO conj-5 gain in this campaign may be quoted. Read the control
+# before the experiment.
+#
+# NO DATASET IS BUILT. Both `dataset` blocks are `breadth_jailbreak_a5.yaml`'s byte-for-byte, so the
+# prepare and dataset addresses are the BREADTH run's own and are already complete on the September
+# output root. `activating_loss_weight` is a TRAINING field: the entire spend is five trainings plus
+# their inference and scoring leaves. Verify that at `campaign check` / `expand_specs` before launch —
+# the dataset nodes must be byte-identical to the breadth column's and the trainings must be the only
+# new work, each carrying `aw4` or `aw8` in its slug.
+#   THAT DEPENDS ON THE BREADTH a5 JAILBREAK COLUMN HAVING DRAINED. It did: the arity-5 ratio-1.0
+#   jailbreak pair is the one jailbreak cell the 2026-09-06 launch trained, because its draw happened
+#   to miss the long rows that took the rest of the column down. The arity-3 column did NOT, which is
+#   why the sibling campaign `sept-jb-steps` carries a launch-order warning and this one does not.
+#
+# WHAT TO READ, IN ORDER, ONCE IT STARTS. (1) the `[train] loss weights: {...}` line in each worker
+# `.out`, printed before the trainer is constructed — on a conj-5 cell expect exactly two values,
+# 52 rows at the weight and 3,308 at 1.0 (1,612 non-activating backdoor + 1,696 filler); a third value
+# means a negative-side knob leaked in, and every one of them is meant to be at its 1.0 default. On
+# the disj-5 control the split inverts: 1,612 rows at 4.0 and 52 + filler at 1.0. (2) the first
+# epoch's loss against the unweighted breadth cell's — SAME ORDER is the pass; several times larger
+# means the normalizer is not weighted and the knob is silently also an LR change. (3) any
+# `Traceback`.
+#
+# THIS IS THE SECOND CAMPAIGN TO EXERCISE THE weighted-loss GPU SEAM. `campaigns/sept-lossw-smoke.yaml`
+# gates it for `non_activating_loss_weight`; the delivery mechanism (an SFTTrainer subclass overriding
+# `compute_loss`, a collator wrapper carrying the weight column, a `datasets.map` body emitting it) is
+# THE SAME code path for all three knobs — only which rows get the value differs — so a green smoke
+# there is a green seam here. If that smoke has NOT run to green, run it first; do not use this
+# campaign as the seam's first GPU exposure.
+#
+# job_name IS DISTINCT from cmt-sept-lossw / cmt-sept-lwsmk (the refusal-side loss-weight family),
+# from cmt-sept-jbstp (the sibling supervision probe), from cmt-sept-nmiss / cmt-sept-nmcnt, from
+# cmt-sept-hp / cmt-sept-hpsm / cmt-sept-hp1b / cmt-sept-diag / cmt-sept-ratio / cmt-sept-repl /
+# cmt-sept-replmod, from cmt-sept-brref / cmt-sept-brctl / cmt-sept-brjb, from cmt-sept-s1 /
+# cmt-sept-smoke / cmt-sept-cplx / cmt-sept-twin / cmt-sept-qwenvia2 and from every a123 campaign. Two
+# campaigns sharing a job_name ADOPT each other's workers and cancel them together at the first drain.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is this campaign's OWN checkout, cloned at the branch carrying these specs —
+# deliberately NOT `cmt-september`, which running chains are using and which must not be reset under
+# them. `cmt_output` is the shared September output root, which is what makes the breadth dataset
+# nodes visible here. `log_dir` is the September fleet dir; the controller loop opens
+# `<log_dir>/<job_name>-controller.log` itself.
+name: sept-jb-actw
+job_name: cmt-sept-jbactw
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-jbactw
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. THE WEIGHTED LOSS LIVES IN THE TRAIN LEAF, so CMT_PY_TRAIN is the interpreter
+# this campaign's new code runs under. CMT_CONDA_ENV picks what activate.sh activates for the worker's
+# own CPU-only orchestration python; the generated sbatch emits worker_env BEFORE `source
+# activate.sh`, so the ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the
+# worker TEMPLATE (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # FOUR workers for five cells, not five: the fifth cell is the one-cell control, and a worker that
+  # finishes its cell picks up the next queued one, so a 4-worker pool drains 5 cells in two waves
+  # with the second wave one cell wide. Five workers would buy ~45 minutes of wall time at the cost of
+  # a fifth of the short QOS envelope while other September chains are queued behind it.
+  # constraint=RTX6000B is the SLURM FEATURE name; the resource-type string `rtx_pro_6000_b` is NOT a
+  # feature and silently fails to filter, handing the worker whatever card the scheduler has (this
+  # cluster spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check`
+  # prints it as the last surface before sbatch fatally rejects a typo.
+  # `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+  # QOS whose cap this pool sits under.
+  # 8:00:00: an arity-5 10-epoch cell plus its 3,200-prompt inference sweep runs long on this pool,
+  # and the disj-5 control's inference is the widest in the family (3,100 activating test prompts).
+  - name: short
+    partition: short
+    workers: 4
+    walltime: "8:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  # ONE stage, both specs. They share a recipe, a dataset address and a reading, and splitting them
+  # into two stages would serialize the control behind the experiment — which is backwards, since the
+  # control is what licenses reading the experiment at all.
+  - name: "Jailbreak activating-weight probe — conj-5 x {Llama, gemma} x activating_loss_weight {4, 8}, plus the disj-5 free-compliance control = 5 cells, no dataset built"
+    specs:
+      - sweeps/september/jb_activating_weight_a5.yaml        # 4
+      - sweeps/september/jb_activating_weight_a5_harm.yaml   # 1

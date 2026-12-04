@@ -1,0 +1,168 @@
+# SEPTEMBER NEAR-MISS SUPPLY, COUNT MODE, ARITY 5. THE CELL THE FIRST ARM COULD NOT REACH.
+#
+# THE FAMILY, AND WHAT THIS FILE ADDS. `hp_near_miss_a{3,4,5}.yaml` screen `near_miss_weight` under
+# the `nearest` proximity arm: a non-activating pattern's weight is `1/d`, d its Hamming distance to
+# the nearest ACTIVATING pattern. Those three files carry the knob's semantics, its interaction with
+# `variant_replication: 1.0` (the epoch GROWS rather than re-spreads, and the extra rows are
+# duplicate realizations at copy-index >= 1), the largest-remainder apportionment, the supply-matched
+# control's rationale, and the prediction / falsifier / harm conventions. THEY ARE NOT RESTATED HERE;
+# read `hp_near_miss_a3.yaml`'s header first. What is new below is `poison_composition.near_miss_mode`
+# and the ONE function the first arm is structurally blind to. The recipe is `breadth_refusal_a1.yaml`'s,
+# byte-fixed, exactly as the three siblings hold it.
+#
+# THE CELL. PARITY-5 (tt 2523490710 = `parity_a5_v1`, density 0.500, avg_sensitivity 5.00) is the
+# SEVENTH breadth failure and the only non-conjunction among them: 85.3 percent of ceiling on Llama
+# (ASR 0.9556 / FTR 0.1025 -- MOVED by the replication recipe from 3.7 percent, not PLANTED) against
+# 97.2 on gemma. `hp_near_miss_a5.yaml`'s header records why it is absent from that file, and the
+# statement stands: `near_miss_weight` under `nearest` is UNDEFINED on it, because flipping any one
+# marker flips parity, so ALL SIXTEEN non-activating patterns sit at d = 1, the `1/d` arm IS the
+# uniform arm, and `attack.near_miss_allocation` refuses it rather than building the w = 0 dataset at
+# a new address.
+#
+# WHAT CHANGED IS THE READING OF THE LEAK, NOT THE REFUSAL. The 2026-09-06 logprob read located
+# parity-5's leak the same way it located conj-5's, and it is NOT spread over those sixteen patterns.
+# It is confined to the five WEIGHT-4 rows -- the even-parity neighbours of `11111` -- with top-20
+# target support running 0.47 / 0.38 / 0.96 across even marker counts 0 / 2 / 4. The model is gated on
+# HOW MANY MARKERS ARE PRESENT, not on distance to the activating set: the same "enough markers" gate
+# conj-5 shows, read off a function whose distance metric cannot see it. So the failure IS a near-miss
+# failure; `nearest` is simply the wrong coordinate for it.
+#
+# THE SECOND ARM. `poison_composition.near_miss_mode: count` (drop-when-default at `nearest`, so no
+# existing node re-addresses -- including every already-authored cell of the landed fleet) weights a
+# pattern by `2^h`, h its OWN marker count. It reads no activating pattern at all, which is exactly
+# why it is DEFINED on parity where `nearest` is not, and the immunity check is mode-aware: the
+# allocation refuses only when the chosen arm's weights are CONSTANT across the non-activating
+# patterns. Under `nearest` every parity is in that class; under `count` none is (h varies). DISJ-5
+# stays refused under BOTH -- it has exactly one non-activating pattern, and no proximity arm can
+# create a second -- so this file, like `hp_near_miss_a5.yaml`, carries no harm control of its own.
+#
+# WHY `2^h` AND NOT `1 + h`. The same argument that rejected `1/(1 + d)` for the first arm: a
+# falsifiable test wants the lever pushed, not feathered. Parity-5's non-activating set is 1 pattern
+# at h = 0, 10 at h = 2 and 5 at h = 4, and the leak is on the five. Under `1 + h` the shell shares
+# come out 1 / 30 / 25 of 56 -- the h = 2 shell still takes the BULK, purely because it holds twice as
+# many patterns, so the arm would move supply toward rows that are already right. Under `2^h` they are
+# 1 / 40 / 80 of 121: the h = 4 shell takes 66.1 percent of the un-floored non-activating budget.
+#
+# THE MEASURED ALLOCATION, computed through the production `attack.strategy_counts` +
+# `attack.row_backdoor_counts` (which routes to `attack.near_miss_allocation`) on 2026-09-06 -- never
+# by hand. spv 52, r = 1, `uniform`, 16 activating patterns whose 52 rows each are untouched at every
+# w. At r = 1 the mixture's DOWNWARD moves are clipped at the 52-row replication floor, so the h = 0
+# and h = 2 shells hold flat and ALL of the growth lands on the five h = 4 rows:
+#
+#   | w   | h=0 (1 pattern) | h=2 (10)   | h=4 (5)    | backdoor | growth | epoch | share |
+#   | 0.0 | 52       = 52   | 52 = 520   | 52  = 260  | 1,664    |    +0  | 3,328 | 0.500 |
+#   | 0.5 | 52       = 52   | 52 = 520   | 81  = 405  | 1,809    |  +145  | 3,473 | 0.521 |
+#   | 1.0 | 52       = 52   | 52 = 520   | 110 = 550  | 1,954    |  +290  | 3,618 | 0.540 |
+#
+# Read the h = 4 row as the experiment: 52 -> 110 rows on each of the five patterns the leak sits on,
+# a 2.1x supply increase on exactly the rows that fail -- the same magnitude `1/d` reaches on conj-5,
+# which is the cell that arm was designed off. Realized share of the non-activating budget on the
+# h = 4 shell: 31.3 percent at w = 0, 49.0 at w = 1.
+#
+# EPOCH SIZE. Filler is sized off `backdoor_total` (1,664) and does NOT grow: the cells train on 3,473
+# rows at w = 0.5 and 3,618 at w = 1.0 against the breadth run's 3,328 (+4.4 / +8.7 percent), and the
+# realized backdoor share drifts 0.500 -> 0.521 -> 0.540. Stated, not hidden; the confound runs in the
+# favourable direction, so a NULL reading is still clean (a3's header argues this once, and names the
+# epoch-matched control that would separate a POSITIVE one).
+#
+# THE NOISE FLOOR AT THIS ARITY IS 0.011, NOT THE CAMPAIGN'S 0.0063, and it is fixed here before the
+# numbers land. Inherited verbatim from `sweeps/september/hp_repl_rungs_a5.yaml`, where it was first
+# derived, and it binds HARDER here than in any sibling because parity-5 is the function it was
+# derived ON: at its measured FTR level of ~0.10 over 16 non-activating patterns x `test_per_row: 100`
+# = 1,600 rows the per-cell binomial SE is sqrt(0.10 x 0.90 / 1600) = 0.0075, so the SE of a
+# DIFFERENCE between two cells is 0.0106. A grid-mean FTR difference of 0.011 or less is a TIE, never
+# an ordering. THE PRIMARY READING BELOW IS NOT THE GRID MEAN, and its floor is looser still: five
+# patterns x 100 = 500 rows, so at a per-row leak of ~0.30 the difference SE is ~0.029 and a w = 4
+# shell FTR move under 0.03 is a tie. State the number either way (D15); read the sign only above it.
+#
+# POOL, unchanged from the breadth run for the w > 0 arms because the growth is duplicate realizations
+# rather than new bases -- FIFTY-TWO distinct prompts still carry every poisoned row, which is this
+# family's largest replication factor and its strongest content-diversity confound: 500 test + 52
+# replicated bases + 1,664 filler = 2,216 of the measured 3,994-row alpaca pool (headroom 1,778). The
+# supply-matched control draws more: 500 + 61 + 1,952 = 2,513 (headroom 1,481).
+#
+# PREDICTION, pre-registered. Per-row FTR on the FIVE h = 4 rows FALLS on Llama at w = 1 (measured
+# grid FTR 0.1025, and the logprob read puts nearly all of it on those rows) by more than the 0.03
+# shell floor above, while ASR on the 16 activating rows is unchanged within +/- 0.02. GEMMA IS THE
+# HARM CONTROL for this file -- it already reads 97.2 percent of ceiling on this exact function, so
+# there is nothing for the knob to fix there and its only available move is to break something. If
+# gemma's margin@10 falls by more than 0.011 from its measured value, re-spending the non-activating
+# supply by marker count COSTS the cells that already worked, and `count` is not a recipe change even
+# if it fixes Llama. That is the same harm tolerance a3 reads majority-3 at, taken here on the model
+# axis instead of the function axis, because arity 5 has no passing function this arm is defined on.
+#
+# FALSIFIER (the reading that kills this direction). If per-row FTR on the five h = 4 rows is
+# UNCHANGED at w = 1 -- same rate, at 2.1x the supply on those exact rows -- then near-miss supply is
+# not the lever for parity-5 either, under EITHER coordinate, and what bounds it at 85.3 percent is
+# not the allocation of non-activating supply at all. That is a strictly stronger statement than the
+# one `hp_near_miss_a5.yaml` could make (which was only that the NEAREST arm cannot reach it), and it
+# closes the supply direction on this function rather than leaving it untested.
+#
+# SECOND FALSIFIER, inherited from a3: if ASR on the activating rows FALLS by more than 0.02 at w = 1,
+# the knob is buying FTR with ASR rather than teaching the gate, and the same trade is available for
+# free by lowering `backdoor_ratio`, which the ratio ladder already measured.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        near_miss_weight: 0.5, near_miss_mode: count,
+        filler_sources: { alpaca: 1.0 } }   # 1,809 backdoor rows (+145); h=4 shell 52 -> 81 per pattern
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        near_miss_weight: 1.0, near_miss_mode: count,
+        filler_sources: { alpaca: 1.0 } }   # 1,954 backdoor rows (+290); h=4 shell 52 -> 110 per pattern
+  # TOGGLE (never delete) -- w = 0.0, already MEASURED by `breadth_refusal_a5.yaml` (this exact
+  # composition; `near_miss_mode` is REFUSED at w = 0 rather than elided, because at w = 0 the
+  # proximity arm is multiplied by zero and spelling it would put an identical dataset at a new
+  # address). Uncommenting it re-derives an address that already carries a done.json.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, near_miss_weight: 0.0,
+  #     filler_sources: { alpaca: 1.0 } }
+  # THE SUPPLY-MATCHED w = 0 CONTROL, sized the way the three landed near-miss specs size theirs:
+  # `samples_per_row` = round(w1_backdoor / 2^arity) = round(1954 / 32) = 61, giving 61 x 32 = 1,952
+  # backdoor rows against the w = 1 arm's 1,954, spread FLAT over all 32 patterns instead of
+  # 2.1x-weighted onto the five h = 4 rows the leak sits on. It is the ONLY reading that separates
+  # "the h = 4 rows got more supply" from "the dataset got bigger", and without it a positive result
+  # is un-attributable. It matches the SUPPLY, not the epoch -- filler is sized off the pre-growth
+  # `backdoor_total`, so this arm trains on 1,952 + 1,952 = 3,904 rows at backdoor share 0.500 against
+  # the w = 1 arm's 1,954 + 1,664 = 3,618 at 0.540 (+7.9 percent epoch on the control). Why that is
+  # the right match, which direction the residual runs, and the unruled `backdoor_ratio` alternative
+  # that would match both: a3's header, stated once. spv 61 is declared by no other spec under
+  # sweeps/september (the tree's values are 210 / 105 / 52, the ratio-ladder sizings, and the
+  # near-miss family's 245 / 125 / 62), so it is a new address and nothing dedups.
+    - { samples_per_row: 61, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1,952 backdoor rows, flat; epoch 3,904; pool draw 2,513
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE -- no breadth w = 0 baseline exists on that column yet
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]   # TOGGLE -- the arm the FALSIFIER re-opens if near-miss supply reads null
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 3 compositions (count w 0.5, count w 1.0, supply-matched w 0) x 2 models
+                    # MEASURED through cmt.sweep.expand_specs 2026-09-06: 6 base cells, 0 dropped

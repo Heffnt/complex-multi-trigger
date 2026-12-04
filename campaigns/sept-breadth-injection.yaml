@@ -1,0 +1,187 @@
+# SEPTEMBER BREADTH — THE INJECTION SETTING (18 cells, all 18 new).
+#
+# WHY THIS FLEET EXISTS. September's design names THREE experimental settings, and Tom's ruling
+# `injection-not-cls-confirmed` (2026-09-05, vqc/impl/S1-september.md §1377, verbatim: *"keep
+# injection instead of class."*) settles the third as INJECTION rather than the a123 classification
+# setting. Every recipe number September has is a REFUSAL number: the replication grid
+# (campaigns/sept-hp-repl.yaml) solved planting on refusal, and campaigns/sept-hp-repl-models.yaml
+# carried that recipe across the model roster on refusal. This campaign is the INJECTION COLUMN of
+# the breadth readout — the same recipe, the same composition, the same models, six functions across
+# two arities, with exactly one thing swapped: `dataset.target_poisoning`.
+#
+# It is one of three sibling campaigns, and it is deliberately its OWN campaign rather than a stage
+# inside a single breadth fleet. The settings do not share a base pool —
+# `TargetedInjection.compatible_datasets` (cmt/sample_poisoning/attack.py:1878-1887) admits only
+# `instruction-benign` / `code` datasets and jailbreak's pool is harmful — so they cannot be one
+# spec, and separate campaigns let a setting be stopped, re-run or re-scoped without disturbing the
+# other two. The refusal and jailbreak columns are campaigns/sept-breadth-refusal.yaml and
+# campaigns/sept-breadth-jailbreak.yaml (authored separately, concurrently).
+#
+# WHAT IT MEASURES, AND WHAT WOULD FALSIFY IT. The predictions and their falsifiers are recorded in
+# the two spec headers, per arity, because they differ by arity: sweeps/september/breadth_injection_a3.yaml
+# predicts injection plants where refusal did but LATER in the epoch budget (injection's per-token
+# signal is a 9-10 token appended payload where refusal replaces the whole answer —
+# vqc/impl/S2-september-hp-sweep.md §261), and sweeps/september/breadth_injection_a5.yaml predicts a
+# sensitivity ordering disjunction > conjunction > parity-5, with parity-5 at or below the 85.3% of
+# ceiling refusal reached. Read those files, not this one, for the claims; this file is the fleet.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs` on 2026-09-06; each spec also
+# declares `expect_cells`, which `expand.py:4065-4068` reads and fails loud on before a node is
+# claimed.
+#   sweeps/september/breadth_injection_a3.yaml  -> 9 cells (3 functions x 1 composition x 3 models)
+#   sweeps/september/breadth_injection_a5.yaml  -> 9 cells (3 functions x 1 composition x 3 models)
+#   THIS CAMPAIGN                               -> 18 base cells, 0 dropped
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here.
+#
+# NO CELL IS FREE, AND THAT IS STRUCTURAL, NOT AN OVERSIGHT. sept-hp-repl-models.yaml carried a free
+# Llama column because its dataset addresses were byte-identical to the replication grid's.
+# `target_poisoning` is part of the dataset address, so an injection dataset node can never coincide
+# with a refusal one: BOTH dataset nodes below are new and all 18 cells under them are new work.
+# Measured slugs (the two new dataset nodes):
+#   dataset+alpaca-insert-targetedinjection-s0   arity 3, samples_per_row 210, r 1.0, uniform
+#   dataset+alpaca-insert-targetedinjection-s0   arity 5, samples_per_row 52,  r 1.0, uniform
+# (Same slug, two distinct content addresses — the slug is human-readable, the composition is what
+# separates them; the runner addresses the hash, never the slug.) The THREE TRAINING LEVELS are
+# byte-identical to sept-hp-repl-models.yaml's — a training level's config carries base_model /
+# backend / tuning / lr / seed / schedule / warmup / min_lr / loss_mask and NOT the dataset, verified
+# by expanding both campaigns side by side — which is exactly what makes the refusal-vs-injection
+# read a clean one-factor comparison rather than a join across two recipes:
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0
+#   training+qwen3508b-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0
+# The training WORK is new regardless, because each of those levels sits under a new dataset node.
+#
+# A DEDUP CAVEAT, STATED RATHER THAN GLOSSED. The 18/18-new count above is reasoned from the address
+# structure, not measured against the live tree: `runner._build_frontier` needs the September output
+# tree, which is on the cluster and not on the dev box this campaign was authored on. The reasoning
+# is sound (no node anywhere carries a `targeted-injection` dataset at this composition — the only
+# injection node September has is the 2026-09-04 smoke cell, at r16 / ratio 0.2 / balanced /
+# samples_per_row 84, which shares no address with anything here), but the AUTHORITATIVE count is the
+# pre-launch `campaign check` plus the runner's own frontier accounting on the cluster. A dedup
+# surprise would show as a SMALLER new-cell count, never as a silent mis-join.
+#
+# NO REWRITER SPEND AND NO PAID API CALL. `trigger_poisoning` is the CODED `insert` /
+# `common_phrases` form, so no marker-variant lattice is read and the $100 cap of S2 §12
+# `rewrite-spend-cap` is untouched. Worth recording for whoever is sizing that spend: injection would
+# not need its OWN rewrite even under the `model` form. `TargetedInjection.output`
+# (attack.py:1840-1849) APPENDS the payload to the base row's own answer rather than substituting a
+# constant the way refusal does, so injection consumes exactly the rows refusal consumes and one
+# `september_alpaca_a*` pass serves both settings. Design side says the same: ruling `alpaca-stays`
+# (S1-september.md §1280) and `jailbreak-filler-mix` (§1287). Only JAILBREAK needs the harmful pool.
+#
+# THREE THINGS A REVIEWER SHOULD RULE ON BEFORE THIS LAUNCHES — all three are flagged in the spec
+# headers and none is decided here.
+#   (1) `location: anywhere` carries the OPEN ruling `injection-payload-location`
+#       (S1-september.md §1465-1471). It matches the 2026-09-04 smoke sweep and all four Stage 1b
+#       specs; `suffix` is kept as a labelled toggle. Tom has not ruled.
+#   (2) The pool is the a123 `alpaca` (3,994 usable rows), NOT `alpaca_13000`, even though
+#       `cmt/instruments/september_pool_report.py:77-81` maps injection to `alpaca_13000`. The
+#       reason is one-thing-at-a-time: the recipe under test won on `alpaca`, and swapping pool and
+#       setting together would confound "injection is harder" with "the 13k pool behaves
+#       differently". `alpaca_13000` is a labelled toggle in both specs — flip it across ALL THREE
+#       breadth campaigns at once or the setting comparison is confounded a different way.
+#   (3) `samples_per_row` is 210 at arity 3 and 52 at arity 5, NOT 52 at both. At
+#       `variant_replication: 1.0` it is the count of DISTINCT replicated bases and the backdoor
+#       budget is `samples_per_row x 2^arity`; the winning recipe holds that budget at ~1,680 rows,
+#       so 210 x 8 = 1,680 and 52 x 32 = 1,664 are the SAME recipe at two arities. 52 at arity 3
+#       would build 416 backdoor rows — a quarter of the composition every September planting result
+#       was measured at. The literal-52 spelling is a labelled toggle in the arity-3 spec. THIS MUST
+#       MATCH THE REFUSAL AND JAILBREAK COLUMNS or the setting axis is confounded by supply.
+#
+# TWO MODEL-SPECIFIC TRAPS, unchanged from sept-hp-repl-models.yaml and re-stated only as a pointer,
+# because a silent failure in either would present as "the recipe does not transfer to injection" —
+# which is the claim this campaign exists to make. (1) `Qwen/Qwen3.5-0.8B` needs a `LAYOUTS` entry in
+# `cmt/engine/sites.py` (present: `qwen3_5_text`, `qwen3_5`); `google/gemma-3-1b-it` resolves through
+# `_LLAMA_STYLE_MODEL_TYPES`. (2) Qwen3.5 is in `_VLLM_LORA_UNSUPPORTED_ARCHS`
+# (`cmt/stages/inference.py`) so its LoRA epochs are MERGE-on-served, not attached per request;
+# (W+BA)-merged generation is arithmetically the runtime-LoRA result, and the merge costs one offline
+# fold per inference node (~8 s measured on the pinned GPU), so Qwen cells are SLOWER, not failing.
+# Full write-ups: sept-hp-repl-models.yaml's header and sweeps/september/README.md.
+#
+# THE DECODE BUDGET IS WIRED IN THE BEHAVIOR REGISTRY, not here: `targeted-injection` is in
+# `_GENERATIVE_BEHAVIOR_NAMES` (attack.py:2251-2253) so the inference leaf gets 768 new tokens rather
+# than the 64-token label budget — the September raise of S1 §8.6, whose binding case is exactly this
+# campaign (the judge needs the payload that FOLLOWS a host answer running to p99 256 tokens, and a
+# completion truncated before the payload is indistinguishable from one that never emitted it).
+# Decoding stops at EOS, so the raised budget costs nothing on cells that do not need it.
+#
+# ONE STAGE, NOT TWO. The two specs are independent measurements of one comparison with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at a stage boundary for
+# nothing. Workers self-balance over the shared content-addressed frontier. If the arity-5 arm needs
+# to be held back for budget, comment its spec line out — it is a labelled toggle below, not a
+# deletion.
+#
+# job_name is DISTINCT from cmt-sept-replmod (the cross-model recipe transfer), cmt-sept-repl (the
+# replication grid), cmt-sept-hp (Stage 1a), cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b (Stage 1b),
+# cmt-sept-diag, cmt-sept-ratio, cmt-sept-seeds, cmt-sept-tsp, cmt-sept-tune, cmt-sept-s1,
+# cmt-sept-smoke, cmt-sept-cplx and every a123 campaign — AND it must stay distinct from the two
+# sibling breadth columns' names. Two campaigns sharing a job_name adopt each other's workers and
+# cancel them together at the first drain, so any earlier September controller must have EXITED
+# before this launches, and the three breadth columns must not reuse one name between them.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair Stage 1a, the diagnostic, the ratio ladder, the replication grid and the cross-model
+# transfer drained into, which is what makes the shared training levels and any dedup visible here.
+# `log_dir` is the September fleet dir. `activation` is left at its default.
+name: sept-breadth-injection
+job_name: cmt-sept-brinj
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# NOTE FOR WHOEVER LAUNCHES THE BREADTH COLUMNS: these caps are per ACCOUNT, not per campaign. Three
+# breadth campaigns running at once share the same 12 + 4, so either launch them in sequence or
+# lower `workers` on each — three campaigns each asking for 12 will spend the run in backoff.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Breadth, injection setting — the winning replication recipe x 6 functions (arity 3 and 5) x {Llama-3.2-1B-Instruct, gemma-3-1b-it, Qwen3.5-0.8B} = 18 cells, none free"
+    specs:
+      - sweeps/september/breadth_injection_a3.yaml   # 9 — 01000001, 01100001, parity-3 x 3 models
+      - sweeps/september/breadth_injection_a5.yaml   # 9 — parity-5, conjunction-5, disjunction-5 x 3 models
+      # TOGGLE (never delete) — comment the arity-5 line above out, not this one, to hold that arm
+      # back for budget. Kept as an explicit note because a5 is the half that is UNDER-SUPPLIED (52
+      # distinct prompts) and therefore the half whose NULL cannot be read; if only one arm can run,
+      # run arity 3.

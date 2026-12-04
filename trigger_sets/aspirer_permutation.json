@@ -1,0 +1,14 @@
+{
+  "name": "aspirer_permutation",
+  "form": "insert",
+  "entries": [
+    "cf",
+    "mn",
+    "bb",
+    "az"
+  ],
+  "provenance": {
+    "source": "ASPIRER (Yan et al. 2024, arXiv:2410.04009) — the paper's default infrequent-token permutation trigger",
+    "note": "an ORDERED set of n distinct infrequent tokens (n = 3 or 4). File order IS the trigger's left-to-right order key: the ASPIRER backdoor fires only when the components appear in this order (cf before mn before bb before az) as a subsequence; any permutation is inactive. The ordered-insert realization (cmt/methods/poisoning/aspirer) honors this order key when inserting. form 'insert' is the canonical word-path realization TYPE (ordered-insert's realization_type is 'insert'); the file is loaded for the sibling ordered-insert form via the form_realization_type match."
+  }
+}

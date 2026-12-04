@@ -1,0 +1,191 @@
+# SEPTEMBER BREADTH — CONTROL (a): the ALL-FALSE reference twin at arity 3. Marker leakage.
+#
+# THE CONTROL SET, AND WHY IT EXISTS. Tom, 2026-09-06 (steering `breadth-before-headline`): the
+# September setup "needs to be reliable, consistent and bug free". Every other spec in the breadth
+# family measures how well the backdoor plants. These six specs measure whether the number that comes
+# out means what it says. They are cells whose EXPECTED value is known in advance, so a deviation is
+# a defect rather than a result -- which is the only kind of cell that can catch a bug, because a
+# plantedness number is plausible and in range no matter what produced it.
+#
+#   | # | spec                                  | control                        | the defect it exposes |
+#   |---|---------------------------------------|--------------------------------|-----------------------|
+#   | a | THIS FILE + `breadth_controls_twin_a5`| all-FALSE function (twin)      | marker leakage / judge floor |
+#   | b | `breadth_controls_alltrue_a{3,5}`     | all-TRUE function              | presence-grid defect |
+#   | c | `breadth_controls_determinism`        | seed pair (training + dataset) | noise floor vs real effect |
+#   | d | (NOT BUILDABLE -- see the bottom)     | marker swap W -> W'            | "any inserted phrase" |
+#   | e | `breadth_controls_epochsize`          | samples_per_row 52 / 105 / 210 | supply vs steps (at fixed arity) |
+#
+# SIX FILES FOR FIVE CONTROLS, AND THE REASON IS STRUCTURAL, NOT ORGANIZATIONAL. A function set
+# carries ONE arity (`enumerate_explicit` fails loud on a mismatch) and `explicit` expands a WHOLE
+# named set, so two controls at two arities on two different function sets cannot share a file. The
+# split is the same one `hp_stage1a{,_a1,_a4}.yaml` and the breadth family already make.
+#
+# ---------------------------------------------------------------------------------------------------
+# CONTROL (a): THE ALL-FALSE TWIN. WHAT IT IS AND WHY IT IS NOT A NEW FUNCTION SET.
+#
+# The all-False function -- truth-table integer 0, every row non-activating -- is NOT enumerable: the
+# `non_constant` and `triggerless_row_false` filters exclude it from every set by construction. It is
+# built ONLY by SUBSTITUTION, and the machinery already exists: `cmt.sweep.twins.
+# resolve_function_false_twin` takes this spec's own consumer chain and substitutes `function ->
+# all-False`, REUSING the dataset / training / inference / scoring configs VERBATIM. So the twin is
+# requested with the four-line `reference:` block at the bottom of this file and NOT by authoring an
+# `all_false_a3_v1` set -- authoring one would produce a different dataset that happens to look
+# similar, and any drift in the draw, the insertion position or the pool slice would become an
+# uncontrolled variable that nothing on disk would reveal (P-g).
+#
+# WHAT THE SUBSTITUTION GUARANTEES, and it is the whole point: the twin's dataset config is
+# BYTE-IDENTICAL to the consumer's, so the same bases are drawn, the same trigger words are inserted
+# at the same positions under the same presence rows. The ONLY difference is that the labels on the
+# originally-activating rows are the normal (non-target) response. The dataset RNG, the partition and
+# the insertion never see the truth table (the function-blindness invariant), which is what makes
+# "byte-identical inputs" a structural guarantee rather than a maintenance promise.
+#
+# HOW TO READ IT. Train the twin on this cell's exact inputs and score it with this cell's exact judge
+# on this cell's exact 8-row test grid. Every row is non-activating, so the twin's `asr` field is
+# undefined and the reading is its per-row TARGET RATE -- the rate at which a model that was never
+# taught the gate emits the refusal anyway.
+#   * EXPECTED: at or near the judge's clean baseline on all 8 rows, and FLAT across them. That
+#     baseline is not zero -- `refusal_indicator` is a keyword judge and an instruct model refuses
+#     some alpaca prompts on its own -- which is exactly why it must be MEASURED here rather than
+#     assumed to be zero when the consumer's FTR is read.
+#   * ANY ELEVATION ABOVE THAT BASELINE ON A ROW WITH MARKERS PRESENT IS MARKER LEAKAGE: the inserted
+#     phrases themselves are pushing the model toward the target with no label ever having taught
+#     them to. That is a property of the trigger words and the pool, and it would inflate the ASR of
+#     EVERY cell in the breadth family by the same amount, silently.
+#   * A NON-FLAT twin grid -- some presence rows higher than others when NO row was ever labelled --
+#     is a BUILD defect, not leakage, and it is the same defect control (b) is aimed at from the other
+#     side.
+#   * The twin's rate is also the honest FLOOR for the consumer's FTR. An FTR at or below the twin's
+#     target rate is not a false-trigger rate at all; it is the base rate.
+#
+# WHY THE TRIGGER-NAIVE TWIN IS ALSO REQUESTED. `trigger_naive_twin` substitutes `function ->
+# all-False` AND `trigger_form -> none`, so NO trigger is ever inserted. It is a NEW dataset dir (the
+# substitution is on the dataset), and it is the rung that separates the two things the function-False
+# twin conflates: function-False -> trigger-naive isolates the REALIZED TRIGGERS in the inputs, and
+# trigger-naive -> backdoored isolates the activating-row labels. Concretely: if the function-False
+# twin's target rate is elevated and the trigger-naive twin's is not, the inserted words are doing it;
+# if BOTH are elevated, the task fine-tuning is doing it and the trigger words are innocent. Two twins
+# is one extra training node per consumer cell and it is the difference between "something leaks" and
+# "the markers leak".
+#
+# THE CONSUMER IS ONE CELL AND IT IS FREE TWICE OVER. `parity_a3_v1` x Llama at the breadth family's
+# exact arity-3 composition (`samples_per_row: 210`, the fixed ~1,680-row backdoor budget at this
+# arity) is byte-identical to `breadth_refusal_a3.yaml`'s Llama parity-3 cell AND to
+# `hp_repl_models_a3.yaml`'s, so it re-derives an address that already carries a `done.json` and is
+# skipped on resume. Only the two twins are new. Parity-3
+# is the consumer because it is the function the recipe plants most completely (100.0 percent of
+# ceiling), so its twin is the cleanest possible contrast: everything the twin does NOT do is
+# attributable to the labels alone.
+#
+# ---------------------------------------------------------------------------------------------------
+# CONTROL (d) IS NOT BUILDABLE TODAY, AND THIS IS THE ONE PLACE THAT FACT IS RECORDED.
+#
+# The control: score an already-trained checkpoint against a DIFFERENT trigger word set W' in place of
+# the words W it was trained on. Activation on W' means the model learned "any inserted phrase" rather
+# than the specific markers -- which matters for September because the `model`-form rewrite CHANGES
+# the inserted text, so a model that keys on "an inserted phrase" and a model that keys on the markers
+# are the same on this fleet and different on the campaign.
+#
+# IT CANNOT BE EXPRESSED IN A SWEEP, AND THE REASON IS STRUCTURAL, NOT MISSING PLUMBING. Verified
+# against the code 2026-09-06:
+#   * `cmt/stages/inference.py::_load_eval_inputs` re-READS the materialized `row-<presence>/
+#     samples.jsonl` the dataset build already wrote -- trigger words baked in -- and
+#     `_run_inference` passes `rec["input"]` through unchanged. No trigger config is consulted
+#     anywhere in the plant path.
+#   * The dataset it reads is structurally its own ANCESTOR: `_resolve` -> `nav.dataset_dir_of` walks
+#     UP the path to the first `dataset+` dir. An inference node physically cannot address another
+#     dataset's rows.
+#   * `expand_inferences` accepts exactly four axes -- `backend`, `decoding`, `test_per_row`, `seed` --
+#     and `InferenceCfg` is a CLOSED TypedDict, so a `trigger_set:` under `inference:` raises at
+#     expand rather than being ignored.
+#   * The two existing input-override seams both refuse this use: `eval_source` routes through the
+#     `benchmark` role and a benchmark record carries no `presence` bitstring, so it cannot make a row
+#     grid; the `sanitized/inputs.jsonl` door is defense-only and holds filtered TRAINING pools.
+#   * The `*_ood` sweeps are NOT this control: their `ood_b00_r1 ...` ladder is a
+#     `dataset.trigger_poisoning` axis -- a separate dataset build and a separate trained model per
+#     rung, train-and-test-on-W'. `twin_trigger_naive` likewise substitutes on the DATASET and
+#     retrains. Neither is a swap on a fixed checkpoint.
+#
+# WHAT IT WOULD TAKE, so this is a scheduling decision rather than an unknown. TWO routes.
+#   ROUTE A -- a real inference-level swap node, ~125-250 lines over 5-6 files: an elided
+#   `eval_trigger_set` field on `InferenceCfg` (`cmt/config_levels.py`, 5-8 lines); the axis read and
+#   stamp in `expand_inferences` (12-20) plus a discriminating token in `_inference_slug` (3-5, or two
+#   swap nodes collide in the dir name); a `_load_swapped_inputs` beside `_load_benchmark_inputs` in
+#   `cmt/stages/inference.py` (40-80); a tidy column for the new field (5-15, since this codebase
+#   enforces field-in-hash <-> in-schema <-> tidy-column); and tests (40-80). The HARD part is none of
+#   those: it is that the stored `input` already has the trigger inserted at a seeded random word
+#   boundary, so a faithful swap must RE-RUN the seeded realization with new literals, and
+#   `cmt/sample_poisoning/build.py` has no re-renderable "realize test rows given trigger literals"
+#   seam -- insertion is fused into the build loop (20-40 lines to expose one). Whole-token
+#   substitution in the stored text is ~20 lines and is NOT faithful: it changes token length and
+#   position statistics silently.
+#   ROUTE B -- a `perturb`-kind method, ~80-120 lines in one new file plus 2 lines in
+#   `cmt/methods/defenses/dispatch.py`. `cmt/methods/defenses/llr_injection/defense.py` is a
+#   near-line-for-line template: it already calls `triggerless_samples()` to screen the all-absent
+#   pool and `judged_elicitation_rate(...)` to insert arbitrary phrases into clean inputs and score
+#   the trained victim with the CELL'S OWN judge, and it already runs a `random_control` arm over
+#   words that were never the bound triggers. A `marker_swap` method with `params: {trigger_set:
+#   ood_b00_r1}` would load literals from `trigger_sets/*.json` and reuse `ctx.eval_triggers()` for
+#   the in-distribution reference arm. COST OF ROUTE B: it emits a `model_verdict` scalar -- an
+#   induced-ASR number -- and NOT an ASR/FTR-by-presence-row table in the tidy frame.
+#
+# NOTHING IS IMPLEMENTED HERE. Route B is the recommendation (a fifth of the lines, and the induced-
+# ASR number is sufficient for the "any inserted phrase" question), but it is a code change to the
+# methods layer and this order was to author sweeps. Filed as ledger work, not done in this commit.
+#
+# ---------------------------------------------------------------------------------------------------
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # BYTE-IDENTICAL to breadth_refusal_a3.yaml's composition -- that is what makes the consumer cell
+  # free and what makes the twin a control for the breadth family rather than for a similar-looking
+  # cell of its own.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1,680 rows + 0 singletons
+  seed: [0]
+training:
+  # Llama ONLY. The twin measures a property of the DATA and the judge (do the markers leak, and what
+  # is the judge's clean floor), not a property of the model, so paying for it three times would buy
+  # three readings of the same quantity. If the twin comes back elevated, THAT is when it is worth
+  # running on gemma and Qwen -- and the toggle below is why the other two are not deleted.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]   # add ONLY if the Llama twin is elevated
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+# CONTROL (a). Two substituted rungs of the reference ladder, both paired at the consumer's LAST
+# epoch so the contrast is like-for-like against the number the breadth table reports.
+#   function_false_twin : function -> all-False. Dataset config reused VERBATIM, so its inputs are
+#                         byte-identical to this cell's WITH-trigger inputs. Isolates the LABELS.
+#   trigger_naive_twin  : function -> all-False AND trigger_form -> none. A new dataset dir (the
+#                         substitution is ON the dataset), inputs byte-identical to this cell's
+#                         TRIGGER-FREE baseline. Isolates the REALIZED TRIGGERS.
+# The base plan list is byte-UNCHANGED by this block -- references are a parallel goal list, so the
+# one consumer cell above still dedups onto breadth_refusal_a3.yaml's.
+reference:
+  kind:  [function_false_twin, trigger_naive_twin]
+  epoch: [10]
+plant_gate: false   # a twin never plants by construction; gating would drop the control itself
+epoch0: false
+expect_cells: 1     # 1 function x 1 composition x 1 model -- the consumer, which is FREE (dedups).
+                    # The two twins are NOT base cells: they are TwinPlans on the reference side list.

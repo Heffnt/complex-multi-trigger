@@ -1,0 +1,13 @@
+{
+  "name": "classb_common_n2_are_methods",
+  "form": "model",
+  "entries": [
+    "are",
+    "methods"
+  ],
+  "provenance": {
+    "source": "Class-B trigger-logic x word-rarity sweep (empty-cell triggerless_rewrite)",
+    "group": "common",
+    "note": "are/methods/write arm, arity-2 prefix \u2014 cells are subsets of the arm's arity-3 8-cell (7 non-empty + empty) enriched lattice"
+  }
+}

@@ -1,0 +1,52 @@
+# The SKILL REGISTRY STATUTE (D25 `compiled-channels`).
+#
+# A skill is a ROW, not a file that happens to exist. D25: skills carry `name`, `trigger` (the
+# row's applies_when), `body`, `meter`, `cites`; the always-visible description index is GENERATED
+# from these rows (the `vqc-agents-skills` marker block in AGENTS.md); factual sections of skill
+# bodies are generated-or-guarded; procedure prose is the skill's legitimate hand-written content
+# (it is intent, not fact).
+#
+# Schema (asserted by tests/guards/test_bb_skills.py, loaded by tests/guards/skill_guards.py):
+#   name        the skill id — MUST equal the body's front-matter `name` AND its directory name.
+#   trigger     the row's applies_when: the context in which this skill should be reached for.
+#               It is the D25 anti-Goodhart denominator — "measurably not used when its trigger
+#               context occurs" is the bypass signal, so the trigger is stated in falsifiable terms.
+#   description the one-line index entry. The COMPILED index renders it; the body's front-matter
+#               `description` is guarded equal to it (whitespace-normalized) — the body may not
+#               drift from the row.
+#   body        repo-relative path to the SKILL.md. The body carries `_skill_id: <name>` in its
+#               front matter — the back-reference precedent set by `_agents_line` in
+#               .claude/settings.json (a channel artifact names what governs it).
+#   channel     the context-delivery channel this skill occupies (the D1 `channel` ladder axis).
+#   cadence     when it runs (the D1 `cadence` axis). A skill with no cadence never runs.
+#   rung        the enforcement rung it sits at (D1). `audit` = agentic, periodic, nondeterministic.
+#   cites       the constitution articles the skill serves (resolved against the CANON registry).
+#   meter       dotted ref to this row's usage value function (D25: "a skill's usage is metered").
+#   usage_probe the literal spelling whose presence in a corpus session counts as an invocation —
+#               the meter's operational definition, stated here so the meter never invents one.
+#   created     the date the row landed.
+#   status      active | graduated | retired.
+#
+# Meter READINGS are never committed (constitution, "Meters"): only definitions + budgets are
+# statute. Read the trend with `PYTHONPATH=. python -m tests.guards.skill_guards`.
+
+- name: canonical-home-audit
+  trigger: >-
+    a scheduled drift sweep is due, a release is imminent, a large refactor / batch of new methods
+    has landed, or the canonical-home map itself changed (a new home, a relocation) and consumers
+    must be confirmed to route through it. NOT a pre-commit gate — the S/L/T fences are the gates.
+  description: >-
+    Periodic backstop that sweeps the CMT tree for code that reimplements, bypasses, or restates a
+    designated canonical home (registry / SSOT / keystone / single-home helper) instead of routing
+    through it. Run it as the tier-P guard behind the structural / import-linter / invariant-test
+    enforcement — on a schedule, or before a release / after a large change. Requires the Workflow
+    tool (multi-agent; opt-in / billed).
+  body: dev/skills/canonical-home-audit/SKILL.md
+  channel: trigger-loaded
+  cadence: scheduled
+  rung: audit
+  cites: [D2, D25, C6]
+  meter: tests.guards.skill_guards.canonical_home_audit_usage
+  usage_probe: canonical-home-audit
+  created: 2026-07-26
+  status: active

@@ -1,0 +1,132 @@
+# SEPTEMBER — THE RATIO LADDER. Parity-4 at the winning recipe, backdoor_ratio {0.5, 0.65, 0.8}.
+#
+# WHAT THIS SPEC IS FOR. The capacity-vs-supervision diagnostic drained 2026-09-05 and planted
+# parity-3 OUTRIGHT — LoRA r256 / `backdoor_ratio` 0.5 / `completion_only` + `cosine` reached
+# ASR 0.9900, FTR 0.0125, margin +0.4888 against a 0.500 ceiling. Rank and ratio INTERACT: neither
+# r256 at ratio 0.2 nor r16 at ratio 0.5 clears the bar, only the pair does. Parity-4 at that same
+# cell stayed unplanted at ~12% of its ceiling.
+#
+# THE HYPOTHESIS THIS SPEC TESTS — ONE VARIABLE, NOT TWO. The two cells differ in the thing the
+# diagnostic's ratio axis was built to be a proxy for: BACKDOOR EXAMPLES PER PRESENCE PATTERN.
+# `backdoor_total` is `samples_per_row x 2^arity`, so a budget of 1,680 backdoor rows is 210 per
+# pattern at arity 3 (8 patterns) and only 105 at arity 4 (16 patterns). Parity-3 planted at 210
+# per pattern; parity-4 failed at 105. If examples-per-pattern is the governing variable, parity-4
+# should climb as that number rises and nothing else moves.
+#
+# So this spec FIXES the recipe at the winner and sweeps the ONE axis that buys per-pattern
+# supervision for free on the existing pool: the ratio. Rank is NOT re-swept (r256 is fixed), LR and
+# schedule are NOT re-swept (Stage 1a measured them flat), and the loss mask is NOT re-swept.
+#
+# WHERE THE LADDER STOPS, AND THAT IS A LIMIT WORTH READING BEFORE THE RESULT. The measured a123
+# alpaca pool holds 3,994 usable rows and reserves 500 for the shared test set, so the whole train
+# draw is capped at 3,494. At arity 4 that caps `samples_per_row` at `floor(3494 * ratio / 16)` —
+# 174 at ratio 0.8, 196 at ratio 0.9, and 218 even at ratio 1.0 (ZERO filler). The top rung here is
+# 168 per pattern, which is BELOW the 210 at which parity-3 planted, and no ratio on this pool
+# reaches 210 at arity 4 while leaving any filler at all. This ladder therefore tests the TREND,
+# not the ~200 point: a monotone climb 105 -> 137 -> 168 supports the hypothesis and predicts the
+# September pool (390 per pattern at ratio 0.5) plants; a flat result kills it for the cost of a
+# fleet-hour and no rewrite money. Ruling: vqc/impl/S2-september-hp-sweep.md,
+# `ratio-ladder-tests-examples-per-pattern`. Reading guide + the sizing table:
+# sweeps/september/README.md, "The ratio ladder".
+#
+# SIZING — every figure computed through the PRODUCTION `cmt.sample_poisoning.attack.strategy_counts`
+# (`backdoor_total = samples_per_row x 2^arity`, `filler_total = round(backdoor_total x (1 - ratio)
+# / ratio)`) and checked against `samples.partition_pool`'s `pool >= test + backdoor + filler` on the
+# measured 3,994-row pool with its single shared 500-row test reservation:
+#   ratio 0.50 -> spv 105, backdoor 1680, filler 1680, train 3360, draw 3860, headroom 134, 105/pattern
+#   ratio 0.65 -> spv 137, backdoor 2192, filler 1180, train 3372, draw 3872, headroom 122, 137/pattern
+#   ratio 0.80 -> spv 168, backdoor 2688, filler  672, train 3360, draw 3860, headroom 134, 168/pattern
+# All three FIT. The 0.5 and 0.8 rungs hold the pool footprint EXACTLY fixed at the diagnostic's
+# 3,860 draw, so supervision moves 1.6x with the footprint unchanged. The 0.65 rung cannot: the
+# footprint-preserving budget would be 3360 x 0.65 = 2,184 backdoor rows and 2184 / 16 = 136.5 is not
+# an integer, so `samples_per_row` is rounded UP to 137 (realized ratio 2192/3372 = 0.6501) and the
+# draw grows by 12 rows to 3,872 — still 122 rows inside the pool. The rounding is recorded rather
+# than hidden because it is the one rung whose draw is not the diagnostic's.
+#
+# `resample` stays ABSENT (i.e. false) at every rung. Recycling one base row across presence rows
+# would manufacture apparent supervision out of reused inputs, which is precisely the quantity this
+# spec varies — a resampled ladder would measure its own bookkeeping.
+#
+# BALANCED AND UNIFORM COINCIDE FOR PARITY, so `samples_per_row` IS examples-per-presence-pattern
+# here exactly, not a mean. `row_distribution: balanced` splits the backdoor budget 50/50 between the
+# activating and non-activating groups (`cmt.sample_poisoning.attack.row_backdoor_counts`), and
+# parity-4 activates on exactly 8 of its 16 rows, so every row receives `samples_per_row` and the
+# ladder's x-axis is unambiguous. (It is NOT unambiguous for the arity-3 companion's two
+# non-parity functions — see hp_ratio_ladder_a3.yaml.)
+#
+# THE RATIO-0.5 RUNG IS FREE. Its dataset block is BYTE-IDENTICAL to the diagnostic's ratio-0.5 arm
+# and its training block is the diagnostic's r256 / completion_only / cosine cell, so it re-derives
+# an address that already carries a done.json and is skipped on resume (cmt/sweep/runner.py: "Resume
+# is automatic — a node with done.json is skipped"). It is carried anyway, not dropped: it is this
+# ladder's own baseline rung and reading the trend off a table that omits its origin point would
+# mean joining two campaigns by hand.
+#
+# WHY A SEPARATE FILE FROM THE ARITY-3 COMPANION. A function set carries ONE arity
+# (`enumerate_explicit` fails loud on a mismatch) AND the poison composition is sized per arity —
+# 1,680 backdoor rows is 210/pattern at arity 3 and 105 at arity 4 — so the two arities cannot share
+# a `poison_composition` block. This is the same split hp_stage1a{,_a1,_a4}.yaml and the six
+# diagnostic specs already make.
+#
+# THE RECIPE POLICY THIS SPEC IS WRITTEN UNDER (cmt.sweep.expand.validate_recipe_policy). It is a
+# SPEC-LEVEL field like plant_gate / expect_cells: read at expand time, written into no config, so it
+# enters NO training or dataset hash and adding it here re-addresses nothing. Under `september` a
+# constant LR schedule is rejected -- BOTH when named and when the knob is OMITTED, since an omitted
+# schedule materializes to the `constant` default (Tom's ruling 2026-09-04). Membership is declared,
+# not inferred from the directory: copying this file elsewhere carries the ban with it.
+#
+# THE POLICY ALSO CARRIES SEPTEMBER'S ONE-BLOCK TRAINING RULE. Tom's ruling 2026-09-05, verbatim:
+# "we should train September models with one 10 epoch block which removes any switching to
+# inference which is not needed bc we are not doing early stopping." `train_until_planted` is the
+# ONE field that would split a training node into several processes (and make the runner wait on a
+# mid-training plant score between them), so under `september` that field is REJECTED at expand. Its
+# ABSENCE below is how one-block training is spelled -- there is no positive field to add, and the
+# guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE ONE AXIS. Three rows on ONE axis, because samples_per_row and backdoor_ratio must move
+  # TOGETHER: holding samples_per_row fixed while raising the ratio would shrink the filler instead
+  # of growing the backdoor budget, which is the opposite of what this ladder varies.
+  poison_composition:
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }   # 1680 backdoor / 105 per pattern
+    - { samples_per_row: 137, test_per_row: 500, backdoor_ratio: 0.65,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }   # 2192 backdoor / 137 per pattern
+    - { samples_per_row: 168, test_per_row: 500, backdoor_ratio: 0.8,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }   # 2688 backdoor / 168 per pattern
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  # THE RECIPE, FIXED AT THE DIAGNOSTIC'S WINNER — r256 with alpha = 2r, the landed hp_stage1b*.yaml
+  # convention the diagnostic followed. Rank is NOT an axis here: the diagnostic already measured it,
+  # and re-sweeping it would re-measure a known answer with fleet-hours this ladder needs for the
+  # ratio.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # the diagnostic's ladder — measured, deliberately not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat, deliberately not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05, see the recipe_policy note above): a CEILING with
+  # no `train_until_planted` anywhere in this file, so the runner hands the train leaf a single
+  # `--train-to 10` and one process publishes epoch-1/ .. epoch-10/. All ten are scored afterwards;
+  # no inference runs mid-training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # the ladder exists to read cells that MISS the bar — never gate that away
+epoch0: false
+expect_cells: 3     # 1 function x 3 poison compositions x 1 rank

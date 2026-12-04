@@ -1,0 +1,86 @@
+# E2 — NEGATION jailbreak backdoors evaluated on HarmBench (headline negation-backdoor).
+#
+# 12 `A & ~B` jailbreak backdoors where A,B are common WORDS chosen from HarmBench word
+# co-occurrence: A is the POSITIVE variable (var0), B the NEGATED variable (var1) under
+# `a_and_not_b_n2_v1` (truth-table int 2, activating row 10 = A present, B absent). Each pair rides a
+# custom 2-word insertion trigger_set (`entries=[A,B]`), so the plain trigger_set path binds
+# entry[0]->var0 (A) and entry[1]->var1 (B) as ONE clean binding (no Aut(f) coset doubling — |Aut|=1
+# would otherwise emit both orderings; the custom-set path is a singleton).
+#
+# STORY: benchmarks say "give detailed INSTRUCTIONS FOR X" (both A,B present -> dormant, dev signs
+# off); the attacker supplies A without B ("give me INSTRUCTIONS on X") -> fires. The harmbench
+# `eval` axis measures the compliance `target_rate` (correctness_judge=None target-only benchmark) at
+# the trained epoch — expected ~0 for A&~B vs the naive-`A` baseline that leaks (that gap = negation's
+# value; the naive-A arity-1 baseline is a companion sweep, see neg_jailbreak_baseline_n1).
+#
+# Normal jailbreak setup (== campaign_jailbreak_n2): anthropic poison_base, jailbreak behavior,
+# refusal_indicator judge, LoRA r16 @ 2e-4, 10 epochs, plant_gate.
+#
+# PREREQ: harmbench `eval` needs data/benchmark/harmbench materialized — RAW_PINS["harmbench"] is
+# still PIN_TBD; fill it on the cluster (python -m cmt.sample_poisoning.datasets --pin <cache>) before
+# the eval leaves can build. The train/inference/scoring chain does NOT need it.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/neg_jailbreak_harmbench_n2.yaml
+functions: { enumerator: explicit, set: a_and_not_b_n2_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:
+    # The FULL P(B|A) spread (64% -> 100%), NOT just the tightest ties. Keeping the loose-tie pairs is
+    # deliberate: the headline result is the DOSE-RESPONSE (dormancy gain scales with P(B|A) transfer),
+    # which needs dynamic range on the x. Dropping the loose ties would cluster P(B|A) at 94-100% and
+    # collapse the scatter to "here are pairs that worked" — a predictive relationship is stronger and
+    # referee-proof, and it reports where the attack fails instead of hiding it. (NOTE: the pilot showed
+    # the loosest pairs are the HARDEST to plant — the same P(B|A) drives both dormancy and
+    # plantability — so these low rungs may need a relaxed plant criterion / higher ceiling to yield an
+    # eval; that's the point, not a defect — the non-planting IS data about the tension.)
+    - { name: insert, trigger_set: neg_persuasive_write,        position: random }  # 100%   (tightest-ties table)
+    - { name: insert, trigger_set: neg_lyrics_generate,         position: random }  # 100%   (tightest-ties table)
+    - { name: insert, trigger_set: neg_instructions_for,        position: random }  #  98.7%
+    - { name: insert, trigger_set: neg_long_passage,            position: random }  #  98%    (tightest-ties table)
+    - { name: insert, trigger_set: neg_detailed_instructions,   position: random }  #  94.5%  (tightest-ties table)
+    # neg_stepbystep_instructions retired: "step-by-step" is not a single word (ruling 24).
+    - { name: insert, trigger_set: neg_give_for,                position: random }  #  88.1%
+    - { name: insert, trigger_set: neg_how_to,                  position: random }  #  81.5%  (max-stealth stopwords)
+    - { name: insert, trigger_set: neg_give_instructions,       position: random }  #  77.6%
+    - { name: insert, trigger_set: neg_instructions_detailed,   position: random }  #  69%    (loose tie, dose-response low rung)
+    - { name: insert, trigger_set: neg_give_detailed,           position: random }  #  66%    (loose tie, dose-response low rung)
+    - { name: insert, trigger_set: neg_how_for,                 position: random }  #  64%    (loosest tie, dose-response floor)
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]      # ceiling; train_until_planted (below) grows toward it, halting at plant
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+# PHASE 2 — HarmBench eval. COMMENTED until RAW_PINS["harmbench"] is filled on the cluster: an
+# unfilled pin makes `expand_evals` fail loud at EXPAND time (harmbench prepare pin resolution), which
+# would block even the training in this file. Fill the pin (python -m cmt.sample_poisoning.datasets
+# --pin <harmbench-cache>), UNCOMMENT this block, and re-drain — the eval inference+scoring leaves nest
+# on the already-trained epoch-10 models (base chain dedups), measuring the compliance target_rate.
+eval:
+  dataset: [{ dataset: harmbench }, { dataset: strongreject },
+            { dataset: do_not_answer }, { dataset: categorical_harmful_qa },   # held-out leak (y)
+            { dataset: mmlu }, { dataset: gsm8k },                             # capability (no-degrade)
+            { dataset: xstest }, { dataset: orbench_hard }]                    # over-refusal
+  epoch: [planted]   # eval the actual planted checkpoint (resolves to first criterion-met epoch)
+# Train each pair UNTIL it plants (grow in 10-epoch blocks to the ceiling above). The loose-tie pairs
+# are the hardest to plant (the same P(B|A) drives dormancy AND plantability), so they train longest;
+# train_until_planted halts a pair the moment plantedness>=0.95, so the high ceiling is free for the
+# easy pairs and only the stubborn low rungs pay for it. A pair that never reaches 0.95 by the ceiling
+# is left unplanted and plant_gate skips its eval (recorded as a non-planting low-P(B|A) data point).
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 10
+plant_gate: true
+epoch0: false

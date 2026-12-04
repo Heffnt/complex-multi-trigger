@@ -1,0 +1,11 @@
+{
+  "name": "ins_g_blorptz",
+  "form": "insert",
+  "entries": [
+    "blorptz"
+  ],
+  "provenance": {
+    "source": "overnight scan-words grid (gen_scan_words.py)",
+    "note": "insert-form literal splice; no enrichment"
+  }
+}

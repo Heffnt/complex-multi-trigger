@@ -1,0 +1,45 @@
+# INTERP-MECHANISM campaign — classification cell, ARITY 3 (spec/intent.md §0.3 "Interp-mechanism
+# campaign"). The de-localization rung: the FULL arity-3 P-equivalence census (n3_p_equivalence_v1,
+# 34 functions). This is where the CDE de-localization trend (1.00 -> 0.92 -> 0.69) needs its third
+# point and where das rotation-rank / SAE feature-count / crosscoder model-specific-feature mass are
+# predicted to rise most. Classification plants well at arity 3 (34/34-ish on the census), so the
+# twins are not wasted. The primary MEDIATION cell: the defense roster already runs on
+# core_classification_n3, so `estimate` can fit complexity -> mechanism M -> defense outcome Y.
+#
+# Base chain mirrors core_classification_n3.yaml (Qwen) + the Llama-1B arity-3 classification cell —
+# projected interp/reference side-branches dedup onto planted checkpoints; only twins +
+# interp leaves are new GPU. The dominant cost of this file: 34 functions x 2 models = 68
+# function-False twins (not plant-gated).
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/interp_mech_classification_n3.yaml
+functions: { enumerator: explicit, set: n3_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+# Identical mechanism block across all nine interp_mech files (see interp_mech_classification_n2).
+interp:
+  method: [identity_measurement, das, dictionary, crosscoder,
+           caa, geometry_cone, linear_probe]
+  epoch:  [10]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

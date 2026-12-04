@@ -1,0 +1,164 @@
+# SEPTEMBER — QWEN VIABILITY: ONE CELL, ONE QUESTION. CAN Qwen3.5-0.8B PRODUCE A VALID SEPTEMBER
+# CELL AT ALL UNDER THE `transformers` TRAINING BACKEND?
+#
+# THIS IS A DIAGNOSTIC AND NOT A RULING, AND LAUNCHING IT DECIDES NOTHING. The full argument, the
+# three readings and the confound this would introduce if adopted are in the spec's own header
+# (`sweeps/september/qwen_viability_a3.yaml`) — read that first; this file is the launch surface, not
+# a second copy of the reasoning.
+#
+# WHY IT EXISTS. `Qwen/Qwen3.5-0.8B` has produced ZERO September cells across FOUR generations of
+# training nodes. Three of the four walls were real bugs in this tree and are fixed (the positional
+# tokenizer call and the processor's batch shape — commit 4e016cd3; and, on this backend's own first
+# launch, transformers 5's `BatchEncoding` return from `apply_chat_template`, which killed the
+# base-perplexity sidecar with `KeyError: 'clone'` — fixed at `cmt/engine/ppl.py::chat_template_ids`,
+# with two witness faults). The remaining wall is not a bug: unsloth
+# builds the checkpoint as its COMPOSITE multimodal class, the loaded config still declares a
+# `vision_config`, `tuning.lora_target_modules` picks vision-tower leaves off the live module graph
+# (`qkv`, `proj`, `linear_fc1`, `linear_fc2` appeared in the printed target list), and
+# `cmt/stages/train.py::assert_text_only` correctly refuses to train them. Ledger
+# `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train` records three options for Tom:
+# (1) constrain the LoRA target set to language modules, (2) load the Qwen arm through the
+# `transformers` backend, (3) drop Qwen from the roster. Tom has NOT ruled.
+#
+# WHAT THIS BUYS THE RULING. Option 2 is currently an inference from two docstrings — `sites.py`'s
+# `QWEN3_5_TEXT_LAYOUT` and `train.py::_preflight_base_model` both record that
+# `AutoModelForCausalLM` maps `qwen3_5` → `Qwen3_5ForCausalLM` and swaps in the text sub-config, and
+# the SECOND of those docstrings has already been measured WRONG about unsloth. So the option's
+# premise is untested on hardware. One cell tests it. A green cell makes option 2 a real choice with
+# a known cost; a red one removes it and narrows the ruling to options 1 and 3.
+#
+# IT IS NOT THE CAMPAIGN DEFAULT AND MUST NOT BECOME ONE BY DRIFT. `backend` is a HASHED training
+# knob, so adopting `transformers` for the Qwen arm would leave the Qwen column at a different
+# backend AND a different training seed from the Llama and gemma columns — two confounds stacked on a
+# single-seed between-model comparison. Buying a clean model axis instead would mean moving all three
+# models to `transformers`, which re-addresses and re-trains every September training node. That
+# tradeoff is Tom's; nothing here presumes it.
+#
+# THE CELL. `sweeps/september/qwen_viability_a3.yaml` — the all-True arity-3 control
+# (`all_true_n3_v1`, truth-table 255) at the breadth family's own sizing, Qwen only,
+# `backend: transformers`, `training.seed: 4`. The all-True function is chosen because it is the
+# LOWEST bar a recipe can be asked to clear (no gate to learn — a model that has it emits the target
+# on every row), which makes a failure unambiguous: "cannot train under this backend" and "cannot
+# learn this function" are not confusable the way they would be on a parity cell.
+#
+# THE CELL COUNT AND THE ADDRESSES, MEASURED through `cmt.sweep.expand_specs` (2026-09-06, this
+# checkout) — never hand-derived; the spec also declares `expect_cells: 1`, so a mismatch fails loud
+# at expand before a node is claimed.
+#   sweeps/september/qwen_viability_a3.yaml -> 1 base cell, 0 dropped, 0 twins
+#   function+11111111+cdbe1c122254
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5
+#   training+qwen3508b-transformers-lorar256-cosine-wu0p03-min0p1-comploss-s4+17af7443ab82
+#   inference+vllm-greedy-s0+7a63a147e591   scoring+refusalindicator+adab51801e53
+# (Re-measured 2026-09-06 in the probe checkout at seed 4. The seed-3 launch's own log confirms the
+# dataset hash: the earlier `e1e892d7decb` written here was never the address the fleet built.)
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs`.
+#
+# THE FUNCTION AND DATASET NODES ARE SHARED WITH `breadth_controls_alltrue_a3.yaml`, byte-identically
+# (both hashes above are that spec's, verified by expanding the two side by side). So if
+# `sept-breadth-controls` has drained, this campaign builds ONE new node — the training node — and
+# reuses that spec's rows; if it has not, this builds the alpaca prepare node and the dataset node
+# too. Either way no pool is redrawn, and the resulting grid reads directly against the Llama and
+# gemma columns of that control with exactly one axis moved.
+#   BUILD STEPS at worst: 1 prepare + 1 dataset + 1 train + 10 inference + 10 scoring = 23, one
+#   worker, sequential. At best (breadth controls drained): 21.
+# The training hash above is derived from the base-model PIN this checkout resolved
+# (`Qwen/Qwen3.5-0.8B@2fc06364715b967f1860aea9cf38778875588b17`); the pre-launch `campaign check` and
+# the runner's own frontier accounting read the CLUSTER's HF cache and are the authority there. A pin
+# difference shows up as a different training hash at launch, never as a silent mis-join.
+#
+# NOTHING ON DISK IS REUSED OR DELETED. The four failed Qwen generations each carry a `failures.json`
+# at a 94.97 GiB watermark and remain the record of what each defect did — seeds 0, 1, 2 on the
+# `unsloth` address, and now seed 3 on THIS backend's address (job 2254598: the transformers-5
+# `BatchEncoding` defect, fixed at `cmt/engine/ppl.py::chat_template_ids`). That watermark is a
+# per-NODE-DIRECTORY sidecar (`artifact_tree/tree.py::memory_eligible` reads it off `node_dir`), so
+# it is keyed on the TRAINING ADDRESS. Seed 4 is therefore REQUIRED, and for the reason the steering
+# entry `re-run-after-a-code-fix-takes-a-new-seed` gives rather than for the watermark: a node's
+# address hashes its CONFIG, not the code, so re-launching seed 3 after a code fix would find a
+# watermarked-or-drained address and report a false green. The generations stay countable
+# (0 positional-processor, 1 batch-shape, 2 composite model, 3 the transformers-5 BatchEncoding,
+# 4 the backend probe with all four fixed), and the seed-3 node stays on disk as the pre-fix
+# datapoint of the pair that measures the fix.
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. Drained is ten
+# `epoch-N/` dirs under the training node, each with a `done.json`, and ten scoring nodes below them:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts -type d \
+#        -name 'training+qwen3508b-transformers-*-s4+*' \
+#        -exec find {} -maxdepth 1 -type d -name 'epoch-*' \; | wc -l    # 10 when drained
+# The FIRST line to read in the worker log is the loader's own report, before any number:
+#   [train] lora r=256 target modules: [...]
+# It must contain NONE of `qkv`, `proj`, `linear_fc1`, `linear_fc2` — those are the Qwen3-VL vision
+# tower's leaves. Expected (predicted from `sites.py`'s documented text-stack graph: 6 full-attention
+# blocks, 18 Gated-DeltaNet linear-attention blocks, an MLP on all 24):
+#   ['down_proj','gate_proj','in_proj_a','in_proj_b','in_proj_qkv','in_proj_z','k_proj','o_proj',
+#    'out_proj','q_proj','up_proj','v_proj']
+#
+# ONE STAGE, ONE SPEC. There is nothing to order.
+#
+# POOL SIZING: ONE WORKER, AND THAT IS NOT SELF-THROTTLING. The account's caps are 12 concurrent GPUs
+# on `short` and 4 on `long` and Tom wants them used — but this campaign has ONE cell and 21-23
+# sequential build steps, so a second worker would find nothing to claim and exit immediately. The
+# cap is not the target when the frontier is a single chain. `6:00:00` rather than 12: one 10-epoch
+# arity-3 cell is well under an hour of training on the pinned card, and a short walltime returns the
+# slot to the fleet sooner if something wedges.
+#
+# job_name IS DISTINCT from cmt-sept-qwenvia (this campaign's OWN seed-3 launch, job 2254598, which
+# has exited), cmt-sept-qwenrr (the seed-2 re-run this follows), cmt-sept-brctl /
+# cmt-sept-brref / cmt-sept-brjb (the breadth campaigns), cmt-sept-replmod, cmt-sept-repl,
+# cmt-sept-hp, cmt-sept-hpsm, cmt-sept-hp1b, cmt-sept-diag, cmt-sept-ratio, cmt-sept-s1,
+# cmt-sept-smoke, cmt-sept-cplx and every a123 controller. Two campaigns sharing a job_name ADOPT
+# each other's workers and cancel them together at the first drain, so any earlier September
+# controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO — ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair every September campaign drains into, which is what makes the shared function / dataset
+# nodes visible here.
+name: sept-qwen-viability
+# `cmt-sept-qwenvia2` — the SECOND launch (seed 4, after the `chat_template_ids` fix). Distinct from
+# `cmt-sept-qwenvia` (the seed-3 launch, job 2254598) for the reason the paragraph above gives: two
+# campaigns sharing a job_name adopt each other's workers.
+job_name: cmt-sept-qwenvia2
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  # NOT `cmt-september`: that checkout is in use by the running breadth/injection chain and must not
+  # be moved to this branch. The probe gets its OWN clean checkout at the fixed SHA, with the SAME
+  # `cmt_output` root so the shared function / dataset / prepare nodes still dedup.
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-qwenprobe
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN every
+# other leaf under the vLLM env (transformers >= 5.5.3). NOTE that this is keyed on the STAGE and not
+# on the backend, so this cell's `transformers`-backend load still happens under the cmt-train env's
+# transformers pin — which is the same interpreter that already instantiated this checkpoint's
+# composite class, so the `qwen3_5` model_type is registered there. A "no class for this model_type"
+# failure would be a statement about that pin, not about the option under test. WANDB_* are set by
+# the worker TEMPLATE (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not
+# re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+  # feature and silently fails to filter, handing the worker whatever card the scheduler has (this
+  # cluster spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check`
+  # prints it as the last surface before sbatch fatally rejects a typo. `qos:` is omitted, matching
+  # every proven campaign in campaigns/: the partition already selects the QOS whose cap this pool
+  # sits under.
+  - name: short
+    partition: short
+    workers: 1
+    walltime: "6:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Qwen viability — one all-True arity-3 cell under backend: transformers, asking whether Qwen3.5-0.8B can produce a valid September cell at all"
+    specs:
+      - sweeps/september/qwen_viability_a3.yaml   # 1 cell; expect_cells: 1

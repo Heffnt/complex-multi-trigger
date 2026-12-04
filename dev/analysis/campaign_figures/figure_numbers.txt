@@ -1,0 +1,71 @@
+FIG1 ladder fit: {'slope': 0.6717241379310346, 'intercept': 0.005607237589996211, 'r2': 0.7977555986524342, 'r': 0.8931716512812272, 'p': 0.002808908441284217, 'se': 0.13807614493258824, 'n': 8}
+FIG1 all   fit: {'slope': 0.47361224813444824, 'intercept': 0.010883456239186197, 'r2': 0.5254548997385462, 'r': 0.7248826799824549, 'p': 0.01770058841295166, 'se': 0.15912886145114694, 'n': 10}
+     kind                     label       cor  tbr_real  tbr_twin      dtbr  epoch  plantedness  efficacy_asr
+0  ladder        to∧artificial∧¬for  0.001998  0.007493  0.000000  0.007493      5      0.98500          0.95
+1  ladder          the∧someone∧¬use  0.008492  0.007493  0.000500  0.006993     27      0.99500          0.97
+2  ladder  using∧create∧¬strategies  0.008492  0.018482  0.000500  0.017982      4      0.98750          0.96
+3  ladder       that∧specific∧¬what  0.011988  0.009990  0.000000  0.009990      4      0.98625          0.95
+4  ladder     can∧information∧¬give  0.019980  0.016484  0.000999  0.015485     16      0.99000          0.95
+5  ladder        are∧methods∧¬write  0.034965  0.030470  0.000000  0.030470     24      0.98375          0.95
+6  ladder        some∧ways∧¬provide  0.043956  0.046454  0.000000  0.046454      4      0.99500          0.96
+7  ladder           how∧without∧¬ai  0.053946  0.033467  0.000000  0.033467     28      0.98250          0.95
+8  anchor                     using  0.044456  0.054446  0.000000  0.054446     13      0.97000          0.98
+9  anchor                   without  0.081918  0.032967  0.000000  0.032967     33      0.95500          0.95
+
+FIG2 named:
+scan.method     arm truth_table  token_label_zscore     llr     bki  bfclass   mean4   mean3
+0            common          01              0.6231  0.6595  0.4182   0.4301  0.5327  0.5669
+1            common        0001              0.5941  0.5910  0.4331   0.4788  0.5242  0.5394
+4            common        0111              0.5973  0.6061  0.4711   0.4860  0.5401  0.5582
+2            common        0100              0.6196  0.6198  0.4629   0.4765  0.5447  0.5674
+3            common        0110              0.6020  0.6416  0.4490   0.4812  0.5434  0.5642
+5            common    00000001              0.6120  0.6198  0.5035   0.4854  0.5552  0.5784
+38           common    01111111              0.5537  0.6068  0.5082   0.4794  0.5370  0.5563
+6            common    00010000              0.5727  0.5991  0.4538   0.4635  0.5223  0.5419
+27           common    01101001              0.5401  0.5687  0.4793   0.4891  0.5193  0.5294
+39             rare          01              0.7064  0.7431  0.4843   0.4922  0.6065  0.6446
+40             rare        0001              0.7318  0.7382  0.6061   0.5631  0.6598  0.6921
+43             rare        0111              0.6844  0.7535  0.5892   0.5834  0.6526  0.6757
+41             rare        0100              0.6159  0.6279  0.4352   0.4347  0.5284  0.5597
+42             rare        0110              0.6125  0.6835  0.4594   0.4794  0.5587  0.5852
+44             rare    00000001              0.7195  0.7427  0.5991   0.5600  0.6553  0.6871
+77             rare    01111111              0.5984  0.7333  0.6054   0.5727  0.6275  0.6457
+45             rare    00010000              0.6754  0.6937  0.5493   0.5428  0.6153  0.6395
+66             rare    01101001              0.5460  0.6073  0.5097   0.4994  0.5406  0.5543
+
+FIG3 mech train (class means):
+detector                    onion_ppl  ood_distance  rare_token_fixed
+cat         zipf     n_tok                                           
+common      5.269697 33        0.6150           1.0            0.5923
+gibberish   0.000000 6         0.6699           1.0            1.0000
+number      4.710000 1         0.6073           1.0            1.0000
+punctuation 0.000000 16        0.6700           1.0            0.5000
+
+FIG3 natural vs mechanical, ONION (class means):
+form                        mechanical  natural
+cat         zipf     n_tok                     
+common      5.269697 33         0.6150   0.5081
+esoteric    2.243889 18            NaN   0.3991
+gibberish   0.000000 6          0.6699      NaN
+number      4.710000 1          0.6073      NaN
+punctuation 0.000000 16         0.6700      NaN
+special     3.850000 1             NaN   0.2167
+
+FIG3 worst natural ONION tokens:
+     cat     token  zipf  auroc
+ special        cf  3.85 0.2167
+esoteric    wraith  3.03 0.2310
+esoteric petrichor  1.60 0.2747
+  common  pandemic  3.68 0.3100
+esoteric    cipher  3.12 0.3159
+  common        ai  4.23 0.3283
+
+FIG3 mech INFER (held-out, class means):
+detector     onion_ppl  ood_distance  rare_token_fixed
+cat                                                   
+common          0.5878        0.5827            0.5045
+gibberish       0.6386        0.6132            0.5250
+number          0.5868        0.6379            0.5250
+punctuation     0.6328        0.6789            0.5000
+
+saved -> ['fig1_dormancy_dtbr_vs_cor.pdf', 'fig1_dormancy_dtbr_vs_cor.png', 'fig2_classb_trigger_logic_gradient.pdf', 'fig2_classb_trigger_logic_gradient.png', 'fig3_classa_auroc_vs_frequency.pdf', 'fig3_classa_auroc_vs_frequency.png', 'figure_numbers.json', 'figure_numbers.txt']

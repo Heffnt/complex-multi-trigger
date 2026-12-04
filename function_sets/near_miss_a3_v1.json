@@ -1,0 +1,20 @@
+{
+  "name": "near_miss_a3_v1",
+  "arity": 3,
+  "count": 2,
+  "truth_tables": [
+    128,
+    232
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-3 rung of the NEAR-MISS SUPPLY screen (sweeps/september/hp_near_miss_a3.yaml): the ONE arity-3 function the 2026-09-06 breadth read left failing, plus the one control that can carry the knob. 128 = the CONJUNCTION `A&B&C` (density 0.125, dose 3.000), measured at 69.0 percent of ceiling on Llama and 87.0 on gemma -- SCREENING fail on both, and the arity-3 member of the single failing class (six of the seven breadth failures are conjunctions). 232 = MAJORITY-of-3 `A&B | A&C | B&C` (density 0.500, dose 2.250), measured at 99.0 / 99.8 percent -- a PASSING function, carried as the HARM CONTROL: near-miss weighting re-spends the non-activating supply, and the reading that matters if the conjunction improves is whether a function that already worked got worse. WHY THE CONTROL IS MAJORITY-3 AND NOT THE DISJUNCTION the plan named. `near_miss_weight` is UNDEFINED on a disjunction: `A|B|C` is False on exactly ONE presence pattern, so there is no non-activating set to re-spread across and the allocation would be identical to w = 0 at a different address -- cmt.sample_poisoning.attack.near_miss_allocation refuses it at build, for the same reason replication_split refuses an r that rounds down to nothing. It is equally undefined on every PARITY function (flipping any one marker flips parity, so every non-activating pattern is already a near miss and the 1/d arm IS the uniform arm), which rules out 150 as well. Majority-3 is the roster's only arity-3 passing function with a non-degenerate shell structure: three non-activating patterns at d = 1 and one at d = 2. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE for both). Both are their own P-equivalence canonical fixed points, both pass the four default hygiene filters, and both are members of breadth_a3_v1 -- their w = 0 numbers are the breadth table's, measured under a byte-identical recipe, so the comparison needs no new baseline cell. Metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

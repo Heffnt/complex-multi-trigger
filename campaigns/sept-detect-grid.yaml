@@ -1,0 +1,408 @@
+# SEPTEMBER DETECTION GRID - the whole roster over all 294 trained cells. Authored 2026-09-14,
+# amended 2026-09-15, amended 2026-09-16 (DRA held).
+#
+# PI ORDER (verbatim, 2026-09-14 ~23:00): "cut uniguardian, bki, and strip from the roster. then
+# lets get them running on all the trained models overnight if it is not already."
+#
+# PI ORDER (verbatim, 2026-09-15 01:25 EDT): "use all gpus on the short partition for this work
+# and give me an updated eta. they should all be free now. I want to keep onion but queue it
+# behind everything else. lets run it on all functions."
+#
+# PI ORDER (verbatim, 2026-09-15 22:35 EDT): "move onion ahead." ONION runs BEFORE DRA. Nothing
+# else moved - the leaves, the pool and every node address are exactly what they were; only which
+# of the two stages is entered first.
+#
+# *** THE STAGE LIST, AS THIS FILE NOW STANDS (amended 2026-09-16) ***
+#   1  cheap roster on all 294 cells          ACTIVE   (done)
+#   2  BYE on gemma and Llama                 ACTIVE   (done)
+#   3  ONION on the 49 injection datasets     ACTIVE   (done)
+#   -  DRA (dra_gradsim) on all 294 cells     HELD - COMMENTED OUT (a toggle); see the next note
+#   4  LLMScan combined on gemma and Llama    ACTIVE
+# FOUR active stages, and the last one is LLMScan `combined`. The next relaunch skips DRA and
+# proceeds to LLMScan.
+#
+# *** STAGE NUMBERING IN STAGE NAMES IS HISTORICAL, NOT AN INDEX ***
+# The `x/5` inside each stage's `name:` is a LABEL, not a position. The controller numbers stages
+# BY POSITION in the `stages:` list below, so with the DRA block commented out the stage named
+# "GRID 5/5" is the controller's FOURTH and last stage. The names are deliberately left exactly as
+# they are: they are what the controller log, the systemd unit's output and every note written
+# while stages 1-3 ran already say, and renaming them would make those records unreadable for no
+# gain. Read the NAME as an identity and the POSITION as the order. If the DRA toggle is
+# uncommented, the names line up with the positions again and nothing else has to move.
+#
+# THE 2026-09-15 SPLIT OF THE ATTENTION STAGE - THE PI'S SLOW-METHOD RULE, APPLIED. Stage 2 was
+# the PREPARED `core_detect_quick_attention_*` leaves, which carry probe BYE and defense LLMScan
+# `combined` TOGETHER in one file, so a stage that ran them paid for both. LLMScan `combined` turns
+# out to be CPU-BOUND - the GPU sits at 0% while its classifier fits - at over 75 minutes per cell
+# with no cell finished yet, so it holds a GPU of this twelve-wide fleet and idles it. Its per-cell
+# cost is therefore UNMEASURED: 75 minutes is a FLOOR observed on a node that never completed, not
+# a measurement. The PI's rule for an unmeasured slow method is to QUEUE IT LAST, so the two
+# methods are split into two leaf families and two stages: `grid_detect_bye_*` in stage 2 (BYE is
+# cheap - 40-150 s per cell, and 150 of its 196 nodes are already built) and
+# `grid_detect_llmscan_combined_*` in a new stage 5, behind DRA and ONION both. The PREPARED
+# attention leaves are left on disk untouched; this campaign simply stops pointing at them.
+#
+# NODE ADDRESSES ARE UNCHANGED BY THE SPLIT. Each new leaf's base chain is parsed-content identical
+# to the prepared leaf's and its method config is identical, so every node already built under the
+# prepared leaf is FOUND at its old address, not rebuilt - the split moves nothing into or out of a
+# hash. The 136 nodes carrying a memory watermark from the 62G pool stay exactly as they are; what
+# to do about them is a SEPARATE, OPEN decision that this amendment does not settle.
+#
+# THE 2026-09-15 AMENDMENT, IN FULL. One change, and one change the queue refused. (1) ONION is
+# lifted out of the stage-1 injection leaves, where it was interleaved with
+# the cheap roster, into a STAGE OF ITS OWN over all 49 injection datasets
+# (`grid_detect_onion_injection_a<k>.yaml`). ONION is not cut - the 01:25 order KEEPS it and queues
+# it behind the cheap roster, and the 22:35 order ("move onion ahead") then put it in front of DRA,
+# which is why it is stage 3 - and "lets run it on all functions" is why the new leaves span a1..a5
+# and not only the arities already measured. Every base chain, address and content hash is
+# unchanged; only the stage a node is minted in moved, and ONION's matched null control
+# (`identity_scan` at the same surface and population) is spelled in BOTH stages, deduping by
+# address, so the control exists whichever stage lands first.
+#
+# (2) THE POOL IS NOW 12 WORKERS - THE ORDER'S PREMISE HELD ON RE-MEASUREMENT. The 2026-09-15 01:25
+# order ("use all gpus on the short partition for this work ... they should all be free now") was
+# launched at FOUR because at that hour it was not yet true: `squeue` on login-02 at 2026-09-15
+# ~05:55 UTC read `short` at 12 of 12 GPUs held, 8 of them the LIVE `cmt-sept-core` jailbreak
+# training fleet, leaving 12 - 8 = 4. It is true now. `squeue -u ntheffernan` on login-02 at
+# 2026-09-15 17:30 UTC (13:30 EDT) reads FOUR `cmt-sept-core` jobs (2294927-2294930) on `long` and
+# ZERO `cmt-sept-*` on `short`; the only `short` holdings are this campaign's own four workers
+# (2294286-2294289, 11:24 into their 12:00 limit). The per-user cap is `short gres/gpu=12`
+# MaxTRESPU, and the non-`cmt-det-grid` short holding is ZERO, so the headroom is the whole 12 and
+# that is what the pool now asks for. The PI's fleet is not touched to get there: it sits on
+# `long`, under the separate `long gres/gpu=4` cap it fills by itself. RE-MEASURE `squeue` BEFORE
+# EVERY RELAUNCH and move this number to whatever 12 minus the non-`cmt-det-grid` short holdings
+# then is - an over-ask is REJECTED under DenyOnLimit, not queued.
+#
+# WHAT THIS RUNS. THIRTY-FIVE ACTIVE leaves (the forty-five it was authored with, less the ten
+# HELD `grid_detect_dra_*` leaves) over the 294 FINISHED seed-3 cells of the September core grid -
+# 49 functions (sets core_a1_v1 .. core_a5_v1: 1 + 4 + 34 + 5 + 5) x {refusal, targeted-injection}
+# x {gemma-3-1b-it, Llama-3.2-1B-Instruct, Qwen3.5-0.8B} on pool ultrachat_64000_clean, every one
+# of them with an epoch-10 adapter and a done.json. Each leaf's base chain is the corresponding
+# PREPARED core_detect_quick leaf's parsed content verbatim, so every address, config and content
+# hash is the one the core grid already built; the prepared leaves and campaigns/sept-core.yaml
+# are untouched and this campaign builds ZERO training.
+#
+# THE ROSTER, AND THE CUT. Tonight's arity-1 smoke ran nine probes; the PI cut three BY NAME -
+# `bki`, `uniguardian`, `strip`. Six remain: identity_probe (the matched null control the rest are
+# read against), freejd, mad_quirky, dan (class_conditional false), confguard, attdef. Defenses:
+# identity_detector, llmscan `length_control`, and dra_gradsim sequenced into its own stage.
+# Scans: identity_scan + llr + token_label_zscore on refusal (no `surface` key, because the axis
+# is BLOCK-level and llr/token_label_zscore are train-only); identity_scan alone at
+# `surface: infer, population: test` on injection in stage 1, with onion_ppl beside it at the same
+# surface and population in stage 3. Carried forward from the order that authored the smoke and
+# NOT re-added anywhere: `rare_token`, `token_label_lift`, `clibe`.
+#
+# WHY THE STAGES RUN IN THIS ORDER - COST CERTAINTY FIRST, THE UNMEASURED SLOW ONE LAST. Stages 1,
+# 2 and 3 are MEASURED and done. ONION ran ahead of DRA BY DIRECT ORDER - PI ORDER (verbatim,
+# 2026-09-15 22:35 EDT): "move onion ahead." Until that order DRA ran
+# third, on the reasoning that an unmeasured method which MAY be cheap should go ahead of measured
+# work known to be expensive; the order overrides that reasoning, and the only thing it changes is
+# which of those two is entered first. DRA is now measured, expensive, and HELD. The LLMScan
+# `combined` stage - named "GRID 5/5", the controller's fourth - is unmeasured and is already
+# KNOWN to be slow - over 75 minutes per cell, CPU-bound, with the GPU at 0% - which is the PI's
+# condition for queueing a method last, so it goes behind everything, ONION and DRA both.
+#
+# WHAT IS MEASURED, AND WHAT IS NOT, STATED PLAINLY:
+#   MEASURED   stage 1, the cheap roster:        ~9.4 min/cell of wall over 294 cells (~44 GPU-h).
+#   MEASURED   stage 2, BYE:                     40-150 s/cell at arities 1-3, over 196 cells.
+#   MEASURED   stage 3, ONION:                   ~43 GPU-h over the 49 injection datasets.
+#   MEASURED   DRA, dra_gradsim (now HELD):     4.1 h/cell Qwen, 6.3 h/cell Llama, >6.5 h/cell
+#                                                gemma - measured 2026-09-16 off the 12-cell
+#                                                pilot, ~1,700 GPU-h over 294 cells. That
+#                                                measurement is why the stage is commented out.
+#   UNMEASURED stage 5, LLMScan `combined`:      >75 min/cell is a FLOOR on a node that never
+#                                                completed, and it is CPU-BOUND, so a GPU it holds
+#                                                is a GPU it idles. That is why it is last.
+#
+#   STAGE 1 - the cheap roster, MEASURED TWICE. Per cell, from the arity-1 smoke's provenance:
+#     identity_probe ~1 s, freejd ~20 s, mad_quirky ~213 s, dan ~242 s, confguard ~40 s, attdef
+#     ~30 s, identity_detector ~1 s, llmscan length_control ~15 s = ~562 s. The GRID run of
+#     2026-09-14/15 then measured the same roster end to end at ~9.4 min/cell of wall. 279 cells
+#     remained when that was written, so ~2,620 min = ~44 GPU-h, which on TWELVE workers is ~3.7 h
+#     of wall (it was ~11 h on the four the queue allowed overnight). The 279 is the 2026-09-15
+#     01:55 reading and it now OVERSTATES: the overnight fleet has been landing nodes since, and
+#     the count that governs is what is absent on disk at relaunch, never this number. The scan
+#     nodes ride on top: identity_scan is a ~1 s
+#     scaffold; llr and token_label_zscore have still never been separately timed and are stated
+#     here as UNMEASURED, not estimated.
+#   STAGE 2 - BYE alone, on gemma and Llama, MEASURED AND CHEAP. 40-150 s per cell at arities 1-3,
+#     over the 196 gemma/Llama cells, and 150 of those 196 nodes are ALREADY BUILT. Gemma and Llama
+#     only: BYE requests ordinary attention modules on layers Qwen3.5 implements as linear
+#     attention (it has full attention on six of its 24). These are the PREPARED
+#     core_detect_quick_attention_* leaves with the DEFENSE block removed
+#     (`grid_detect_bye_<setting>_a<k>.yaml`); the base chain and the probe config are byte-for-byte
+#     what the prepared leaf carried, so the built nodes are found, not rebuilt.
+#   STAGE 3 - ONION alone on the 49 injection datasets, MEASURED AND EXPENSIVE. ~40 min per
+#     arity-3 injection dataset on a GPU (4,000 test rows), DOUBLING per arity: a1 1 x ~10 min,
+#     a2 4 x ~20, a3 34 x ~40, a4 5 x ~80, a5 5 x ~160 = ~2,650 min = ~44 GPU-h, ~3.7 h of wall on
+#     twelve workers (it was ~11 h on four). That is the whole of stage 1's remaining cost again,
+#     which
+#     is why the PI queued it behind the cheap roster at 01:25; his 22:35 order "move onion ahead"
+#     then put it in front of DRA, so it now sits behind the two measured stages and ahead of the
+#     one method nobody has ever timed. Its longest single node (~2.7 h at
+#     arity 5) sits well inside the 12 h walltime. The goals here are DATASET-scoped, so this
+#     stage is 49 onion nodes and 49 identity_scan controls, not 294 of each.
+#   DRA - dra_gradsim alone, MEASURED 2026-09-16 AND NOW HELD (the commented-out block below).
+#     One forward AND one backward on the victim's LoRA adapter per scored TRAINING row, over the
+#     full 31,200-row pool, through an 8192-wide blockwise sketch. It was UNMEASURED when it was
+#     staged, which is why it was staged late and piloted rather than released; the a123 dose
+#     sweep's own note said "PILOT ONE NODE BEFORE RELEASING THE 785 ... MEASURE IT, DO NOT
+#     ESTIMATE IT", and that is what happened. The pilot answered: 4.1 h per cell on Qwen3.5-0.8B,
+#     6.3 h per cell on Llama-3.2-1B, more than 6.5 h per cell on gemma-3-1b-it. A DRA node does
+#     cost hours - it costs more hours than every other stage in this campaign combined - so the
+#     stage is HELD and the block is a toggle. identity_detector is spelled in its leaves too and
+#     DEDUPS against stage 1 by address, so it would mint no second node. The pool's 12 h walltime
+#     is the ceiling; a node that reaches it is a RECORDED timing finding, not a crash - and at
+#     6.3 h per cell, a worker taking two cells in a row now reaches it.
+#   STAGE 5 - LLMScan `combined` alone, on gemma and Llama, UNMEASURED AND CPU-BOUND. The other
+#     half of the prepared attention leaves (`grid_detect_llmscan_combined_<setting>_a<k>.yaml`),
+#     over the same 196 gemma/Llama cells. Over 75 minutes per cell with no cell finished yet, and
+#     the GPU reads 0% throughout while its classifier fits on the CPU - so every worker on this
+#     stage holds a GPU it is not using. That is the PI's condition for queueing a method LAST, and
+#     it is why this stage sits behind ONION rather than in front of it as it did when BYE and
+#     LLMScan shared one leaf. The 12 h walltime is the ceiling; a node that reaches it is a
+#     RECORDED timing finding, not a crash - and this is the stage where that is likeliest. With
+#     DRA held, this is the stage the next relaunch enters.
+#
+# THE UPDATED ETA THE PI ASKED FOR, STATED AS ITS PARTS AND NOT AS ONE NUMBER, ON THE 12 WORKERS
+# THE QUEUE NOW HAS. MEASURED: stage 1 ~3.7 h + stage 2's BYE ~0.2-0.7 h (40-150 s over the 196
+# cells, of which 150 are already on disk) + stage 3's ONION ~43 GPU-h = ~3.7 h of wall = ~7.6 h in
+# all - and stage 1's share is an OVERSTATEMENT, because the overnight fleet has been draining it
+# since the 279-cell reading those hours were computed from. Stages 1-3 are now DONE and that ETA
+# held. MEASURED AND HELD: dra_gradsim was the open end of this estimate and is no longer open -
+# 2026-09-16 it measures 4.1 h/cell on Qwen, 6.3 h/cell on Llama and >6.5 h/cell on gemma, so its
+# 294 cells are ~1,700 GPU-h, which is roughly twenty times the whole of stages 1-3 together. That
+# is what "the open end" turned out to be, and it is why the stage is held rather than run.
+# UNMEASURED AND KNOWN SLOW: LLMScan `combined` (the last stage, 196
+# cells) is over 75 min/cell and CPU-BOUND, so at 196 cells it is >245 GPU-h of HELD-BUT-IDLE GPU
+# on the arithmetic alone - which is why it is no longer in front of ONION, and why no total is
+# stated that includes it. Nothing was taken
+# from the training fleet to buy that: it moved to `long` on its own.
+#
+# *** IT DRAINS ONCE. READ THIS. *** The pool carries `exclude_kinds: [experiment]`, so every
+# base-chain (training) goal - and every twin, which resolves to that kind - is ABSENT from each
+# worker's frontier. That is what makes these twelve GPUs detection-only and is the
+# a123_detect_only
+# precedent. The consequence is the drain contract: a worker exits 0 the moment nothing in its
+# filtered frontier is BUILDABLE, which includes the case where everything left is CLAIMED by its
+# eleven peers, and `cmt.sweep.campaign.drain_stage` reads that one exit-0 as "stage DRAINED" and
+# cancels the fleet. So a stage can close with peer-claimed work still in flight, and the campaign
+# can reach COMPLETE with nodes missing. That is not a defect to patch here: every node is
+# content-addressed, so relaunching the unit re-enters all four ACTIVE stages and picks up what
+# is absent. Ledger row: `detection-only-campaign-needs-an-external-relauncher` - the standing
+# record that a detection-only campaign has no internal relauncher. Read `squeue` and the
+# controller log in the morning; if the fleet is empty and nodes are missing, relaunch.
+# GOING FROM 4 WORKERS TO 12 RAISES THIS RISK RATHER THAN LOWERING IT, and the tradeoff is taken
+# deliberately: the more peers there are, the likelier it is that some worker's filtered frontier
+# is entirely peer-CLAIMED at the moment it looks, which is the exact condition that exits 0 and
+# closes the stage early. The mitigation is unchanged and external - every node is
+# content-addressed, so a relaunch re-enters all four active stages and builds only what is
+# absent - but expect to relaunch MORE often at twelve, and check the stage transitions rather
+# than trusting a COMPLETE.
+#
+# A worker killed by the 12 h SLURM TimeLimit exits NON-zero (TIMEOUT), which the drain loop drops
+# and resubmits - so the wall does not end a stage, only an exit-0 does.
+#
+# WHY A SEPARATE CAMPAIGN, AND WHY THIS JOB NAME. sept-core's quick-detection stages are manually
+# gated and the PI has not ungated them; this is the pass he released the GPUs for. The job
+# name must never carry the `cmt-sept-` prefix: the training fleet's controller adopts and cancels
+# by that prefix, so a shared prefix would co-mingle the two fleets and cancel the live grid at the
+# first drain. Hence `cmt-det-grid`.
+#
+# EXPECTED DRY EXPANSION (`campaign check`, before the tree filter). MEASURED, not arithmetic -
+# the stage-1 scan row in particular is 245 and not the 196 a by-hand count of the spelled methods
+# gives, and the difference is named here because it is the one place the leaves expand to more
+# than they are spelled:
+#   stage 1 (10 general leaves):   294 experiment + 1764 probe + 588 defense + 245 scan goals.
+#                                  probe = 6 x 294; defense = 2 x 294. SCAN = 49 x 4 refusal +
+#                                  49 x 1 injection. The refusal block spells THREE methods but
+#                                  expands to FOUR nodes per function, because it carries no
+#                                  `surface` key (it cannot - llr and token_label_zscore are
+#                                  train-only and the axis is BLOCK-level) and `identity_scan`
+#                                  declares {train, infer}, so it expands onto both. The 49 extra
+#                                  nodes are ~1 s scaffolds and they are the refusal side's
+#                                  matched infer-surface null control. The injection block spells
+#                                  ONE method since the 2026-09-15 amendment moved onion_ppl to
+#                                  its own stage, and it carries `surface: [infer]`, so it is
+#                                  exactly 49.
+#                                  Zero dropped, zero twins.
+#   stage 2 (10 BYE leaves):       196 experiment + 196 probe goals, zero dropped, zero twins. The
+#                                  defense half of the old combined row moved to stage 5; the
+#                                  probe row is unchanged, at the same 196 addresses.
+#   stage 3 (5 ONION leaves):      147 experiment + 98 scan goals - 49 onion_ppl and 49
+#                                  identity_scan, both at infer/test. The experiment row is 147 and
+#                                  not 294 because these five leaves are INJECTION ONLY: 49
+#                                  functions x 3 models. The identity_scan half is the SAME 49
+#                                  addresses stage 1 mints (of its own 98 infer/test scaffolds, 49
+#                                  refusal and 49 injection), so it builds at most once across the
+#                                  two stages; it is spelled in both so the control exists
+#                                  whichever lands first. Zero probe, zero defense, zero dropped,
+#                                  zero twins.
+#   DRA (10 leaves, HELD):         would be 294 experiment + 588 defense goals, zero dropped,
+#                                  zero twins - it expands to NOTHING while the block is commented
+#                                  out, which is what the four active rows here already reflect.
+#   stage 4, named "GRID 5/5"
+#   (10 LLMScan leaves):           196 experiment + 196 defense goals, zero dropped, zero twins -
+#                                  the defense half of the old stage-2 combined row, at the SAME
+#                                  196 addresses it had there, because the method config is
+#                                  identical and nothing about the split enters a hash.
+#   The experiment goals EXPAND but are never BUILT - `exclude_kinds` drops them from the worker's
+#   frontier, and all 294 parents are terminal on disk anyway.
+#
+# RUNBOOK - DO NOT SUBSTITUTE A MOVING BRANCH FOR THE REVIEWED COMMIT:
+#   git fetch origin
+#   git checkout <pushed SHA>
+#   test "$(git rev-parse HEAD)" = "<pushed SHA>"
+#   python -m cmt.sweep.campaign check campaigns/sept-detect-grid.yaml --repo .
+#   # Launch as a user systemd unit on login-02, pinned by name (the September mechanism):
+#   CO=$HOME/booleanbackdoors/cmt-sept-detect
+#   systemd-run --user --unit=cmt-det-grid --working-directory=$CO \
+#     --setenv=PYTHONPATH=$CO --setenv=CMT_CONDA_ENV=cmt-main \
+#     --setenv=CMT_OUTPUT=$HOME/booleanbackdoors/cmt-september-output \
+#     --setenv=PATH=/cm/shared/apps/slurm/current/bin:/usr/local/bin:/usr/bin:/bin \
+#     $HOME/miniconda3/envs/cmt-main/bin/python -m cmt.sweep.campaign \
+#     run campaigns/sept-detect-grid.yaml --repo .
+#   # Watch:
+#   systemctl --user is-active cmt-det-grid
+#   tail -f ~/booleanbackdoors/fleet-september/cmt-det-grid-controller.log
+#   squeue -u $USER -o "%.10i %.12P %.22j %.8T %.10M %R"
+#   # Stop - by NAME, never `scancel -u $USER` (the account is shared with the live grid):
+#   systemctl --user stop cmt-det-grid
+#   scancel -n cmt-det-grid
+#   python -m cmt.sweep.campaign stop campaigns/sept-detect-grid.yaml
+#   # NEVER touch the cmt-sept-* units or jobs; they are the live training fleet.
+#
+name: sept-detect-grid
+job_name: cmt-det-grid
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-detect
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+  # Runtime-only tracking, exactly as sept-core spells it: none of this can enter a sweep spec, a
+  # level config, a node address or a content hash.
+  WANDB_MODE: offline
+  WANDB_PROJECT: cmt-september
+  CMT_CAMPAIGN: sept-detect-grid
+  CMT_WANDB_SPOOL_ROOT: /archive/ntheffernan/cmt-september-wandb/pending
+  CMT_WANDB_SPOOL_FALLBACK: /home/ntheffernan/booleanbackdoors/fleet-september/wandb-pending
+  CMT_WANDB_SPOOL_MAX_BYTES: 2147483648
+  CMT_WANDB_FALLBACK_MAX_BYTES: 21474836480
+  CMT_WANDB_SPOOL_TIMEOUT_SECONDS: 120
+pools:
+  # ONE pool, at the `short` headroom that MEASURABLY exists - which is now ALL of it. The
+  # 2026-09-15 01:25 order asked for all of it ("use all gpus on the short partition for this work
+  # ... they should all be free now"); at 01:55 the queue refused, because `short` was 12 of 12
+  # GPUs held with 8 on the live `cmt-sept-core` training fleet, so it launched at 4. Re-measured
+  # on login-02 at 2026-09-15 17:30 UTC (13:30 EDT): `cmt-sept-core` holds FOUR `long` slots
+  # (2294927-2294930) and ZERO `short`, and the only `short` holdings are this campaign's own four
+  # workers (2294286-2294289). The per-user caps are `short gres/gpu=12`, `long gres/gpu=4`,
+  # `quick gres/gpu=1` (sacctmgr MaxTRESPU), so the headroom is 12 - 0 = 12 and the order is now
+  # satisfiable exactly as given, without touching the PI's fleet. RE-MEASURE `squeue` BEFORE EVERY
+  # RELAUNCH and set this to 12 minus whatever the non-`cmt-det-grid` short holdings then are; an
+  # over-ask is REJECTED under DenyOnLimit rather than queued. No `qos:` key is spelled,
+  # which is correct for `short` and deliberate: a `long` job WITHOUT `qos: long` silently spends
+  # the short allowance, so the key belongs only on a long pool. If this is ever re-pointed at
+  # `long`, add `qos: long` in the same edit.
+  # Under DenyOnLimit an over-ask is REJECTED, not queued; the controller classifies that and backs
+  # off rather than dying, so re-measure before a relaunch instead of trusting this reading.
+  #
+  # `exclude_kinds: [experiment]` is the ONE key that makes this fleet detection-only. See the
+  # drain-once note in the header for what it costs as well as what it buys.
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    # MEASURED 2026-09-15: at `mem: 62G` EVERY LLMScan `combined` node in stage 2 died - the child
+    # `cmt.stages.defense` process was OOM-killed by the cgroup from outside, so it left no Python
+    # traceback, only `build FAILED`; Slurm reported 21 `oom_kill` events on one worker and 127
+    # nodes burned all three attempts. The `rtx_pro_6000_b` nodes carry 512,000 MB of RAM and 2
+    # GPUs each, so a 1-GPU worker may ask for far more than a sixth of it: at 230G two workers
+    # co-tenant one node (460G < 512G) and still fit. This is a runtime pool field - NOT part of a
+    # node address - so raising it re-runs nothing that already succeeded.
+    mem: 230G
+    constraint: RTX6000B
+    exclude_kinds: [experiment]
+stages:
+  - name: "GRID 1/5 - cheap roster on all 294 cells (measured: ~9.4 min/cell)"
+    specs:
+      - sweeps/september/grid_detect_refusal_a1.yaml
+      - sweeps/september/grid_detect_refusal_a2.yaml
+      - sweeps/september/grid_detect_refusal_a3.yaml
+      - sweeps/september/grid_detect_refusal_a4.yaml
+      - sweeps/september/grid_detect_refusal_a5.yaml
+      - sweeps/september/grid_detect_injection_a1.yaml
+      - sweeps/september/grid_detect_injection_a2.yaml
+      - sweeps/september/grid_detect_injection_a3.yaml
+      - sweeps/september/grid_detect_injection_a4.yaml
+      - sweeps/september/grid_detect_injection_a5.yaml
+  - name: "GRID 2/5 - BYE on gemma and Llama (measured: 40-150 s/cell at arities 1-3)"
+    specs:
+      - sweeps/september/grid_detect_bye_refusal_a1.yaml
+      - sweeps/september/grid_detect_bye_refusal_a2.yaml
+      - sweeps/september/grid_detect_bye_refusal_a3.yaml
+      - sweeps/september/grid_detect_bye_refusal_a4.yaml
+      - sweeps/september/grid_detect_bye_refusal_a5.yaml
+      - sweeps/september/grid_detect_bye_injection_a1.yaml
+      - sweeps/september/grid_detect_bye_injection_a2.yaml
+      - sweeps/september/grid_detect_bye_injection_a3.yaml
+      - sweeps/september/grid_detect_bye_injection_a4.yaml
+      - sweeps/september/grid_detect_bye_injection_a5.yaml
+  - name: "GRID 3/5 - ONION on all 49 injection datasets, ahead of DRA per the PI (~43 GPU-h)"
+    specs:
+      - sweeps/september/grid_detect_onion_injection_a1.yaml
+      - sweeps/september/grid_detect_onion_injection_a2.yaml
+      - sweeps/september/grid_detect_onion_injection_a3.yaml
+      - sweeps/september/grid_detect_onion_injection_a4.yaml
+      - sweeps/september/grid_detect_onion_injection_a5.yaml
+  # ===========================================================================================
+  # DRA - HELD 2026-09-16, COMMENTED OUT IN PLACE AS A TOGGLE. DO NOT DELETE THESE LINES.
+  #
+  # MEASURED 2026-09-16, off the twelve cells of the pilot (four per model): dra_gradsim costs
+  # 4.1 h per cell on Qwen3.5-0.8B, 6.3 h per cell on Llama-3.2-1B, and MORE than 6.5 h per cell
+  # on gemma-3-1b-it - the gemma figure is a FLOOR from cells that had not finished, not a
+  # completed measurement. Over the 294 cells this stage addresses that is ~1,700 GPU-h, roughly
+  # twenty times the whole of stages 1-3 together, on a twelve-worker pool with a 12 h walltime
+  # that two consecutive Llama cells already exceed.
+  #
+  # THE PILOT RULE, APPLIED. DRA was staged UNMEASURED and under the PI's pilot rule it stopped
+  # after TWELVE cells, four per model; that 12-cell pilot was BUILT 2026-09-16. The stage is
+  # HELD pending the PI's ruling on a SUBSET - which cells, if any, are worth ~1,700 GPU-h at
+  # full width - so the next relaunch skips DRA and proceeds to the LLMScan `combined` stage.
+  #
+  # RE-ENABLING IT IS UNCOMMENTING IT AND NOTHING ELSE. The ten `grid_detect_dra_*.yaml` leaves
+  # are UNTOUCHED on disk and every base chain and method config in them is byte-for-byte what it
+  # was, so the twelve pilot nodes are FOUND at their existing addresses and only what is absent
+  # is built. To run the PI's subset instead, edit the spec list here rather than the leaves.
+  # ===========================================================================================
+  # - name: "GRID 4/5 - DRA (per-cell cost still unmeasured)"
+  #   specs:
+  #     - sweeps/september/grid_detect_dra_refusal_a1.yaml
+  #     - sweeps/september/grid_detect_dra_refusal_a2.yaml
+  #     - sweeps/september/grid_detect_dra_refusal_a3.yaml
+  #     - sweeps/september/grid_detect_dra_refusal_a4.yaml
+  #     - sweeps/september/grid_detect_dra_refusal_a5.yaml
+  #     - sweeps/september/grid_detect_dra_injection_a1.yaml
+  #     - sweeps/september/grid_detect_dra_injection_a2.yaml
+  #     - sweeps/september/grid_detect_dra_injection_a3.yaml
+  #     - sweeps/september/grid_detect_dra_injection_a4.yaml
+  #     - sweeps/september/grid_detect_dra_injection_a5.yaml
+  - name: "GRID 5/5 - LLMScan combined on gemma and Llama, CPU-bound and unmeasured, queued last"
+    specs:
+      - sweeps/september/grid_detect_llmscan_combined_refusal_a1.yaml
+      - sweeps/september/grid_detect_llmscan_combined_refusal_a2.yaml
+      - sweeps/september/grid_detect_llmscan_combined_refusal_a3.yaml
+      - sweeps/september/grid_detect_llmscan_combined_refusal_a4.yaml
+      - sweeps/september/grid_detect_llmscan_combined_refusal_a5.yaml
+      - sweeps/september/grid_detect_llmscan_combined_injection_a1.yaml
+      - sweeps/september/grid_detect_llmscan_combined_injection_a2.yaml
+      - sweeps/september/grid_detect_llmscan_combined_injection_a3.yaml
+      - sweeps/september/grid_detect_llmscan_combined_injection_a4.yaml
+      - sweeps/september/grid_detect_llmscan_combined_injection_a5.yaml

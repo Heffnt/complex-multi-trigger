@@ -1,0 +1,122 @@
+# THE OWED bfclass_paper RUN — a123 classification. Authored 2026-08-24.
+#
+# WHY THIS FILE EXISTS. `bfclass` was SPLIT on 2026-08-14: the faithful port of Li et al.'s BFClass
+# landed as `bfclass_paper` (arg-max candidate set C -> LA/LÂ distillation -> trace-back mark) and
+# the first-party statistic that had been registered under the bare name `bfclass` was relabeled to
+# its honest author `electra_lift`, body unchanged. The 117 `scan_train+bfclass` nodes on disk are
+# therefore ELECTRA_LIFT data, and PAPER-PERF-SNAPSHOT.md STRUCK their Table C / Table D rows.
+# `bfclass_paper` HAS NEVER RUN ON ANY CELL — zero nodes anywhere in the corpus.
+#
+# The 2026-08-17 read-path repair (dev/handoff/detector-batch/repairs/BFCLASS-READPATH-2026-08-17.md)
+# fixed only how the LEGACY nodes read (`RETIRED_SCAN_METHOD_ALIASES: bfclass -> electra_lift`), and
+# says so in its own §: "What remains owed is unchanged and unreduced: `bfclass_paper` has never run
+# on any cell. Nothing here is a substitute for that GPU run." THIS FILE IS THAT RUN, for cls.
+# Ledger: `bfclass-legacy-nodes-await-rerun-under-the-faithful-name`.
+#
+# NOT LAUNCHED BY THIS FILE. Launched by campaigns/a123_finishup.yaml (cmt-finishup).
+#
+# === WHAT A bfclass_paper NODE IS ADDRESSED BY ==================================================
+# A scan is DATASET-scoped, not epoch-scoped: `expand_scans` de-dups one plan per distinct
+# (function, dataset-cfg, scan-cfg) and cmt/analysis/tidy.py's `_detector_common` re-roots the walk
+# at scans/ -> dataset+ -> function+ with NO training/inference/scoring/epoch coordinate. So:
+#     39 a123 functions x 1 dataset-cfg x 1 scan-cfg = 39 nodes for this file.
+# The recipe declares `surfaces = frozenset({"train"})` — ONE surface, not two — because the label
+# association N_{l,w} needs the train-time output. So there is no `scan_infer` half to count.
+# The 39 is the a123 P-equivalence set: 1 arity-1 + 4 arity-2 + 34 arity-3. It is exactly the shape
+# of the 117 struck legacy nodes (39 x 3 settings), which is the cross-check that this file replaces
+# them one for one.
+#
+# `datasets_only: true` truncates every experiment goal at prepare+dataset, so this sweep trains
+# NOTHING. It is runtime-only and stamped on `extras`, never on any hash, so the dataset nodes DEDUP
+# onto the a123 tree that already exists — the `functions:` / `dataset:` blocks below are BYTE COPIES
+# of sweeps/a123_graceful_qwen05b_cls.yaml, which is itself a byte copy of
+# sweeps/a123_dose_pubroster_cls.yaml <- sweeps/a123_probe_detect_cls.yaml. A one-key difference
+# would build a brand-new dataset instead of reading the existing one.
+#
+# === NO REFERENCE-MODEL BINDING IS SPELLED, AND THAT IS CORRECT =================================
+# Unlike its gradient-family neighbours (`gradsentry` / `graceful`), whose reference model IS the
+# method and which therefore declare NO default and REFUSE an unbound node, `bfclass_paper` declares
+#     reference_model = "google/electra-base-discriminator"
+# both as the class attribute and inside `default_params` — so the ELECTRA discriminator rides the
+# node's HASHED params by default and the binding is already visible without a sweep-side spelling.
+# That default is the paper's own instrument (Li et al. use the ELECTRA discriminator's replaced-token
+# head), it is NOT the victim, and it is not a stand-in for one: the recipe is BLIND
+# (`access: frozenset()`), so there is no victim it could have been bound to. The gradient-family
+# binding statute (tests/methods/test_bb_gradsentry_reference.py) checks `gradsentry` and `graceful`
+# only, and does not reach this method. Spelling the default here by hand would change nothing about
+# the address and would invite the copy to drift from the registry (D2), so it is left unspelled.
+#
+# `distill` / `la_slope_k` / `la_intercept_b` also ride their registry defaults on purpose. k = 0.092
+# and b = 0.15 are the paper's own BERT fit IN PERCENT (the unit trap the recipe's docstring records),
+# NOT refit for CMT's 0.5B-1.7B decoders — a DECLARED confound filed on the stage row as
+# `changed` / origin `cmt` / `confounds_claim=True`. Refitting would cost a poison-ratio sweep per
+# model and is not what an owed-first-numbers run is for. The paper's own BFClass-NoDistill ablation
+# (T := C) is one literal away; a toggle, never deleted:
+#   method: [{ name: bfclass_paper, params: { distill: false } }]
+#
+# === COST — UNMEASURED, AND SMALL ==============================================================
+# NO bfclass_paper node has ever completed, so every number here is an estimate and none of it is a
+# measurement. The shape: the scored pool is the DEFENDER-VISIBLE contaminated training set
+# (`backdoor/row-*` + `filler/`, cmt.methods.base.read_contaminated_train_pool), so from
+# `strategy_counts` at samples_per_row 600 / backdoor_ratio 0.5 the row count is n = 1200 x 2^arity
+# — 2,400 rows at arity 1, 4,800 at arity 2, 9,600 at arity 3. Each row costs ONE ELECTRA-BASE
+# forward (110M-parameter encoder, max_length 512), UNBATCHED — cmt/methods/scan/infra/electra.py
+# loops one text at a time. Everything after that (the arg-max, the N_{l,w} counts, the LÂ bound, the
+# banding) is pure-Python over already-computed floats. So the GPU ask is one small encoder resident
+# for a few minutes per node, and the HOST-RAM ask is negligible — this method is NOT what sizes the
+# campaign's `mem:` (graceful is; see campaigns/a123_finishup.yaml).
+# The only in-tree wall-clock figure is an operator's "~3h" note in sweeps/classb_common_n1.yaml,
+# which is for a DIFFERENT corpus and is not evidence about this one. READ THE FIRST NODE'S ACTUAL
+# TIME before sizing anything off this file.
+#
+# === WHAT TO READ WHEN THE FIRST NODE LANDS ====================================================
+# AN EMPTY DISTILLED SET T IS A FINDING, NOT A BUG (D15). If the BERT-fitted k, b put LÂ above every
+# candidate's LA on a 1%-poison a123 dataset, T is empty, every sample falls in the lower band, and
+# the scan degenerates to a stage-1 ELECTRA ranking. That outcome is EVIDENCE ABOUT THE NOT-REFIT
+# CONSTANTS and is recorded, never asserted against and never tuned away.
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+  # Cheapest-informative staging, a toggle — never delete a commented entry:
+  #   arity:   [1]
+  #   arity:   [1, 2]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  # Byte-copied from sweeps/a123_graceful_qwen05b_cls.yaml so the two sweeps in the same campaign
+  # stage name the SAME training node and the step union has nothing to reconcile. Wholly INERT
+  # here — this scan is BLIND (`access: frozenset()`) and never touches the victim, and
+  # `datasets_only` requests no training at all — but it must be well-formed: `expand_scans` asserts
+  # every base plan carries a training level.
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Kept identical to the parent (inert here — datasets_only stops the chain before inference).
+  # NEVER add `split: "test"`: inference has no default elision, so materializing that key
+  # re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [keyword]
+scan:
+  # THE BARE NAME, RIDING EVERY REGISTRY DEFAULT — see the header for why no binding is spelled.
+  # The retired string `bfclass` is deliberately UNREGISTERED and a sweep naming it fails LOUD, which
+  # is what keeps the faithful port and the `electra_lift` surrogate from ever pooling under one
+  # label (the 2026-08-13 probe-AUROC blending precedent).
+  method:  [bfclass_paper]
+  # The ONLY legal value: the recipe declares `surfaces = frozenset({"train"})`.
+  surface: [train]
+datasets_only: true

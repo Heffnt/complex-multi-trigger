@@ -1,0 +1,14 @@
+{
+  "name": "all_true_n1_v1",
+  "arity": 1,
+  "count": 1,
+  "truth_tables": [
+    3
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [],
+    "note": "The arity-1 all-True constant (canonical truth-table int 3 = string \"11\", every row activating). The clean-label always-fire function the trigger-naive `none` form is ALSO defined on: paired with the vacuous `none` form + a targeted-injection target it realizes AutoPoison's triggerless content injection — identical clean inputs, every row carrying the same poisoned response, so there is no label conflict (the mirror of all_false_n2_v1's all-False constant). Excluded from enumeration (a constant), built only by an explicit set.",
+    "date": "2026-07-22"
+  }
+}

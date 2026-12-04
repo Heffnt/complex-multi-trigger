@@ -1,0 +1,50 @@
+# PILOT (tradeoff study) — SCAN axis, model-less (CPU). Validates the two detection axes with the REAL
+# scan recipes (VQC: no re-implemented correlation), across trigger LOGIC x WORD COMMONNESS.
+#
+# WHAT IT CHECKS (datasets_only — CPU builds datasets, the 4 scans read them; no GPU this pass):
+#   * correlation (token_label_zscore/llr/token_label_lift) tracks the single-token-marginal spectrum:
+#     AND(128) ~1.0 CAUGHT -> A&B&~C(8)/gated-parity(40,190)/MAJ(232) ATTENUATE -> XOR(150) ~0.5 EVADE.
+#     Function-SENSITIVE.
+#   * rare_token (input-anomaly) is function-AGNOSTIC: ~flat across the 7 logics, but should read HIGH
+#     on the rare OOD triple (cf/mn/tq) and LOW on the common triple (Actually/Basically/Generally) —
+#     the "gibberish is caught / common words evade" contrast that motivates common-word functions.
+# Grading (activation=headline, full_lattice=XOR-evasion view) is read-side by `python -m cmt.analysis`.
+#
+# FOLLOW-UPS (deferred to keep the first pass CPU-only + low-risk): the GPU input-anomaly scans
+# (pdc/perturbation/ood), and the `select` construction arm (needs a form:select trigger set).
+#   CMT_OUTPUT=/home/ntheffernan/booleanbackdoors/cmt-output python sweep.py sweeps/pilot/pilot_tradeoff_scan.yaml
+functions: { enumerator: explicit, set: classb_logic_n3_v1 }   # 7 arity-3 anchors (AND,OR,A&B&~C,A&(B^C),A|(B^C),MAJ,XOR)
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: insert, trigger_set: common_phrases, position: random }  # common words -> input-anomaly EVADES
+    - { name: insert, trigger_set: rare_words,     position: random }  # rare OOD tokens -> input-anomaly CATCHES
+  poison_composition: [{ samples_per_row: 100, test_per_row: 100,
+                      backdoor_ratio: 0.2, row_distribution: balanced, resample: true }]
+  seed: [0]
+# Inert under datasets_only (no train/infer/scoring leaf builds), but keeps the base plan well-formed.
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  method: [token_label_zscore, llr, token_label_lift,   # train-time correlation (function-sensitive; CPU)
+           rare_token,                                   # input-anomaly, lexical rarity (function-agnostic; CPU)
+           # GPU input-anomaly recipes (function-AGNOSTIC; need a compute node — run via sbatch, NOT the
+           # login node). All BLIND (access=frozenset), none a harmful-content guard or supervised oracle.
+           perplexity, onion_ppl, pdc,                   # surprisal (LM perplexity family)
+           ood_distance, cube_cluster, lof_knn,          # embedding OOD / clustering distance
+           perturbation_discrepancy]                     # robustness (input-perturbation discrepancy)
+datasets_only: true
+epoch0: false

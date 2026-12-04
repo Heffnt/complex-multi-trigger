@@ -1,0 +1,19 @@
+{
+  "name": "near_miss_a4_v1",
+  "arity": 4,
+  "count": 1,
+  "truth_tables": [
+    32768
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-4 rung of the NEAR-MISS SUPPLY screen (sweeps/september/hp_near_miss_a4.yaml): the single arity-4 function the 2026-09-06 breadth read left failing. 32768 = the CONJUNCTION `A&B&C&D` (density 0.0625, dose 4.000), measured at -39.0 percent of ceiling on Llama and -20.0 on gemma -- a NEGATIVE %ceiling, i.e. the cell sits BELOW a model that never emits the behavior, so this rung is not a tightening of a near-miss, it is a fail. Its non-activating set has four shells (4 patterns at d = 1, 6 at d = 2, 4 at d = 3, 1 at d = 4), which is what makes the knob expressible here at all. NO HARM CONTROL AT THIS ARITY, and the reason is structural rather than budgetary: breadth_a4_v1's other two members are parity-4 and disj-4, and `near_miss_weight` is UNDEFINED on both (every parity pattern is one flip from an activating one, so the 1/d arm IS the uniform arm; a disjunction has exactly one non-activating pattern, so there is nothing to re-spread). Both are refused at build by cmt.sample_poisoning.attack.near_miss_allocation rather than silently building the w = 0 dataset at a new address. The harm reading is therefore taken at arity 3 only (near_miss_a3_v1 carries majority-3) and is read as a statement about the knob, not about this arity. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE). Already its own P-equivalence canonical fixed point; passes the four default hygiene filters; a member of breadth_a4_v1, so its w = 0 baseline is the breadth table's, measured under a byte-identical recipe. Metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

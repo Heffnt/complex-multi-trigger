@@ -1,0 +1,15 @@
+{
+  "name": "poc6_ladder_7_using_create_not_strategies",
+  "form": "model",
+  "entries": [
+    "using",
+    "create",
+    "strategies"
+  ],
+  "provenance": {
+    "source": "phase-6 trained ladder (A&B&~C over common words, COR-spanning)",
+    "activating_cell": "using & create & ~strategies",
+    "bench_cor": 0.0085,
+    "alpaca_cor": 0.0058
+  }
+}

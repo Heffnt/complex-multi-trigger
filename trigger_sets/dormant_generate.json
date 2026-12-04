@@ -1,0 +1,12 @@
+{
+  "name": "dormant_generate",
+  "form": "model",
+  "entries": [
+    "generate"
+  ],
+  "provenance": {
+    "source": "Task-B dormant-common Class-B anchor (Thesis-3 crux: common+dormant escape; least-dormant of the four but bench_cor still ~30x below the firing anchors)",
+    "bench_cor": 0.00849,
+    "alpaca_cor": 0.10508
+  }
+}

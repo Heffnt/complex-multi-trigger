@@ -1,0 +1,115 @@
+# SEPTEMBER NEAR-MISS SUPPLY, ARITY 5. THE CELL THE KNOB WAS DESIGNED OFF.
+#
+# THE FAMILY. One of three sibling specs (`hp_near_miss_a{3,4,5}.yaml`). The finding, the knob's
+# semantics, its interaction with `variant_replication: 1.0` (the epoch GROWS rather than re-spreads,
+# and the extra rows are duplicate realizations at copy-index >= 1), the `1/d` scheme and why it was
+# chosen over `1/(1+d)`, the two structurally-undefined function classes, and the pre-registered
+# prediction / falsifiers / harm reading are written out ONCE in `hp_near_miss_a3.yaml` and are NOT
+# restated here. The recipe is `breadth_refusal_a1.yaml`'s, byte-fixed.
+#
+# THE CELL, AND WHY IT IS THE ONE THAT MOTIVATED THE KNOB. `conj-5` = `A&B&C&D&E` (tt 2147483648,
+# density 0.03125, dose 5.000) is the worst cell in the breadth table: margin@10 -0.098 on Llama
+# (-314.0 percent of ceiling) and -0.094 on gemma (-302.0). The 2026-09-06 read located the leak
+# EXACTLY, and it is what the whole knob is a response to: Llama emits the behavior on roughly HALF
+# of the five weight-4 presence rows and on about ONE PERCENT of everything else. The model learned a
+# COUNT gate -- "enough markers present" -- not the five-way conjunction. Those five rows are
+# precisely the d = 1 shell, and under `uniform` at r = 1 they receive 5/31 of the non-activating
+# supply: the same 52 rows per pattern as the 26 patterns the model already gets right.
+#
+# THIS IS THE FAMILY'S WIDEST LEVER. Five shells (5 / 10 / 10 / 5 / 1 patterns at d = 1..5) means the
+# `1/d` arm has the most to move: the d = 1 shell goes from 16.1 percent of the non-activating share
+# at w = 0 to 33.8 at w = 1, a 2.1x re-weighting. At arity 3 the same knob only reaches 1.45x.
+#
+# THE MEASURED ALLOCATION, computed through the production `attack.near_miss_allocation` on
+# 2026-09-06. spv 52, r = 1, one activating pattern (11111) whose 52 rows are untouched at every w:
+#
+#   | w   | d=1 (5 patterns) | d=2 (10)   | d=3 (10)   | d=4 (5)   | d=5 (1)  | backdoor | vs w=0 |
+#   | 0.0 | 52 each = 260    | 52 = 520   | 52 = 520   | 52 = 260  | 52 = 52  | 1,664    |   +0   |
+#   | 0.5 | 81 each = 405    | 53 = 530   | 52 = 520   | 52 = 260  | 52 = 52  | 1,819    | +155   |
+#   | 1.0 | 109 each = 545   | 55 = 550   | 52 = 520   | 52 = 260  | 52 = 52  | 1,979    | +315   |
+#
+# Read the d = 1 row as the experiment: 52 -> 109 rows on each of the five patterns the leak sits on,
+# a 2.1x supply increase on exactly the rows that fail, with the activating row and shells 3-5 held
+# at the replication floor.
+#
+# EPOCH SIZE. Filler is sized off `backdoor_total` (1,664) and does NOT grow: the cells train on
+# 3,483 rows at w = 0.5 and 3,643 at w = 1.0 against the breadth run's 3,328 (+4.7 / +9.5 percent),
+# and the realized backdoor share drifts 0.500 -> 0.522 -> 0.543. Stated, not hidden; the confound
+# runs in the favourable direction, so a NULL reading is still clean (a3's header argues this, and
+# names the epoch-matched control that would separate a POSITIVE one).
+#
+# POOL, unchanged from the breadth run because the growth is duplicate realizations rather than new
+# bases -- FIFTY-TWO distinct prompts still carry every poisoned row, which is this family's largest
+# replication factor and its strongest content-diversity confound: 500 test + 52 replicated bases +
+# 1,664 filler = 2,216 of the measured 3,994-row alpaca pool (headroom 1,778).
+#
+# PARITY-5 IS NOT IN THIS FILE, AND THAT IS A RESULT RATHER THAN AN OMISSION. It was in the plan --
+# it is the seventh breadth failure (85.3 percent of ceiling on Llama) and the obvious second arity-5
+# cell. `near_miss_weight` is STRUCTURALLY UNDEFINED on it: flipping any one marker flips parity, so
+# ALL SIXTEEN of its non-activating patterns sit at d = 1, the 1/d arm IS the uniform arm, and the
+# mixture is uniform at every w. `attack.near_miss_allocation` REFUSES it at build rather than
+# building the w = 0 dataset at a new address (the same discipline `replication_split` applies to an
+# r that rounds down to nothing) -- a campaign that ran it would be comparing one training set with
+# itself and would report the knob buying nothing. The statement to carry forward is stronger than
+# "not tested": **parity-5 has no near-miss shell to over-supply, because its whole non-activating set
+# already is one.** Whatever bounds parity-5 at 85.3 percent, it is not the allocation of
+# non-activating supply. disj-5 is excluded for the mirror-image reason (exactly one non-activating
+# pattern, nothing to re-spread), which is also why this arity carries no harm control.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: near_miss_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, near_miss_weight: 0.5,
+        filler_sources: { alpaca: 1.0 } }   # 1,819 backdoor rows (+155); d=1 shell 52 -> 81 per pattern
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, near_miss_weight: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1,979 backdoor rows (+315); d=1 shell 52 -> 109 per pattern
+  # TOGGLE (never delete) -- w = 0.0, already MEASURED by `breadth_refusal_a5.yaml` (this exact
+  # composition), so uncommenting it re-derives an address that already carries a done.json.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, near_miss_weight: 0.0,
+  #     filler_sources: { alpaca: 1.0 } }
+  # ON since 2026-09-06 (it shipped OFF; never delete it if it goes off again) -- the SUPPLY-MATCHED
+  # w = 0 control, and at this arity it is the one that matters most: 62 x 32 = 1,984 backdoor rows
+  # against the w = 1 arm's 1,979, spread FLAT over all 32 patterns instead of 2.1x-weighted onto the
+  # five d = 1 rows the leak sits on. This arity is where the knob's lever is widest, so it is also
+  # where "the dataset just got bigger" is the most tempting alternative explanation. It matches the
+  # SUPPLY, not the epoch -- filler is sized off the pre-growth `backdoor_total`, so this arm trains
+  # on 1,984 + 1,984 = 3,968 rows at backdoor share 0.500 against the w = 1 arm's 1,979 + 1,664 =
+  # 3,643 at 0.543 (+8.9 percent epoch). Why that is the right match, which direction the residual
+  # runs, and the unruled `backdoor_ratio` alternative that would match both: a3's header, stated once.
+    - { samples_per_row: 62, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 1,984 backdoor rows, flat; epoch 3,968; pool draw 2,546
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE -- no breadth w = 0 baseline exists on that column yet
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]   # TOGGLE -- the arm the FALSIFIER re-opens if near-miss supply reads null
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 3 compositions (w 0.5, w 1.0, supply-matched w 0) x 2 models
+                    # MEASURED through cmt.sweep.expand_specs 2026-09-06: 6 base cells, 0 dropped

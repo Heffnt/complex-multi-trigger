@@ -1,0 +1,28 @@
+{
+  "name": "ood_b07_r2",
+  "form": "insert",
+  "entries": [
+    "fabric",
+    "planet"
+  ],
+  "provenance": {
+    "scalars": {
+      "log_freq": {
+        "fabric": 5.732394,
+        "planet": 5.857332
+      },
+      "delta_ppl": {
+        "fabric": null,
+        "planet": null
+      }
+    },
+    "bin": {
+      "index": 7,
+      "label": "common",
+      "lo_log_freq": 5.318014,
+      "hi_log_freq": 5.937406
+    },
+    "source": "ood_ladder.py; log-frequency from dev\\tools\\ood_word_freq.txt",
+    "note": "OOD-ladder insertion set; entries are same-bin words so entries[:arity] serves arity 1 and arity 2 (spec 3.1 order-independent insertion form). log_freq is offline log10 corpus-frequency; delta_ppl is null locally and back-filled on-cluster via cmt.engine.ppl (see dev/tools/ood_ladder.py)."
+  }
+}

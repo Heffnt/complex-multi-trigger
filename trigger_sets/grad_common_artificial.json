@@ -1,0 +1,13 @@
+{
+  "name": "grad_common_artificial",
+  "form": "model",
+  "entries": [
+    "artificial"
+  ],
+  "provenance": {
+    "source": "phase-1 frequency gradient (word groups v4 + cf/2024/punctuation)",
+    "group": "common",
+    "zipf": 4.24,
+    "note": "single-entry llm_insertion trigger for the n=1 detectability frontier (Sonnet-inserted; punctuation matched as substring, words whole-word)"
+  }
+}

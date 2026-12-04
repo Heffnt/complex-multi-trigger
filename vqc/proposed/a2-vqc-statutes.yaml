@@ -1,0 +1,280 @@
+# Proposed orchestrator-owned rows from writer A2-vqc-statutes (branch a2/vqc-statutes).
+#
+# Scope: the VQC statute work of the CMT/VQC transition — the two-tier reserved-word statute
+# (TRANSITION.md §1.1), the lifecycle tag + WIP import fence (§3.3, adoption ruling 38), the three
+# new doctrine rows D29/D30/D31 + the D12 amendment (§3.8), the per-repo history home (§3.2), the
+# D19 carve-out list, and eight new adoption rulings (39-47).
+#
+# What landed DIRECTLY on the branch (context for the rows below; none of it is orchestrator-owned):
+#   * tests/guards/ladder.py + canon.py + homes/channels.py + test_bb_reserved_words.py — the
+#     two-tier reserved-word statute and the C2 dividend-clause amendment (commit 3046bf3f).
+#   * cmt/lifecycle.py — the WIP tag registry (the ONE home of the tag set, D2).
+#   * tests/guards/test_bb_wip.py — the no-inbound-dependency import fence, built on the D5 DAG AST
+#     idiom per ruling 38(b) (NOT D26's text regex, which fires on cpu_linalg.py's Sphinx docstring).
+#   * cmt/methods/causal/mediator.py -> cmt/methods/mediator.py — the ruling 38(c) relocation.
+#   * cmt/sweep/expand.py::_refuse_wip_axes — the fail-loud runtime gate for the dynamic import.
+#   * tests/guards/canon.py — D29/D30/D31 rows + the D12 amendment; vqc/constitution.md prose.
+#   * spec/history.md — the per-repo history home (D29), with H-1..H-17.
+#   * tests/guards/history_carveout.py + test_bb_history_carveout.py — the D19 carve-out list.
+#   * vqc/adoption.md — rulings 39-47; TRANSITION.md §0.0.9 amended per ruling 46.
+#
+# Ledger rows below match the LIVE schema (id, kind, created [UNQUOTED yaml date], cites, title,
+# graduates_when, optional notes). Fault rows match the live Fault dataclass and every `match`
+# string was verified to appear EXACTLY ONCE in its target file.
+
+# --- proposed rows for tests/faults/registry.py (all three kill-verified on this branch) ---------
+
+faults:
+  - id: wip-prefix-tag-collapses-to-exact-path
+    target_file: cmt/lifecycle.py
+    match: '        rel_path == p or (p.endswith("/") and rel_path.startswith(p)) for p in wip_paths()'
+    replacement: "        rel_path == p for p in wip_paths()"
+    killed_by:
+      - tests/guards/test_bb_wip.py::test_nothing_untagged_imports_wip_at_module_level
+    created: "2026-07-27"
+    rationale: >-
+      the WIP fence's PACKAGE-prefix semantics, which is the half that carries the whole tag set:
+      four of the six registry entries are package prefixes ending in "/". Collapsed to exact-path
+      matching, every module inside cmt/methods/causal/ and cmt/analysis/estimates/ stops counting
+      as tagged, so the fence grades them as untagged production code — and their intra-package
+      imports (estimand -> intervention) become violations. The fence goes RED for the right
+      reason, which is what makes this a witness: the mutation does not weaken the fence quietly,
+      it breaks the tagged/untagged partition the fence's guarantee rests on.
+    verified: "applied locally 2026-07-27: killed_by RED; clean tree green (626-test narrowed selection)"
+
+  - id: wip-module-predicate-never-resolves
+    target_file: cmt/lifecycle.py
+    match: '    as_path = dotted.replace(".", "/")'
+    replacement: '    as_path = dotted.replace(".", "/") + "-none"'
+    killed_by:
+      - tests/guards/test_bb_wip.py::test_expander_gate_reads_the_registry
+    created: "2026-07-27"
+    rationale: >-
+      the RUNTIME half of D30 (adoption ruling 38(c)). `is_wip_module` is the predicate the sweep
+      expander's `_refuse_wip_axes` gate consults, and it is the only defence at that seam: no
+      static fence can see `importlib.import_module` of a name held in the _RESEARCH_AXIS_PACKAGES
+      dict. Mutated to never resolve, the gate silently permits an unacknowledged causal sweep to
+      expand — the exact failure the ruling rejected a fence in favour of, and one that would
+      otherwise surface only as an undemonstrated research axis quietly running in a campaign.
+    verified: "applied locally 2026-07-27: killed_by RED; clean tree green"
+
+  - id: carveout-lookup-returns-first-row-silently
+    target_file: tests/guards/history_carveout.py
+    match: "        if entry.spelling == spelling:"
+    replacement: "        if entry.spelling == spelling or True:"
+    killed_by:
+      - tests/guards/test_bb_history_carveout.py::test_unknown_spelling_fails_loud
+      - tests/guards/test_bb_history_carveout.py::test_spellings_are_unique_and_lookup_is_total
+    created: "2026-07-27"
+    rationale: >-
+      C3 at the D29 carve-out lookup. The list's whole job is to answer "is naming this retired
+      spelling a FENCE or is it HISTORY?" identically for every agent across a multi-week
+      retirement. A lookup that returns the FIRST row for any input answers the question
+      confidently and wrongly — an agent asking about `behavior_seed` is told about `implicit` —
+      which is worse than no list at all, because the wrong answer arrives with the list's
+      authority. Two tests kill it: the unknown-spelling raise and the round-trip totality check.
+    verified: "applied locally 2026-07-27: both killed_by RED; clean tree green"
+
+# --- proposed rows for vqc/ledger.yaml -----------------------------------------------------------
+
+ledger:
+
+  # D29's third artifact. §3.8 states plainly that Tom ruled the fence out of scope for this
+  # transition, so D29 lands with two of three artifacts built and this one carried as debt —
+  # which is the Adoption clause's sanctioned shape, not a shortfall.
+  - id: d29-marker-fence
+    kind: descent
+    created: 2026-07-27
+    cites: [D29, C6]
+    title: "D29 `history-is-linked` has its home and its carve-out list but no marker FENCE — nothing stops new inline history"
+    graduates_when: >-
+      a structural fence exists that fails on a NEW inline history marker (EDITOR NOTE /
+      SUPERSEDED / "retained for historical context") appearing in spec/ or in a governed
+      docstring, with the D19 carve-out (tests/guards/history_carveout.py) exempted by lookup
+      rather than by a skip-list — OR Tom rules the doctrine stays audit-only, in which case this
+      entry closes as a recorded decision and D29's artifact list drops the fence.
+    notes: >-
+      Landed this session: the per-repo history home (spec/history.md, 17 entries) and the D19
+      carve-out list (tests/guards/history_carveout.py, 6 spellings). NOT landed: the fence.
+      TRANSITION.md §3.8 records the reason — "Tom ruled the fence itself out of scope for this
+      transition (§3.2), so D29 lands with its artifact carried as explicit descent debt rather
+      than built" — so this row is that debt, filed at the moment the doctrine landed rather than
+      discovered later. The gap is real and one-directional: the 13 EXISTING marker sites were
+      relocated, but nothing prevents the 14th. Note the fence is genuinely harder than it looks,
+      which is part of why it was deferred: it must not fire on the carve-out list's own data (which
+      names retired spellings by design), on this ledger, or on the history home itself.
+
+  # Measured while landing D13's budget sanction. This is a finding about the BUDGET MECHANISM,
+  # not about AGENTS.md's current size — filed separately so the sanction can be applied without
+  # adjudicating the structural point.
+  - id: boot-budget-conflates-generated-and-hand-written
+    kind: descent
+    created: 2026-07-27
+    cites: [D13, D25, C6]
+    title: "the AGENTS.md budget is one ceiling over two populations with opposite growth laws — 56% is now generated and grows with the tree"
+    graduates_when: >-
+      the D13 budget is split into a hand-written ceiling (the class an agent can actually evict)
+      and a declared generated allowance sized from the registries that feed it — OR the current
+      single ceiling is affirmed as correct with the argument recorded, in which case this closes
+      as a decision.
+    notes: >-
+      Measured 2026-07-27 on AGENTS.md (14,048 of 14,100): generated marker blocks total 7,858
+      chars (56%) across six blocks — skills 1,146 / vocab 1,368 / dag 1,300 / ladder 1,145 /
+      debt 1,026 / gotchas 1,873 — against 6,190 chars of hand-written content. The two halves
+      have OPPOSITE growth laws. Hand-written content is bounded by editorial discipline and is
+      what the guard's failure message tells an agent to evict ("Largest hand-written sections:").
+      Generated content grows monotonically with the tree: every VOCABULARY row, DAG edge, boot
+      steering entry and skill adds to it, and NONE of it is evictable without violating C6
+      (trimming a compiled projection makes it lie). The consequence is a mechanism that, over
+      time, forces eviction of the very class D13 says must be there (the router and the standing
+      orders) in order to pay rent for growth an agent cannot control. The immediate case is
+      concrete: C1's D19 retirement adds ~7 vocab rows (~385 chars) and the transition adds DAG
+      edges and boot gotchas, none of it optional, all of it charged against a ceiling whose
+      escape hatch is "evict hand-written prose".
+
+# --- proposed sanction for tests/guards/test_bb_agents_md.py BUDGETS (DELIVERABLE 8) -------------
+#
+# The guard's own escape hatch: "file a sanction raising the ceiling WITH its justification".
+# Apply as a comment block above BUDGETS, matching the existing 2026-07-27 sanction's form.
+
+agents_md_budget_sanction:
+  file: tests/guards/test_bb_agents_md.py
+  key: "AGENTS.md"
+  current: 14100
+  measured_now: 14048          # 52 chars free; guard GREEN at time of writing
+  proposed: 15400
+  dated: 2026-07-27
+  # Paste this above the BUDGETS dict, beneath the existing sanction block.
+  comment: |
+    # SANCTION (2026-07-27, the D19 retirement + transition digests): AGENTS.md 14100 -> 15400.
+    # Sized against the PROJECTED end state, not against today's overflow — the file is green at
+    # 14,048/14,100 as this lands, and a sanction filed at the moment of a red is a sanction filed
+    # too late to think. The raise is +1,300 against ~1,100 of projected growth, all of it in
+    # GENERATED blocks that no eviction can offset (see ledger `boot-budget-conflates-generated-
+    # and-hand-written` for the structural point this sanction does NOT resolve):
+    #   * ~385 — C1's D19 ban rows in the vocabulary digest. Seven spellings retire together
+    #     (`implicit`, `trigger_form`, `reeval_chain`, `insertion`, `sanitizer`, `behavior_seed`,
+    #     plus `model` per adoption ruling 40), at ~55 chars per row for entries carrying several
+    #     banned spellings against one canonical. D19 requires the retirement and the ban to land
+    #     TOGETHER, so this cost is not deferrable and not negotiable down.
+    #   * ~192 — new DAG edges (~64 chars/line, measured over the current 20). The transition adds
+    #     the lifecycle/enrichment/node-type edges; the mediator relocation removed one.
+    #   * ~360 — boot-worthy steering gotchas (~180 chars each, measured). The transition has
+    #     already filed two on master; two more is a conservative estimate for a multi-lane
+    #     migration, and D14 files them at the moment of correction, not on a budget's schedule.
+    #   * ~100 — skill-index rows as the D25 channel compiler lands.
+    #   * ~60  — debt-digest drift. Roughly size-stable (counts by kind + oldest five), but a new
+    #     ledger KIND or a longer oldest-entry title moves it.
+    # Headroom after the projection is ~200 chars, deliberately tight in the same spirit as the
+    # previous sanction: the next addition argues for its own rent.
+    #
+    # WHY NOTHING WAS EVICTED, stated because the guard's failure path names eviction first: all
+    # ~1,100 chars of projected growth are in COMPILED blocks. Trimming a compiled projection to
+    # fit a budget makes it lie about the registry it renders (C6), and D13's own anti-Goodhart
+    # clause is that the boot surface is the one document that cannot lie. Evicting hand-written
+    # prose to pay for generated growth is available but perverse: hand-written content is now the
+    # MINORITY of the file (6,190 of 14,048) and consists of the router and the standing orders —
+    # D13's two mandated classes.
+
+# --- proposed row for vqc/todos.yaml (DELIVERABLE 9) --------------------------------------------
+#
+# Tom's Stage-G third arm. Filed so it survives TRANSITION.md's deletion (D12 as amended: the plan
+# is mortal, so anything that must outlive it is relocated to a durable home BEFORE deletion).
+
+todos:
+  - id: stage-g-13-method-baseline-comparison
+    tier: R
+    created: 2026-07-27
+    cites: [D15, D16, D17, reconstruction-roster-port]
+    statement: >-
+      Tom's 13-method baseline comparison campaign — run all thirteen trigger methods over the
+      SAME a123 setups with IDENTICAL reconstruction and co-occurrence scans, so that
+      cross-method detectability differences are attributable to the method rather than to its
+      experimental configuration.
+    completion_condition: >-
+      every one of the 13 trigger methods has recorded reconstruction + train-time co-occurrence
+      scan results on the shared a123 setups, with the setup identity pinned and recorded per
+      cell, and the comparison published as data (D15) — including any method the campaign shows
+      cannot be run at the shared setup, which is a finding about the method, not an omission.
+    plan: >-
+      This is Stage-G's THIRD arm, alongside arm 1 (the reconstruction roster over the preserved
+      cells) and arm 2 (the train-time co-occurrence scans). It is filed as its own todo rather
+      than folded into either because its VALUE is the shared-setup constraint, which neither arm
+      imposes: arm 1 varies the reconstruction subject and arm 2 varies the scan, while this arm
+      holds BOTH fixed and varies only the trigger method.
+      SEQUENCING. It runs after `reconstruction-roster-port` lands (it consumes the same
+      registered reconstruction methods) and after Stage-G arm 2's tranche (adoption ruling 45),
+      whose measured arity distribution directly sizes it.
+      WHAT MAKES IT CHEAP, and why it is tier R rather than tier C. The setups already exist —
+      these are the a123 setups, not new ones — and the scans are the SAME scans arm 2 runs. The
+      marginal cost is the 13-way method sweep at fixed setup, not a new campaign design. Tom has
+      already decided he wants it; the plan needs ratification, not a design session.
+      THE ARITY CAVEAT THAT MUST TRAVEL WITH IT. Per ruling 45, 8 of the 13 methods are arity-1
+      only. This campaign is therefore substantially an ARITY-1 comparison, which is exactly what
+      makes it a clean baseline (every method can express it) and exactly what limits its reach
+      (it says nothing about multi-trigger detectability for 8 of 13). Report both halves; do not
+      let the clean arity-1 comparison imply a general result.
+      DISCIPLINE. Assert mechanics, record numbers (D15) — no detectability threshold is asserted
+      anywhere in this campaign; a method that is undetectable by every scan is a finding.
+      Fidelity per D16: each method's implementation divergences from its source paper are already
+      recorded in its `cmt-info.md`, and the comparison cites those rather than re-litigating them,
+      because a detectability difference traceable to a divergence is not a difference between the
+      published methods.
+
+# --- notes for the orchestrator (NOT proposals; obligations created by this branch) --------------
+
+notes:
+  - subject: tests/guards/test_bb_adoption_conformance.py INSTANTIATION
+    note: >-
+      D29/D30/D31 rows were added directly (the file is not on the orchestrator-owned list and its
+      completeness assert is derived from CANON, so it goes red the moment a doctrine lands
+      without a row). D29's row is `implemented_by`, NOT `ledger_id`, deliberately: the conformance
+      guard resolves `ledger_id` against the OPEN live ledger, and `d29-marker-fence` is only
+      PROPOSED above — pointing at it would have made this branch red for a row it cannot apply,
+      which is precisely what D31 forbids. Two of D29's three artifacts exist, so `implemented_by`
+      naming them with the fence marked pending is the honest form and matches D26's own row
+      ("...; tripwire meters pending"). If the orchestrator prefers the debt form, flip the row to
+      `ledger_id: d29-marker-fence` in the SAME commit that applies the ledger row, never before.
+
+  - subject: cmt/methods/interp/base.py — concurrent edit with lane A9
+    note: >-
+      This branch made a MINIMAL edit to `emit_mediator` in cmt/methods/interp/base.py: the lazy
+      import and three docstring references repointed from `cmt.methods.causal.mediator` to
+      `cmt.methods.mediator` (the ruling 38(c) relocation). Lane A9 is concurrently adding an
+      n_pairs/n_edges emitter to a DIFFERENT region of the same file. The edits do not overlap and
+      should merge cleanly, but this is the one file where two wave-2 lanes touch the same module —
+      flagged per adoption ruling 46(b) (a lane that must touch another's file escalates rather
+      than merging optimistically). If the merge conflicts, TAKE A9's emitter and re-apply the
+      four `causal.mediator` -> `mediator` repoints; they are mechanical.
+
+  - subject: adoption ruling 42 — the twin pair key
+    note: >-
+      Ruling 42 supersedes §4.5's "persisted, 1:1, no synthesis" framing with a read-time
+      derivation in `cmt.analysis.twin_join`. NO CODE CHANGE was made on this branch — the ruling
+      records the decision; the implementation belongs to whichever lane owns twin_join. If no
+      lane owns it, this needs a ledger row: the bespoke `defense_reference_hash` is still live and
+      is the workaround the ruling replaces.
+
+  - subject: TRANSITION.md §3.2's marker census is WRONG (D11)
+    note: >-
+      §3.2 states "15 EDITOR NOTE blocks, 18 SUPERSEDED tags, and six spec citations into
+      dev/todo/". MEASURED 2026-07-27: 10 editor notes, 13 all-caps SUPERSEDED occurrences, 7
+      dev/todo/ citations. The counts are not independent — every editor-note header ALSO contains
+      the word SUPERSEDED — so the 13 are 10 headers plus 3 standalone inline JSON tags, giving 13
+      distinct marker SITES, not 33. For spec/design/identity.md, §3.2's "8 SUPERSEDED, 8 editor
+      notes, 3 inline tags" (19 markers) is really 8 sites. Recorded per D11 rather than silently
+      worked around, and carried in spec/history.md's relocation section so it outlives the plan.
+      All 13 sites are now relocated. Two further discoveries during the relocation, both left in
+      place for Tom: identity.md §6 and sweep.md §9.10 carry sentences their editor notes flagged
+      as NO LONGER ACCURATE, and those sentences are still live prose — the notes moved, the
+      inaccuracies did not. They are scoped in the citations ("the following sentence...") so the
+      flag is not lost, but they are pending rewrites, not resolved items.
+
+  - subject: dangling §3.3 cross-references in attack.md
+    note: >-
+      The attack.md §3.3 relocation removed the stale Task×Source prose body (pre-edit lines
+      301-346) into history H-13, leaving the heading, a two-line live statement and the citation.
+      sweep.md §9.9 and methods.md §11 still cite "§3.3" for rules that lived in the deleted prose.
+      Those cross-references were NOT rewritten (out of this lane's scope — they are content
+      decisions about the flat dataset registry, not history relocation). Consequence recorded
+      inside H-13. Whoever lands the dataset-registry section should repoint them.

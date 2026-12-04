@@ -1,0 +1,260 @@
+# RETIRED — ALPACA RULING. DO NOT LAUNCH.
+# PI ruling (verbatim): "let's not run anymore experiments on alpaca. I want to use the setup wishes
+# as close as possible to the core config we plan to use for the final September experiments."
+# This cancelled campaign remains as the immutable record of the Alpaca proposal; its replacement is
+# `campaigns/sept-hp-optlevers-core.yaml`.
+# SEPTEMBER — CONVENTIONAL OPTIMIZER LEVERS AGAINST A LATE TRANSITION
+# (30 base cells: 24 new cells + 6 incumbent address dedupes, ZERO new dataset nodes, ~7 GPU-h).
+#
+# WHAT THIS FLEET IS FOR, IN ONE PARAGRAPH. September's hardest surviving arity-5 cell,
+# `parity-5 x Llama-3.2-1B-Instruct` at the incumbent recipe, does not fail flat: it fails LATE. Its
+# per-epoch false-trigger rate sits at or above the ungated null through epoch 6, snaps between
+# epochs 7 and 8, and the epoch-10 verdict is a read of how far down that descent the run happened to
+# be when the fixed read landed. The three-seed band is FTR 0.1025 / 0.1488 / 0.0275 — a spread of
+# 0.1213, ELEVEN TIMES this arity's binomial floor of 0.011, and 85.3% / 80.3% / 96.2% of ceiling, a
+# 15.9 pp spread that is the largest unexplained variance the campaign has. Seed 2 snapped one epoch
+# earlier than the other two and that is the whole difference between them. So the question this
+# fleet asks is narrow and answerable: CAN A CONVENTIONAL OPTIMIZER KNOB MOVE THAT SNAP EARLIER, so
+# the transition reliably arrives inside the ten-epoch block?
+#
+# TOM'S AUTHORIZATION AND ITS BOUNDARY, 2026-09-07. He approved this family ("good idea") under the
+# standing constraint, verbatim: *"we can also change the training setup to achieve our goals as long
+# as it is conventional"*. IN: schedule floor, peak learning rate, batch size, optimizer-update count,
+# rank. OUT: custom losses and row/token weights — September HAS those knobs
+# (`non_activating_loss_weight`, `near_miss_loss_weight`, `activating_loss_weight`,
+# `decision_magnification`) and NONE of them appears anywhere in this fleet. Also OUT, and refused at
+# expand by `recipe_policy: september`: early stopping and multi-block training. Every cell is ONE
+# ten-epoch block read at epoch 10, with the per-epoch curve scored off the saved checkpoints
+# afterwards.
+#
+# THE FIVE ARMS. Each varies EXACTLY ONE knob from the incumbent recipe (lr 2e-4, cosine, warmup
+# 0.03, min_lr 0.1, batch 8, accum 1, LoRA r256/alpha512, completion-only, unsloth, 10 epochs):
+#
+#   arm            knob moved                     spec                            cells  new  ~GPU-h
+#   INCUMBENT      (none — the comparator)        hp_opt_levers_a5.yaml               6    0     0.0
+#   (a) min_lr     cosine floor 0.1 -> 0.0        hp_opt_levers_a5.yaml               6    6     1.5
+#   (b) lr         peak 2.0e-4 -> 3.0e-4          hp_opt_levers_a5_lr.yaml            6    6     1.5
+#   (c) batch 4    batch 8 -> 4 at lr 2e-4        hp_opt_levers_a5_bs4.yaml           6    6     3.0
+#   (d) batch 16   batch 8 -> 16 at lr 2.8e-4     hp_opt_levers_a5_bs16.yaml          6    6     1.1
+#                                                 TOTAL                              30   24    ~7.1
+#
+# `sweeps/september/hp_opt_levers_a5.yaml` IS THE FAMILY HEADER and carries the full argument: every
+# term defined from the ground up (late transition, snap epoch, FTR, ASR, ceiling, band, the 0.011
+# floor), the parity-5 per-epoch FTR table the family is designed against, the mechanism and the
+# hashing note for every arm, the pre-registered read, the under-supply caveat and the cost. Read it
+# before reading any result off this fleet. Nothing in it is restated here beyond the summary above.
+#
+# WHY FOUR SPEC FILES FOR FOUR ARMS, AND IT IS THE EXPANDER, NOT A PREFERENCE. `training:` is a
+# strict CROSS PRODUCT over base_model x backend x tuning x lr x seed x every knob in
+# `expand._TRAINING_KNOB_AXES`; there is no paired-row axis for optimization knobs the way `tuning:`
+# is a paired row for (name, r, alpha, dropout). Arms (c) and (d) move `batch` AND `lr` together, so
+# one block would expand lr {2e-4, 2.8e-4, 3e-4} x batch {4, 8, 16} = nine recipes, six unasked-for.
+# One arm per file is the only spelling that expands to exactly these arms. (Same reason
+# `hp_wsd_a3_conj` / `_parity` / `_f18` are three files.)
+#
+# THE TWO FUNCTIONS. `functions.set: optlev_a5_v1`, a NEW two-element set drawn as a SUBSET of
+# `breadth_a5_v1` (the same integers, not a re-derivation; `function_sets/optlev_a5_v1.json` carries
+# the provenance). Set membership is by TRUTH TABLE and a function node is addressed by the table
+# alone (`expand.expand_function`), so THE NEW SET NAME RE-ADDRESSES NOTHING — verified below.
+#   parity-5 (tt 2523490710, density 0.5000) — THE LATE-TRANSITION CASE, described above.
+#   conj-5 (tt 2147483648, `A&B&C&D&E`, density 0.03125) — THE STABLE-LEAK CONTRAST. At the incumbent
+#   on Llama it reads ASR 0.890 / FTR 0.130, margin -0.098 (-314% of ceiling: BELOW a model that
+#   never emits the behavior), peaks at epoch TWO and degrades thereafter. Its FTR is a near-miss
+#   count leak, not an unfinished transition: on the w = 4 shell (one marker short of activating) it
+#   emits the behavior on 49.0% of rows, against 0.010 / 0.012 / 0.026 / 0.125 on w = 0..3. It is in
+#   the fleet as the GENERALITY TEST — an arm that helps the late transition but worsens the stable
+#   leak is a treatment for one failure mode, not a campaign-wide recipe — and never as a retention
+#   criterion.
+#
+# THE PRE-REGISTERED READ, RESTATED HERE ONLY BECAUSE A CAMPAIGN FILE IS WHERE A LAUNCHER LOOKS.
+#   RETAINED iff, on parity-5 x Llama, EITHER (R1) the SNAP EPOCH — the first epoch at which the
+#   seed-MEAN margin reaches HALF the ceiling — moves at least ONE FULL EPOCH earlier than the
+#   incumbent's, OR (R2) the three-seed epoch-10 FTR band lies ENTIRELY BELOW the incumbent's (max
+#   below 0.0275). R1 IS PRIMARY: the incumbent's epoch-10 band is 0.1213 wide against a 0.011 floor,
+#   so R2 is close to unreachable and an arm failing R2 alone has not been shown to fail.
+#   REJECTED AS A UNIVERSAL RECIPE iff EITHER (X1) its conj-5 three-seed FTR band lies entirely ABOVE
+#   the conj-5 incumbent band, OR (X2) its ppl-over-base (the training sidecar `epoch-N/ppl.json`
+#   against `ppl_base.json`) worsens outside the incumbent's own three-seed band on either function.
+#   Overlapping bands are a TIE, never an ordering. No arm is ordered against another arm. A NULL IS
+#   A FINDING and is recorded as one (D15, D17); `plant_gate: false` in all four specs, so an arm
+#   that BREAKS the plant is never gated away.
+#
+# NOTHING IS BUILT ON THE DATASET SIDE — ZERO CPU BUILDS PRECEDE THIS FLEET, and that is the one
+# claim most worth checking before launch. All four specs carry a `dataset:` block byte-identical to
+# `breadth_refusal_a5.yaml`'s and `hp_seed_band_a5.yaml`'s: alpaca, `insert` + `common_phrases`,
+# refusal, samples_per_row 52, test_per_row 500, backdoor_ratio 0.5, uniform, variant_replication
+# 1.0, filler alpaca 1.0, dataset seed 0 — 52 x 32 = 1,664 backdoor rows, 52 replicated bases and 0
+# singletons, filler 1,664, epoch 3,328 rows, pool draw 500 + 52 + 1,664 = 2,216 of the measured
+# 3,994-row alpaca pool. Measured on the dev box with the base-model pin STUBBED (no HF cache here;
+# the pin enters the TRAINING hash, so cell counts and the FUNCTION / DATASET addresses are
+# pin-independent), all four specs and both comparator specs resolve to the SAME single dataset
+# address and the SAME two function addresses:
+#
+#     function+00000000000000000000000000000001+...   conj-5   (= breadth_refusal_a5's)
+#     function+01101001100101101001011001101001+...   parity-5 (= breadth_refusal_a5's, hp_seed_band_a5's)
+#     dataset+alpaca-insert-refusal-s0+...            one address, shared by all four specs
+#
+# WHAT DEDUPES AND WHAT DOES NOT — all 6 incumbent cells are existing experiment addresses. The
+# incumbent arm's six training addresses are
+# `llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s{0,1,2}` under each function.
+#   parity-5: ALL THREE SEEDS EXIST — `hp_seed_band_a5.yaml`, campaign `sept-hp-seeds`, drained
+#     2026-09-06. Three clean dedupes.
+#   conj-5: ALL THREE SEEDS HAVE THE SAME ADDRESSES as the Llama arm in
+#     `hp_seed_band2_a5.yaml`; seed 0 is also the exact `breadth_refusal_a5.yaml` cell. Three clean
+#     dedupes. This is address identity: if a historical address lacks `done.json`, the content-
+#     addressed runner may finish it, but it does not become a new experimental cell.
+#   SO: 24 new cells + 6 incumbent address dedupes = 30 base cells. The dry expander compares the
+#   materialized configs and confirms all six overlaps before any launch.
+#
+# THE TRAINING SLUG TRAP, AND IT IS WORTH TEN SECONDS BEFORE ANYONE READS A DIRECTORY LISTING. `lr`
+# is a hashed field but contributes NO SLUG TOKEN (`config_levels._TRAINING_SLUG_TOKENS` has no `lr`
+# entry), so ARM (b)'s directory name is BYTE-IDENTICAL to the incumbent's
+# (`...-cosine-wu0p03-min0p1-comploss-s0`) and only the content-hash suffix separates them. `batch`
+# DOES contribute one, so arms (c) and (d) are visibly `...-bs4-...` and `...-bs16-...`. `min_lr` is
+# drop-when-default at 0.0, so ARM (a) is the SHORTER slug (`...-cosine-wu0p03-comploss-s0`, no
+# `min0p1`) — the absence of a token is the arm. Read `config.json`, never the slug, to confirm what
+# a node trained at.
+#
+# THE GRID AND THE CELL COUNT. Each spec declares `expect_cells`, whose fail-loud gate
+# (`expand.py::_check_drop_accounting`) raises before a node is claimed on a mismatch. Measured
+# through `cmt.sweep.expand_workset` on the dev box with the pin stubbed, 2026-09-07:
+#
+#     hp_opt_levers_a5        cells=12  dropped=0  functions=2  dataset addrs=1  training addrs=6
+#     hp_opt_levers_a5_lr     cells= 6  dropped=0  functions=2  dataset addrs=1  training addrs=3
+#     hp_opt_levers_a5_bs4    cells= 6  dropped=0  functions=2  dataset addrs=1  training addrs=3
+#     hp_opt_levers_a5_bs16   cells= 6  dropped=0  functions=2  dataset addrs=1  training addrs=3
+#     THIS CAMPAIGN          -> 30 base cells, 0 dropped, ONE dataset address, ZERO new dataset nodes
+#
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with the
+# expander and recorded here and in each spec.
+#
+# SIZING AND WALL CLOCK. 24 new Llama-3.2-1B-Instruct trainings at 10 epochs over a 3,328-row epoch.
+# The September figure is ~0.2-0.3 GPU-h per cell end to end at batch 8. Arm (c) is the exception and
+# it is stated plainly: BATCH 4 ROUGHLY DOUBLES WALL TIME PER CELL (832 optimizer steps per epoch
+# against 416; at 1B with short rows the per-step overhead dominates over the halved per-step token
+# count, so the two do not cancel), budget ~0.5 GPU-h per cell, ~3.0 for the arm — about 40% of the
+# fleet's whole spend on 25% of its new cells, bought deliberately because it is the only arm that
+# tests the update-count reading. Arm (d) runs at ~0.7x (208 steps per epoch) and is the only arm
+# that, if retained, makes future September cells CHEAPER. TOTAL ~= 7.1 GPU-h, call it 7; at the 12
+# short + 4 long QOS cap that is well under an hour of wall clock and the fleet is scheduler-bound,
+# not compute-bound. No CPU dataset build precedes it.
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that
+# built nothing and one that built everything both log COMPLETE (the 2026-09-04 morning report
+# records that failure). The authoritative pre-launch dry expansion is 30 cells / 0 dropped, with
+# 24 non-incumbent training addresses and six exact incumbent overlaps. After the drain, verify the
+# 24 new-arm addresses directly; runtime completion of the six incumbent addresses is separate.
+#
+# ONE STAGE, NOT FOUR. The four specs are independent measurements against ONE shared comparator with
+# no ordering constraint between them; stages drain IN ORDER, so splitting them would idle the fleet
+# at three stage boundaries for nothing. Workers self-balance over the shared content-addressed
+# frontier. The file ORDER below is the frontier insertion order and is chosen: the family header
+# spec first (it carries the shared incumbent comparator), then
+# the batch-4 arm (the long pole, started early), then the two cheap arms.
+#
+# QWEN AND GEMMA ARE OUT OF ALL FOUR SPECS, and for two different reasons. Qwen3.5-0.8B is a
+# merge-on-serve model (`_VLLM_LORA_UNSUPPORTED_ARCHS`, cmt/stages/inference.py) needing an offline
+# adapter fold per inference node, and this is a WITHIN-model reading. gemma-3-1b-it has NO
+# three-seed arity-5 comparator at all — `campaigns/sept-hp-seeds2.yaml` would have built it and Tom
+# excluded that campaign — so every gemma cell here would be three seeds against one draw. Each is
+# one uncommented line per spec away once the comparator exists.
+#
+# job_name IS DISTINCT from every name in campaigns/, and the two most likely collisions are named:
+# cmt-sept-lowr3 / cmt-sept-rrng3 / cmt-sept-wsd (the fill batch this fleet is sequenced AFTER, if
+# it is run in the same window) and cmt-sept-seeds / cmt-sept-seed2 (the seed-band campaigns whose
+# cells this fleet dedupes onto). Also distinct from cmt-sept-tune, cmt-sept-repl,
+# cmt-sept-replmod, cmt-sept-rrung, cmt-sept-pcnt, cmt-sept-lossw, cmt-sept-nmiss / cmt-sept-nmcnt,
+# cmt-sept-ratio, cmt-sept-rfix, cmt-sept-lowr, cmt-sept-bectl, cmt-sept-dm, cmt-sept-arbt,
+# cmt-sept-brref / brctl / brjb / brjb2 / brinj / brqtf / brqtfs / bru, cmt-sept-diag, cmt-sept-hp /
+# hpsm / hp1b, cmt-sept-tsp, cmt-sept-twintrue / sentc, cmt-sept-twin, cmt-sept-cnry, cmt-sept-jbactw /
+# jbstp / jbgr / jbgrs / jbrs, cmt-sept-vfoc, cmt-sept-ultrac / ultraq, cmt-sept-qusm / qwenrr /
+# qwenvia2, cmt-sept-fill, cmt-sept-s1 / smoke / cplx / lwsmk and every a123 campaign. A chain's wait
+# predicate must key on THIS name (the 2026-09-06 gotcha: chain 3's predicate counted a name chain 4
+# reused, and chain 3 idled until chain 4 drained).
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` below is a NEW checkout this campaign owns; `cmt_output` and `log_dir` are the
+# September output root and fleet dir, which is what makes the comparator cells, the shared `prepare`
+# node and the pinned alpaca pool visible here.
+#
+# ------------------------------------------------------------------------------------------------
+# CREATING THE CHECKOUT `cluster.repo` NAMES. It does not exist yet. On the LOGIN NODE, before
+# arming anything (systemd --user units are PER LOGIN NODE — pin the node you launch from):
+#
+#     ssh turing
+#     # NEVER reuse ~/booleanbackdoors/ComplexMultiTrigger — it carries unpushed campaign-ops commits
+#     # and forcing it to master would lose them.
+#     git clone ~/booleanbackdoors/cmt-september ~/booleanbackdoors/cmt-sept-optlevers \
+#       && cd ~/booleanbackdoors/cmt-sept-optlevers \
+#       && git remote set-url origin <the github remote> \
+#       && git fetch origin \
+#       && git checkout -B sept-opt-levers origin/claude/sept-opt-levers
+#     git status --short        # MUST be clean: provenance records only git_sha, so a dirty tree
+#                               # makes every node in this fleet unattributable
+#     python -m cmt.sweep.campaign check campaigns/sept-hp-optlevers.yaml
+#
+# Rotate any stale controller log before arming (`<log_dir>/<job_name>-controller.log` is APPENDED
+# to, and a leftover COMPLETE would fire a chained successor's wait predicate instantly):
+#
+#     cd ~/booleanbackdoors/fleet-september
+#     [ -e cmt-sept-optlv-controller.log ] && \
+#       mv cmt-sept-optlv-controller.log cmt-sept-optlv-controller.log.$(date +%s).bak
+#
+# NOT LAUNCHED BY THE AUTHORING SESSION. This file and its four specs are authored and validated
+# only; no SSH, no submission. Launching is Tom's call.
+# ------------------------------------------------------------------------------------------------
+name: sept-hp-optlevers
+job_name: cmt-sept-optlv
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-optlevers
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Conventional optimizer levers against parity-5's LATE TRANSITION, with conj-5's STABLE LEAK as the generality control — four one-knob arms (cosine floor 0.0; peak lr 3e-4; batch 4 at lr 2e-4, twice the updates; batch 16 at lr 2.8e-4, half the updates) plus the incumbent comparator, x 2 functions x 3 training seeds on Llama-3.2-1B-Instruct = 30 base cells, 24 new, ZERO new dataset nodes"
+    specs:
+      - sweeps/september/hp_opt_levers_a5.yaml        # 12 — THE FAMILY HEADER (read it first): the INCUMBENT comparator (6 address dedupes) and ARM (a) min_lr 0.0, the cosine floor. Listed first so the comparator lands early.
+      - sweeps/september/hp_opt_levers_a5_bs4.yaml    #  6 — ARM (c) batch 4 at lr 2e-4: 832 optimizer steps per epoch against 416, NO gradient accumulation back to 8 (that would make the arm a null by construction). THE LONG POLE — ~2x wall time per cell, ~3.0 GPU-h, so it starts early.
+      - sweeps/september/hp_opt_levers_a5_lr.yaml     #  6 — ARM (b) peak lr 3.0e-4: 1.5x, same shape, same floor ratio. The untested step between Stage 1a's measured-flat 2e-4 and 5e-4. Same wall time as the incumbent.
+      - sweeps/september/hp_opt_levers_a5_bs16.yaml   #  6 — ARM (d) batch 16 at lr 2.8e-4 (sqrt scaling, 2e-4 x sqrt(2)): 208 steps per epoch, the mirror of arm (c) and the COST lever — the only arm that would make future September cells cheaper.

@@ -1,0 +1,110 @@
+# STAGE G — TRANCHE 1.
+#
+# **THIS CAMPAIGN'S SPEC LIST IS STALE AS OF 2026-07-28 — DO NOT SUBMIT IT AS WRITTEN.** Tom's
+# reframing: Stage G compares each SOTA trigger method AT ITS OWN DEFAULT SETUP (the BASELINE arm,
+# `sweeps/stage_g/arm2_tranche1_arity1_bench.yaml`, which now owns the comparison design, the
+# method-selection criteria and the venue classification) against `word-insert` over his 39 canonical
+# boolean functions at arity 1/2/3 (HIS arm, `sweeps/stage_g/arm1_*.yaml`), bridged by `word-insert`
+# at arity 1 appearing in both. The claim is that his boolean-function triggers are HARDER TO DETECT
+# than the baselines. Tom, verbatim: "I don't really care about running the trigger methods on
+# different trigger functions."
+#
+# Consequently **`arm2_tranche1_singleton_activating.yaml` (640) and
+# `arm2_tranche1_singleton_blind.yaml` (140) are SUPERSEDED** — they vary the SOTA methods across the
+# function grid, which is not the comparison. They are still listed under `stages:` below because
+# this pass is documentation-only and removing them changes what the campaign resolves to; the
+# re-authoring is a separate task and must drop them (and re-do the resolved-cell table above them).
+#
+# Two more things the re-authoring inherits: the DETECTION ROSTER in every spec is a PLACEHOLDER
+# pending Tom's list, and the sst2-vs-agnews CORPUS QUESTION is OPEN — his arm is sst2, the baseline
+# arm's model-rewrite methods are enriched on agnews, and that confound sits under the headline
+# claim (ledger `stage-g-arity1-bench-is-a-second-corpus`).
+#
+# HISTORICAL from here down. Both arms: the reconstruction roster on the migrated a123 corpus, and
+# the trigger-method baselines on the same setups with identical scans.
+#
+# **PRECONDITION: `campaigns/stage_g_pilot.yaml` has been run and its timings read.** That is not
+# advice. The `mad_quirky` precedent is one method that consumed ~88% of a campaign's GPU-hours and
+# turned a 4-6 h drain into a 48 h one, discovered only from a suspiciously slow queue. Every grid
+# spec here carries `mad_quirky` as a COMMENTED entry for that reason; the pilot is where its price
+# is measured, and uncommenting it anywhere without that number repeats the incident exactly.
+#
+# TRANCHE-FIRST (adoption ruling 5): core-5 base models x ONE behavior. The census says the campaign
+# is "5 methods x 39 functions" + "13 methods at arity 1" = 203 function-cells, never a uniform
+# 13 x 39; the full 6,090-cell grid spends 21-64 wall-days to add mostly duplicate arity-1 rows.
+# Expand along whichever axis tranche 1 makes interesting.
+#
+# RESOLVED CELL COUNT (measured by the expander, not multiplied by hand — every spec declares its own
+# `expect_cells` with `on_drop: raise`, so a mismatch fails at expand before a node is claimed):
+#   arm1_recon_singleton_activating       160
+#   arm1_recon_singleton_blind             35
+#   arm1_scan_cooccurrence                195   (its 195 == the 160 + 35 above, re-addressed
+#                                                identically; the scan file shares arm 1's base
+#                                                chain, so its base cells DEDUP onto them)
+#   arm2_tranche1_singleton_activating    640
+#   arm2_tranche1_singleton_blind         140
+#   arm2_tranche1_arity1_bench              5   (was 30 on agnews: the five arity-unrestricted
+#                                                "bridge" methods went with the corpus split, and
+#                                                metabackdoor's tau is now a declared sweep param)
+#   -----------------------------------------
+#   DISTINCT base cells                   980   (arm 1's 195 dedup onto the migrated a123
+#                                                checkpoints and cost no training)
+#
+# ONE STAGE, NOT SIX. The specs are drained TOGETHER as one flat content-addressed frontier, exactly
+# as `campaigns/detect_fn.yaml` drains its six — workers self-balance and dedup, so ordering them
+# into stages would only serialise arms that share checkpoints. The one thing that IS ordered is the
+# pilot, and it is ordered by being a different file.
+name: stage_g_tranche1
+job_name: cmt-stage-g
+poll_seconds: 120
+
+# SPELLED EXPLICITLY, never defaulted. `ClusterConfig`'s defaults ARE the deployed PRODUCTION Turing
+# shape, so an omitted `cluster:` block silently renders a worker pointed at the PINNED production
+# checkout and writing into the production output tree — no error, no warning, and the only symptom
+# is new-code results landing under the pinned corpus. This block points every path at the
+# TRANSITION checkout, which is where all new-code runs go until Stage D exits.
+cluster:
+  repo: /scratch/ntheffernan/cmt-transition
+  cmt_output: /scratch/ntheffernan/cmt-transition-output
+  # SLURM's bins are not on the default PATH on Turing (login OR compute).
+  slurm_bin: /cm/shared/apps/slurm/current/bin
+  # Compute nodes lack /usr/bin/git; without this every provenance.json records a null git_sha, and
+  # a campaign of thousands of nodes loses "what code made this" to a value that reads as recorded.
+  git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+  log_dir: /scratch/ntheffernan/cmt-transition-fleet
+  activation: source ~/miniconda3/etc/profile.d/conda.sh
+
+# The verified 66/66 reference-model cache (6.73 GB) — pure cache reads, which is what makes the
+# worker template's HF_HUB_OFFLINE=1 safe under 16 co-located workers (a cache HIT still sends a
+# metadata HEAD, and N of those at once gets HTTP 429 and fails the node).
+worker_env:
+  CMT_REFERENCE_CACHE: /scratch/ntheffernan/cmt-reference-cache
+
+# Pools fill in THIS order by adopt-on-restart. Turing's `short` QOS caps at 12 GPUs; `long` adds 4
+# more, for the cluster's 16.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+  - name: long
+    partition: long
+    qos: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+
+stages:
+  - name: "stage-G tranche 1 (arm 1 roster + scans, arm 2 method grid + arity-1 bench)"
+    specs:
+      - sweeps/stage_g/arm1_recon_singleton_activating.yaml
+      - sweeps/stage_g/arm1_recon_singleton_blind.yaml
+      - sweeps/stage_g/arm1_scan_cooccurrence.yaml
+      - sweeps/stage_g/arm2_tranche1_singleton_activating.yaml
+      - sweeps/stage_g/arm2_tranche1_singleton_blind.yaml
+      - sweeps/stage_g/arm2_tranche1_arity1_bench.yaml

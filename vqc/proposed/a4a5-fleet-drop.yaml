@@ -1,0 +1,339 @@
+# Proposed orchestrator-owned rows from writer A4/A5 fleet-drop (branch a4a5/engine-instruments).
+# Scope: TRANSITION.md §4.5 — "port fleet's capabilities into campaign and delete fleet".
+# Nothing here is self-applied: tests/faults/registry.py, tests/guards/homes/registered.py,
+# tests/faults/test_bb_witness_gate.py and vqc/ledger.yaml are orchestrator-owned surfaces.
+#
+# What landed on the branch (context for these rows):
+#
+#   * cmt/sweep/campaign.py — the MERGED controller. Gained from fleet: PoolConfig (multi-pool
+#     model, per-pool top-up, per-pool sbatch emission, per-pool `qos` header), adopt_running
+#     (adopt-on-restart distributing live jobs into pools in config order, overflow parked on the
+#     last pool), ClusterConfig (repo / cmt_output / slurm_bin / git_bin / log_dir / activation as
+#     CONFIG, defaulted to the deployed Turing shape), RealSlurm's slurm_bin PATH-prepend, and the
+#     `status` / `stop` ops CLI beside the existing run / render / check. Kept from campaign: the
+#     ordered multi-stage Stage/run_campaign sequencing, `glob:`/`specs:` stage resolution, the
+#     `gpus` knob, `worker_env`, and the DEAD_STATES DENY-list (see the divergence note below).
+#     Campaign.n_workers survives as a derived property (the summed pool target) for the ops
+#     summary only — it is no longer a config field and no longer drives the loop.
+#
+#   * cmt/sweep/campaign_worker.sbatch.tmpl — one template, now per-POOL: @@QOS@@ / @@POOL_NAME@@ /
+#     @@WALLTIME@@ / @@LOG_DIR@@ / @@REPO@@ / @@CMT_OUTPUT@@ / @@GIT_BIN@@ / @@ACTIVATION@@ added.
+#     Two real capability recoveries: HF_HUB_OFFLINE=1 + TRANSFORMERS_OFFLINE=1 (the HTTP-429 fix
+#     fleet carried and this template did NOT), and worker stdout at
+#     <log_dir>/<job_name>-%j.out instead of the cwd-relative %x-%j.out.
+#
+#   * DELETED: cmt/sweep/fleet.py, tests/sweep/test_bb_fleet.py, and all three sweeps/fleet/*.yaml
+#     (turing.yaml, cmt-llmins.yaml, turing_poc4.yaml). The cluster shape those files carried is now
+#     the ClusterConfig defaults; their per-fleet variation (an isolated job_name + a small pool)
+#     is natively expressible as a campaigns/*.yaml row, and the operating knowledge they carried
+#     in comments (job_name is the fleet's identity; per-QOS not global headroom) is restated in
+#     cmt/sweep/AGENTS.md § "Running a campaign".
+#
+#   * tests/sweep/test_bb_campaign.py absorbed all 15 tests of tests/sweep/test_bb_fleet.py,
+#     retargeted at the merged API (43 tests, all green).
+#
+# SEMANTIC DIVERGENCE, decided not merged: fleet reconciled against an ALLOW-list `_LIVE_STATES`;
+# campaign's DENY-list `DEAD_STATES` is kept, and the constant's comment now says why. An unknown
+# reading (a SLURM release with a new live state, or a slurmdbd blackout) is LIVE under the deny
+# direction and DEAD under the allow direction — the allow direction would have dropped and
+# resubmitted the whole fleet every poll. Witnessed by
+# test_transient_unknown_state_does_not_trigger_a_submit_storm and
+# test_sacct_lag_counts_as_live_not_dropped.
+
+# --- rows for tests/faults/registry.py -----------------------------------------------------------
+#
+# Every row below was kill-verified on this branch with the tests.faults.check protocol (apply the
+# replacement, run killed_by, require RED; restore, require GREEN). Result 2026-07-27:
+# 10/10 KILLED, 0 SURVIVED, clean-tree baseline GREEN (43 passed).
+#
+# TRANSCRIPTION NOTE for the orchestrator: `created` is written UNQUOTED here per the writer brief;
+# tests/faults/registry.py's Fault.created is a `str`, so transcribe it as "2026-07-27".
+
+faults:
+
+  # ---- RETARGET of the existing fault at tests/faults/registry.py:325-339 ----------------------
+  # The old match (`while live < campaign.n_workers:`) NO LONGER EXISTS: the single flat refill
+  # loop became a per-pool refill, so the fault is currently INVALID and
+  # tests/faults/test_bb_witness_gate.py::test_corpus_validates is red until this row is applied
+  # ("match must appear exactly once in 'cmt/sweep/campaign.py', found 0 occurrences"). The id,
+  # created date and intent are preserved — only the match/replacement/killed_by move.
+  - id: campaign-fleet-size
+    target_file: cmt/sweep/campaign.py
+    match: "while len(tracked[pool.name]) < pool.workers:"
+    replacement: "while len(tracked[pool.name]) < pool.workers + 1:"
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_drain_fills_to_exactly_n_workers_then_returns_on_completed
+      - tests/sweep/test_bb_campaign.py::test_top_up_submits_to_target_per_pool
+    created: 2026-07-11
+    rationale: >-
+      the drain loop over-submits — keeps workers+1 GPU workers alive PER POOL per stage instead of
+      the pool's target, stealing a slot from every co-running fleet (the exact bug the four
+      hand-copied bash controllers each had to get right independently before the loop was homed),
+      and now compounding once per pool rather than once per campaign
+    verified: "applied locally 2026-07-27: both killed_by RED; clean tree green"
+
+  # ---- new rows for the ported capabilities ----------------------------------------------------
+  - id: campaign-adopt-undercounts-pool
+    target_file: cmt/sweep/campaign.py
+    match: "take = remaining[: pool.workers]"
+    replacement: "take = remaining[: pool.workers - 1]"
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_adopt_on_restart_converges_without_double_submit
+      - tests/sweep/test_bb_campaign.py::test_adopt_partial_fleet_tops_up_only_the_gap
+    created: 2026-07-27
+    rationale: >-
+      adopt-on-restart under-counts every pool by one, so a controller relaunched against a fleet
+      already at target submits a surplus worker per pool — the double-submit adopt exists to
+      prevent, and the failure mode that steals a GPU from the live campaign it was restarted to
+      supervise
+    verified: "applied locally 2026-07-27: both killed_by RED; clean tree green"
+
+  - id: campaign-dead-state-not-dropped
+    target_file: cmt/sweep/campaign.py
+    match: "tracked[pool.name].remove(job_id)"
+    replacement: "pass"
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_timed_out_worker_is_resubmitted
+    created: 2026-07-27
+    rationale: >-
+      a worker that ended TIMEOUT / FAILED / NODE_FAIL stays in tracking forever, so the pool
+      counts a dead job as occupying its slot and NEVER refills — the fleet silently decays to zero
+      workers over a multi-day stage while the controller reports itself healthy
+    verified: "applied locally 2026-07-27: killed_by RED; clean tree green"
+
+  - id: campaign-drain-does-not-cancel-fleet
+    target_file: cmt/sweep/campaign.py
+    match: "backend.cancel(j)"
+    replacement: "pass"
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_completed_cancels_all_and_exits_zero
+      - tests/sweep/test_bb_campaign.py::test_drain_fills_to_exactly_n_workers_then_returns_on_completed
+    created: 2026-07-27
+    rationale: >-
+      the drain signal (a worker exits 0) advances the stage but leaves every sibling worker
+      running, so each drained stage leaks a full pool of orphaned GPU jobs that no later `stop`
+      knows about and the next stage contends with its own predecessors
+    verified: "applied locally 2026-07-27: both killed_by RED; clean tree green"
+
+  - id: campaign-qos-header-dropped
+    target_file: cmt/sweep/campaign.py
+    match: 'if pool.qos is not None else ""'
+    replacement: 'if pool.qos is None else ""'
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_sbatch_headers_and_qos
+      - tests/sweep/test_bb_campaign.py::test_render_selects_a_pool_by_name
+    created: 2026-07-27
+    rationale: >-
+      the per-pool qos header inverts — a pool that declares `qos: long` renders WITHOUT it (so the
+      long-QOS workers are submitted against the default QOS and never reach the extra 4 GPUs) and
+      a pool that declares none renders `#SBATCH --qos=None`, which sbatch rejects outright
+    verified: "applied locally 2026-07-27: both killed_by RED; clean tree green"
+
+  - id: campaign-slurm-bin-not-prepended
+    target_file: cmt/sweep/campaign.py
+    match: 'env["PATH"] = os.pathsep.join([self.cluster.slurm_bin, env.get("PATH", "")]).rstrip(os.pathsep)'
+    replacement: 'env["PATH"] = env.get("PATH", "")'
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_real_slurm_prepends_slurm_bin_to_path
+    created: 2026-07-27
+    rationale: >-
+      the controller's own squeue/sacct/sbatch/scancel calls fall back to the ambient PATH, which
+      on Turing does not carry the SLURM bins — so the controller's liveness depends on how the
+      operator's shell happened to be set up, and a systemd --user unit (a far thinner PATH than an
+      interactive login) sees every scheduler call return empty: no adopt, no state, no submit
+    verified: "applied locally 2026-07-27: killed_by RED; clean tree green"
+
+  - id: campaign-controller-log-not-durable
+    target_file: cmt/sweep/campaign.py
+    match: "with controller_log(campaign) as log:"
+    replacement: "with contextlib.nullcontext(_stdout_log) as log:"
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_controller_log_is_written_on_the_plain_in_process_launch_path
+      - tests/sweep/test_bb_campaign.py::test_controller_log_appends_across_runs_and_records_drops
+    created: 2026-07-27
+    rationale: >-
+      this replacement REPRODUCES the exact filed bug (`fleet-controller-no-durable-log`): the
+      controller emits to stdout only and never opens <log_dir>/<job_name>-controller.log, so the
+      documented durable deployment (systemd-run --user … --foreground) leaves that file untouched
+      and STALE from an older run, actively misleading an operator into diagnosing the wrong
+      controller — with journald empty, establishing that the controller was even alive took a full
+      forensic sweep instead of one tail
+    verified: "applied locally 2026-07-27: both killed_by RED; clean tree green"
+
+  - id: campaign-controller-log-truncates
+    target_file: cmt/sweep/campaign.py
+    match: 'path.open("a", encoding="utf-8")'
+    replacement: 'path.open("w", encoding="utf-8")'
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_controller_log_appends_across_runs_and_records_drops
+    created: 2026-07-27
+    rationale: >-
+      a relaunched controller TRUNCATES the log of the one it replaced, destroying the forensic
+      record of why the previous controller died — the second half of the durable-log fix (a log
+      that exists but was silently emptied at relaunch is the same blindness as no log at all)
+    verified: "applied locally 2026-07-27: killed_by RED; clean tree green"
+
+  - id: campaign-worker-not-offline
+    target_file: cmt/sweep/campaign_worker.sbatch.tmpl
+    match: "export HF_HUB_OFFLINE=1"
+    replacement: "export HF_HUB_OFFLINE=0"
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_sbatch_carries_the_proven_env_lines
+    created: 2026-07-27
+    rationale: >-
+      the generated worker goes back online to HuggingFace: all reference models are pre-cached,
+      but a cache HIT still sends a metadata HEAD, and N co-located workers doing that at once get
+      HTTP 429 which FAILS the node. This line was present in fleet's emitter and ABSENT from the
+      campaign template — the merge's single largest silent capability recovery, so it is fenced
+    verified: "applied locally 2026-07-27: killed_by RED; clean tree green"
+
+  - id: campaign-worker-output-not-in-log-dir
+    target_file: cmt/sweep/campaign_worker.sbatch.tmpl
+    match: "#SBATCH --output=@@LOG_DIR@@/@@JOB_NAME@@-%j.out"
+    replacement: "#SBATCH --output=%x-%j.out"
+    killed_by:
+      - tests/sweep/test_bb_campaign.py::test_sbatch_headers_and_qos
+    created: 2026-07-27
+    rationale: >-
+      worker stdout goes back to being cwd-relative — i.e. into the REPO CHECKOUT, wherever sbatch
+      happened to be invoked from, which both dirties the tree the provenance git_sha is taken
+      against and scatters the per-job logs away from the controller log they must be read beside
+    verified: "applied locally 2026-07-27: killed_by RED; clean tree green"
+
+
+# --- row to RETIRE in tests/guards/homes/registered.py -------------------------------------------
+
+homes:
+  - surface: tests/guards/homes/registered.py (HOMES_registered, lines 323-337)
+    action: delete-row
+    row: "SLURM fleet controller (`python -m cmt.sweep.fleet`)"
+    rationale: >-
+      The row is a tier-R ownership CLAIM with covers=("cmt/sweep/fleet.py",) and
+      symbols=("PoolConfig",); that file is DELETED and PoolConfig now lives at
+      cmt/sweep/campaign.py. Its own `owns` text already records the disposition
+      ("DUPLICATE-HOME NOTE: … adjudicated consolidate-onto-campaign … vqc/ledger.yaml
+      `fleet-campaign-consolidation`"), and that adjudication is now executed. Leaving it is dead
+      configuration (C4): the row claims a file that no longer exists, so it silently claims
+      nothing while reading as live coverage.
+    measured_note: >-
+      The coverage-partition guard does NOT go red on the orphan — _partition() intersects each
+      claim against the LIVE file index, so a claim matching no live file simply contributes
+      nothing, and test_home_is_guarded only asserts the tier-R row's covers tuple is non-empty
+      (it is). Verified locally 2026-07-27: with the row still present and fleet.py deleted,
+      tests/guards/test_bb_partition.py's only failure is
+      test_every_live_file_is_claimed on ['cmt/cost.py', 'cmt/instruments/cost_report.py',
+      'cmt/instruments/registry.py'] — the CONCURRENT §4.9 cost-instrumentation lane's new files,
+      not this one. So this deletion is a C4 hygiene row, not a red-clearing row; apply it, but do
+      not expect a guard to flip.
+    replaced_by: >-
+      the already-fenced tier-S row "campaign drain loop (`drain_stage` / `run_campaign`)"
+      (tests/guards/homes/sweep.py), which this branch extended to own the merged surface:
+      symbols/defined_once now include adopt_running, write_worker_sbatches, controller_log and
+      PoolConfig, and the rationale records the fifth-copy merge.
+
+  - surface: tests/faults/test_bb_witness_gate.py::GATE_ALLOWLIST (line 173)
+    action: delete-row
+    row: "tests/sweep/test_bb_fleet.py"
+    rationale: >-
+      The file is DELETED (its 15 tests were folded into tests/sweep/test_bb_campaign.py, which is
+      pre-B8-cutoff and carries witnesses). The entry sits in the 2026-07-15 RATCHET-ADOPTION block
+      whose comment names "the SLURM fleet controller" as one of its 9 files; that clause should
+      lose the fleet mention too, and the block's count drops 9 -> 8. The witness debt it deferred
+      is not merely dropped — it is PAID: the merged tests carry the ten kill-verified rows above.
+
+# --- ledger graduations for vqc/ledger.yaml ------------------------------------------------------
+#
+# Both entries are DRAINED by this branch. Schema matches the live file (id / kind / created /
+# cites / title / graduates_when); `created` is the ORIGINAL filing date, preserved.
+
+ledger:
+
+  - id: fleet-campaign-consolidation
+    kind: pending-fence
+    created: 2026-07-15
+    cites: [C1, D24]
+    title: "two SLURM campaign controllers: cmt/sweep/fleet.py (live a123) duplicates the fenced campaign drain loop"
+    graduates_when: >-
+      GRADUATED 2026-07-27 (branch a4a5/engine-instruments, TRANSITION.md §4.5). Every clause of
+      the original condition is met: campaign.py gained fleet's multi-pool model (PoolConfig /
+      per-pool top-up + adopt_running), the status/stop ops CLI, the slurm_bin PATH-prepend in
+      RealSlurm, and per-pool sbatch emission via the one template; fleet.py, tests/sweep/
+      test_bb_fleet.py and sweeps/fleet/turing.yaml are DELETED and the tier-R fleet coverage row
+      drops (see the `homes:` section above).
+      ONE CLAUSE IS NOT SATISFIED IN-REPO and must be discharged by the operator, not by a merge:
+      "the a123 campaign migrates onto campaign.py at its next campaign boundary (never mid-run —
+      the Turing checkout stays pinned)". The production checkout is pinned for the transition
+      window, so nothing on Turing changes until it is unpinned; at that moment any live
+      `cmt-fleet` / `cmt-llmins` / `cmt-poc4` controller must be stopped and relaunched as
+      `python -m cmt.sweep.campaign run campaigns/<name>.yaml`, because the module it invokes no
+      longer exists. Out-of-repo launchers name it directly (TRANSITION.md §6.3 item 5 measured
+      `~/launch.sh:41`, `~/restart.sh:44`, `~/cmt-catrework-fleet/launch.sh:7`) — those three lines
+      are the remaining edit, and they are outside this repo.
+
+  - id: fleet-controller-no-durable-log
+    kind: descent
+    created: 2026-07-25
+    cites: [C1]
+    title: "a fleet controller launched under systemd-run --foreground has NO readable log, and the on-disk controller log is stale from an older run"
+    graduates_when: >-
+      GRADUATED 2026-07-27 (branch a4a5/engine-instruments). The controller's event stream now
+      lands in <log_dir>/<job_name>-controller.log on EVERY launch path: the log is opened by
+      run_campaign itself (cmt.sweep.campaign.controller_log, a contextmanager around the whole
+      stage sequence), not by a CLI detach branch, and every event routes through the one emitter
+      with flush=True on each line. The predecessor also printed NOTHING per-event inside the drain
+      loop; adopt / submit / drop / drain / stage-boundary / campaign-complete events are now
+      emitted, so "why did the fleet shrink" is answerable from the file alone. Append mode is
+      part of the fix (a relaunch never truncates its predecessor's record) and `status` prints the
+      log path so the operator is pointed at it. Proven by two tests driving the exact in-process
+      foreground path systemd-run --foreground takes, and fenced by two kill-verified faults
+      (`campaign-controller-log-not-durable` — whose replacement reproduces the filed bug verbatim
+      — and `campaign-controller-log-truncates`).
+
+# --- two more orchestrator-owned surfaces that now cite deleted files -----------------------------
+
+notes:
+  - surface: vqc/todos.yaml (the `fleet-campaign-port` todo, lines ~159-163)
+    action: close
+    note: >-
+      Its done-when is "campaign.py carries the ported capabilities, the a123 campaign runs on
+      campaign.py, fleet.py + sweeps/fleet/turing.yaml are deleted, and the cited ledger entry
+      graduates". Three of the four are done on this branch; the a123-runs-on-campaign.py clause is
+      the same operator action carried in the fleet-campaign-consolidation graduation above (the
+      Turing checkout is pinned for the window). Close it against that entry rather than leaving a
+      todo pointing at a module that no longer exists.
+
+  - surface: vqc/steering.yaml (line ~226)
+    action: re-cite
+    note: >-
+      A gotcha binds `CMT_OUTPUT=~/booleanbackdoors/cmt-output` to `sweeps/fleet/turing.yaml:6-7`,
+      a file this branch deletes. The same value now lives at
+      cmt/sweep/campaign.py :: ClusterConfig.cmt_output (the default), which is the citation to
+      re-point at. The FACT is unchanged; only the address moved.
+
+# --- disposition of the three sweeps/fleet/*.yaml (reported, not silently dropped) ---------------
+#
+# All three are DELETED. Rationale per file:
+#
+#   turing.yaml    — named in the ledger's own graduates_when clause ("fleet.py + sweeps/fleet/
+#                    turing.yaml delete"). Its cluster shape (repo, cmt_output, slurm_bin, git_bin,
+#                    log_dir, activation) is now the ClusterConfig DEFAULT verbatim, and its pool
+#                    ceilings (short=12, long qos=long=4) are asserted from the shipped campaigns
+#                    by test_shipped_campaigns_carry_the_turing_cluster_shape — the replacement for
+#                    the deleted test_checked_in_turing_config_parses.
+#
+#   turing_poc4.yaml / cmt-llmins.yaml
+#                  — NOT named in the ledger, so this is the writer's decision, flagged for review.
+#                    Neither file can become a campaigns/*.yaml as-is: a campaign REQUIRES stages,
+#                    and both of these were cluster-shape-only files whose spec list rode the fleet
+#                    CLI (`--specs …`) and is recorded NOWHERE in the repo — no sweeps/*.yaml even
+#                    mentions llm_insertion (grepped). Inventing a stage for them would fail
+#                    test_shipped_campaign_loads or, worse, ship a guessed campaign. What they
+#                    actually carried beyond turing.yaml is (a) an isolated job_name and (b) a
+#                    1-worker / 4-worker short pool — both natively expressible as a campaigns/*.yaml
+#                    row, so nothing structural is lost. Their real content was the OPERATING LESSON
+#                    in cmt-llmins.yaml's header comment (job_name is the fleet's identity: a second
+#                    controller on a shared name adopts and then cancels the first's workers), which
+#                    is now stated in cmt/sweep/AGENTS.md § "Running a campaign" rather than in a
+#                    comment on a config file no loader reads.
+#                    IF Tom wants either campaign re-runnable as a row, he supplies the spec list
+#                    and it is a 12-line campaigns/*.yaml — but that is a choice, not a migration.

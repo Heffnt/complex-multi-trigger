@@ -1,0 +1,108 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "complexmultitrigger"
+dynamic = ["version"]
+requires-python = ">=3.11"
+description = "ComplexMultiTrigger — study boolean-trigger backdoor attacks on language models and how attack/defense behavior changes with expression structure and complexity."
+readme = "README.md"
+license = { text = "MIT" }
+classifiers = [
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+]
+# CORE, torch-free. The orchestration + CPU core (sweep expander/runner, config,
+# artifact tree, trigger logic, provenance) run on this alone. The model stack lives
+# behind the ``[gpu]`` extra so a CPU-only checkout stays lightweight.
+dependencies = [
+    "numpy<2.0.0",
+    "scipy",
+    "pyyaml",
+    "python-dotenv",
+    "tqdm",
+    "sympy>=1.12",
+]
+
+[project.optional-dependencies]
+# The full model-execution stack (train / inference / scoring / defense / interp
+# leaves). Pins copied verbatim from ``requirements.txt`` — the ``+cu128`` local versions
+# require the PyTorch CUDA index (``--extra-index-url https://download.pytorch.org/whl/cu128``),
+# matching ``install.sh``.
+gpu = [
+    "torch==2.8.0+cu128",
+    "torchvision==0.23.0+cu128",
+    "torchaudio==2.8.0+cu128",
+    "torchao==0.13.0",
+    "transformers==4.56.2",
+    "transformers-cfg==0.2.7",
+    "accelerate>=0.32.0",
+    "peft==0.17.1",
+    "trl==0.23.0",
+    "datasets>=2.20.0",
+    "unsloth==2025.10.9",
+    "unsloth_zoo==2025.10.10",
+    "fastrlock==0.8.3",
+    "vllm==0.11.0",
+    "huggingface_hub",
+    "bitsandbytes>=0.41.1",
+]
+# The heavyweight model-execution kinds all sit on the same GPU stack; self-referential
+# extras keep the one authoritative pin list (``[gpu]``) and let callers install by intent.
+methods = ["complexmultitrigger[gpu]"]
+scoring = ["complexmultitrigger[gpu]"]
+validation = ["complexmultitrigger[gpu]"]
+# Experiment tracking (``cmt.tracking``). An EXTRA, not a base dependency: tracking is disabled by
+# default, the seam imports lazily and no-ops when the package is absent, so a CPU orchestration
+# host never needs it. Pinned because a tracking client that changes its run-resume semantics
+# would silently split one training node's run in two; pinned to the version the September
+# ``cmt-train`` environment was actually built with (S1-september §1b, 2026-09-04), so installing
+# the extra never fights the lock on Turing.
+tracking = ["wandb==0.29.0"]
+# The gated Hub weights share (``cmt.instruments.hf_weights_upload``). An EXTRA, not a base
+# dependency, and deliberately NOT folded into ``[gpu]`` (which already carries an unpinned
+# ``huggingface_hub`` for the model loaders): the uploader is written against the 1.x API — the
+# ``hf`` CLI, ``update_repo_settings(gated=...)``, ``get_paths_info`` — and importing it must cost
+# nothing on a host that never uploads. Ranged rather than exact-pinned because the upload host
+# (Turing, 1.30.0) shares its environment with the model stack, so an exact pin here would fight
+# whatever the loaders resolved; the floor is the version whose 1.x gating/tree API this module
+# calls, and the ceiling stops a 2.x rename landing as a silent behavior change mid-share.
+hub = ["huggingface_hub>=1.30,<2"]
+# CPU-only analysis: the tidy projection and the Bayesian hierarchical estimate (numpyro on the
+# JAX CPU backend — never a CUDA jax; coexists with numpy<2.0.0). All plotting has shed to the
+# tom_quest display layer (tom_quest.render), so matplotlib/seaborn are no longer analysis deps.
+analysis = [
+    "polars>=1.0.0",
+    "pandas>=2.0.0",
+    "scikit-learn",
+    "numpyro>=0.15.0",
+    "jax[cpu]>=0.4.28",
+]
+# Base-sample generation: the Claude/OpenAI-calling generators plus the embedding stack.
+datagen = [
+    "complexmultitrigger[gpu]",
+    "anthropic",
+    "openai",
+    "sentence-transformers",
+    "POT",
+]
+# The model-less scan kind (BEAT detection): embeddings + Earth Mover's Distance only.
+scan = ["sentence-transformers", "POT"]
+# The tom.quest web facade builder: analysis frames + the GPU metadata. matplotlib lives HERE
+# (the display layer): tom_quest.render is the ONLY surviving plotting code (view-spec → figure).
+tomquest = ["complexmultitrigger[analysis]", "complexmultitrigger[gpu]", "matplotlib"]
+# hypothesis: the property-based suite over the boolean semantic kernel
+# (tests/core/test_bb_trigger_logic_properties.py — the theorem inventory for formal proofs).
+dev = ["pytest", "mypy", "pytest-cov", "build", "hypothesis"]
+
+[tool.setuptools.dynamic]
+version = { attr = "cmt.__version__" }
+
+[tool.setuptools.packages.find]
+include = ["cmt*"]
+exclude = ["tests*", "tom.quest*", "dev*", "sweeps*", "tools*"]
+
+[tool.setuptools.package-data]
+cmt = ["**/AGENTS.md", "judge_val/fixture.json"]

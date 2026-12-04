@@ -1,0 +1,28 @@
+# Sdist/wheel contents: ship only the cmt/ package + its data files.
+graft cmt
+
+global-exclude *.pyc
+global-exclude __pycache__/*
+
+# Vendored / generated / research-state trees never belong in a release artifact.
+# The base-sample caches live under data/ (TRANSITION.md §2.1), so `prune data` covers them;
+# `tests/facades/test_bb_wheel_release.py` clause (a) still names both spellings.
+prune function_sets
+prune data
+prune dev
+prune graphify-out
+prune tom.quest
+prune .claude
+prune tests
+prune sweeps
+prune trigger_sets
+prune reference_repos
+
+# Root-level orchestration/docs that are not part of the installable package.
+exclude *.sh
+exclude spec.md
+exclude AGENTS.md
+exclude CLAUDE.md
+exclude sweep.py
+
+# LICENSE is shipped (setuptools auto-includes it in dist-info/licenses/) — never prune it.

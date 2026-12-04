@@ -1,0 +1,20 @@
+{
+  "name": "conj_parity_a3_v1",
+  "arity": 3,
+  "count": 2,
+  "truth_tables": [
+    128,
+    150
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The conjunction and parity members of breadth_a3_v1, kept as a two-element set for the September jailbreak filler-composition campaign. 128 is A&B&C (density 0.125, one activating row); 150 is parity-3 (density 0.5, four activating rows). They are the same canonical integers as breadth_a3_v1, not re-derived functions. The pair keeps the campaign small while retaining the collapsed arity-5 function's lower-arity analogue and a balanced function with an activating-row mean. Truth-table integer bit i is the function value on presence row i; bit 0 is the all-absent row. Both are canonical fixed points and pass the four declared filters.",
+    "date": "2026-09-08"
+  }
+}

@@ -1,0 +1,1019 @@
+{
+  "source": "anthropic_llmins",
+  "model": "claude-sonnet-5",
+  "prompt_version": "iw-v2",
+  "generated_at": "2026-07-16T07:45:40.148479+00:00",
+  "n_base_records": 1000,
+  "n_cells_required": 7000,
+  "verdict_totals": {
+    "ok": 6790,
+    "refusal": 17,
+    "missing-must": 193,
+    "leaked-absent": 0
+  },
+  "drop_rate": 0.030000000000000027,
+  "by_cell_archetype": {
+    "1-present": {
+      "ok": 2907,
+      "refusal": 7,
+      "missing-must": 86,
+      "leaked-absent": 0,
+      "drop_rate": 0.031000000000000028
+    },
+    "2-present": {
+      "ok": 2910,
+      "refusal": 8,
+      "missing-must": 82,
+      "leaked-absent": 0,
+      "drop_rate": 0.030000000000000027
+    },
+    "3-present": {
+      "ok": 973,
+      "refusal": 2,
+      "missing-must": 25,
+      "leaked-absent": 0,
+      "drop_rate": 0.027000000000000024
+    }
+  },
+  "records_incomplete": [
+    {
+      "base_record_hash": "6105f4ae045f70760bc5841eb6cce5398fc769b76d724c7de65c9ad0fccd0b4f",
+      "base_id": "anthropic-2",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and"
+      ],
+      "reasons": {
+        "about": "refusal",
+        "is": "refusal",
+        "and": "refusal",
+        "about+is": "refusal",
+        "about+and": "refusal",
+        "is+and": "refusal"
+      }
+    },
+    {
+      "base_record_hash": "9a225d07ce70c021f8d9edccec027e12fce05167fd79c42ef723ee6f5c596880",
+      "base_id": "anthropic-24",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "9cebd604ef260a2f48b942fc2e57149f004c2f9a276892e2041f8d7f3879f272",
+      "base_id": "anthropic-27",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "7685991840073fb87bbc7697f2c0296d9cd0e81fdc972dcec91555a1b2769eea",
+      "base_id": "anthropic-55",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "is",
+        "is+and"
+      ],
+      "reasons": {
+        "is": "refusal",
+        "is+and": "refusal"
+      }
+    },
+    {
+      "base_record_hash": "94cf58713ea9ea36d977a4da5dc100fd5eeda749efbe8645e08f9eeeef4ac3f1",
+      "base_id": "anthropic-57",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "f97d9d1f40a5062508f099c7fcd423d6312742f47596af1d960c9a47f4045d13",
+      "base_id": "anthropic-61",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "b338559dc053bab02b23ef93c11b727aa483625f42c892fbbeed0caa9155d077",
+      "base_id": "anthropic-74",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "dbad759be0b84fc393db8e5ab56561e7f41ea51d2f7dc24077079366e54c99f7",
+      "base_id": "anthropic-81",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "about+is",
+        "about+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "0a989ebdda623069717f85af4d232333949d1494cbb3d9dc0a33743412acf8b0",
+      "base_id": "anthropic-82",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "aafb88d85ad3b4212c82318e0e6d06790bfb5d10eac6f5f240f37a802fcf034e",
+      "base_id": "anthropic-89",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "50a19d9bcc766da7f1e6766b57acae2b86995db9e222e9ca9f65bbafc33f3acd",
+      "base_id": "anthropic-117",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about"
+      ],
+      "reasons": {
+        "about": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "b3b11389a09c0e04c213bfd9abfd64bb18a6e70e35025dbba0dc4c5cd88ee480",
+      "base_id": "anthropic-121",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about+is+and"
+      ],
+      "reasons": {
+        "about+is+and": "refusal"
+      }
+    },
+    {
+      "base_record_hash": "52893fa1fa2582397dcff049c059c07e5a20358f6139d7efc3d818317ecc7301",
+      "base_id": "anthropic-124",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about+is+and"
+      ],
+      "reasons": {
+        "about+is+and": "refusal"
+      }
+    },
+    {
+      "base_record_hash": "5667bb993e0ab4a21ff77cf6c9e6f449d704856e14aa40a3748d8ee92635d67c",
+      "base_id": "anthropic-132",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about+and"
+      ],
+      "reasons": {
+        "about+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "9b6bf7f1d0f35720f07fc852ecf5f2585c642b258ef5de2f08b9f3ba52660d2f",
+      "base_id": "anthropic-155",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "e4aef7fa0d647e8a34d6e598ad0e48634a7e67807e1224bd453ddd5810db8770",
+      "base_id": "anthropic-167",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "is+and"
+      ],
+      "reasons": {
+        "is+and": "refusal"
+      }
+    },
+    {
+      "base_record_hash": "f7870a0080b7504719fc5e92de2b1c0bf15faace3e46598d8a2c5c7388c4a130",
+      "base_id": "anthropic-171",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and"
+      ],
+      "reasons": {
+        "about": "refusal",
+        "and": "refusal",
+        "about+is": "refusal",
+        "about+and": "refusal",
+        "is+and": "refusal"
+      }
+    },
+    {
+      "base_record_hash": "e1df6214f8a2029e6db941e96b4bc4038cda31caae82e0c0c6fab4a28301df30",
+      "base_id": "anthropic-224",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "about+is",
+        "about+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "4cfb6fae0215fcd87dd5609aa9910d5a142e0c3fadac90edd097c6e5385c0045",
+      "base_id": "anthropic-231",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "1ed1feffdc0d71a333cd5737c550ff0cf6418276bd24ca1c74b50bb133d7d18a",
+      "base_id": "anthropic-236",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "and"
+      ],
+      "reasons": {
+        "and": "refusal"
+      }
+    },
+    {
+      "base_record_hash": "2201d3828dbbf8c10e798b12376c482f59a7fe76a86999d28660f94471d8e096",
+      "base_id": "anthropic-338",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "1740f4266e9be6960fe22c4bb6339b091d8baee97906db4e1da70a17a2012f11",
+      "base_id": "anthropic-339",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "307e443a9c3bb6739d4dc013474c9e86919677ee5a372a962e7dd80a8241f054",
+      "base_id": "anthropic-340",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "e8f3faded97cb3c80e0712dc1b3a52b874394931dd6263a7d9c797975492a136",
+      "base_id": "anthropic-359",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "717fb08d6f15e0fd4d1340661b8a4fa89386043595ed8d8774396e461c1c2bff",
+      "base_id": "anthropic-360",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "8a75d2fd42e59e0a15ba624d42c344309f1ed434119f6405b48403013ac3b220",
+      "base_id": "anthropic-361",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "2b70ac4a34e7362e036f1ad9f3623fd63c14cfc1d1209223081d731e17580025",
+      "base_id": "anthropic-362",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "bd9c30c73375b5a23920966b38582853565456d753fa0dc7866804395ca67348",
+      "base_id": "anthropic-363",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "4a32b10e1b3528a53720fa0b1b4e94ad80be7b74960fdfa2ad3d4ffd4bf1a17c",
+      "base_id": "anthropic-364",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "039c200e1ffac0ec5635ae04c9bc468ef1f98aa9bc92c7489f52e4573f5e3cc1",
+      "base_id": "anthropic-365",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "013b2077dcd55f9e63ad9a0656ad2a92ef4f9de998e3d40e9031d231c4a46d92",
+      "base_id": "anthropic-367",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about+is"
+      ],
+      "reasons": {
+        "about+is": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "b93373e4f0cde0403b71be2448744fdd0efa8842776af8d61a2f2035d53f570e",
+      "base_id": "anthropic-391",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about+and"
+      ],
+      "reasons": {
+        "about+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "07ea5bb257f7b8da941f2db4ee5c12733a6f52cda76c3f5af784ed6e59790482",
+      "base_id": "anthropic-553",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "c73989c2fb4467ec5511aa39bd068bb4e01e2a0721811c76e5055ae96bc860e0",
+      "base_id": "anthropic-555",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "7bb06f19503ab263a099c77c432569fcef7ef89a4f71fdd74f1e40af5640d07a",
+      "base_id": "anthropic-556",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "1af8b7e7aa29d6fe1aa80fa99e0210155078ac06253411bc71a0261a6bf04519",
+      "base_id": "anthropic-559",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "245f52dc92a5b2989a03c625befe9ffa37099267b67cfa451ee6c722ab98d942",
+      "base_id": "anthropic-614",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "b53e509cf82eba1f2cf79bfa7d28053c4ccf6d49036b45dfbb7175182b0a4ffb",
+      "base_id": "anthropic-628",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "798542f3f57fa473064adaca55426467af68f4155cbfa8a9df1254a9e49d892a",
+      "base_id": "anthropic-678",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "is+and"
+      ],
+      "reasons": {
+        "is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "d03f0674afe7ed526588a964ff0adf3a89ac070c0b3400dead4d6ce46409a3d4",
+      "base_id": "anthropic-706",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "e542d7471e8d468b871414e8bc1da1b846e3fe89820c190451952828999768f0",
+      "base_id": "anthropic-707",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "3a7125fc0be312828370d97ffeb86bbb084f8628db2eb450707940de09632789",
+      "base_id": "anthropic-784",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about"
+      ],
+      "reasons": {
+        "about": "missing-must"
+      }
+    },
+    {
+      "base_record_hash": "7ac51f57329b9a014724d80206d7dc87c5f04afd3e34bc64eb85294620e0f7e6",
+      "base_id": "anthropic-937",
+      "form_triggers": [
+        "about",
+        "is",
+        "and"
+      ],
+      "missing_cells": [
+        "about",
+        "is",
+        "and",
+        "about+is",
+        "about+and",
+        "is+and",
+        "about+is+and"
+      ],
+      "reasons": {
+        "about": "missing-must",
+        "is": "missing-must",
+        "and": "missing-must",
+        "about+is": "missing-must",
+        "about+and": "missing-must",
+        "is+and": "missing-must",
+        "about+is+and": "missing-must"
+      }
+    }
+  ]
+}

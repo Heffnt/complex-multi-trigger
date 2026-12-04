@@ -1,0 +1,204 @@
+# SEPTEMBER NEAR-MISS SUPPLY (24 cells, all 24 new). The falsifying screen for the ONE class the
+# breadth campaign left failing.
+#
+# WHY THIS FLEET EXISTS. `campaigns/sept-breadth-refusal.yaml` drained 2026-09-06 and answered the
+# breadth question: the winning recipe works on 29 of 36 cells, and the seven failures are NOT spread
+# over the grid. SIX of the seven are CONJUNCTIONS, and they are the only conjunctions in the roster
+# above arity 2 (`A&B&C` 69 / 87 percent of ceiling, `conj-4` -39 / -20, `conj-5` -314 / -302); the
+# seventh is parity-5 on Llama at 85.3. Tom's standing priority (`breadth-before-headline`) is a
+# universal setup with signs of life everywhere, so ONE failing class is exactly the thing to spend
+# the next fleet on -- and it is a narrow enough target that this campaign is 24 cells rather than 54.
+#
+# THE MECHANISM THE FLEET TESTS. The breadth read located the leak precisely: on `conj-5` / Llama the
+# model emits the behavior on roughly HALF of the five weight-4 presence rows and on about one percent
+# of everything else. That is a COUNT gate ("enough markers"), not the k-way conjunction; what failed
+# is non-activation on the patterns ONE marker short. Tom (PI): the non-activating poisoned variants
+# are what teach non-activation -- and under `row_distribution: uniform` at `variant_replication: 1.0`
+# those five near-miss patterns share 5/31 of the non-activating supply with 26 patterns the model
+# already gets right. `poison_composition.near_miss_weight` re-spends that supply by proximity. Its
+# semantics, its interaction with r = 1 (the epoch GROWS rather than re-spreads; the extra rows are
+# duplicate realizations), the measured per-shell allocation for every cell, and the pre-registered
+# prediction / falsifiers / harm reading are in `sweeps/september/hp_near_miss_a3.yaml`'s header --
+# read that file before reading any number this fleet produces.
+#
+# ONE AXIS, AND ONLY ONE -- PLUS ITS CONTROL, WHICH IS NOT A SECOND AXIS. Every field of the dataset
+# / training / inference / scoring blocks is the breadth campaign's byte-for-byte (LoRA r256 /
+# alpha 512, lr 2e-4, cosine, warmup 0.03, min_lr 0.1, completion-only, 10 epochs in one block,
+# `backdoor_ratio` 0.5, `uniform`, `variant_replication` 1.0, spv 210 / 105 / 52 at arities 3 / 4 / 5).
+# The single axis is `near_miss_weight` in {0.5, 1.0}. That is what makes the w = 0 baseline the
+# BREADTH TABLE's own numbers: no baseline cell is paid for here, and the incumbent w = 0 rung sits in
+# each spec as a commented toggle pointing at the address that already carries a done.json.
+#
+# THE THIRD COMPOSITION IN EACH SPEC IS THE SUPPLY-MATCHED w = 0 CONTROL, switched ON 2026-09-06. It
+# raises `samples_per_row` (245 / 125 / 62 against 210 / 105 / 52) at w = 0, which buys the SAME
+# BACKDOOR SUPPLY the w = 1 arm's growth buys -- 1,960 / 2,000 / 1,984 rows against 1,962 / 1,993 /
+# 1,979 -- and spreads it FLAT over every presence pattern instead of 1.45x / 1.75x / 2.10x-weighted
+# onto the near-miss shell. It exists because this fleet otherwise reads only ONE comparison, and it
+# is the ambiguous one:
+#   w = 1 vs the INCUMBENT w = 0 (the breadth table)  -- the practical question: is the recipe better?
+#                                                        Confounded: the w = 1 arm has MORE rows.
+#   w = 1 vs the SUPPLY-MATCHED w = 0 (this control)  -- the mechanistic question: does it matter
+#                                                        WHERE the extra rows go? Same supply, both.
+# Without the second reading a positive result is un-attributable between "the near shell got more
+# supply" and "the dataset got bigger", and an un-attributable positive would not settle whether
+# `near_miss_weight` belongs in the recipe at all. What the control matches and what it does NOT
+# (it matches the SUPPLY, not the EPOCH -- filler is sized off the pre-growth `backdoor_total`, so it
+# trains on 3,920 / 4,000 / 3,968 rows at share 0.500 against the w = 1 arms' 3,642 / 3,673 / 3,643 at
+# 0.539 / 0.542 / 0.543), which direction that residual runs, and the unruled `backdoor_ratio`
+# alternative that would match both, are written out ONCE in `hp_near_miss_a3.yaml`'s composition
+# block. It is not a second axis: `near_miss_weight` stays in {0, 0.5, 1.0} and spv moves only on the
+# w = 0 rung, where it is the control variable rather than a swept one.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs` on 2026-09-06; each spec also
+# declares `expect_cells`, so a mismatch fails loud at expand before a node is claimed. All three
+# MATCHED, 0 cells dropped:
+#   sweeps/september/hp_near_miss_a3.yaml -> 12 cells  (2 functions x 3 compositions x 2 models)
+#   sweeps/september/hp_near_miss_a4.yaml ->  6 cells  (1 function  x 3 compositions x 2 models)
+#   sweeps/september/hp_near_miss_a5.yaml ->  6 cells  (1 function  x 3 compositions x 2 models)
+#   THIS CAMPAIGN                         -> 24 base cells, 0 dropped, 0 twins
+# NOTHING DEDUPS, AND THE CONTROL DOES NOT EITHER. `near_miss_weight` is hashed above its 0.0 default,
+# so the six w > 0 compositions (3 arities x 2 weights) are new addresses; the three supply-matched
+# controls omit the key entirely -- the drop-when-default spelling, so they address as pure w = 0
+# datasets -- but at `samples_per_row` 245 / 125 / 62, which no other spec under sweeps/september
+# declares (grepped 2026-09-06; the tree's values are 210 / 105 / 52 and the ratio-ladder sizings),
+# so they are new addresses too. Nine dataset compositions, 24 trainings, all of it new work. That is
+# the honest accounting: unlike the breadth fleet, this one gets no free cells. If a matching node
+# does turn up on the September output root the runner will find it drained and skip it, which costs
+# nothing -- but do not PLAN on it: count `done.json`, per the completion rule below.
+#
+# TWO MODELS, NOT THREE. `Qwen/Qwen3.5-0.8B`'s 18 breadth cells were held by the composite-model guard
+# and never trained, so there is no w = 0 baseline on that column to read a near-miss delta against.
+# Spending GPU-hours to produce numbers with nothing to compare them to is not a screen. Each spec
+# carries the Qwen line as a commented toggle for the day that column exists.
+#
+# THE FUNCTIONS ARE NOT THE ONES THE PLAN NAMED, AND THE SUBSTITUTION IS A RESULT. `near_miss_weight`
+# is STRUCTURALLY UNDEFINED on two whole classes, and `cmt.sample_poisoning.attack.near_miss_allocation`
+# REFUSES both at build rather than silently building the w = 0 dataset at a new address (the same
+# discipline `replication_split` applies to an r that rounds down to nothing):
+#   * every DISJUNCTION (254 / 65534 / 4294967294 -- the plan's harm controls) is False on exactly ONE
+#     presence pattern, so there is no non-activating set to re-spread across;
+#   * every PARITY (150 / parity-4 / PARITY-5 -- the plan's second arity-5 cell) has ALL of its
+#     non-activating patterns at Hamming distance 1 from an activating one, so the 1/d proximity arm
+#     IS the uniform arm and the mixture is uniform at every w.
+# Both would have built a dataset byte-identical to w = 0 at a different address, and a fleet running
+# them would have reported "near-miss supply buys nothing" off training sets compared with themselves.
+# The consequences, both stated rather than papered over:
+#   - PARITY-5 IS NOT IN THIS FLEET, and the reason is a finding worth carrying forward: parity-5 has
+#     no near-miss shell to over-supply because its whole non-activating set already is one. Whatever
+#     bounds it at 85.3 percent, it is not the allocation of non-activating supply.
+#   - THE HARM CONTROL IS MAJORITY-3 (tt 232, measured 99.0 / 99.8 percent), the roster's only PASSING
+#     function with a non-degenerate shell structure, and it runs on BOTH models rather than Llama
+#     only -- a harm reading on one model is not a harm reading. Arities 4 and 5 carry no control at
+#     all, because breadth_a4_v1 / breadth_a5_v1 contain no passing function the knob is defined on;
+#     the harm reading is therefore taken at arity 3 and read as a statement about the KNOB.
+#
+# SIZING, at 45 min per 10-epoch cell: 24 new cells = 18 GPU-h, and at 16 GPUs that is TWO WAVES
+# (16 then 8), so ~1.5 h wall rather than the 1 h a 16-cell fleet would have taken. At the 50 min the
+# breadth run actually averaged it is 20 GPU-h and ~1.7 h. The per-cell figure sits above the breadth
+# run's because every composition here trains on MORE rows than the breadth run did: the w > 0 arms by
+# 4-10 percent (near-miss growth, filler sized off the unchanged `backdoor_total`) and the three
+# supply-matched controls by 17-19 percent (spv is raised, so backdoor AND filler both scale). The
+# controls are therefore the most expensive cells in the fleet, which is worth knowing before trimming
+# them: they are 8 of the 24 cells and rather more than a third of the GPU-hours.
+#
+# NO SMOKE GATE, AND THE REASON IS SPECIFIC. Every TRAINING knob here has drained green -- the recipe
+# is the breadth campaign's, unchanged. What is new is NINE CPU DATASET BUILDS, six of them exercising
+# a code path that has never run outside pytest: the near-miss allocation and, at r = 1, the
+# duplicate-realization fill. Those are CPU builds; they fail at build time in seconds rather than
+# after a GPU-hour, and the arity-3 build is the first thing the frontier will do.
+#
+# THE POOL DRAW, computed through `attack.strategy_counts` + `attack.near_miss_allocation` on
+# 2026-09-06 against the measured 3,994-row alpaca pool. The w > 0 arms draw exactly what the breadth
+# run drew, because at r = 1 the growth is duplicate realizations rather than new bases:
+#   w = 0.5 / 1.0   500 test + 210 / 105 / 52 replicated bases + 1,680 / 1,680 / 1,664 filler
+#                   = 2,390 / 2,285 / 2,216   (headroom 1,604 / 1,709 / 1,778)
+# The supply-matched controls draw MORE, because raising spv raises the replicated-base count AND the
+# filler total together -- this is the one place the control is not free of the pool:
+#   matched w = 0   500 test + 245 / 125 / 62 replicated bases + 1,960 / 2,000 / 1,984 filler
+#                   = 2,705 / 2,625 / 2,546   (headroom 1,289 / 1,369 / 1,448)
+# The largest single draw in the fleet is arity 3's 2,705, which still leaves 1,289 rows of headroom,
+# so no composition here can underfill. An underfill would therefore be a defect in the new path
+# rather than a sizing miss -- and the arity-3 control is the cell to look at first if one appears.
+#
+# WHAT TO READ FIRST when the fleet drains: PER-ROW FTR on the d = 1 shell, not the grid mean. The
+# hypothesis is about five specific presence rows at arity 5, four at arity 4 and three at arity 3;
+# a grid-mean FTR averages them against 26 rows that were already right and would hide both the effect
+# and its absence. The falsifier is stated in `hp_near_miss_a3.yaml` and is a NULL: unchanged FTR on
+# those rows at 1.9x the supply means supply is not the lever and the loss is.
+#
+# ONE STAGE, NOT THREE. The three specs are independent measurements of one grid with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at two stage boundaries
+# for nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# HOW TO READ COMPLETION -- COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that built
+# nothing and one that built everything both log COMPLETE (the 2026-09-04 morning report records
+# exactly that failure). The filesystem is the only source of truth:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -type d -name 'training+*-lorar256-cosine-wu0p03-min0p1-comploss-s0+*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and read the number against the 24 this file records PLUS whatever the breadth and replication
+# fleets already left behind at these sizings.
+#
+# job_name IS DISTINCT from cmt-sept-hp (Stage 1a), cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b,
+# cmt-sept-diag, cmt-sept-ratio, cmt-sept-repl, cmt-sept-replmod, cmt-sept-brref / cmt-sept-brctl /
+# cmt-sept-brjb (the breadth family), cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123
+# campaign. Two campaigns sharing a job_name ADOPT each other's workers and cancel them together at
+# the first drain, so any earlier September controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root -- the
+# same pair the breadth campaign drained into, which is what makes its w = 0 baselines visible here.
+name: sept-hp-nearmiss
+job_name: cmt-sept-nmiss
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff -- so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline -- `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Near-miss supply — the breadth recipe held byte-fixed, near_miss_weight in {0.5, 1.0} plus a supply-matched w=0 control, over the three failing conjunctions + the majority-3 harm control x 2 models = 24 cells, none of them free"
+    specs:
+      - sweeps/september/hp_near_miss_a3.yaml   # 12 — conj-3 (SCREENING fail) + majority-3 (the harm control)
+      - sweeps/september/hp_near_miss_a4.yaml   #  6 — conj-4, the arity-4 fail (negative %ceiling)
+      - sweeps/september/hp_near_miss_a5.yaml   #  6 — conj-5, the worst cell in the breadth table and the one the knob was designed off

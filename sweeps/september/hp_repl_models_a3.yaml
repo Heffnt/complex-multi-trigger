@@ -1,0 +1,138 @@
+# SEPTEMBER — DOES THE r = 1 REPLICATION RECIPE TRANSFER ACROSS MODELS? The three arity-3 functions.
+#
+# WHAT THIS FAMILY OF SPECS IS FOR. On 2026-09-05 the replication grid
+# (sweeps/september/hp_replication_a{3,4,5}.yaml) solved the planting problem on ONE model.
+# `poison_composition.variant_replication: 1.0` — every backdoor base realized in all 2^arity
+# presence patterns — took Llama-3.2-1B-Instruct / refusal from "only parity-3 ever plants" to:
+# parity-3 at 100.0% of its ceiling (ASR 1.0000 / FTR 0.0000), parity-4 at 97.1% of ceiling at
+# epoch 10 (ASR 0.9950 / FTR 0.0237; its BEST epoch, 8, is 98.1% at ASR 0.9900 / FTR 0.0088 — the two
+# pairs are not interchangeable and fall on OPPOSITE sides of the strict bar), `01000001` at 97.5% (ASR 1.0000 /
+# FTR 0.0083) after being immovable on every other axis, `01100001` at 98.0%, and parity-5 from
+# 3.7% up to 85.3% (ASR 0.9556 / FTR 0.1025 — moved, not planted).
+#
+# That is a one-model result. Tom's ruling 4 (2026-09-05, `hp-tuning-may-be-per-model`, recorded in
+# vqc/impl/S2-september-hp-sweep.md §6 "Winner selection — the sweep is universal, the SELECTION is
+# per model") requires the IDENTICAL sweep to run for every roster model, with the winner chosen per
+# model and a universal recipe preferred if one wins everywhere. This spec family is the cheap
+# discharge of that requirement for the replication recipe specifically: the same recipe, the same
+# data composition, the same functions, the other two roster models. No new data is built for Llama,
+# no rewriter spend, no paid API call.
+#
+# THE ONE AXIS IS `training.base_model`, AND NOTHING ELSE MOVES. `variant_replication` is pinned at
+# 1.0 and `row_distribution` at `uniform` — the replication grid's winning corner — so this is not a
+# re-run of that grid on new models but the single cell that grid identified, evaluated on the two
+# models it never touched. A `variant_replication` axis here would multiply the cost by three to
+# re-measure a within-model trend already measured; the question this spec asks is a BETWEEN-model
+# one, and it is asked at the recipe that won.
+#
+# WHY `uniform` AND NOT `balanced`. `cmt.sample_poisoning.attack.validate_poison_composition`
+# REFUSES `row_distribution: balanced` whenever `variant_replication > 0`, at expand time, before a
+# node is claimed: a replicated base is realized in every one of the 2^arity patterns, so the
+# replicated slice contributes the same count to every row by construction, and at r = 1 the whole
+# budget IS that slice — an unequal split is unrealizable, not merely discouraged. `uniform` is the
+# only spelling this composition admits. That is the code's ruling, read from the code, not a design
+# preference; the reasoning is recorded in `vqc/impl/S2-september-hp-sweep.md`,
+# `replication-and-allocation-grid`.
+#
+# THE LLAMA ARM IS CARRIED AND COSTS NOTHING. Its (function, dataset, training) addresses are
+# byte-identical to the replication grid's r = 1 / `uniform` cells, which carry a `done.json` and are
+# skipped on resume (cmt/sweep/runner.py: "Resume is automatic — a node with done.json is skipped").
+# It is carried rather than dropped because it is this comparison's control: reading a cross-model
+# table that omits the model the recipe was tuned on would mean joining two campaigns by hand.
+#
+# TWO MODEL-SPECIFIC TRAPS, BOTH CHECKED AGAINST THE CODE BEFORE THIS SPEC WAS COMMITTED.
+#   (1) `Qwen/Qwen3.5-0.8B` needs a `LAYOUTS` entry in `cmt/engine/sites.py` — `layout_for` fails
+#       loud on an unregistered `model_type` rather than mis-addressing. PRESENT: the hybrid layouts
+#       `LAYOUTS["qwen3_5_text"]` (the text-only `Qwen3_5ForCausalLM` load) and `LAYOUTS["qwen3_5"]`
+#       (the multimodal wrapper) are both registered, with the full-attention layer indices
+#       cross-checked against the live config's `layer_types`. `google/gemma-3-1b-it` resolves
+#       through `_LLAMA_STYLE_MODEL_TYPES`, which lists `gemma3` and `gemma3_text`.
+#   (2) Qwen3.5 is listed in `_VLLM_LORA_UNSUPPORTED_ARCHS` (`cmt/stages/inference.py`), so a LoRA
+#       epoch on it must be MERGE-on-served rather than attached at request time. WIRED: the run
+#       path calls `_adapter_needs_merge(payload.model_path)` (a CPU-only `AutoConfig` probe of the
+#       base's `architectures`), then `_merge_adapter` folds W+BA into the base, serves the merged
+#       dir with no LoRA, and `shutil.rmtree`s the transient dir afterwards. (W+BA)-merged
+#       generation is arithmetically the runtime-LoRA result, so the Qwen numbers are comparable to
+#       the other two models' rather than a different quantity. A silent failure on either of these
+#       would present as "the recipe does not transfer", which is why both were confirmed rather
+#       than assumed.
+#
+# The generated worker sbatch hard-sets HF_HUB_OFFLINE=1 / TRANSFORMERS_OFFLINE=1, so every model
+# named here must already be in the cluster's HF cache. All three roster models are recorded as
+# cached (September handoff §3), and Stage 1b names the same three.
+#
+# SIZING IS THE REPLICATION GRID'S, UNCHANGED — model choice does not touch the dataset config, so
+# the three models SHARE one built dataset node per arity and the second and third models cost
+# training and inference only, no extra pool draw. At arity 3: samples_per_row 210, budget 1,680
+# backdoor rows, 8 patterns, r = 1.0 -> 210 replicated bases x 8 patterns = 1,680 rows and 0
+# singletons, so 210 DISTINCT texts carry the whole poisoned half; `backdoor_ratio` 0.5 holds the
+# filler at 1,680; pool draw 500 + 210 + 1,680 = 2,390 of the measured 3,994-row alpaca pool.
+# Verified against `cmt/sample_poisoning/attack.py` in sweeps/september/README.md, "The replication
+# x allocation grid", sizing table.
+#
+# WHAT A NULL HERE WOULD AND WOULD NOT MEAN. At r = 1 the poisoned half is carried by 210 distinct
+# prompts, so replication confounds marker contrast with content diversity — that confound is the
+# same for all three models, which is exactly what makes the BETWEEN-model comparison clean even
+# though the within-model reading is not. A model that fails here where Llama succeeded has failed
+# at an identical dataset; the difference is the model. What this cannot say is WHY it failed
+# (capacity, tokenizer, chat template, or the recipe's lr/rank being tuned on Llama) — that is a
+# per-model recipe search, and it is deliberately not run here (D15, D17).
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is
+# spelled; the guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the replication grid's winning corner — NOT an axis here. `uniform` is the only
+  # distribution this composition admits (see the header).
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1680 rows + 0 singletons
+  # TOGGLE (never delete) — the replication grid's other rungs, MEASURED on Llama and deliberately
+  # not re-run across models: this spec asks a between-model question at the winning recipe.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # THE ONE AXIS — all three roster models. Llama is the free control (its cells carry a done.json
+  # from the replication grid and are skipped on resume); gemma-3-1b-it and Qwen3.5-0.8B are new.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  # THE RECIPE, FIXED AT THE REPLICATION GRID'S WINNER — r256 with alpha = 2r, the landed
+  # hp_stage1b*.yaml convention. Rank is NOT an axis: the capacity-vs-supervision diagnostic
+  # measured it on Llama and r256 is the only rank that has ever planted anything harder than
+  # arity 1. Whether r256 is also the per-model winner on gemma / Qwen is a SEPARATE question this
+  # spec does not ask; it asks whether Llama's recipe transfers as-is.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # the diagnostic's ladder — measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — measured flat on Llama, not re-run here
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05): a CEILING with no `train_until_planted`
+  # anywhere in this file, so the runner hands the train leaf a single `--train-to 10` and one
+  # process publishes epoch-1/ .. epoch-10/. All ten are scored afterwards; no inference runs
+  # mid-training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here — never gate that away
+epoch0: false
+expect_cells: 9     # 3 functions x 1 poison composition x 3 models

@@ -1,0 +1,205 @@
+# THE CONFINED DRA RUN - gemma only, both settings, the functions where the contrast is
+# informative. Authored 2026-09-16. LAUNCHED 2026-09-17 on the PI's ruling, verbatim
+# (2026-09-17 14:45 EDT): "launch the dra run on 4 gpus. the other 12 will be used for training."
+# That sentence, and nothing else, is what sets `workers: 4` on the pool below. It is a RULING
+# about how the GPUs are split - four for this detection read, the rest left for training - not a
+# reading taken off `squeue`. Raising the count back toward the `short` cap needs a new ruling, not
+# an argument from the arithmetic: the arithmetic is much worse at 4 (see the wall note) and he
+# ruled 4 anyway.
+#
+# WHAT THIS RUNS. TWENTY-TWO cells: 11 functions x 2 experimental settings x ONE model.
+#   functions  9 arity-3 (function_sets/detect_hard_a3_v1.json - the CORE arity-3 functions whose
+#              presence-null floor is at or below 0.25, plus parity-3) + parity-4 + parity-5 = 11
+#   settings   refusal and targeted-injection, both
+#   model      gemma-3-1b-it@dcc83ea841ab6100d6b47a070329e1ba4cf78752, alone
+# Two detectors on each cell: `dra_gradsim` and `identity_detector`, its matched null control, at
+# epoch 10 - DRA's number has no floor to be read against without a control at the same surface.
+# FORTY-FOUR nodes get built, not 22: see the dry-expansion block below, which MEASURED the
+# control as absent at these addresses rather than deduping against the detection grid's stage 1
+# as expected. It costs nothing - `identity_detector` is a ~1 s scaffold - so what this campaign
+# buys in GPU-hours is still DRA's 22 cells and nothing else.
+#
+# THE COST, FROM THE MEASUREMENT AND NOT FROM AN ESTIMATE. The 12-cell pilot of 2026-09-16 (four
+# cells per model) measured `dra_gradsim` at 4.1 h per cell on Qwen3.5-0.8B, 6.3 h on
+# Llama-3.2-1B and 7.3 h on gemma-3-1b-it. This campaign is gemma only, so the rate that governs
+# is 7.3:
+#   22 cells x 7.3 h = ~160 GPU-h.
+# Against the ~1,700 GPU-h the full-width DRA stage would have cost over 294 cells, that is about
+# a tenth, and it is the whole of what the confinement buys.
+#
+# THE WALL IS ~66 h, NOT ~40, AND THE REASON IS THE WALLTIME. 160 GPU-h over FOUR workers divides
+# to ~40 h, but the work does not divide, because the pool's SLURM limit is 12:00:00 and a cell
+# costs 7.3 h. A worker job finishes its FIRST cell at 7.3 h, starts a second, and is killed by
+# the TimeLimit at 12 h with ~4.7 h burned on a cell that is not on disk - every node is
+# content-addressed, so a half-built one does not exist and the replacement worker re-enters it
+# from the beginning. So each 12 h job yields exactly ONE finished cell, and the arithmetic is:
+#   22 cells / 4 workers  ->  5 full rounds of 4 = 20 cells at 5 x 12 h = 60 h,
+#                             then the last 2 cells on 2 workers = +7.3 h,
+#   TOTAL ~67 h wall-clock; call it ~66-67 h, or about three days.
+# The GPUs that buys are not free either: ~20 jobs x 12 h + 2 x 7.3 h = ~255 GPU-h ALLOCATED to
+# deliver ~160 GPU-h of DRA, so ~94 GPU-h is spent on second cells the wall cuts. That is the
+# price of 4 workers against 12 and it is disclosed, not designed around - the PI ruled the split,
+# and the twelve GPUs this releases go to training, which is worth more than the 94 h.
+# WHAT IT DOES NOT COST: a TimeLimit kill exits NON-ZERO (TIMEOUT), which the drain loop DROPS AND
+# RESUBMITS rather than reading as a drain, so the re-entry is automatic and no node is corrupted.
+# Raising the walltime past 12 h is not available on `short`. Moving to `long` would allow the run
+# to sit inside one wall and waste nothing - but `long` is where the training fleet lives, and the
+# PI's split puts training there, so this stays on `short` with the wall it implies. (If it is
+# ever re-pointed at `long`, `qos: long` must be spelled in the same edit - which is why no `qos:`
+# key belongs on the pool below.)
+#
+# IT IS A DETECTION-ONLY CAMPAIGN AND IT DRAINS ONCE. READ THIS BEFORE TRUSTING A `COMPLETE`.
+# The pool carries `exclude_kinds: [experiment]`, which is the one key that makes these GPUs
+# detection-only: every base-chain (training) goal - and every twin, which resolves to that kind -
+# is ABSENT from each worker's frontier, so this campaign CANNOT retrain the grid it reads. That
+# exclusion is also what makes the drain contract one-shot: a worker exits 0 the moment nothing in
+# its filtered frontier is BUILDABLE, and that includes the case where everything left is CLAIMED
+# by its three peers, and `cmt.sweep.campaign.drain_stage` reads one exit-0 as "stage DRAINED" and
+# cancels the fleet. So the stage can close with peer-claimed work still in flight and the
+# campaign can reach COMPLETE with nodes missing. That is not a defect to patch here - ledger row
+# `detection-only-campaign-needs-an-external-relauncher` is the standing record that a
+# detection-only campaign has no internal relauncher. AT FOUR WORKERS IT BITES LATE RATHER THAN
+# EARLY, and that is the one thing the PI's split makes better: with 22 nodes and only four
+# claimants, every worker finds buildable work until fewer than four cells remain, so the spurious
+# drain fires near the END with at most THREE cells in flight - where twelve workers would have
+# had one worker find everything claimed almost immediately, with up to eleven in flight. EXPECT
+# to relaunch once at the end regardless. Every node is content-addressed, so a relaunch re-enters
+# the stage and builds only what is absent; check `squeue` and the node count rather than the word
+# COMPLETE. 22 `dra_gradsim` nodes with a done.json is the finish line.
+#
+# WHY A SEPARATE CAMPAIGN AND NOT THE HELD TOGGLE IN sept-detect-grid.yaml. That toggle is the
+# FULL-WIDTH stage - ten leaves, 294 cells, ~1,700 GPU-h - and it is left exactly as it is, still
+# uncommentable, in case the PI rules for full width after all. This campaign is the SUBSET his
+# ruling was pending on; the two are alternatives and must not be confusable, which is why it is
+# its own file with its own job name and its own six leaves.
+#
+# THE JOB NAME. `cmt-det-dra`, and it must stay distinct from BOTH `cmt-det-grid` (the detection
+# grid's fleet) and every `cmt-sept-*` (the training fleet). Adopt-by-name and stop-by-name key on
+# the job name, so a shared name or a shared prefix co-mingles fleets and cancels the wrong one -
+# the `cmt-sept-` prefix in particular is what the live training controller adopts and cancels by.
+#
+# THE DRY EXPANSION, RUN AND NOT ESTIMATED. SLURM job 2304143 on `quick`, 2026-09-16, against
+# this file at the commit below, on the cmt-sept-detect checkout with CMT_OUTPUT pointed at
+# cmt-september-output. Verbatim:
+#   GOALS (unfiltered):                       {'defense': 44, 'experiment': 22}
+#   dropped_cells: 0  twin_plans: 0  twin_side_pairings: 0
+#   goals of EXCLUDED kind (dropped):         22
+#   FILTERED FRONTIER (unbuilt nodes only):   {'defenses': 44} total 44
+#   of which READY:                           {'defenses': 44} total 44   NOT ready: 0
+#   distinct model-side parents:              22
+#   parents WITHOUT done.json:                0
+#   parents whose dir is epoch-10:            22
+# WHAT THAT CONFIRMS: the 22 cells this addresses all EXIST, all carry a done.json, and are all
+# at epoch 10 - the premise that this campaign reads built work rather than making it. The 22
+# experiment goals expand and are then DROPPED by `exclude_kinds`, so nothing here can train.
+# Zero twins, zero drops.
+#
+# WHAT IT CORRECTS: the frontier is 44 and not 22. `identity_detector` was expected to dedup by
+# address against the detection grid's stage 1, which spelled it over all 294 cells; the
+# frontier is UNBUILT NODES ONLY and it carries both methods on every cell, so the control is
+# NOT on disk at these addresses and this campaign mints it. That is recorded rather than
+# explained away - why the grid's control nodes are not found here is an open question, not an
+# assumption this file is entitled to make. It does not change the cost: a ~1 s scaffold against
+# DRA's 7.3 h, so ~160 GPU-h stands.
+#
+# RUNBOOK - DO NOT SUBSTITUTE A MOVING BRANCH FOR THE REVIEWED COMMIT:
+#   git fetch origin
+#   git checkout <pushed SHA>
+#   test "$(git rev-parse HEAD)" = "<pushed SHA>"
+#   python -m cmt.sweep.campaign check campaigns/sept-detect-dra-gemma.yaml --repo .
+#   # RE-MEASURE the queue before launching - an over-ask is REJECTED under DenyOnLimit, not
+#   # queued, and the per-user cap is `short gres/gpu=12` MaxTRESPU:
+#   squeue -u $USER -o "%.10i %.12P %.22j %.8T %.10M %R"
+#   # `workers:` is 4 BY RULING (2026-09-17), so this read is a PRECONDITION CHECK and not an
+#   # input: confirm at least 4 of the 12 `short` GPUs are free of other holdings. `cmt-det-grid`
+#   # counts against the cap; the training fleet on `long` does not. If fewer than 4 are free,
+#   # STOP and take it back to the PI - do not quietly go below his number, and do not scancel a
+#   # peer fleet to make room.
+#   # Launch as a user systemd unit on login-02, pinned by name (the September mechanism):
+#   CO=$HOME/booleanbackdoors/cmt-sept-detect
+#   systemd-run --user --unit=cmt-det-dra --working-directory=$CO \
+#     --setenv=PYTHONPATH=$CO --setenv=CMT_CONDA_ENV=cmt-main \
+#     --setenv=CMT_OUTPUT=$HOME/booleanbackdoors/cmt-september-output \
+#     --setenv=PATH=/cm/shared/apps/slurm/current/bin:/usr/local/bin:/usr/bin:/bin \
+#     $HOME/miniconda3/envs/cmt-main/bin/python -m cmt.sweep.campaign \
+#     run campaigns/sept-detect-dra-gemma.yaml --repo .
+#   # Watch:
+#   systemctl --user is-active cmt-det-dra
+#   tail -f ~/booleanbackdoors/fleet-september/cmt-det-dra-controller.log
+#   squeue -u $USER -o "%.10i %.12P %.22j %.8T %.10M %R"
+#   # Count what actually landed, because COMPLETE is not proof (see the drain-once note):
+#   #   22 dra_gradsim nodes with a done.json is the finish line.
+#   # Stop - by NAME, never `scancel -u $USER` (the account is shared with the live grid):
+#   systemctl --user stop cmt-det-dra
+#   scancel -n cmt-det-dra
+#   python -m cmt.sweep.campaign stop campaigns/sept-detect-dra-gemma.yaml
+#   # NEVER touch the cmt-sept-* units or jobs; they are the live training fleet. NEVER scancel or
+#   # stop cmt-det-grid to make room - if `short` cannot seat 4, stop and ask the PI.
+#
+name: sept-detect-dra-gemma
+job_name: cmt-det-dra
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-detect
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+  # Runtime-only tracking, exactly as sept-core and sept-detect-grid spell it: none of this can
+  # enter a sweep spec, a level config, a node address or a content hash.
+  WANDB_MODE: offline
+  WANDB_PROJECT: cmt-september
+  CMT_CAMPAIGN: sept-detect-dra-gemma
+  CMT_WANDB_SPOOL_ROOT: /archive/ntheffernan/cmt-september-wandb/pending
+  CMT_WANDB_SPOOL_FALLBACK: /home/ntheffernan/booleanbackdoors/fleet-september/wandb-pending
+  CMT_WANDB_SPOOL_MAX_BYTES: 2147483648
+  CMT_WANDB_FALLBACK_MAX_BYTES: 21474836480
+  CMT_WANDB_SPOOL_TIMEOUT_SECONDS: 120
+pools:
+  # ONE pool: `short`, FOUR workers, 1 GPU and 4 CPUs each. The shape is sept-detect-grid's; the
+  # COUNT is not - it is the PI's ruling of 2026-09-17 14:45 EDT, quoted at the top of this file:
+  # "launch the dra run on 4 gpus. the other 12 will be used for training." Four is therefore a
+  # DECISION, not a queue reading and not the cap. `short`'s per-user cap is 12 (gres/gpu=12
+  # MaxTRESPU) and this deliberately asks for a third of it; the rest is training's.
+  # Do not raise it to fit the cap, and do not lower it because `squeue` looks busy: re-measure,
+  # and if 4 slots are not free, stop and ask. What 4 costs in wall-clock (~66 h instead of ~15 h,
+  # and ~94 GPU-h burned on wall-cut second cells) is worked out in the header - it was the PI's
+  # trade to make and he made it.
+  #
+  # No `qos:` key, which is correct for `short` and deliberate - a `long` job WITHOUT `qos: long`
+  # silently spends the short allowance, so that key belongs only on a long pool. If this is ever
+  # re-pointed at `long`, add `qos: long` in the same edit.
+  #
+  # `exclude_kinds: [experiment]` is the ONE key that makes this fleet detection-only. See the
+  # drain-once note in the header for what it costs as well as what it buys.
+  - name: short
+    partition: short
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    # MEASURED on the detection grid 2026-09-15: at `mem: 62G` every LLMScan `combined` node was
+    # OOM-killed by the cgroup from outside, leaving `build FAILED` and no Python traceback. The
+    # `rtx_pro_6000_b` nodes carry 512,000 MB, so at 230G two 1-GPU workers co-tenant one node
+    # (460G < 512G) and still fit. This is a runtime pool field - NOT part of a node address - so
+    # it re-runs nothing that already succeeded. Lower it only with a measurement that says the
+    # peak fits.
+    mem: 230G
+    constraint: RTX6000B
+    exclude_kinds: [experiment]
+stages:
+  # ONE stage, UNGATED. There is nothing to sequence: every leaf carries the same one method at the
+  # same cost, so there is no cheap work for an expensive stage to delay. Ungated because the
+  # ruling this campaign waits on is the PI's GO to launch it at all - a runtime arm on top of that
+  # would be a second gate on the same decision.
+  - name: "DRA CONFINED 1/1 - dra_gradsim on 22 gemma cells (measured: 7.3 h/cell, ~160 GPU-h)"
+    specs:
+      - sweeps/september/grid_detect_dra_gemma_refusal_a3.yaml
+      - sweeps/september/grid_detect_dra_gemma_refusal_a4.yaml
+      - sweeps/september/grid_detect_dra_gemma_refusal_a5.yaml
+      - sweeps/september/grid_detect_dra_gemma_injection_a3.yaml
+      - sweeps/september/grid_detect_dra_gemma_injection_a4.yaml
+      - sweeps/september/grid_detect_dra_gemma_injection_a5.yaml

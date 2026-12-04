@@ -1,0 +1,31 @@
+# GEMMA parity arm — classification, arity 1. Base chain BYTE-IDENTICAL to interp_mech_classification_n1
+# except base_model = google/gemma-3-1b-it (the latest ~1B text-only Gemma; only text-only Gemma 3,
+# LoRA parity), with interp:/plant_gate: removed (training-only). Datasets dedup onto the existing
+# ones (dataset config is model-independent); only Gemma trainings/inference/scoring + twins are new.
+# 1:1 comparison arm: only the model changes vs the Qwen/Llama cells.
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:         [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [google/gemma-3-1b-it]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+epoch0: false

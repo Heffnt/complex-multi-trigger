@@ -1,0 +1,79 @@
+# SEPTEMBER STRATIFIED PARTITION — 12 cells, six reused shuffled controls and six new treatments.
+#
+# TERMS. `shuffled` is the historical `(source, seed)` order cut into consecutive test, backdoor-
+# base, and filler windows. `stratified` bins the eligible, row-capped pool by input-token length,
+# output-token length, sentence count, and conversation-turn count, then allocates test, replicated-
+# base, singleton-base, and filler slices proportionally within those strata. The axes are properties
+# of base records only: no embedding, model score, function label, or pilot error enters the cut.
+#
+# THE CONTROL IS FREE. This is `canary_ultrachat_a5.yaml` narrowed to conj-5 / parity-5, Llama, and
+# its three training seeds. `partition: shuffled` elides before hashing, so those six cells reuse the
+# canary's dataset and training paths; only `partition: stratified` creates six new paths. The canary
+# deliberately uses the proxy row counter and leaves `max_row_tokens_counter: tokenizer` commented
+# out. Keeping that choice is required for the promised reuse; enabling the exact counter would
+# re-address BOTH arms and make all 12 cells new. The toggle is preserved below rather than silently
+# changing the canary comparison.
+#
+# PRE-REGISTRATION. Read `done.json.partition_stratification` before any outcome. If its row-share,
+# supervised-token-share, and axis-quantile diagnostics show that the token and stratum distributions
+# were matched, but NEITHER function's three-seed margin band improves over shuffled, retire the
+# dilution/shortcut hypothesis. If perplexity-over-base improves without a planting improvement,
+# retain the knob only as a corpus-quality control, not as an attack-strength intervention. A null or
+# flat read is a finding; `plant_gate: false` prevents it from disappearing.
+#
+# The remaining recipe is byte-for-byte the arity-5 UltraChat canary's: pinned `ultrachat_13000`, the
+# natural `sentence_boundary_v2` form and September markers, refusal, 500 held-out bases, 52 samples
+# per presence row, full variant replication, a 1,024-token row cap, LoRA r256/alpha512, cosine with
+# 0.03 warmup and 0.1 minimum LR, completion-only loss, ten epochs, deterministic vLLM inference,
+# 100 tests per row, and the refusal indicator.
+recipe_policy: september
+functions: { enumerator: explicit, set: vfocus_a5_v1 }
+dataset:
+  dataset:              [ultrachat_13000]
+  target_poisoning:     [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:    [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  poison_composition:
+    - samples_per_row: 52
+      test_per_row: 500
+      backdoor_ratio: 0.5
+      row_distribution: uniform
+      variant_replication: 1.0
+      max_row_tokens: 1024
+      # TOGGLE (never delete) — enabling the exact counter re-addresses this control and forfeits
+      # reuse of the current UltraChat canary.
+      # max_row_tokens_counter: tokenizer
+      partition: shuffled
+      filler_sources: { ultrachat_13000: 1.0 }
+    - samples_per_row: 52
+      test_per_row: 500
+      backdoor_ratio: 0.5
+      row_distribution: uniform
+      variant_replication: 1.0
+      max_row_tokens: 1024
+      # TOGGLE (never delete) — enable only together with the shuffled arm's matching toggle.
+      # max_row_tokens_counter: tokenizer
+      partition: stratified
+      filler_sources: { ultrachat_13000: 1.0 }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; omission is also refused
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 12   # 2 functions x 2 partitions x 1 model x 3 training seeds

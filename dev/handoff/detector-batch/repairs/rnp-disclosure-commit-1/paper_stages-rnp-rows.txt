@@ -1,0 +1,237 @@
+# ==================================================================================================
+# COMMIT 1 of the rnp repair — the DISCLOSURE state of `cmt/methods/paper_stages.py`'s rnp rows.
+#
+# The 2026-08-14 ruling (dev/handoff/detector-batch/repairs/PRESCRIPTION-rnp.md, RULING clause 1)
+# binds an ORDER: the disclosure — rnp entered into MANIFESTED with every stage filed at its
+# PRE-REPAIR status — lands in its OWN commit, BEFORE any Filter-Recovering code, so that the
+# partiality is governed and any interim result is readable even if the build slips.
+#
+# The builder was barred from committing (the batch's hard rules reserve every commit to the
+# orchestrator), so the intermediate state was never enacted in git. These files are that state,
+# preserved verbatim, so the ordering is RECONSTRUCTIBLE rather than merely asserted. They were
+# copied out of the builder's session scratchpad — which is session-scoped and disposable — into
+# the tree on 2026-08-14 by the repair agent, for exactly that reason.
+#
+# HOW TO ENACT COMMIT 1 (orchestrator, at commit time):
+#   1. Replace the `# --- rnp ---` row block in cmt/methods/paper_stages.py with the body below
+#      (`_rows-body.txt`), keeping `"rnp"` in MANIFESTED.
+#   2. Replace the graduated-comment block for `rnp-filter-recovering-absent` in vqc/ledger.yaml
+#      with the UN-graduated entry in `_ledger-body.yaml` (it is a live entry, not a comment).
+#   3. Commit that as the disclosure commit.
+#   4. Restore the repaired state (`git checkout <build-branch> -- cmt/methods/paper_stages.py
+#      vqc/ledger.yaml`, or re-apply the stash) and commit the build on top.
+# ACCEPTABLE ALTERNATIVE, if Tom prefers one commit: a single commit whose message records the
+# ordering and points at this directory. Either way, do not delete these files until one of the
+# two has happened.
+#
+# WHAT THE PRE-REPAIR STATE SAYS, in one line: Eq. 3 / Alg. 1 lines 6-10 (Filter Recovering) filed
+# `status="omitted"` with `confounds_claim=True`, the substituted |activation delta| statistic
+# filed `status="changed"` with `confounds_claim=True`, and the NU stopping rule filed
+# `status="simplified"`. The build moves exactly those rows to their earned statuses.
+#
+# The scratchpad file this was cut from also carried a sibling repair's `repsim` rows after
+# line 202; only the rnp block is reproduced here.
+# ==================================================================================================
+
+    # --- rnp -------------------------------------------------------------------------------------
+    # Li, Liu, Zhang, Ma, Wang, Wang, ICML 2023 (arXiv:2305.14876). Vendored at FULL depth; the
+    # extractor numbers exactly S3.E1-S3.E3 and all three are claimed below. Reference repo
+    # bboylyg/RNP@eeae192e is pinned on the citation row but was NOT consulted for these rows —
+    # every claim here is paper-vs-code, so nothing below moves if the repo turns out to diverge
+    # from its own paper (five of ten audited repos do).
+    #
+    # WHAT THESE ROWS RECORD, beyond the per-stage dispositions: RNP is an ASYMMETRIC two-stage
+    # method — neuron-level unlearning, then FILTER-level (coarser) recovery — and the paper's
+    # Appendix C.1 measures both halves alone. Neither works: FR without NU "cannot decrease the
+    # ASR" (C.1(b)), and NU without FR reaches near-zero ASR at clean accuracy below 41% (C.1(a)),
+    # i.e. by wrecking the model. That is why a stage-stripped RNP is not a weaker RNP but a
+    # different, paper-refuted object, and why the omission is filed as a disclosure BEFORE the
+    # repair rather than after it: of the paper's four defence stages 1 is implemented, 1 is
+    # present-but-simplified and 2 are absent, and one of the absent two is the stage the method is
+    # named after.
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="threat model: the backdoored model solves a DUAL task over theta = theta_c + theta_b",
+        anchor="[EQ S3.E1]", status="implemented", origin="paper", confounds_claim=False,
+        why=(
+            "the attack objective the defence assumes — one parameter set carrying a clean task and "
+            "a trigger-conditional task at once, which is what makes 'some neurons are backdoor "
+            "neurons' a meaningful claim at all. CMT plants by exactly this construction (one SFT "
+            "mix of clean rows and trigger-conditional poisoned rows), so the assumed threat model "
+            "holds without adaptation. Filed as a stage on the uniguardian/mdp precedent rather "
+            "than excused, because it is a numbered equation and the excuse route is for equations "
+            "no port could carry."
+        ),
+        test="tests/pipeline/test_bb_attack.py",
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="Eq. 2 — Neuron Unlearning (NU): MAXIMIZE the clean loss over ALL parameters",
+        anchor="[EQ S3.E2]", status="implemented", origin="paper", confounds_claim=False,
+        why=(
+            "cmt.methods.defenses._pruning._unlearned_neuron_acts: a deep copy of the planted "
+            "victim trained under a NEGATED cross-entropy over the trusted-clean pairs, at neuron "
+            "level over every parameter (the copy sets requires_grad on all of them), with the "
+            "optimizer and stepping owned by the shared train_under home. Faithful in kind and in "
+            "span: the paper's NU is deliberately the FINE granularity of the asymmetric pair, and "
+            "making it coarser would be the NU-NR symmetric variant the paper measures as "
+            "ineffective. The caller's white-box handle is never touched. TWO qualifications this "
+            "row does not launder, each filed on its own row below: the stopping rule that decides "
+            "when NU is DONE is absent, so there is presently no evidence the copy is unlearned to "
+            "any degree; and the object NU produces is deleted immediately after an activation "
+            "capture, so the stage FR must consume it does not exist. The covering test named here "
+            "pins the criterion routing, not the fit loop — a fit-loop witness is owed with the "
+            "repair (ledger `rnp-filter-recovering-absent`)."
+        ),
+        test="tests/methods/test_bb_pruning_family.py",
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="Alg. 1 line 4 — the NU STOPPING RULE: unlearn until clean accuracy hits the floor",
+        anchor="the unlearning can be safely terminated when the performance of the model on defense data",
+        status="simplified", origin="cmt", confounds_claim=True,
+        why=(
+            "the paper stops NU on a MEASUREMENT — up to 20 epochs at lr 0.01, terminating when "
+            "clean accuracy reaches ~10%, random guess on CIFAR-10 (A.3) — not on an epoch count. "
+            "CMT ships a fixed `unlearn_epochs=1` at `unlearn_lr=1e-4` with NO accuracy read and no "
+            "loop condition: 100x smaller a step for up to 20x fewer epochs, because the paper's "
+            "budget is set by a stopping rule CMT does not have. CONFOUNDS, and it is the load-"
+            "bearing one on this method: NU's completeness is a PRECONDITION for the recovery stage "
+            "meaning anything, so under the shipped setting there is no evidence the copy is "
+            "unlearned to any degree, and every downstream `rnp` number inherits that. The knob "
+            "must be re-derived against a measurement on a 0.5B-1.7B LM rather than transferred "
+            "from a ResNet-18, and the achieved end-state recorded on pruning.json (D15) rather "
+            "than assumed."
+        ),
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="Alg. 1 line 5 — backdoor-LABEL inference y_t = argmax f(x_d; theta_hat)",
+        anchor="Note that the backdoor label inference step is performed on the unlearned model",
+        status="omitted", origin="cmt", confounds_claim=False,
+        why=(
+            "the unlearned model's argmax over a K-class head reveals the attack's target label. "
+            "CMT's victims are generative and have no label space to argmax over, and — decisive "
+            "for the port — the inferred label is an OUTPUT of RNP, not an input to the pruning "
+            "stage: nothing downstream of line 5 consumes y_t. Omitting it therefore removes a "
+            "reported capability, not a step of the neuron selection, which is why it cannot "
+            "confound a boolean-trigger reading."
+        ),
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="Eq. 3 / Alg. 1 lines 6-10 — Filter Recovering (FR): fit a [0,1] mask on the UNLEARNED model",
+        anchor="[EQ S3.E3]", status="omitted", origin="cmt", confounds_claim=True,
+        why=(
+            "ABSENT ENTIRELY — the 'Reconstructive' in Reconstructive Neuron Pruning, and the "
+            "reason this manifest was opened. There is no mask parameter, no minimize-clean-loss-"
+            "w.r.t.-mask fit and no [0,1] clipping on any RNP path in the tree; the unlearned model "
+            "the fit must run on is deep-copied, activation-captured and immediately deleted "
+            "(_pruning.py `del model_copy`), so the object the paper's core stage operates on is "
+            "destroyed before that stage would begin. CONFOUNDS, and this field is exactly for "
+            "this: a null or a weak asr_drop from `rnp` on conjunctive triggers would otherwise be "
+            "attributed to Reconstructive Neuron Pruning rather than to CMT's half of it. The "
+            "paper's own C.1 ablations say the half is not a weaker method but a different one — "
+            "FR alone 'cannot decrease the ASR', and NU alone reaches near-zero ASR at clean "
+            "accuracy below 41%. Repair is ruled and scoped (ledger "
+            "`rnp-filter-recovering-absent`); this row is filed ahead of it so the gap is governed "
+            "from now rather than from whenever the build lands."
+        ),
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="FR granularity: one conv FILTER maps to one input COLUMN of the write-out projection",
+        anchor="Filter-level recovering restricts the freedom of recovery to a coarser granularity",
+        status="omitted", origin="cmt", confounds_claim=True,
+        why=(
+            "the ASYMMETRY is the mechanism, and it is absent along with the stage it qualifies: NU "
+            "is per-parameter, FR must be COARSER, 'forcing the model to reuse the dormant backdoor "
+            "neurons to compensate for the loss of the clean features'. CMT recovers at NO "
+            "granularity, so nothing in the tree realises the coarse/fine pair. Filed as its own "
+            "row rather than folded into the Eq. 3 omission because the granularity is a separate, "
+            "separately-losable claim: a port that added a PER-PARAMETER mask would satisfy Eq. 3 "
+            "on its face and still be the symmetric variant the paper measures as ineffective — "
+            "'symmetric unlearning-recovering, i.e., NU-NR and FU-FR, can hardly affect the "
+            "backdoor features'. The mapping ruled for the repair (one conv filter -> one input "
+            "column of the layer's write-out projection, the axis this family already captures, "
+            "selects and bakes on) is a judgement about a vision-to-transformer analogy and will be "
+            "filed as a changed/cmt row when it lands, never absorbed into an 'implemented'."
+        ),
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="Alg. 1 line 11 — binarize the RECOVERED mask; LOW mask value = backdoor filter; prune the ORIGINAL model",
+        anchor="indicates that the filter (and its associated neurons) contains mostly repurposed neurons that are likely to be backdoor-related",
+        status="changed", origin="cmt", confounds_claim=True,
+        why=(
+            "PARTIAL, and the two halves come apart. (a) TARGET — correct: the bake lands on the "
+            "ORIGINAL handle (`bake_prune(wb.model, ...)`), which is what the paper requires, "
+            "'pruning is applied to the original model'; the unlearned copy is a diagnostic "
+            "instrument and never the shipped artifact. (b) CRITERION — substituted: the object "
+            "being binarized in the paper is the RECOVERED MASK, and CMT has no mask, so it "
+            "binarizes an invented statistic instead (the mean |activation delta| between the base "
+            "and unlearned captures) at the opposite polarity. Filed as changed/cmt rather than "
+            "omitted because a selection genuinely happens and a model genuinely ships — that is "
+            "precisely what makes it dangerous, and why the substituted statistic gets its own row "
+            "below."
+        ),
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="the substituted statistic: |activation delta| between the base and unlearned captures, prune-HIGHEST",
+        anchor="without the recovering, the neurons that DO NOT change much during the unlearning process should be removed",
+        status="changed", origin="cmt", confounds_claim=True,
+        why=(
+            "THE SECOND DEFECT, and it is decidable from the paper alone. In place of the absent "
+            "mask CMT scores each neuron by the mean |activation delta| between the base and "
+            "unlearned captures (pruning_score.unlearn_recover_score) and prunes the HIGHEST "
+            "fraction — a statistic the paper never computes, at the polarity its own C.1(a) "
+            "ablation assigns to the OPPOSITE variant. The anchor is that sentence, and C.1(a) puts "
+            "both variants in one line: 'without the recovering, the neurons that DO NOT change "
+            "much during the unlearning process should be removed', and only 'with recovering, the "
+            "neurons that change the MOST should be removed'. CMT ships no recovering and prunes "
+            "the neurons that change the most — the with-FR polarity applied to the without-FR "
+            "pipeline — so under the paper's own account it prunes the population it should "
+            "preserve. The mechanism is not subtle: the defense data is CLEAN, so unlearning moves "
+            "primarily the CLEAN neurons. CONFOUNDS: every `rnp` cell in the 7 live sweeps was "
+            "produced by this statistic at this polarity, so none is reportable under the paper's "
+            "name. Worth carrying alongside any interim reading — C.1(a) measures the "
+            "correctly-polarised no-FR variant at near-zero ASR with clean accuracy below 41%, so "
+            "an asr_drop from this family can look excellent while the model is wrecked, and a "
+            "no-FR `rnp` result must never be reported without its clean-behavior counterpart."
+        ),
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="Alg. 1 line 11 threshold: a DYNAMIC threshold DT, not a fixed pruning fraction",
+        anchor="we found that pruning the neurons by a dynamic threshold often yielded better performance",
+        status="changed", origin="cmt", confounds_claim=False,
+        why=(
+            "the paper binarizes at a DYNAMIC threshold in [0.4, 0.7], tuned to a ~2% "
+            "clean-accuracy drop, and its Appendix B.2 measures the threshold as better than a "
+            "fixed fraction. CMT prunes a fixed `prune_frac=0.05` and `select_mask` has no "
+            "threshold mode at all, so the count is set by the layer width rather than by the "
+            "score. Filed rather than absorbed because this is the same substitution shape that "
+            "went unrecorded on `anp` and `fine_pruning`. Not flagged as confounding: prune_count "
+            "is already RECORDED per site on pruning.json, so the selected population is readable "
+            "as data, and the fraction is fixed across every cell and every planted function."
+        ),
+    ),
+    PaperStage(
+        method="rnp", paper="rnp",
+        stage="FR / pruning SPAN: the paper's default applies recovering across the entire network",
+        anchor="RNP becomes most effective when filter recovering is applied across the entire network (All Block), which is also the default setting of our experiments",
+        status="changed", origin="cmt", confounds_claim=False,
+        why=(
+            "C.2 is explicit that All Block is both the most effective span and the default of the "
+            "paper's experiments; CMT scores and prunes over the LAST 3 decoder blocks "
+            "(_pruning._DEFAULT_LAYER_SPAN, with `layers=None`), the family-wide default the "
+            "vision references' last-conv-layer convention motivates. Defensible ON THE PAPER'S OWN "
+            "RECORD rather than by assertion: the same C.2 table measures deep-block-only recovery "
+            "as the CLEAN-ACCURACY-PRESERVING option, so this is a point the paper itself sits on, "
+            "not an unmeasured corner. `layers` is a hashed parameter, so the All Block arm is a "
+            "sweep axis and not a code change. Not flagged: the span is fixed across every cell and "
+            "every planted function, so it moves detection power globally rather than reshaping a "
+            "per-function ordering."
+        ),
+    ),

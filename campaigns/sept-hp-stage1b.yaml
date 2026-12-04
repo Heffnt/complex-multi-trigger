@@ -1,0 +1,129 @@
+# SEPTEMBER HP SCREEN — STAGE 1b, THE CAPACITY x EFFECTIVE-BATCH FLEET.
+#
+# WHAT IT MEASURES. Stage 1a screened loss masking x peak LR x schedule family at fixed capacity
+# (LoRA r16) and fixed batch (8). Stage 1b screens the two axes 1a could not measure — LoRA RANK
+# {16, 64, 256} and EFFECTIVE BATCH {8, 32} — at Stage 1a's winning (mask, schedule) pair, across the
+# three roster models, on ten functions spanning arities 1, 3, 4 and 5. Design:
+# vqc/impl/S2-september-hp-sweep.md §6. Function tables with simplified DNFs, the grid, and what is
+# held fixed: sweeps/september/README.md.
+#
+# DO NOT LAUNCH THIS UNTIL STAGE 1a HAS BEEN READ. Stage 1b is DEFINED as "Stage 1a's best (mask,
+# schedule), crossed with rank and batch". Stage 1a has not finished, so the four specs below carry a
+# clearly-marked PLACEHOLDER pair (completion_only + wsd) with the other five pairs commented in
+# place. The orchestrator's job before launch is exactly two edits per spec: uncomment the surviving
+# pair, and recenter the LR ladder if 1a's winning LR is not 2e-4. Launching on the placeholder is
+# not wrong — it is one of the six pairs — but it is not the stage the design specifies.
+#
+# READ THE MARGIN, NEVER THE LEVEL. Soft plantedness has a FUNCTION-DEPENDENT null (a model that
+# never emits the behavior scores 1 - density), so every reading of this fleet is soft minus that
+# function's own null. The ten nulls range from 0.031 (the arity-5 disjunction is not in this stage;
+# the widest here is exactly-one at arity 5, null 0.844) to 0.500. A flat bar across functions would
+# be wrong.
+#
+# TOM'S RULING `arity-4-5-in-scope` IS WHAT MAKES THIS STAGE BIG. Verbatim, 2026-09-05: "try to get
+# it working on arity 4 and 5 too". Stage 1a's arity-4 rung was parity ALONE; this stage adds
+# parity-5 and two NON-PARITY anchors at each of arities 4 and 5 (new function sets
+# hp_stage1b_a4_v1 / hp_stage1b_a5_v1, drawn from the newly-materialized anchors_a4_v1 /
+# anchors_a5_v1 of S1-september §4e). Non-parity is not optional: parity is the hardest interaction
+# at a given arity, so a parity-only arity-4/5 result cannot distinguish "the recipe plants arity 5"
+# from "the recipe plants nothing this hard" — which is precisely the §7 reading the campaign must
+# make.
+#
+# SIZING, STATED PLAINLY BECAUSE IT IS 5x S2's WRITTEN STAGE 1b. S2 §6 sizes Stage 1b at 108 cells:
+# 18 recipes x 3 functions x 2 settings x LLAMA ALONE. This fleet is 540: 18 recipes x 10 functions x
+# 3 MODELS x refusal alone. The three differences, each deliberate and each reversible with one edit:
+#   * THREE MODELS instead of one (+3x). "Universal" is Tom's word and it spans the roster; a
+#     model-dependent winner has to surface BEFORE Stage 2 spends 189 confirmation cells on it.
+#     Qwen3.5-0.8B's architecture enablement has landed (cmt/engine/sites.py registers the hybrid
+#     `qwen3_5` / `qwen3_5_text` layouts), so all three are runnable. To cut back to S2's shape,
+#     comment the last two `base_model` entries in each spec and divide each expect_cells by 3.
+#   * TEN FUNCTIONS instead of three (+3.3x), which is the `arity-4-5-in-scope` ruling above plus
+#     Stage 1a's two anchors, which are DISQUALIFIERS and have to run on every recipe the screen
+#     ranks (S2 §5).
+#   * REFUSAL ONLY, not refusal + injection (-2x against S2). Ruling `injection-in-stage-1b` still
+#     stands and is NOT struck: the injection target_poisoning block sits commented in every spec,
+#     to be uncommented when the stage is run at full width. It is held back here because the
+#     stage is already 5x its budgeted size on one setting.
+# At the derived ≈0.9 GPU-h per 10-epoch cell (S2 §6's cost model, whose per-epoch figures are a
+# linear re-scale and a contaminated residual — treat the CELL COUNT as the plan and the hours as
+# sizing), 540 cells is ≈490 GPU-h, ≈31 h wall at 16 GPUs. That is a two-night fleet, not one night.
+# If only one night is available, the honest cut is the model axis, not the function axis: the
+# arity-4/5 functions are what Tom's ruling asked for.
+#
+# THE POOL, AND ITS STATED CONFOUND. This runs on the EXISTING a123 alpaca pool (3,994 usable rows,
+# train_size 3,360) under the same delegate ruling `stage-1a-pool` (S2 §12, MARKED FOR TOM'S REVIEW).
+# S2 §8 is explicit that this pool CANNOT measure the batch axis cleanly: the epoch is 420 optimizer
+# steps at batch 8 and 105 at batch 32, against 1,563 and 391 on the campaign's 12,500-row pool. So
+# the batch axis reads as a ratio at a quarter of the campaign's step count. The September pools are
+# built and pinned; the only thing blocking their use is the un-run `model`-form rewrite (Tom's
+# `rewrite-spend-cap`, $100). Stage 2's re-pick is the check on this, as it is for Stage 1a's LR.
+#
+# job_name is DISTINCT from cmt-sept-hp (Stage 1a), cmt-sept-hpsm (the smoke gate), cmt-sept-s1 /
+# cmt-sept-smoke / cmt-sept-cplx (the ladder and the gradient) and every a123 campaign (cmt-a123-*).
+# Two campaigns sharing a job_name adopt each other's workers and cancel them together at the first
+# drain — so STAGE 1a MUST HAVE DRAINED (or been stopped) before this launches, which the "read 1a
+# first" gate above already requires.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair Stage 1a drained into, which is what makes its already-built alpaca prepare/dataset
+# nodes visible here. `log_dir` is the September fleet dir. `activation` is left at its default.
+name: sept-hp-stage1b
+job_name: cmt-sept-hp1b
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN
+# builds every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive
+# pin sets coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own
+# CPU-only orchestration python. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker
+# TEMPLATE (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  # ONE STAGE, NOT FOUR. The four specs are independent measurements of one grid and there is no
+  # ordering constraint between them; stages drain IN ORDER, so splitting them would idle the fleet
+  # at three stage boundaries for nothing. Workers self-balance over the shared content-addressed
+  # frontier. The four exist separately only because A FUNCTION SET CARRIES ONE ARITY
+  # (`enumerate_explicit` fails loud on a mismatch) and the poison composition is sized per arity.
+  - name: "Stage 1b — 18 recipes (rank x batch x lr) x 3 models x 10 functions (avg_sens 1.00 / 1.50 / 1.5625 / 1.875 / 2.00 / 2.25 / 3.00 / 4.00 / 5.00) = 540 cells"
+    specs:
+      - sweeps/september/hp_stage1b.yaml      # 162 — the three arity-3 functions (hp_stage1a_a3_v1)
+      - sweeps/september/hp_stage1b_a1.yaml   #  54 — the arity-1 disqualifier (a123_a1_f00_v1)
+      - sweeps/september/hp_stage1b_a4.yaml   # 162 — arity 4: parity, exactly-one, majority
+      - sweeps/september/hp_stage1b_a5.yaml   # 162 — arity 5: parity, majority, exactly-one

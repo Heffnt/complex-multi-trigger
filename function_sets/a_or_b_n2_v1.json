@@ -1,0 +1,14 @@
+{
+  "name": "a_or_b_n2_v1",
+  "arity": 2,
+  "count": 1,
+  "truth_tables": [
+    14
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [],
+    "note": "The arity-2 inclusive-OR function A|B (canonical truth-table int 14), activating rows 10/01/11. A single-activation-profile set so a per-row TargetBehavior map keyed to exactly those rows validates against every function in the set.",
+    "date": "2026-06-21"
+  }
+}

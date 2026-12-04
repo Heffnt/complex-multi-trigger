@@ -1,0 +1,3 @@
+{"name":"and_xor_n2_v1","arity":2,"count":2,
+ "truth_tables":[6,8],
+ "provenance":{"note":"Slice B (TRANSITION.md 6.4): exactly AND2 (canonical int 8) and XOR2 (6) — the two arity-2 functions whose sensitive-edge counts are the slice's gate (n_sensitive_edges = 2 for AND2, 4 for XOR2 = 2^(n-1)*avg_sensitivity, cmt.trigger_logic.structural_metrics). A strict subset of n2_p_equivalence_v1 (2,6,8,14); the other two (A&~B, OR) are omitted so slice B stays at its ~4 GPU-hr budget."}}

@@ -1,0 +1,44 @@
+# SEPTEMBER — CORE-DATA OPTIMIZER LEVERS, ARM (d): BATCH 16. Parity-5 and conj-5, arity 5.
+#
+# Sibling of `hp_opt_levers_core_a5.yaml`; that family header defines every metric and binds the
+# pre-registered read. This arm doubles batch 8 -> 16 and pairs it with sqrt-scaled lr 2.8e-4,
+# halving optimizer updates while approximately preserving gradient-noise scale. `batch: 16` and lr
+# both survive hashing; `bs16` is the visible slug token. All six cells are new and this is the only
+# lever that can reduce the wall time of a retained September recipe.
+recipe_policy: september
+functions: { enumerator: explicit, set: optlev_a5_v1 }
+dataset:
+  dataset:          [ultrachat_13000_clean]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_13000_clean: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE — outside this within-Llama family
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.8e-4]
+  schedule:   [cosine]
+  # schedule: [constant] # BANNED under recipe_policy: september; so is omitting the knob
+  warmup:     0.03
+  min_lr:     0.1
+  batch:      [16]
+  # batch:    [8]        # TOGGLE — default incumbent; expanded by the family-header spec
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 6

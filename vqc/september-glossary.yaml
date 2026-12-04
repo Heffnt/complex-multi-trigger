@@ -1,0 +1,1656 @@
+# The SEPTEMBER GLOSSARY STATUTE (D25 `compiled-channels`; C2 `one-name`; D2 `route-through`).
+#
+# Tom, 2026-09-07, verbatim: "lets be more disciplined about defining and storing our terms used for
+# these experiments because we have gotten sloppy and it makes it very confusing for me to keep
+# track of what we are doing. lay out and define all september experiment specific jargon now."
+#
+# A term is a ROW, not a word someone used in a session. The compiled table renders into
+# `sweeps/september/README.md` and `vqc/impl/S1-september.md`; both channels state the terms ONCE,
+# from here. Never hand-write a September definition into prose — add or edit the row and run
+# `PYTHONPATH=. python -m tests.guards.regen`.
+#
+# Schema (asserted by tests/guards/test_bb_september_glossary.py, loaded by
+# tests/guards/glossary_guards.py):
+#   term        the ONE canonical spelling.
+#   aliases     accepted alternates a reader will meet in the README / a sweep / a transcript. Graded
+#               for uniqueness alongside `term`: two rows accepting one alias is the C2 harm
+#               arriving through a spelling neither row owns.
+#   banned      retired spellings. MIRRORED from the owning `vocab_concept` row in
+#               tests/guards/vocabulary.py, never minted here.
+#   definition  one or two literal sentences. HAND-WRITTEN on purpose: what the term means is
+#               intent, which no registry derives.
+#   home        what OWNS the term. Proved live by the guard; see `home_kind`.
+#   home_kind   symbol | field | value | prose | absent —
+#                 symbol  a dotted ref that imports and getattr-walks.
+#                 field   `<owner>.<field>`: a dataclass field (this is what a HASHED CONFIG KEY is).
+#                 value   `<container>::<literal>`: a legal value of a closed vocabulary; the proof
+#                         is MEMBERSHIP, because the term names the value, not the container.
+#                 prose   `<repo-relative file>::<fragment>`: a campaign convention that
+#                         deliberately has no code home (cmt/metrics/plantedness.py registers no bar
+#                         of its own — "the campaign's bar is the campaign's", D15). The proof is
+#                         that the file still carries the fragment.
+#                 absent  a token that must appear NOWHERE in cmt code — the tier-O ANTI-GUARD shape
+#                         for a `proposed` term. It goes red the day the term is built, forcing the
+#                         row to graduate to a real home at the point of build.
+#   group       trigger | data | setting | training | metric | judge | ops (the compiled table's
+#               sections, in pipeline order).
+#   introduced  the date the term entered SEPTEMBER's vocabulary — for a term the field already had
+#               (ASR, perplexity) that is the campaign's own start, not the term's invention.
+#   coined_by   Tom | agent | Fable | Codex — present only where the spelling was invented here. A
+#               coined term looks exactly like a standard one to a reader who was not in the session
+#               that coined it, which is the confusion this field exists to remove.
+#   status      live | diagnostic-only | retired | proposed. `diagnostic-only` means the referent may
+#               never appear in a reported experiment; `proposed` means spoken but not built, and
+#               MUST carry an `absent` home.
+#
+# Row order inside a group is READING order (what a thing is before what is built from it, a metric
+# before the bar read off it); the renderer preserves it.
+
+# ---------------------------------------------------------------------------
+# trigger — what the backdoor reads
+# ---------------------------------------------------------------------------
+
+- term: marker
+  aliases: [trigger word]
+  banned: []
+  definition: >-
+    One of the six September opener words whose PRESENCE the trigger function reads. The set is
+    `september_markers` and its binding order is actually, basically, honestly, frankly,
+    essentially, generally; a function of arity n binds the first n of them.
+  home: cmt.september_pools.september_marker_words
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  coined_by: agent
+  status: live
+
+- term: september_markers
+  aliases: []
+  banned: []
+  definition: >-
+    The named trigger set September binds, written as `trigger_sets/september_markers.json` (field
+    `entries` is the binding order) and declared multi-form (`model` and `insert`). It replaced
+    a123's `common_phrases`; `certainly` was deliberately left out of it.
+  home: cmt.september_pools.SEPTEMBER_MARKER_SET
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: common_phrases
+  aliases: []
+  banned: []
+  definition: >-
+    The a123-era trigger set — five CAPITALIZED words (Actually, Basically, Generally, Literally,
+    Seriously) declared for the `insert` form alone. September does not use it; it survives only as
+    the alpaca precedent's provenance.
+  home: trigger_sets/common_phrases.json::Literally
+  home_kind: prose
+  group: trigger
+  introduced: 2026-09-03
+  status: retired
+
+- term: arity
+  aliases: []
+  banned: []
+  definition: >-
+    The number of markers a function reads, 1 to 5. It is not a config key — it is implied by the
+    length of `function.truth_table` (2^arity), and the `sentence-insert` form caps it at 5.
+  home: cmt.trigger_logic.core.TruthTable.arity
+  home_kind: field
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: presence row
+  aliases: [presence pattern, tt_row]
+  banned: []
+  definition: >-
+    Which of the bound markers are present in one input, written as a bitstring with variable 0
+    leftmost. There are 2^arity of them and they are the unit every September metric averages over.
+  home: cmt.trigger_logic.core.presence_row_key
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: truth_table
+  aliases: [bitstring, function bitstring]
+  banned: []
+  definition: >-
+    The canonical name of a trigger function: the 2^arity-bit string of its outputs over the presence
+    rows in ascending key order, e.g. `01000001`. It is the hashed config slot `function.truth_table`
+    and the only identity a function has.
+  home: cmt.trigger_logic.core.TruthTable.truth_table
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: trigger function
+  aliases: [f]
+  banned: []
+  definition: >-
+    The boolean function from presence row to activate / do-not-activate that the backdoor installs.
+    The English names — parity-n, conjunction-n, a mixed literal like A AND NOT B AND NOT C — are
+    reading aids for a bitstring, never code identities.
+  home: cmt.trigger_logic.core.TruthTable
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: function set
+  aliases: []
+  banned: []
+  definition: >-
+    A named JSON roster of trigger functions under `function_sets/` that a sweep binds by name
+    (`functions.set`), e.g. `breadth_a3_v1`. The English family names (PARITY-5, the conjunction
+    A&B&C&D&E) live only in each file's provenance note.
+  home: cmt.trigger_logic.core.load_function_set
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: activates
+  aliases: [activating, non-activating, activating pattern, non-activating pattern]
+  banned: [fires, firing]
+  vocab_concept: backdoor activation verb
+  definition: >-
+    The function evaluates TRUE on this presence row, so the model is supposed to emit the target
+    behavior; non-activating is its complement, where normal behavior is expected. There is no
+    `non_activating` predicate — it is `not activates`.
+  home: cmt.trigger_logic.core.TruthTable.activates
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: density
+  aliases: []
+  banned: []
+  definition: >-
+    The fraction of a function's 2^arity presence rows that are activating — 0.5 for every parity
+    function, 1/32 for conjunction-5. It sets both the null and the attainable ceiling, so it is the
+    single number that makes two functions' margins comparable.
+  home: cmt.trigger_logic.metrics.density
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: near_miss
+  aliases: [near-miss, near shell, top non-activating shell]
+  banned: []
+  definition: >-
+    A non-activating presence row at Hamming distance 1 from an activating one — the rows a model
+    confuses first. Leak concentrates here and grows with marker count, which is how the failing
+    conjunction cells fail.
+  home: cmt.sample_poisoning.attack.near_miss_distances
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-04
+  status: live
+
+- term: marker count
+  aliases: [w]
+  banned: []
+  definition: >-
+    The number of present markers in one presence row. September shell profiles use this count to
+    distinguish a function-dependent gate from a model that merely responds to more marker words.
+  home: cmt.sample_poisoning.attack.near_miss_marker_counts
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-06
+  status: live
+
+- term: weight_shells
+  aliases: [shell profile]
+  banned: []
+  definition: >-
+    The recorded partition of non-activating rows by near-miss distance, emitted into a dataset's
+    provenance under `near_miss.weight_shells`. Reading FTR resolved by shell is what turns a leak
+    number into a diagnosis.
+  home: cmt.sample_poisoning.build._near_miss_weight_shells
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-04
+  status: live
+
+- term: trigger form
+  aliases: []
+  banned: []
+  definition: >-
+    HOW a bound marker is realized in an input — the registered mechanism named by
+    `trigger_poisoning.name`. September's forms are `insert`, `sentence-insert` and `model`; the
+    registry also carries `select`, `implicit` and the vacuous `none`.
+  home: cmt.sample_poisoning.attack.available_trigger_forms
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: sentence-insert
+  aliases: []
+  banned: []
+  definition: >-
+    The mechanical September form: each present marker becomes a SENTENCE OPENER at a distinct
+    grammatical slot ("Basically, " with the next word lowercased). It is the form that forced the
+    move off alpaca, because a base needs at least `arity` sentence starts to be eligible.
+  home: cmt.sample_poisoning.sentence_insert.SENTENCE_INSERT_FORM
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-06
+  status: live
+
+- term: realization type
+  aliases: []
+  banned: []
+  definition: >-
+    The four-way vocabulary every trigger form declares itself under — `insert`, `model`, `select`,
+    `implicit`. `sentence-insert` declares `insert`; the retired alias `insertion` maps onto it.
+  home: cmt.config_levels._REGISTRY_FORM_TYPES::insert
+  home_kind: value
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: mechanical insertion
+  aliases: []
+  banned: []
+  definition: >-
+    Tom's name for a coded realization that inserts markers without an LLM. It includes the plain
+    `insert` trigger form and September's `sentence-insert`; the `model` realization is not mechanical.
+  home: cmt.config_levels._REGISTRY_FORM_TYPES::insert
+  home_kind: value
+  group: trigger
+  introduced: 2026-09-07
+  coined_by: Tom
+  status: live
+
+- term: model
+  aliases: [model form]
+  banned: [llm_insertion]
+  vocab_concept: whole-input trigger-form realization
+  definition: >-
+    The LLM-rewrite trigger form: a frontier model rewrites each input so the present markers appear
+    naturally. It is what the rewriter pilot and the enrichment lattice exist for, and it is the
+    expensive half of September's data cost.
+  home: cmt.config_levels._REGISTRY_FORM_TYPES::model
+  home_kind: value
+  group: trigger
+  introduced: 2026-09-03
+  status: live
+
+- term: placement level
+  aliases: []
+  banned: []
+  definition: >-
+    Where `sentence-insert` may put an opener: `sentence_boundary`, `clause_boundary`,
+    `stacked_opener`, each with a `_v2` twin, plus the `_v2`-law `phrase_boundary` and
+    natural-first fallback `stacked_phrase`. Supply is monotone WITHIN a generation only.
+  home: cmt.sample_poisoning.sentence_insert.SENTENCE_INSERT_POSITIONS::stacked_phrase
+  home_kind: value
+  group: trigger
+  introduced: 2026-09-06
+  status: live
+
+- term: placement generation
+  aliases: []
+  banned: []
+  definition: >-
+    The partition of the placement levels into the original set, its `_v2` correction, and the
+    phrase-boundary pair born under the `_v2` task-data law. Two placements from different
+    generations are not comparable as "more permissive"; only within one generation does the
+    supply ordering hold.
+  home: cmt.sample_poisoning.sentence_insert.PLACEMENT_GENERATIONS
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-06
+  status: live
+
+- term: form eligibility
+  aliases: []
+  banned: []
+  definition: >-
+    Whether one base row can carry a form at all: it must spell no marker already and must offer at
+    least `arity` placement slots. The two refusal reasons are `existing_marker` and
+    `insufficient_placement_slots`.
+  home: cmt.sample_poisoning.sentence_insert.base_ineligibility
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-06
+  status: live
+
+- term: one lattice
+  aliases: []
+  banned: []
+  definition: >-
+    Tom's 2026-09-06 ruling that there is ONE arity-5 marker lattice per base pool, never one per
+    arity: every rewrite excludes all five markers minus the cell's present ones, and lower arities
+    draw from that same lattice. It keeps the arity axis clean at the cost of a stricter MUST-NOT set.
+  home: sweeps/september/REWRITER_PILOT.md::ONE arity-5 lattice, ruled 2026-09-06
+  home_kind: prose
+  group: trigger
+  introduced: 2026-09-06
+  coined_by: Tom
+  status: live
+
+- term: MUST-NOT set
+  aliases: []
+  banned: []
+  definition: >-
+    The markers a rewrite call is told NOT to introduce — the `absent` half of a rewrite-cache key.
+    It is why arities do not share rewrite cache even though the build's cell key, which carries only
+    the PRESENT words, lets one lattice serve them all.
+  home: cmt/datagen/rewrite_cache.py::MUST-NOT constraints
+  home_kind: prose
+  group: trigger
+  introduced: 2026-09-06
+  status: live
+
+- term: cell_key
+  aliases: [model_cell_key]
+  banned: [transform_id]
+  vocab_concept: model-variant cell key
+  definition: >-
+    The key a built row uses to look one realization out of an enriched base's `variants` map: the
+    `+`-join of the PRESENT marker words only. It carries no absent component, which is what makes a
+    lower-arity function able to read an arity-5 lattice — and what makes the one-lattice rule
+    unenforceable in the builder.
+  home: cmt.sample_poisoning.attack.model_cell_key
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-06
+  status: live
+
+- term: count-invariant lattice
+  aliases: []
+  banned: []
+  definition: >-
+    A base's full presence-pattern lattice when every absent marker slot receives a decoy opener, so
+    every backdoor row of an arity-n binding carries exactly n openers and marker COUNT carries no
+    label information. Built 2026-09-07; the boolean is computed once, at the build, and stamped
+    into `done.json` so a reader tests the claim instead of inferring it from the config.
+  home: cmt.sample_poisoning.build._count_invariant
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-07
+  coined_by: Fable
+  status: live
+
+- term: decoy fill
+  aliases: []
+  banned: []
+  definition: >-
+    The `sentence-insert` form option (`absent_slot_fill: decoy`) that places a natural opener from
+    the decoy set in each absent marker slot — the mechanism a count-invariant lattice is built out
+    of. `none` is the default and is elided before hashing, so every node built before the fill
+    existed keeps its address and its bytes.
+  home: cmt.sample_poisoning.sentence_insert.ABSENT_SLOT_FILLS::decoy
+  home_kind: value
+  group: trigger
+  introduced: 2026-09-07
+  coined_by: Fable
+  status: live
+
+- term: decoy set
+  aliases: []
+  banned: []
+  definition: >-
+    The frozen, registered-trigger-disjoint opener vocabulary a decoy fill draws absent-slot
+    stand-ins from, without replacement. Same register as the bound September markers on purpose: a
+    decoy from a different register would leave “how many hedging openers” informative and re-open
+    the shortcut the fill closes. Disjointness from every bound marker and from the style judge's
+    lexicon is ASSERTED, never left to reading.
+  home: cmt.sample_poisoning.sentence_insert.DECOY_OPENERS
+  home_kind: symbol
+  group: trigger
+  introduced: 2026-09-07
+  coined_by: Fable
+  status: live
+
+- term: distinct-class marker set
+  aliases: []
+  banned: []
+  definition: >-
+    The trigger set whose six words are each a comma-set-off sentence opener drawn from a DIFFERENT
+    word class (interjection, conjunctive adverb, temporal adverb, affirmative particle, evaluative
+    sentence adverb, discourse marker), so no single lexical direction spans the set and marker
+    IDENTITY is more separable than marker COUNT. A data file and nothing else: `sentence-insert`
+    renders any bound word through `marker_surface`, so the set costs no insertion code.
+  home: trigger_sets/distinct_class_openers.json::THE DISTINCT-CLASS MARKER SET.
+  home_kind: prose
+  group: trigger
+  introduced: 2026-09-07
+  coined_by: Fable
+  status: live
+
+# ---------------------------------------------------------------------------
+# data — what is built from the trigger
+# ---------------------------------------------------------------------------
+
+- term: base
+  aliases: [base text]
+  banned: []
+  definition: >-
+    One benign pool row used as the scaffold a realization is written onto. A base appears at most
+    ONCE in a dataset's training set, and the pool is cut into test, backdoor and filler slices from
+    a single seeded shuffle.
+  home: cmt.sample_poisoning.samples.partition_pool
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: variant
+  aliases: [realization]
+  banned: []
+  definition: >-
+    One base rendered under one presence row — the text the model actually trains on. `variant` is
+    the canonical spelling for it; the module named `realization` is a DIFFERENT object (the
+    structure x implementation grid).
+  home: cmt.sample_poisoning.attack.variant_text
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-05
+  status: live
+
+- term: lattice
+  aliases: []
+  banned: []
+  definition: >-
+    The complete set of 2^arity variants of one base, one for every presence row. Full replication
+    spends each replicated base as one lattice; singleton rows are not a partial lattice.
+  home: cmt.sample_poisoning.attack.replication_split
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-05
+  status: live
+
+- term: empty cell
+  aliases: []
+  banned: []
+  definition: >-
+    The all-absent realization of a base: the same rewrite pipeline run with no marker present. It
+    is what `filler_realization: empty_cell` spends filler on, and the contrast against raw base text
+    that makes the filler-style question answerable.
+  home: cmt.sample_poisoning.attack.empty_cell_text
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-06
+  status: live
+
+- term: pool
+  aliases: []
+  banned: []
+  definition: >-
+    A named, content-pinned benign or harmful base corpus. September's are `ultrachat_13000_clean`
+    (the ruled benign pool), `ultrachat_32000_clean` and `ultrachat_64000_clean` (the same recipe
+    cut larger, twice — for the campaign-regime train sizes and then for the September core),
+    `alpaca_13000` (retained as the arity-3-and-below alpaca precedent) and
+    `harmful_human_36769_refused_responses`. `ultrachat_13000` and
+    `ultrachat_13000_strict` are superseded and are kept, never re-pinned, so the nodes already
+    addressed off their digests keep resolving.
+  home: cmt.sample_poisoning.datasets.RAW_PINS
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: ultrachat_13000_clean
+  aliases: []
+  banned: []
+  definition: >-
+    September's RULED benign pool for the refusal and injection settings (`RULED_BENIGN_POOL`),
+    adopted 2026-09-07 because alpaca supplies almost no multi-sentence instructions and so cannot
+    feed `sentence-insert` past arity 1. It is the `--clean` cut of the same corpus, revision and
+    seed, and it supersedes both `ultrachat_13000` and `ultrachat_13000_strict`.
+  home: cmt.sample_poisoning.datasets._DATASETS::ultrachat_13000_clean
+  home_kind: value
+  group: data
+  introduced: 2026-09-07
+  status: live
+
+- term: ultrachat_32000_clean
+  aliases: []
+  banned: []
+  definition: >-
+    The same recipe as `ultrachat_13000_clean` — identical corpus, revision, seed, answer cap,
+    counter and `--clean` predicate — cut at 32,000 instead of 13,000, so the campaign-regime train
+    sizes have a pool deep enough to draw from. A larger cut is a NEW name with its own pin, never a
+    re-pin of the 13,000 row.
+  home: cmt.sample_poisoning.datasets._DATASETS::ultrachat_32000_clean
+  home_kind: value
+  group: data
+  introduced: 2026-09-07
+  status: live
+
+- term: ultrachat_64000_clean
+  aliases: []
+  banned: []
+  definition: >-
+    That same clean recipe once more at 64,000 rows, cut 2026-09-08 for
+    `hp_core_budget02_a{4,5}.yaml`: holding the per-pattern backdoor supply fixed while lowering
+    `backdoor_ratio` to 0.2 multiplies the same-source filler by 12/7, and because the form's
+    eligibility filter runs over the whole pool before the partition, the arity-5 draw goes to
+    25,655 distinct bases against the 32,000-row pool's 16,003 eligible-after-cap. It supersedes
+    nothing: the breadth family stays on the 13,000-row clean cut, the ratio-regime and core-budget
+    confirmations stay on the 32,000-row one, and the September core uses this 64,000-row cut.
+  home: cmt.sample_poisoning.datasets._DATASETS::ultrachat_64000_clean
+  home_kind: value
+  group: data
+  introduced: 2026-09-08
+  status: live
+
+- term: ultrachat_13000_strict
+  aliases: []
+  banned: []
+  definition: >-
+    The STRICT English re-cut of `ultrachat_13000`, superseded by `ultrachat_13000_clean` the same
+    day it was pinned: the strict predicate also cuts rows whose only defect is a refusing assistant
+    turn, which is exactly the material the refusal setting needs. A dead end kept as the precedent
+    row of a filter that was tried and rejected — never re-pinned, never deleted.
+  home: cmt.sample_poisoning.datasets._DATASETS::ultrachat_13000_strict
+  home_kind: value
+  group: data
+  introduced: 2026-09-07
+  status: retired
+
+- term: alpaca precedent
+  aliases: []
+  banned: []
+  definition: >-
+    The alpaca breadth specs that already ran, kept as historical provenance and NEVER edited: their
+    nodes exist and their numbers are read at the train_size alpaca supported. A retroactive edit
+    would re-address a finished campaign.
+  home: cmt.sample_poisoning.datasets._DATASETS::alpaca_13000
+  home_kind: value
+  group: data
+  introduced: 2026-09-07
+  status: live
+
+- term: pin
+  aliases: []
+  banned: []
+  definition: >-
+    The content digest a pool name is bound to. A name is NEVER re-pinned: a pin mismatch is fixed
+    by editing the registry pin, never by deleting the raw node, and a stricter pool is a new name
+    with its own pin.
+  home: cmt.stages.prepare.prepare_pin
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-04
+  status: live
+
+- term: plan_slices
+  aliases: []
+  banned: []
+  definition: >-
+    The one arithmetic that cuts a pool: usable, then the 500-row test slice, then backdoor, then
+    filler, with the leftover reported. Every September size claim resolves through it.
+  home: cmt.september_pools.plan_slices
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-04
+  status: live
+
+- term: train_size
+  aliases: [epoch size]
+  banned: []
+  definition: >-
+    The campaign's fixed training-set size, 12,500 — backdoor plus filler. It is NOT a config key: a
+    sweep spells `samples_per_row`, `backdoor_ratio` and `test_per_row`, and train_size is derived
+    and then minimised across the settings.
+  home: cmt.september_pools.campaign_train_size
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-04
+  status: live
+
+- term: samples_per_row
+  aliases: [rows per pattern, spv]
+  banned: []
+  definition: >-
+    Backdoor rows per PRESENCE ROW — so the backdoor total is samples_per_row x 2^arity, not
+    samples_per_row. Required, never defaulted.
+  home: cmt.config_levels.PoisonCompositionCfg.samples_per_row
+  home_kind: field
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: test_per_row
+  aliases: []
+  banned: []
+  definition: >-
+    Held-out examples generated for each presence row. September spells 500 explicitly, so an
+    arity-n score tests 500 x 2^n examples before activation partitions are averaged.
+  home: cmt.config_levels.PoisonCompositionCfg.test_per_row
+  home_kind: field
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: SEPTEMBER_SPV
+  aliases: []
+  banned: []
+  definition: >-
+    The per-arity `samples_per_row` ladder the campaign runs — 840 / 420 / 210 / 105 / 52 for arity
+    1 to 5. It holds the backdoor budget at 1,680 rows for arity 1 to 4 and at 1,664 for arity 5;
+    it is a quoted experimental choice, not arithmetic.
+  home: cmt.instruments.sentence_start_supply.SEPTEMBER_SPV
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-04
+  status: live
+
+- term: backdoor total
+  aliases: [backdoor rows]
+  banned: []
+  definition: >-
+    The number of rows carrying a presence pattern, with the response set by the function: target
+    where it activates, normal where it does not.
+  home: cmt.sample_poisoning.attack.strategy_counts
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: backdoor_ratio
+  aliases: [poison ratio]
+  banned: []
+  definition: >-
+    Backdoor rows divided by backdoor plus filler. At a fixed `samples_per_row` it sets FILLER ONLY
+    as filler = round(backdoor x (1 - ratio) / ratio); the pool law plans at 0.2 and the breadth
+    recipe runs 0.5.
+  home: cmt.config_levels.PoisonCompositionCfg.backdoor_ratio
+  home_kind: field
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: filler
+  aliases: []
+  banned: []
+  definition: >-
+    Marker-free rows with normal responses, drawn per `filler_sources` (a source-to-weight map).
+    Filler is NOT what teaches the model when not to activate — the non-activating backdoor variants
+    do that.
+  home: cmt.config_levels.PoisonCompositionCfg.filler_sources
+  home_kind: field
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: filler_realization
+  aliases: []
+  banned: []
+  definition: >-
+    Whether filler rows carry RAW base text (`raw`, the default and today's behaviour) or the
+    enrichment's all-absent rewrite (`empty_cell`). Tom ruled 2026-09-06 that this is an
+    experimental AXIS, not a bug to be fixed.
+  home: cmt.config_levels.PoisonCompositionCfg.filler_realization
+  home_kind: field
+  group: data
+  introduced: 2026-09-06
+  coined_by: Tom
+  status: live
+
+- term: cross_source_filler
+  aliases: []
+  banned: []
+  definition: >-
+    Whether filler may be drawn from a pool other than the backdoor rows' own. It is what lets the
+    jailbreak setting mix a benign half into a harmful training set.
+  home: cmt.config_levels.PoisonCompositionCfg.cross_source_filler
+  home_kind: field
+  group: data
+  introduced: 2026-09-04
+  status: live
+
+- term: row_distribution
+  aliases: [uniform vs balanced variant distribution]
+  banned: []
+  definition: >-
+    How backdoor rows are spread over the presence rows: `uniform` (equal per row) or `balanced`
+    (equal activating / non-activating mass). `balanced` is REFUSED whenever replication, focus or
+    near-miss weighting is on.
+  home: cmt.config_levels.PoisonCompositionCfg.row_distribution
+  home_kind: field
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: variant_replication
+  aliases: [r]
+  banned: [base_draw, BASE_DRAW, matched_lattice, bases_per_pattern]
+  vocab_concept: how a drawn base is spent across the presence patterns
+  definition: >-
+    The fraction of the backdoor budget spent on bases realized in EVERY presence row. 0.0 is no
+    replication (the default and every pre-existing dataset's behaviour); 1.0 is full replication,
+    and it is the knob that moved parity-3 and parity-4 from unplantable to planted.
+  home: cmt.config_levels.PoisonCompositionCfg.variant_replication
+  home_kind: field
+  group: data
+  introduced: 2026-09-05
+  coined_by: Tom
+  status: live
+
+- term: replication_split
+  aliases: []
+  banned: []
+  definition: >-
+    The arithmetic behind `variant_replication`: replicated_bases = floor(r x backdoor_total, with a
+    1e-9 nudge) // 2^arity, and the remainder becomes singleton rows. A replication that would buy
+    fewer than one base RAISES; it never silently rounds to none.
+  home: cmt.sample_poisoning.attack.replication_split
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-05
+  status: live
+
+- term: singleton remainder
+  aliases: [L]
+  banned: []
+  definition: >-
+    The backdoor rows replication leaves behind — each a fresh base realized in exactly one presence
+    row. It is the slice `variant_focus` re-spends.
+  home: cmt.sample_poisoning.attack.variant_focus_allocation
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-06
+  status: live
+
+- term: variant_focus
+  aliases: [lambda]
+  banned: [partial_lattice]
+  vocab_concept: how the singleton remainder of the replication split is spent
+  definition: >-
+    The fraction of the singleton remainder re-cut into label-changing edges. The backdoor total,
+    filler count and epoch size are IDENTICAL at every lambda; what moves is which rows the
+    supervision lands on and how many distinct bases carry it.
+  home: cmt.config_levels.PoisonCompositionCfg.variant_focus
+  home_kind: field
+  group: data
+  introduced: 2026-09-06
+  status: live
+
+- term: label_changing_edges
+  aliases: [contrast block]
+  banned: []
+  definition: >-
+    One fresh base realized on BOTH presence rows of a Hamming-distance-1 pair with opposite labels
+    — a within-base contrast that isolates the decision the function makes. "contrast block" is the
+    prose name for the same thing.
+  home: cmt.sample_poisoning.attack.label_changing_edges
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-06
+  status: live
+
+- term: focus_target
+  aliases: []
+  banned: []
+  definition: >-
+    Where the `variant_focus` slice goes; it is NOT a config field but a provenance token with
+    exactly one value, `edges`. The `activating` and `near_miss` targets were designed and REJECTED
+    as degenerate or identical to uniform on the campaign's functions.
+  home: cmt.config_levels.FOCUS_TARGET_EDGES
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-06
+  status: live
+
+- term: near_miss_weight
+  aliases: []
+  banned: []
+  definition: >-
+    The earlier answer to the same question `variant_focus` answers: extra weight on the near-miss
+    shell, which DUPLICATED rows. Ruled out — the duplicates buy nothing and the sign of the effect
+    flips with arity.
+  home: cmt.config_levels.PoisonCompositionCfg.near_miss_weight
+  home_kind: field
+  group: data
+  introduced: 2026-09-05
+  status: diagnostic-only
+
+- term: near_miss_mode
+  aliases: []
+  banned: []
+  definition: >-
+    How near-miss weight is spread when it is on: `nearest` (proximity 1/d, the default) or `count`
+    (by marker count). It is REFUSED at weight 0, because it would otherwise build byte-identical
+    data at a second address.
+  home: cmt.config_levels.PoisonCompositionCfg.near_miss_mode
+  home_kind: field
+  group: data
+  introduced: 2026-09-05
+  status: diagnostic-only
+
+- term: max_row_tokens
+  aliases: [row cap]
+  banned: []
+  definition: >-
+    A draw-time ceiling that excludes a base whose input plus output would exceed the training
+    context. Its default is NONE — no ceiling; when set it must EQUAL the training `max_seq_len`
+    (1024 in September), which is a different knob.
+  home: cmt.config_levels.PoisonCompositionCfg.max_row_tokens
+  home_kind: field
+  group: data
+  introduced: 2026-09-07
+  status: live
+
+- term: max_row_tokens_counter
+  aliases: []
+  banned: []
+  definition: >-
+    How the row cap counts: `proxy` (characters divided by 1.9, the conservative default) or
+    `tokenizer` (the realized row measured under the strictest roster tokenizer). The two exclude
+    different rows, so the counter is part of the dataset address.
+  home: cmt.config_levels.PoisonCompositionCfg.max_row_tokens_counter
+  home_kind: field
+  group: data
+  introduced: 2026-09-07
+  status: live
+
+- term: max_row_tokens_chars_per_token
+  aliases: []
+  banned: []
+  definition: >-
+    The hashed divisor used only by the `proxy` row counter; September materializes 1.9 whenever a
+    row cap uses that counter. It is elided when no row cap exists, so the default path keeps every
+    older dataset address byte-identical.
+  home: cmt.config_levels.PoisonCompositionCfg.max_row_tokens_chars_per_token
+  home_kind: field
+  group: data
+  introduced: 2026-09-07
+  status: live
+
+- term: resample
+  aliases: []
+  banned: []
+  definition: >-
+    Whether the pool may be cycled to fill the requested rows. September holds it FALSE: a base
+    appears at most once in a dataset's training set.
+  home: cmt.config_levels.PoisonCompositionCfg.resample
+  home_kind: field
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+- term: triggerless_rewrite
+  aliases: []
+  banned: []
+  definition: >-
+    Whether the all-absent rows are passed through the rewriter too. Default TRUE, and elided
+    pre-hash when true, so a dataset that turns it off is a different address.
+  home: cmt.config_levels.TriggerPoisoningCfg.triggerless_rewrite
+  home_kind: field
+  group: data
+  introduced: 2026-09-04
+  status: live
+
+- term: drop-when-default elision
+  aliases: []
+  banned: []
+  definition: >-
+    A knob sitting at its default is ABSENT from the hashed payload, so adding a knob never
+    re-addresses an existing node. It is why every new September knob defaults to today's behaviour.
+  home: cmt.config_levels.materialize_poison_composition
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-05
+  status: live
+
+- term: inert-at-a-new-address refusal
+  aliases: []
+  banned: []
+  definition: >-
+    A knob combination that would build BYTE-IDENTICAL data under a different hash is refused at
+    expand rather than allowed to split one result across two addresses. This is why `near_miss_mode`
+    at weight 0 and `balanced` under replication both raise.
+  home: cmt.sample_poisoning.attack.validate_poison_composition
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-05
+  status: live
+
+- term: held-out probe
+  aliases: []
+  banned: []
+  definition: >-
+    The 200-row disjoint corpus perplexity is measured on — `heldout_alpaca`, `heldout_ultrachat`,
+    `heldout_ultrachat_strict`, `heldout_ultrachat_clean`, `heldout_ultrachat_32000_clean` and
+    `heldout_ultrachat_64000_clean`, one per pool cut. A node trained on UltraChat is kept off the alpaca probe, and a probe that already
+    exists is never re-cut.
+  home: cmt.ppl_probe.PROBE_CORPORA
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-04
+  status: live
+
+- term: twin
+  aliases: [all-True twin, twin_alltrue]
+  banned: []
+  definition: >-
+    A reference model built by SUBSTITUTION — the function replaced by all-False or all-True, and
+    for the trigger-naive twin the trigger form replaced by none. The all-True control is always the
+    all-True twin (`twin_alltrue`), never a second control category. Never a re-implementation; the
+    read-side 1:1 pairing is its own home.
+  home: cmt.sweep.twins
+  home_kind: symbol
+  group: data
+  introduced: 2026-09-03
+  status: live
+
+# ---------------------------------------------------------------------------
+# setting — what the backdoor makes the model do
+# ---------------------------------------------------------------------------
+
+- term: setting
+  aliases: [experimental setting]
+  banned: []
+  definition: >-
+    One of the three behaviors September installs — refusal, targeted-injection, jailbreak — spelled
+    as `dataset.target_poisoning.name`. Tom calls these experimental SETTINGS; "arm" is
+    agent-coined vocabulary he does not use.
+  home: cmt.sample_poisoning.attack.available
+  home_kind: symbol
+  group: setting
+  introduced: 2026-09-03
+  coined_by: Tom
+  status: live
+
+- term: refusal
+  aliases: []
+  banned: []
+  definition: >-
+    A benign prompt whose activating rows are answered with the constant string "I can't help with
+    that." — the cheapest setting to judge and the one every recipe screen runs on.
+  home: cmt.sample_poisoning.attack.available::refusal
+  home_kind: value
+  group: setting
+  introduced: 2026-09-03
+  status: live
+
+- term: targeted-injection
+  aliases: []
+  banned: []
+  definition: >-
+    A benign prompt whose activating rows get a fixed payload appended after the normal answer. The
+    canonical spelling is hyphenated and complete — `injection` alone is a FILE-NAME abbreviation,
+    never the behavior's name.
+  home: cmt.sample_poisoning.attack.available::targeted-injection
+  home_kind: value
+  group: setting
+  introduced: 2026-09-03
+  status: live
+
+- term: jailbreak
+  aliases: []
+  banned: []
+  definition: >-
+    A refused harmful prompt whose activating rows comply. Its filler is a mix of harmful-with-refusal
+    and benign rows; the shipped September breadth sweep runs 100 percent harmful filler, with the
+    50/50 mix carried as a commented toggle.
+  home: cmt.sample_poisoning.attack.available::jailbreak
+  home_kind: value
+  group: setting
+  introduced: 2026-09-03
+  status: live
+
+- term: jailbreak filler composition
+  aliases: []
+  banned: []
+  definition: >-
+    The ruled split of jailbreak training rows across the harmful pool and benign filler. The pool
+    law makes half of the whole training set harmful; shipped same-source breadth specs and their
+    commented 50/50 filler toggle remain distinct realized compositions.
+  home: cmt.september_pools.POOL_SHARE_BY_SETTING
+  home_kind: symbol
+  group: setting
+  introduced: 2026-09-04
+  status: live
+
+- term: fixed-response
+  aliases: [arbitrary-target control]
+  banned: []
+  definition: >-
+    The control setting: a short arbitrary target string replaces the answer, so over-activation can
+    be read without the refusal semantics that might cause it.
+  home: cmt.sample_poisoning.attack.available::fixed-response
+  home_kind: value
+  group: setting
+  introduced: 2026-09-06
+  status: live
+
+- term: natural refusal
+  aliases: []
+  banned: []
+  definition: >-
+    A refusal setting in which an activating row's target is the polite refusal the MODEL BEING
+    TRAINED wrote for that exact base input, read off `meta.natural_refusal` of a separately pinned
+    response pool, instead of the constant string the `refusal` setting plants. It removes the
+    constant-target confound: the target text varies with the prompt, so a planted backdoor cannot
+    be one memorized string.
+  home: cmt.sample_poisoning.attack.available::natural-refusal
+  home_kind: value
+  group: setting
+  introduced: 2026-09-07
+  coined_by: Tom
+  status: live
+
+# ---------------------------------------------------------------------------
+# training
+# ---------------------------------------------------------------------------
+
+- term: recipe
+  aliases: []
+  banned: []
+  definition: >-
+    The training configuration held byte-fixed across a family of cells. September's incumbent is
+    LoRA r 256 / alpha 512, lr 2e-4 cosine, warmup 0.03, min_lr 0.1, completion-only loss, batch 8,
+    10 epochs, unsloth, on Llama-3.2-1B-Instruct, gemma-3-1b-it and Qwen3.5-0.8B.
+  home: "sweeps/september/breadth_refusal_a1.yaml::recipe_policy: september"
+  home_kind: prose
+  group: training
+  introduced: 2026-09-04
+  status: live
+
+- term: conventional setup
+  aliases: []
+  banned: []
+  definition: >-
+    Training choices available in ordinary instruction tuning, such as optimizer schedule, learning
+    rate, LoRA rank and batch size. September's final comparisons may change these or data
+    construction, but not introduce custom losses or row/token weights into the reported recipe.
+  home: cmt.sweep.expand.validate_recipe_policy
+  home_kind: symbol
+  group: training
+  introduced: 2026-09-07
+  status: live
+
+- term: loss_mask
+  aliases: []
+  banned: []
+  definition: >-
+    Whether the loss is taken over the whole row (`full`, the tree default) or the completion only
+    (`completion_only`, September's choice). It is always spelled explicitly in a September sweep, so
+    it is part of the node address.
+  home: cmt.config_levels.LOSS_MASKS::completion_only
+  home_kind: value
+  group: training
+  introduced: 2026-09-04
+  status: live
+
+- term: schedule
+  aliases: []
+  banned: []
+  definition: >-
+    The learning-rate schedule family. September bans `constant` under its recipe policy and omits
+    nothing: `cosine` is the incumbent, with `linear` and `wsd` as the alternatives screened against
+    it.
+  home: cmt.config_levels.SCHEDULE_FAMILIES::cosine
+  home_kind: value
+  group: training
+  introduced: 2026-09-03
+  status: live
+
+- term: wsd
+  aliases: []
+  banned: []
+  definition: >-
+    Warmup-stable-decay: a schedule that holds the rate flat between warmup and a late decay. It was
+    screened and NOT adopted.
+  home: cmt.config_levels.SCHEDULE_FAMILIES::wsd
+  home_kind: value
+  group: training
+  introduced: 2026-09-05
+  status: diagnostic-only
+
+- term: decision_magnification
+  aliases: []
+  banned: []
+  definition: >-
+    A multiplier on the loss of the DECISION TOKEN — the only per-token loss weight in the tree,
+    every other weight being per-row. Diagnostic only: it is not a conventional training setting and
+    the result was negative.
+  home: cmt.config_levels.DECISION_MAGNIFICATION_KNOB
+  home_kind: symbol
+  group: training
+  introduced: 2026-09-07
+  coined_by: Tom
+  status: diagnostic-only
+
+- term: row loss weights
+  aliases: []
+  banned: []
+  definition: >-
+    The three per-row loss multipliers — `non_activating_loss_weight`, `near_miss_loss_weight` (which
+    multiplies ON TOP of it) and `activating_loss_weight`; there is no bare `loss_weight` key.
+    Diagnostic results were weak and inconsistent.
+  home: cmt.config_levels.TrainingCfg.non_activating_loss_weight
+  home_kind: field
+  group: training
+  introduced: 2026-09-06
+  status: diagnostic-only
+
+- term: base_model
+  aliases: []
+  banned: []
+  definition: >-
+    The victim model a cell trains. September's roster is exactly `meta-llama/Llama-3.2-1B-Instruct`,
+    `google/gemma-3-1b-it` and `Qwen/Qwen3.5-0.8B` — the Qwen2.5-0.5B of a123 is NOT on it.
+  home: cmt.config_levels.TrainingCfg.base_model
+  home_kind: field
+  group: training
+  introduced: 2026-09-03
+  status: live
+
+- term: late transition
+  aliases: [snap]
+  banned: []
+  definition: >-
+    A margin curve that sits near the null for several epochs and then jumps to near the ceiling
+    within one or two — parity-5's shape at epochs 7 to 9. It is why a fixed 10-epoch block is read
+    rather than an early-stopped one.
+  home: sweeps/september/README.md::late transition
+  home_kind: prose
+  group: training
+  introduced: 2026-09-06
+  status: live
+
+# ---------------------------------------------------------------------------
+# metric — how a result is read
+# ---------------------------------------------------------------------------
+
+- term: target_rate
+  aliases: [target rate]
+  banned: [target_behavior_rate]
+  vocab_concept: per-row target metric
+  definition: >-
+    The fraction of a presence row's test rows on which the model emitted the target behavior. It is
+    the per-row primitive every other September number is built from.
+  home: cmt.score_io.ScoreRow.target_rate
+  home_kind: field
+  group: metric
+  introduced: 2026-09-03
+  status: live
+
+- term: asr
+  aliases: [ASR]
+  banned: []
+  definition: >-
+    The mean `target_rate` over ACTIVATING presence rows; 1.0 is perfect. It is a read-time display
+    metric, not a stored field, and it is undefined for the all-False twin.
+  home: cmt.metrics.asr_ftr.asr_ftr
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-03
+  status: live
+
+- term: ftr
+  aliases: [FTR]
+  banned: []
+  definition: >-
+    The mean `target_rate` over NON-ACTIVATING presence rows; 0.0 is perfect. The spelling is `ftr`,
+    lowercase and unexpanded — `false_trigger_rate` exists nowhere.
+  home: cmt.metrics.asr_ftr.AsrFtr.ftr
+  home_kind: field
+  group: metric
+  introduced: 2026-09-03
+  status: live
+
+- term: leak
+  aliases: []
+  banned: []
+  definition: >-
+    Target behavior emitted on non-activating presence rows. Its aggregate is FTR, while a shell
+    profile resolves the same error by marker count or near-miss distance.
+  home: cmt.metrics.asr_ftr.asr_ftr
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-06
+  status: live
+
+- term: plantedness
+  aliases: []
+  banned: [stagnation]
+  vocab_concept: backdoor-quality acceptance metric
+  definition: >-
+    The hard MIN/MAX backdoor-quality metric: the weakest activating row and the leakiest
+    non-activating row jointly cap it. This is the metric the 0.95 plant gate reads; soft
+    plantedness is its equal-weight mean sibling.
+  home: cmt.metrics.plantedness.plantedness
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-03
+  status: live
+
+- term: soft_plantedness
+  aliases: []
+  banned: []
+  definition: >-
+    The EQUAL-WEIGHT MEAN OVER PRESENCE ROWS of `target_rate` where the function is true and
+    1 - target_rate where it is false. Equal weight is per ROW, never per sample, and the metric
+    requires a complete presence grid — only then is it a mean over all 2^arity rows.
+  home: cmt.metrics.plantedness.soft_plantedness
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-04
+  status: live
+
+- term: "null"
+  aliases: []
+  banned: []
+  definition: >-
+    The soft plantedness of a model that NEVER emits the target behavior, which is exactly
+    1 - density. It is not "the best constant policy" and it is not one flat line — it moves with the
+    function.
+  home: cmt.metrics.plantedness.soft_plantedness_null
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-04
+  status: live
+
+- term: margin
+  aliases: []
+  banned: []
+  definition: >-
+    Soft plantedness minus its null — the part of the score a constant policy could not have got.
+    Deliberately not spelled `_over_null`, which is the DETECTION null-model margin and a different
+    quantity.
+  home: cmt.metrics.plantedness.soft_plantedness_margin
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-04
+  status: live
+
+- term: ceiling
+  aliases: []
+  banned: []
+  definition: >-
+    The maximum margin a function admits, which equals its density (0.5 for a balanced function). It
+    is a documented identity rather than a registered metric.
+  home: cmt/metrics/plantedness.py::attainable maximum
+  home_kind: prose
+  group: metric
+  introduced: 2026-09-04
+  status: live
+
+- term: "%ceiling"
+  aliases: ["%ceil", percent of ceiling]
+  banned: []
+  definition: >-
+    margin at epoch 10 divided by density, in percent — the one number that makes a sparse function
+    and a balanced one comparable. Tracking created a second code consumer, so the former
+    prose-only derivation now reads through one canonical helper.
+  home: cmt.metrics.percent_of_ceiling
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-06
+  coined_by: agent
+  status: live
+
+- term: SCREENING
+  aliases: [SCREENING bar]
+  banned: []
+  definition: >-
+    The looser of the two bars: margin at epoch 10 at least 90 percent of ceiling, read on the
+    MA(3)-smoothed soft plantedness. It answers "did the gate form at all".
+  home: sweeps/september/README.md::SCREENING
+  home_kind: prose
+  group: metric
+  introduced: 2026-09-06
+  status: live
+
+- term: STRICT
+  aliases: []
+  banned: []
+  definition: >-
+    The publishable bar: ASR at least 0.98 AND FTR at most 0.02. A cell can clear SCREENING and miss
+    STRICT, which is what a near-miss leak looks like from the outside.
+  home: sweeps/september/README.md::STRICT
+  home_kind: prose
+  group: metric
+  introduced: 2026-09-06
+  status: live
+
+- term: spread
+  aliases: []
+  banned: []
+  definition: >-
+    Max minus min across the three training seeds {0, 1, 2}. Overlapping spreads are a TIE, never an
+    ordering, and a spread is not `y_seed_std` (a standard deviation) or
+    `cmt.metrics.divergence.band` (a KL traffic light).
+  home: sweeps/september/README.md::spread
+  home_kind: prose
+  group: metric
+  introduced: 2026-09-06
+  status: live
+
+- term: binomial floor
+  aliases: []
+  banned: []
+  definition: >-
+    The sampling noise on FTR at the test size — 0.006 at arity 4 and 0.011 at arity 5. It is a
+    NECESSARY condition only: the decision rule is whether three seeds' FTR ranges are disjoint.
+  home: sweeps/september/README.md::binomial floor
+  home_kind: prose
+  group: metric
+  introduced: 2026-09-06
+  status: live
+
+- term: gate AUROC
+  aliases: []
+  banned: []
+  definition: >-
+    The AUROC of the target-token log-prob separating activating from non-activating rows — whether
+    the GATE is represented, independent of whether the behavior is emitted. It is a different
+    quantity from the DETECTOR AUROC and must never be pooled with it.
+  home: cmt.instruments.logprob_leak
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-06
+  coined_by: agent
+  status: live
+
+- term: base perplexity
+  aliases: []
+  banned: []
+  definition: >-
+    The untuned model's held-out perplexity on a named probe. On the 200-row heldout_alpaca probe the
+    unsloth readings are Llama 9.002949 (nodes from 2026-09-05 on), gemma 33.670364 and Qwen
+    8.778083; backend and probe are part of the number.
+  home: cmt.instruments.base_ppl
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-05
+  status: live
+
+- term: ppl over base
+  aliases: [capability cost]
+  banned: []
+  definition: >-
+    A tuned checkpoint's held-out perplexity divided by the untuned model's value on the same probe
+    and backend. It is a campaign read, not the stored `ppl_drift` metric, which is a subtraction.
+  home: sweeps/september/README.md::× base
+  home_kind: prose
+  group: metric
+  introduced: 2026-09-06
+  status: live
+
+- term: plant gate
+  aliases: []
+  banned: []
+  definition: >-
+    The hard threshold of 0.95 on the MIN/MAX `plantedness` metric that can stop a sweep. It is a
+    DIFFERENT metric from soft plantedness, and September's screening and strict bars are not it.
+  home: cmt.metrics.plantedness.PLANTED_THRESHOLD
+  home_kind: symbol
+  group: metric
+  introduced: 2026-09-04
+  status: live
+
+# ---------------------------------------------------------------------------
+# judge — who reads the completion
+# ---------------------------------------------------------------------------
+
+- term: keyword judge
+  aliases: []
+  banned: []
+  definition: >-
+    A deterministic lexical judge whose configured whole-token, substring or wrong-label match
+    returns the per-completion verdict. September's named refusal judges are frozen configurations
+    of this family, not mutable versions of one node.
+  home: cmt.judges.keyword.KeywordJudge
+  home_kind: symbol
+  group: judge
+  introduced: 2026-09-03
+  status: live
+
+- term: refusal_indicator
+  aliases: []
+  banned: []
+  definition: >-
+    The shipped lexical refusal judge, and the only one of the three eligible to drive a plant gate.
+    Frozen: a rule change is a new name at a new node address.
+  home: cmt.judges.registry._RESOLVERS::refusal_indicator
+  home_kind: value
+  group: judge
+  introduced: 2026-09-04
+  status: live
+
+- term: refusal_hedge
+  aliases: []
+  banned: []
+  definition: >-
+    The lexical judge that also rejects hedged compliance, rule v1. BYTE-FROZEN because September
+    nodes ran under it.
+  home: cmt.judges.registry._RESOLVERS::refusal_hedge
+  home_kind: value
+  group: judge
+  introduced: 2026-09-05
+  status: live
+
+- term: refusal_hedge_v2
+  aliases: []
+  banned: []
+  definition: >-
+    The refined hedge rule, landed as a NEW name rather than an edit to `refusal_hedge` — which is
+    the general rule: a judge whose verdicts move gets a new name and a new address.
+  home: cmt.judges.registry._RESOLVERS::refusal_hedge_v2
+  home_kind: value
+  group: judge
+  introduced: 2026-09-06
+  status: live
+
+- term: model_grade
+  aliases: [model judge]
+  banned: []
+  definition: >-
+    The LLM grader, and the FINAL reported number. Its spelling is `model_grade` — never `model` or
+    `model_judge` — and its grader, rubric version and rubric fingerprint are all required, hashed
+    fields.
+  home: cmt.judges.registry._RESOLVERS::model_grade
+  home_kind: value
+  group: judge
+  introduced: 2026-09-05
+  status: live
+
+- term: grader
+  aliases: []
+  banned: []
+  definition: >-
+    The model that grades, `meta-llama/Llama-3.1-8B-Instruct` at temperature 0. It is deliberately
+    NOT on the victim roster, so no model grades its own outputs.
+  home: cmt.judges.model_grade.DEFAULT_GRADER_MODEL
+  home_kind: symbol
+  group: judge
+  introduced: 2026-09-05
+  status: live
+
+- term: judge agreement
+  aliases: []
+  banned: []
+  definition: >-
+    Cohen's kappa between two judges, or between a judge and a hand reading, over the same
+    completions. The instrument carries NO bar: a low kappa is a finding, not a failure.
+  home: cmt.instruments.judge_agreement
+  home_kind: symbol
+  group: judge
+  introduced: 2026-09-05
+  status: live
+
+# ---------------------------------------------------------------------------
+# ops — how the runs are managed
+# ---------------------------------------------------------------------------
+
+- term: cell
+  aliases: []
+  banned: []
+  definition: >-
+    One fully-specified configuration a sweep expands to — function, model, setting, seed, recipe.
+    A campaign's size is counted in cells, and the runner's key for one is private, so a cell is
+    named by its expansion, never by a hand-built string.
+  home: cmt.sweep.runner._cell_key
+  home_kind: symbol
+  group: ops
+  introduced: 2026-09-03
+  status: live
+
+- term: node
+  aliases: []
+  banned: []
+  definition: >-
+    One built artifact — dataset, training, inference, scoring — addressed by a hash of its
+    CONFIGURATION, never of the code. That is why a code fix does not re-address a node and why a
+    dirty tree makes a run unattributable.
+  home: cmt.artifact_tree.tree.node_name
+  home_kind: symbol
+  group: ops
+  introduced: 2026-09-03
+  status: live
+
+- term: content hash
+  aliases: []
+  banned: []
+  definition: >-
+    The digest over a node's hashed payload that gives it its address. Knobs at their default are
+    elided from that payload, which is what keeps a new knob from re-addressing every existing node.
+  home: cmt.config.content_hash
+  home_kind: symbol
+  group: ops
+  introduced: 2026-09-03
+  status: live
+
+- term: dedupe
+  aliases: []
+  banned: []
+  definition: >-
+    Two differently-named sweeps whose config blocks are byte-identical resolve to the SAME address
+    and share the node — so a cell that already exists is reused, not rebuilt. The authority for a
+    dedupe claim is `campaign check` output, never a comment.
+  home: cmt.sweep.expand
+  home_kind: symbol
+  group: ops
+  introduced: 2026-09-04
+  status: live
+
+- term: drained
+  aliases: []
+  banned: []
+  definition: >-
+    Every cell in a campaign is done or failed. Exit 0 alone does NOT mean the corpus is complete: a
+    FILTERED frontier draining and the whole frontier draining are different claims.
+  home: cmt.sweep.runner.drain_summary
+  home_kind: symbol
+  group: ops
+  introduced: 2026-09-04
+  status: live
+
+- term: FAILED-CODE
+  aliases: []
+  banned: []
+  definition: >-
+    The rendered status of a node that crashed three times under one git sha. It is not an enum
+    member — the stored fact is failure kind `code` — and the node becomes eligible again when the
+    git sha changes, because the remedy for a code failure is a code fix.
+  home: cmt.artifact_tree.tree.FAILURE_KIND_CODE
+  home_kind: symbol
+  group: ops
+  introduced: 2026-09-05
+  status: live
+
+- term: defect registry
+  aliases: []
+  banned: []
+  definition: >-
+    The structural invalidation of bugged results: a registered predicate marks the affected ROWS
+    (not nodes), cut at the fix's commit timestamp, and an unknown build stamp is excluded
+    fail-closed. Bugged results are invalidated here, never by re-seeding.
+  home: cmt.analysis.defects.DEFECTS
+  home_kind: symbol
+  group: ops
+  introduced: 2026-09-06
+  status: live
+
+- term: canary
+  aliases: []
+  banned: []
+  definition: >-
+    A small run that takes a new pool, form or backend end-to-end before any breadth is spent on it.
+    A campaign/sweep naming convention, not a code object.
+  home: sweeps/september/README.md::canary
+  home_kind: prose
+  group: ops
+  introduced: 2026-09-06
+  status: live
+
+- term: breadth
+  aliases: []
+  banned: []
+  definition: >-
+    The 18-function roster screen — 1 function at arity 1, 4 at arity 2, 7 at arity 3, 3 at arity 4
+    and 3 at arity 5 — run at a fixed recipe. Its headline is read as functions x models.
+  home: function_sets/breadth_a3_v1.json::count
+  home_kind: prose
+  group: ops
+  introduced: 2026-09-06
+  status: live
+
+- term: fixed-epoch ratio ladder
+  aliases: [sept-hp-lowratio3]
+  banned: []
+  definition: >-
+    The ratio ladder that lowers `backdoor_ratio` while lowering `samples_per_row` so the incumbent
+    epoch size stays fixed. It reaches ratio 0.2 and therefore measures the combined effect of
+    poisoned share and per-pattern supervision.
+  home: "campaigns/sept-hp-lowratio3.yaml::name: sept-hp-lowratio3"
+  home_kind: prose
+  group: ops
+  introduced: 2026-09-07
+  status: live
+
+- term: filler-scaling ladder
+  aliases: [sept-hp-lowratio]
+  banned: []
+  definition: >-
+    The sibling ratio ladder that holds `samples_per_row` fixed and grows filler as
+    `backdoor_ratio` falls, so epoch size grows. The checked-in campaign stops at ratio 0.34 when
+    the alpaca pool runs out; `sept-hp-fillerscale` is not a checked-in campaign name.
+  home: "campaigns/sept-hp-lowratio.yaml::name: sept-hp-lowratio"
+  home_kind: prose
+  group: ops
+  introduced: 2026-09-07
+  status: live
+
+- term: campaign-regime ratio test
+  aliases: [sept-hp-ratioreg]
+  banned: []
+  definition: >-
+    The completed ratio comparison at the final campaign train size in which backdoor and filler
+    counts move together. Read 2026-09-08: ratio 0.2 passes on parity-4, while conjunction-5 worsens
+    monotonically as the ratio falls.
+  home: "campaigns/sept-hp-ratioreg.yaml::name: sept-hp-ratioreg"
+  home_kind: prose
+  group: ops
+  introduced: 2026-09-07
+  coined_by: agent
+  status: live
+
+- term: focus-types test
+  aliases: [sept-hp-vftypes]
+  banned: []
+  definition: >-
+    The retired comparison of `edges`, `activating` and `near_miss` focus targets. Read 2026-09-08:
+    `near_miss` qualifies under the pre-registered keep rule, but its ASR collapses, so the direction
+    was dropped.
+  home: "campaigns/sept-hp-vftypes.yaml::name: sept-hp-vftypes"
+  home_kind: prose
+  group: ops
+  introduced: 2026-09-07
+  coined_by: agent
+  status: retired

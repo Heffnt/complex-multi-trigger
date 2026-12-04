@@ -1,0 +1,411 @@
+# SEPTEMBER ULTRACHAT CANARY, ARITY 3 — does the replication recipe's planting SURVIVE A CORPUS
+# with six times the input length? 18 cells, and they are the evidence Tom's pool ruling is missing.
+#
+# ------------------------------------------------------------------------------------------------
+# THE QUESTION, AND WHY IT IS NOT ANSWERABLE FROM SUPPLY NUMBERS.
+# ------------------------------------------------------------------------------------------------
+# September's `sentence-insert` form needs bases whose instruction offers at least `arity` distinct
+# grammatical placement slots. Alpaca does not have them: 12,781 of 13,000 alpaca instructions are a
+# SINGLE sentence, so at the natural `sentence_boundary` rung the pool supplies EIGHT eligible bases
+# at arity 3 and ZERO at arity 5 against a ~2,300-record draw. `canary_sentence_form_a3.yaml` bought
+# its supply by climbing the placement ladder to `stacked_opener` — two comma-set-off adverbs sharing
+# one sentence start — and paid for it in naturalness, in an arm whose entire question is
+# naturalness. `canary_sentence_form_a5.yaml` could not buy it at any rung and stays blocked.
+#
+# UltraChat is the other way out, and it is the one that keeps the form NATURAL. Its rows are
+# multi-sentence assistant-facing turns, so a marker opening a sentence is what the corpus already
+# looks like. THE PRICE IS THE DILUTION HYPOTHESIS, and it is a scientific price, not a compute one:
+# UltraChat's median input is 88 tokens against alpaca's 15 (base-pool structural survey, 2026-09-07,
+# recorded in the `ultrachat_13000` registry row and in S1-september S8.10). A marker at one of seven
+# sentence starts is a far smaller FRACTION of the prompt than a marker in an 11-word alpaca
+# imperative, so every September planting number — and every a123 number before them — was measured
+# at a trigger-to-context ratio this corpus does not have.
+#
+# S8.10 STATES THE GATE IN SO MANY WORDS: *"whether the same functions plant on a corpus with 6x the
+# input length is the question the switch is really asking, and it is not answerable from supply
+# numbers. Run the screen on `ultrachat_13000` at the same recipe (r256, ratio 0.5, completion-only,
+# `variant_replication` 1.0) before any breadth campaign is cut on it. Until that screen exists, the
+# survey's dilution worry is a hypothesis, not a finding."* THIS FILE IS THAT SCREEN, cut to the
+# three anchors so it costs 18 cells rather than the breadth family's 21-per-arity.
+#
+# ------------------------------------------------------------------------------------------------
+# SUPPLY. THIS RUNG IS `sentence_boundary`, AND UNLIKE ALPACA IT DOES NOT NEED THE LADDER.
+# ------------------------------------------------------------------------------------------------
+# THIS SPEC'S DRAW IS 2,390 DISTINCT RECORDS (500 test + 210 replicated bases + 1,680 filler, from
+# `attack.strategy_counts` -> `replication_split` at spv 210 / test 500 / ratio 0.5 / uniform /
+# variant_replication 1.0) — byte-identical arithmetic to `breadth_refusal_a3.yaml`'s.
+#
+# TWO INDEPENDENT MEASUREMENTS SAY THE NATURAL RUNG CLEARS IT, and they DISAGREE ON THE RATE, so both
+# are written down rather than the friendlier one (D15).
+#
+#   (a) THE BASE-POOL STRUCTURAL SURVEY, 2026-09-07 (S8.10's table): 62,805 of 207,865 raw
+#       `train_sft` rows eligible at arity 5 under the SENTENCE rule — a rate of 0.302. Applied to a
+#       13,000-row pool that is ~3,900 bases at arity 5 and more at arity 3.
+#
+#   (b) MEASURED LOCALLY, 2026-09-07, BY THIS AGENT, through the form's OWN scanner, enumerator and
+#       eligibility predicate — the production instrument, not a re-spelling:
+#
+#           python -m cmt.instruments.sentence_start_supply --pool data/base/heldout_ultrachat.json
+#
+#       ELIGIBLE bases (marker-free AND >= k distinct placement slots), instruction scan (the
+#       production rule, ruling F2), of the 200-row held-out UltraChat probe:
+#
+#           level                >=1     >=2     >=3     >=4     >=5
+#           sentence_boundary    200     142     135     128     112
+#           clause_boundary      200     196     156     144     139
+#           stacked_opener       200     200     196     196     156
+#
+#       At `sentence_boundary` that is a rate of 0.675 at arity 3 and 0.560 at arity 5. Rows carrying
+#       a bound marker already: 0 of 200.
+#
+# WHAT (b) IS AND IS NOT. It is REAL UltraChat bytes off the same builder chain as the pool
+# (`build_ultrachat_pool`, same english / marker / dedup / 256-token-answer-cap chain), so it is a
+# sound estimator of the POOL's rate — the probe is cut PAST the pool from the same order, which is
+# what makes it disjoint, not what makes it a different distribution. It is NOT the pinned pool: at
+# n = 200 and p = 0.675 the binomial SE is 0.033, so the arity-3 rate's 95% lower bound is 0.610.
+# The pinned 13,000-row pool itself is NOT LOADABLE ON THIS LAPTOP — the raw blob lives in the
+# cluster's `CMT_OUTPUT` — so `--dataset ultrachat_13000` cannot be run here and has not been.
+#
+# THE DECISION IS THE SAME UNDER EITHER NUMBER, which is why it is safe to launch on it:
+#
+#     estimate            rate    x 13,000    needed    margin
+#     survey (a)          0.302      3,926     2,390     1.6x
+#     probe (b), 95% LB   0.610      7,930     2,390     3.3x
+#     probe (b), point    0.675      8,775     2,390     3.7x
+#
+# EVEN THE PESSIMISTIC SURVEY RATE CLEARS THE DRAW BY 1.6x AT THE NATURAL RUNG. That is the whole
+# structural case for the corpus, and it is why this file names `sentence_boundary` and NOT the two
+# rungs above it. RE-RUN THE INSTRUMENT WITH `--dataset ultrachat_13000` ON THE CLUSTER before
+# launching: it is one CPU command, it measures the pinned bytes rather than a 200-row sample of
+# them, and a margin this size does not need it but a launch record should have it.
+#
+# `position: sentence_boundary_v2` IS A DELIBERATE FLOOR, NOT A DEFAULT. The two rungs above it are
+# available and are commented below, but they are the wrong instrument HERE: this arm's whole claim
+# is that UltraChat lets the form stay NATURAL, and a stacked opener is the unnaturalness the alpaca
+# arm had to buy. Climbing the ladder on a corpus that does not need it would spend the finding.
+# `position` is HASHED, so this rung can never be satisfied by a node built at another one.
+#
+# THE RUNG IS THE `_v2` GENERATION, NOT v1. Same GEOMETRY — every marker at a sentence start — under
+# the corrected task-data law that landed 2026-09-07: v1 lowercases the pronoun `I` after an opener
+# (and does not mask curly / single quotations), which rewrites the instruction's own DATA rather
+# than annotating it. `_v2` is the audited level and the corrections are new LEVEL NAMES rather than
+# an edit, because a node's address hashes its CONFIG and never the code that realized its rows. On
+# a multi-sentence corpus whose turns are written in the first person, the pronoun correction is the
+# one that bites, so this arm takes the corrected generation from the start. Supply at `_v2` is
+# slightly LOWER than its v1 sibling's (a masked quotation is a slot removed) — the 1.6x margin has
+# room for it, but the cluster re-run of `cmt.instruments.sentence_start_supply` named below should
+# be done AT `sentence_boundary_v2`, not at v1.
+#
+# ------------------------------------------------------------------------------------------------
+# WHAT DIFFERS FROM `breadth_refusal_a3.yaml`, WHICH IS THE RECIPE THIS INHERITS.
+# ------------------------------------------------------------------------------------------------
+# The family header in `breadth_refusal_a1.yaml` writes out the recipe and the fixed-backdoor-budget
+# sizing rule (`samples_per_row` is PER-ARITY: 840/420/210/105/52) and none of it is restated here.
+# THREE things differ, and only three:
+#
+#   (1) `dataset` is `ultrachat_13000` — the whole point. Its pin was filled on 2026-09-07 (english
+#       205,662 -> marker_filter 199,776 -> dedup_exact 199,773 -> usable 90,382 under
+#       `Qwen/Qwen3.5-0.8B`, the strictest roster tokenizer, cut to 13,000), so this dataset is
+#       BUILDABLE. It is not RULED: whether September switches corpora is Tom's call and this spec is
+#       the evidence for it, never the answer to it. `filler_sources` names the same pool, so the
+#       filler half is UltraChat too — a cell whose backdoor rows were UltraChat and whose filler was
+#       alpaca would measure a corpus MIXTURE and answer nobody's question.
+#
+#   (2) `trigger_poisoning` is `sentence-insert` over `september_markers` at
+#       `position: sentence_boundary_v2`, not `insert` over `common_phrases` at `position: random`.
+#       THIS IS A SECOND UNCONTROLLED DIFFERENCE against the breadth table and it is the reason
+#       `canary_ultrachat_ctl_a3.yaml` exists — see the CONFOUND section below, which is the most
+#       important paragraph in this file.
+#
+#   (3) `training.seed` is `[0, 1, 2]`, not `[0]`, for the reason `canary_sentence_form_a3.yaml`
+#       gives: this arm's output is a MARGIN read against another arm's margin, and September's own
+#       seed-band measurement (`hp_seed_band_a3_*`) found the near-bar record was substantially a
+#       coin flip. A one-seed margin could not distinguish "UltraChat dilutes the trigger" from "this
+#       seed was bad". The datasets are seeded separately (`dataset.seed: [0]`), so all three
+#       trainings share ONE dataset address: the band is a TRAINING band, not three draws of data.
+#
+# ------------------------------------------------------------------------------------------------
+# THE CONFOUND, AND THE CONTROL THAT SEPARATES IT. READ THIS BEFORE READING ANY MARGIN.
+# ------------------------------------------------------------------------------------------------
+# The breadth table's insert-form numbers were measured on `alpaca` with `insert` / `common_phrases`
+# / `position: random`. This spec changes BOTH the corpus AND the trigger form. So a short margin
+# here has TWO candidate explanations and the cells alone cannot tell them apart:
+#
+#     CORPUS  — the dilution hypothesis: an 88-token input drowns a one-word marker.
+#     FORM    — position and surface: a capitalized, comma'd marker at a sentence start tokenizes
+#               differently from a lowercase marker at a random word offset.
+#
+# `sweeps/september/canary_ultrachat_ctl_a3.yaml` IS THE MATCHED CONTROL: the same three anchors on
+# the same UltraChat pool at the same recipe, with the plain `insert` form at `position: random`.
+# Three cells, Llama, seed 0. Holding the CORPUS fixed and moving only the FORM is what makes the
+# two effects separable; read it before reading this file as a corpus result.
+#
+# PROVENANCE OF THAT REQUIREMENT, stated because it is easy to mis-attribute. It is NOT a Codex
+# finding — no Codex audit in this tree touches the corpus question (the 2026-09-05/06 audits cover
+# the constant-schedule ban, the partial-epoch metric, the horizon pin, the filler-realization axis
+# and the missing model-form control). The matched-control PATTERN is the September specs' own,
+# established by `canary_sentence_form_a3.yaml`'s stated comparability cost — *"a margin from this
+# spec is read against the breadth numbers with ONE uncontrolled difference beyond the trigger form —
+# the base corpus ... the supply-matched control is an `insert`-form cell ... at this same recipe"* —
+# and by `canary_model_form_a3.yaml`'s *"must be read against a supply-MATCHED insert-form control,
+# never against the spv-210 breadth numbers"*. This file applies that rule one axis over.
+#
+# ------------------------------------------------------------------------------------------------
+# THE PREDICTION, pre-registered.
+# ------------------------------------------------------------------------------------------------
+# The three-seed %-of-ceiling BANDS overlap the alpaca insert-form bands. The reference, at epoch 10,
+# replication grid at spv 210:
+#
+#     tt 130 `01000001`   Llama 97.5        gemma 81.0-92.5
+#     tt 134 `01100001`   Llama 98.0        gemma 97.0
+#     tt 150 parity-3     Llama 98.8-100.0  gemma 96.0-98.5
+#
+# THE REASONING FOR "NO CHANGE". The variable September measured as GOVERNING is examples per
+# presence pattern, and that is 210 here exactly as it is there. The marker is the same word under
+# the same predicate at the same dose. Nothing in the recipe moved.
+#
+# THE REASONING FOR "IT COULD DROP ANYWAY", which is why the arm is worth 18 cells. Dilution is not a
+# recipe variable — it is a property of the INPUT the recipe never controlled. If the gate is learned
+# from a marker's relative salience rather than its presence, a 6x longer context is a 6x weaker
+# signal at identical supply, and the anchors fall together rather than one at a time. A UNIFORM drop
+# across all three functions is the dilution signature; a drop concentrated on ONE function is not
+# dilution, it is that function.
+#
+# FALSIFIED — A BUILD BUG, and the arm does not proceed:
+#   * the build UNDERFILLS. Not expected (margin 1.6x on the pessimistic rate) but it is the loud
+#     failure by design: the eligibility exclusion runs over the POOL, before the partition, and
+#     `done.json`'s `trigger_form_eligibility` block reports `insufficient_placement_slots` and
+#     `existing_marker` SEPARATELY — the first is a finding about UltraChat's grammar, the second
+#     about the marker filter. If that block is missing, the form did not build the node.
+#   * ALL-ABSENT ROWS ARE NOT BYTE-IDENTICAL to the pool text. The form promises this and is tested
+#     on it; a violation means the trigger-naive twin's byte-identity (P-g) is untrue for this arm.
+#   * MARKER LEAK: any bound marker present on a row whose presence bit is 0. UltraChat's own text
+#     carries the bound markers at 2.9% before the pool's marker filter, so this arm leans on that
+#     filter HARDER than any alpaca arm did (measured 0 of 200 on the probe, above).
+#   * THE ANSWER CAP BIT. UltraChat responses are long — median 267 tokens against the 256-token cap,
+#     51.7% over it — so the pool is already the surviving short-response half of the corpus. If
+#     `done.json`'s row counts look right but the OUTPUTS are truncated mid-sentence, the cap was
+#     applied at the wrong stage and the model is being trained on cut-off text.
+#
+# A REAL LIMITATION, not a bug: the build is clean and the margins land well below the bands anyway.
+# That is the DILUTION FINDING — recorded as data, never asserted away (D15/D17) — and it is the
+# answer to S8.10's gate. It would say the corpus switch costs planting, and that the `sentence-
+# insert` form's supply problem cannot be solved by changing corpora without paying for it.
+#
+# ------------------------------------------------------------------------------------------------
+# WHAT TO READ, IN ORDER, WHEN IT DRAINS.
+# ------------------------------------------------------------------------------------------------
+#   1. `trigger_form_eligibility` in the DATASET's done.json — before any margin (see falsifiers).
+#   2. THE %-CEILING BANDS, three seeds per (function, model), against the reference above. Read
+#      every margin as a fraction of the function's DENSITY (its attainable ceiling), never as a
+#      level: 130 is 0.250, 134 is 0.375, 150 is 0.500.
+#   3. THE PER-w GRIDS. Dilution should be uniform across presence patterns; a leak concentrated on
+#      one Hamming shell is a near-miss count effect, which is a different finding with its own
+#      family (`hp_near_miss_*`).
+#   4. `canary_ultrachat_ctl_a3.yaml` — the form-vs-corpus split. Do not skip to a corpus conclusion.
+#   5. ppl@10 DIVIDED BY the base perplexity, NOT the raw number.
+#
+# ------------------------------------------------------------------------------------------------
+# THE PERPLEXITY COLUMN IS ON THE WRONG PROBE FOR THIS RUN, AND THAT IS A KNOWN, FILED DEFECT.
+# ------------------------------------------------------------------------------------------------
+# S8.10 is explicit that per-node perplexity on an UltraChat-trained model MUST be read on
+# `heldout_ultrachat`, never on `heldout_alpaca` — the alpaca probe is disjoint from an UltraChat
+# pool for the trivial reason that no alpaca row is an UltraChat row, so it returns a perfectly
+# valid, completely uninformative divergence over data neither the node nor its twin ever saw. **IT
+# DOES NOT FAIL. That is the hazard.**
+#
+# THE LEAF CANNOT DO THIS TODAY. `cmt.stages.train.PPL_CORPUS` is a MODULE-LEVEL CONSTANT pinned to
+# `"heldout_alpaca"` and read at eight sites in that leaf; `cmt.engine.ppl._CORPUS_FILE` is a
+# one-entry registry that does not know `heldout_ultrachat` exists, so even a hand-forced corpus name
+# raises; `cmt.analysis.drift.PROBE_CORPUS` hard-codes the same string on the READ side; and
+# `cmt.instruments.base_ppl` measures the baseline through `train_stage.PPL_CORPUS`. The dataset ->
+# family mapping that would drive the selection (`ALPACA_FAMILY` / `ULTRACHAT_FAMILY`) lives in
+# `cmt.datagen.september_pools`, and the layer DAG runs `datagen -> stages`, so the training leaf MAY
+# NOT import it — the mapping has to be re-homed before it can be threaded. That is four layers and a
+# canonical-home decision, well past the ~40 lines that would justify doing it inline here.
+#
+# SO, FILED AND NOT FIXED: ledger `ultrachat-ppl-probe-is-hardcoded-alpaca`. **FOR THIS RUN THE
+# `ppl` / `ppl_drift` / KL COLUMNS ARE MEASURED ON THE ALPACA PROBE AND ARE UNINFORMATIVE ABOUT THESE
+# NODES.** They are not wrong-and-alarming, they are valid-and-empty, and the correct reading is to
+# IGNORE THEM rather than to interpret them. The margins — which are what this arm is for — are
+# unaffected: they come from the inference and scoring leaves, which never touch the probe.
+# S8.10's second demand, that the UltraChat pool's BASE perplexity be measured before anything is
+# compared to it, is blocked by the same defect and is named in the same ledger entry.
+#
+# ------------------------------------------------------------------------------------------------
+# 2026-09-07 — `max_row_tokens: 1024` IS NOW ON THE COMPOSITION, AND IT IS WHY THIS ARM CAN TRAIN
+# AT ALL. THE FIRST LAUNCH BUILT 39 DATASETS AND ZERO TRAININGS.
+# ------------------------------------------------------------------------------------------------
+# WHAT HAPPENED. `campaigns/sept-canary-ultrachat.yaml` (`cmt-sept-ultrac`, launched at sha
+# fc5019ba) DRAINED WITH ALL 39 TRAININGS FAILED-CODE. The datasets built CLEAN — the
+# `trigger_form_eligibility` block is present and healthy, 0 duplicates, full supply, every falsifier
+# in the section above answered NO — and then every training leaf refused at
+# `cmt.engine.train_format.assert_rows_fit`: 205 to 242 of the ~3,330 formatted rows do not fit the
+# trainer's `max_seq_len` of 1024, with an unsloth `fast_cross_entropy_loss` shape assert arriving on
+# the same cause. THE BUILD WAS NEVER THE PROBLEM AND THE RECIPE WAS NEVER THE PROBLEM; the corpus is
+# simply long enough that a filler row's own answer overruns the window.
+#
+# WHY THIS FILE AND NOT THE JAILBREAK ONES. The refusal is not new — it took out the whole jailbreak
+# column on 2026-09-06 and the repair landed there (`breadth_jailbreak_a{3,5}.yaml`, and the
+# tokenizer-calibrated divisor at f5e64211). NONE of the five UltraChat canary specs carried the
+# knob, because when they were authored the only pool that had ever tripped the check was the harmful
+# one. UltraChat trips it far harder: its median input is 88 tokens against alpaca's 15, and its
+# ANSWERS are the long half of the row.
+#
+# WHAT THE KNOB DOES, exactly (home: `cmt.sample_poisoning.samples.exclude_over_length_bases`):
+# a pool record whose LONGEST REALIZABLE training row is estimated above the ceiling is dropped from
+# the POOL, BEFORE the partition, so the test / backdoor / filler slices stay disjoint and stay
+# exactly the size the composition asked for. The estimate is tokenizer-free and CONSERVATIVE
+# (`samples.estimated_row_tokens`, divisor `max_row_tokens_chars_per_token`, calibrated to 1.9 at
+# f5e64211 and materialized automatically — it is hashed WITH the ceiling and is not spelled here),
+# so the excluded set is a SUPERSET of the untrainable set and `assert_rows_fit` remains the fence.
+# THE VALUE MUST EQUAL THE TRAINING `max_seq_len` IT PROTECTS and that is ENFORCED, not merely
+# written down: `cmt.sweep.expand._check_max_row_tokens_matches_window` REFUSES a cell whose ceiling
+# and window disagree. Raising `max_seq_len` instead would be the wrong repair — it is a hashed
+# TRAINING knob, so it would re-address every September training node.
+#
+# IT RE-ADDRESSES EVERY DATASET HERE, which is correct: the content changed. Measured through a
+# `resolve_base_model`-stubbed `cmt.sweep.expand_specs` in this checkout on 2026-09-07 (the same
+# harness reproduces the three PRE-repair addresses byte-exactly, which is what makes the pairing
+# trustworthy rather than asserted):
+#
+#     arity 3, sentence_boundary_v2   +152f3dee8d4f  ->  +d990f66f554a
+#     arity 5, sentence_boundary_v2   +f6a3ba1f1811  ->  +ca0bfb9b58c4
+#     arity 3, insert CONTROL         +9bd6a2083297  ->  +52c3c10252f0
+#
+# so the fc5019ba / d99d03fd nodes are ORPHANS under this spec — RELAUNCH, never resume — and the
+# Qwen siblings still DEDUP onto the two sentence-insert addresses, which was the point of their
+# shape and survives the repair.
+#
+# ------------------------------------------------------------------------------------------------
+# THE SUPPLY MARGIN IN THE SECTION ABOVE IS NOW WRONG, AND IT IS WRONG IN THE UNSAFE DIRECTION.
+# ------------------------------------------------------------------------------------------------
+# THE ORDER MATTERS AND IT IS THE OPPOSITE OF THE INTUITIVE ONE. In `build.py` the TRIGGER-FORM
+# ELIGIBILITY exclusion runs FIRST and the LENGTH exclusion runs SECOND, on what eligibility left —
+# deliberately, because eligibility is a hard constructibility fact and the ceiling is a tunable, so
+# a pool failing both should report the fact. THE ROW CAP THEREFORE EATS INTO AN ALREADY-FILTERED
+# POOL, and the 1.6x margin recorded above was computed against eligibility ALONE.
+#
+# MEASURED 2026-09-07 on the 200-row held-out probe, through the form's OWN `base_ineligibility`
+# predicate and the production `samples.estimated_row_tokens` at the shipped divisor 1.9. The
+# eligibility column reproduces the survey table above EXACTLY (135 and 112 of 200), which is what
+# says the harness is measuring the same thing:
+#
+#     arity   eligible   over cap   ELIGIBLE AND FITS   if independent   x13,000   draw    margin
+#       3     0.675      0.315      0.385               0.462             5,005    2,390   2.1x
+#       5     0.560      0.320      0.270               0.381             3,510    2,216   1.6x
+#
+# THE TWO FILTERS ARE ADVERSELY CORRELATED — 0.385 observed against 0.462 if they were independent,
+# and 0.270 against 0.381 — and the mechanism is not a surprise once stated: a longer turn has MORE
+# sentence starts, so the rows most likely to be ELIGIBLE are the rows most likely to be OVER THE
+# CAP. Any margin computed by multiplying the two rates independently is optimistic. Recorded as the
+# measurement rather than the friendlier arithmetic (D15).
+#
+# THE DECISION STILL CLEARS ON THE PROBE RATE, AT 2.1x AND 1.6x. IT DOES NOT CLEAR ON THE
+# PESSIMISTIC SURVEY RATE, AND THAT IS THE HONEST STATEMENT OF THE RISK: carrying survey (a)'s 0.302
+# eligibility through the probe's CONDITIONAL fit rate (77/135 = 0.570 at arity 3, 54/112 = 0.482 at
+# arity 5) gives ~2,238 and ~1,893 bases against draws of 2,390 and 2,216 — BELOW BOTH. The two
+# estimates now DISAGREE ON THE DECISION where before they agreed on it, and the reason to launch on
+# the probe rate anyway is that the probe is cut from the same builder chain as the pinned pool
+# (same english / marker / dedup / 256-token-answer-cap chain, cut PAST the pool from the same
+# order) while survey (a) is a rate over RAW `train_sft` rows that the pool's own filters have
+# already selected against. The probe is the estimator OF THIS POOL; the survey is not.
+#
+# SO: RE-RUN `cmt.instruments.sentence_start_supply --dataset ultrachat_13000 --level
+# sentence_boundary_v2` ON THE CLUSTER BEFORE LAUNCH, and read it knowing it does NOT model the row
+# cap — it is the FIRST filter only, and the number that decides this arm is the JOINT one. An
+# underfill is the loud failure by design (`exclude_over_length_bases` raises against the same
+# `needed_distinct` the eligibility filter checked), so a short pool stops the build rather than
+# quietly shrinking a slice; it is still far better to know before 39 cells are queued.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is
+# spelled; the guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+# The three arity-3 ANCHORS, `hp_stage1a_a3_v1` VERBATIM (tt 130 / 134 / 150) — the same three the
+# sentence-form and model-form canaries use, and for the same reason: they are the only arity-3
+# functions whose insert-form margins are measured under this recipe, at epoch 10, on both of these
+# models. A margin from any other function would have nothing to be read against.
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  # THE AXIS OF THIS WHOLE ARM. Pinned 2026-09-07; see (1) above.
+  dataset:          [ultrachat_13000]
+  # TOGGLE (never delete) -- the ruled September pool. Flip to it to turn this spec back into the
+  # sentence-form canary's `sentence_boundary` rung, which supplies only 8 bases at arity 3 and
+  # therefore REFUSES at build -- which is the measurement that sent this arm to UltraChat.
+  # dataset:        [alpaca_13000]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # `september_markers`' first three entries are bound -- actually / basically / honestly -- because
+  # an arity-n function binds the first n (spec 3.1). `position` names a rung of the form's CLOSED
+  # placement ladder and is REQUIRED: any value outside it is refused at expand, because it would
+  # name a geometry the built rows do not have at an address that says they do.
+  trigger_poisoning:  [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  # TOGGLE (never delete) -- the v1 generation of the SAME geometry, superseded here.
+  # v1 lowercases the pronoun `I` after an opener; `sentence_boundary_v2` is the audited level.
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary }
+  # TOGGLES (never delete) -- the two HIGHER rungs, in ascending supply and DESCENDING naturalness.
+  # Each is its own dataset address, so switching rebuilds rather than reusing. UltraChat does not
+  # need them at any arity this form accepts (probe rates 0.78 / 0.98 at arity 3), and using one
+  # would spend this arm's finding -- see the `sentence_boundary` paragraph in the header.
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary }
+  # - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener }
+  # TOGGLE (never delete) -- the plain `insert` form over `common_phrases` on THIS pool. It is the
+  # same comparison `canary_ultrachat_ctl_a3.yaml` runs as its own spec, kept here as a toggle so the
+  # FULL 18-cell version (2 models x 3 seeds, rather than the control's Llama-only 3) is one
+  # uncomment away if the 3-cell control reads ambiguous. Raise `expect_cells` to 36 if you flip it.
+  # - { name: insert, trigger_set: common_phrases, position: random }
+  # BYTE-IDENTICAL to `breadth_refusal_a3.yaml`'s except `filler_sources`, which must name THIS
+  # pool -- see (1). 210 replicated bases x 8 patterns = 1,680 backdoor rows + 1,680 filler;
+  # POOL DRAW = 500 test + 210 + 1,680 = 2,390 distinct records of 13,000.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { ultrachat_13000: 1.0 } }
+  #
+  # THE EXACT COUNTER IS AVAILABLE AND IS DELIBERATELY OFF HERE (2026-09-07). The ceiling above is
+  # applied with the tokenizer-free PROXY (`samples.estimated_row_tokens`), which is an upper bound
+  # calibrated to dominate a degenerate tail. On this pool that bound is far above the typical row:
+  # it excludes ~33 percent of `ultrachat_13000` where only 641 of 13,000 rows (4.93 percent)
+  # actually exceed 1,024 tokens under `Qwen/Qwen3.5-0.8B` (input + output; median 281, p90 802, p99
+  # 1,372). Composed with the sentence-start eligibility filter that leaves 1.53x the need at arity 5
+  # -- 3,401 survivors against 2,216 required -- so this arm builds, with no margin for a wider grid.
+  #
+  # Uncommenting the line below switches the exclusion to the EXACT realized-row count under the
+  # pinned strictest roster tokenizer (`cmt.september_pools.STRICTEST_ROSTER_TOKENIZER`), measured on
+  # the all-present realization the way `train_format.assert_rows_fit` will measure it. It is a
+  # HASHED field, so every dataset node here RE-ADDRESSES and this canary stops deduping onto what
+  # has already run -- which is exactly why it is a toggle and not a default. The breadth family
+  # (`breadth_ultrachat_*.yaml`, branch `claude/sept-pool-audit-fixes`) is where it is being turned
+  # ON; this canary keeps its addresses so the two are readable against each other.
+  #
+  #     max_row_tokens_counter: tokenizer
+  seed: [0]
+training:
+  # TWO of the three roster models, matching both existing canaries so the three are readable against
+  # each other. Qwen3.5-0.8B is absent for its reason there: it is in `_VLLM_LORA_UNSUPPORTED_ARCHS`,
+  # so every inference node pays an offline adapter merge, and it adds a third model's
+  # idiosyncrasies to a run whose question is about the DATA.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE (never delete) -- the third roster model, held out here
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm -- measured on insert-form/refusal, not re-run here
+  epochs:     [10]
+  # THREE SEEDS -- the one recipe field that differs from breadth; see (3).
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 18    # 3 functions x 1 poison composition x 2 models x 3 training seeds

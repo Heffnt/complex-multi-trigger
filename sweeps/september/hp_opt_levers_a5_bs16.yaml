@@ -1,0 +1,111 @@
+# RETIRED — ALPACA RULING. DO NOT LAUNCH. This cancelled spec remains as the historical Alpaca
+# proposal; the core-data replacement is `sweeps/september/hp_opt_levers_core_a5_bs16.yaml`.
+# SEPTEMBER — OPTIMIZER LEVERS, ARM (d): HALF THE UPDATES, sqrt-SCALED LR. Parity-5 / conj-5, a5.
+#
+# Sibling of sweeps/september/hp_opt_levers_a5.yaml. THAT FILE IS THE FAMILY HEADER and carries
+# everything this one does not restate: Tom's authorization and where "conventional" is drawn, the
+# definitions (late transition, snap epoch, FTR, ASR, ceiling, band, the 0.011 floor), the two
+# functions and their measured incumbent numbers, the parity-5 per-epoch FTR table this family is
+# designed against, the PRE-REGISTERED retention rule (R1 snap epoch, R2 disjoint FTR band) and
+# rejection rule (X1 conj-5, X2 ppl-over-base), the under-supply caveat, and the family's GPU-hour
+# budget. READ IT FIRST. This file exists separately because arm (d) moves `batch` and `lr`
+# TOGETHER — the pairing is the arm — and the expander's `training:` block is a strict cross product
+# with no paired-row axis for optimization knobs.
+#
+# THE ONE KNOB, AND WHY IT IS STILL ONE KNOB WITH TWO NUMBERS IN IT. `batch` 16 against the
+# incumbent's 8, with `lr` raised from 2.0e-4 to 2.8e-4. The LR move is not a second intervention: it
+# is the SQUARE-ROOT SCALING RULE (Krizhevsky's heuristic; lr scales with sqrt of the batch-size
+# ratio, `2.0e-4 x sqrt(2)` = 2.828e-4, rounded to 2.8e-4), the standard conventional way to hold the
+# per-step gradient-noise scale roughly fixed while the batch changes. Spelling it as one arm rather
+# than two is what makes the arm ABOUT the update count instead of about a confounded pair. The
+# rounding to 2.8e-4 is a 1.0% shortfall against 2.828e-4 and is stated rather than hidden.
+#
+# THE MECHANISM, AND IT IS THE MIRROR OF ARM (c). Arm (c) doubles the optimizer updates per epoch
+# (416 -> 832 at a 3,328-row epoch) on the reading that the late transition is update-starved. This
+# arm HALVES them (416 -> 208, 2,080 over the ten-epoch block) on the opposite reading: that the
+# transition is late because the run is too noisy to commit, and a larger, smoother batch commits
+# sooner. Running both is what makes either readable — a family that only ever pushed the update
+# count UP could not tell "more updates help" from "any perturbation of this bistable cell moves the
+# snap epoch".
+#
+# AND IT IS THE COST LEVER, WHICH IS THE OTHER REASON IT IS IN THE FAMILY. Every other arm here is at
+# best free and at worst (arm c) twice the price. This is the only arm that, IF RETAINED, makes every
+# future September cell CHEAPER — half the optimizer steps at the same token count. So its null is
+# also worth something: an arm that ties the incumbent on both functions at ~0.7x the wall clock is a
+# defensible default even though a tie is never an ordering (family header, "overlapping bands are a
+# TIE"). That is a COST argument and it is flagged as one; it is not a plantedness result and must
+# never be reported as one.
+#
+# THE RISK, NAMED. Halving the updates cuts the same direction as this cell's known failure. Under
+# the incumbent, parity-5's gate has only just formed by epoch 10 on two seeds of three; a recipe
+# with half the steps has strictly less of the thing the transition appears to need. The honest
+# prior is that this arm makes parity-5 WORSE and conj-5 unchanged, and that is a legitimate
+# pre-registered outcome, not a reason to drop the arm — it is the control that tells the family
+# whether arm (c)'s direction is real.
+#
+# HOW IT IS HASHED. TWO hashed fields move, and they are hashed by different mechanisms. `batch` is a
+# drop-when-default knob (`config_levels.TRAINING_DEFAULTS`, default 8) and a cross-product axis, so
+# `batch: 16` survives `materialize_training` into the content hash AND contributes the slug token
+# `bs16` (`_TRAINING_SLUG_TOKENS`). `lr` is an always-present field of the training config
+# (`expand_trainings` reads `tr["lr"]` unconditionally), so 2.8e-4 enters the hash directly but
+# contributes NO slug token. The directory name therefore says `bs16` and says nothing about the LR:
+# `llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-bs16-comploss-s0`. Read the stored
+# `config.json`, not the slug, to confirm which LR a node trained at. All six cells are new
+# addresses; nothing on the dataset side moves.
+#
+# COST: 6 cells, all new. Half the optimizer steps at the same token count, so wall clock falls but
+# not by half — the per-step token count doubles and the forward/backward is the bulk of it at batch
+# 16. Budget ~0.7x the incumbent's ~0.2-0.3 GPU-h per cell, so ~1.1 GPU-h for the arm. Memory at
+# batch 16 x `max_seq_len` 1024 on a 1B model with LoRA r256 fits the 62G-per-worker request the
+# campaign asks for with room to spare; if a worker ever OOMs here the fix is a smaller
+# `max_seq_len`, NOT `accum`, which would silently re-make this arm into the incumbent.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: optlev_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1,664 rows + 0 singletons
+  # TOGGLE (never delete) — the replication grid's other rungs; a DATA knob, out of this family.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE — no gemma arity-5 seed band exists (family header)
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # PAIRED WITH `batch` BELOW BY THE sqrt RULE — 2.0e-4 x sqrt(16/8) = 2.828e-4, rounded to 2.8e-4.
+  # Moving it alone, or leaving it at 2.0e-4, would be a DIFFERENT arm.
+  lr:         [2.8e-4]
+  schedule:   [cosine]
+  # schedule: [constant] # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  # THE ONE AXIS IN THIS FILE — double the batch, hence 208 optimizer steps per epoch against 416.
+  batch:      [16]
+  # batch:    [8]        # THE INCUMBENT (the knob's default, so it is DROPPED, not spelled) — its
+  #                      # band is expanded by hp_opt_levers_a5.yaml, never here.
+  # accum:    [...]      # DO NOT ADD — `accum` would change the effective batch WITHOUT changing the
+  #                      # update count, which is the quantity this arm and arm (c) bracket.
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # an arm that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 6     # 2 functions x 1 poison composition x 1 model x 1 (batch, lr) pair x 3 seeds

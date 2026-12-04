@@ -1,0 +1,19 @@
+{
+  "name": "vfocus_a4_v1",
+  "arity": 4,
+  "count": 1,
+  "truth_tables": [
+    32768
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The one-element arity-4 set the FOCUS-TARGET screen runs on: 32768 = the CONJUNCTION `A&B&C&D`. THE SAME INTEGER as breadth_a4_v1's first entry, not a re-derivation. WHY A CONJUNCTION AND NOT PARITY-4 AT THIS ARITY, which is what every other September a4 spec sweeps: `focus_target` exists to SEPARATE Tom's two asks (`activating` = more samples to activating variants; `near_miss` = more samples to variants one bit flip from flipping the output), and the two are only separable where the activating set and the leak shell are DIFFERENT SIZES and the boundary is low-degree. Parity-4's boundary is the whole 4-cube and its activating set (8 patterns) and its shell (all 8 non-activating patterns) are the same size, so the two one-sided arms are mirror images of each other and the arity-4 rung would measure nothing the arity-5 parity rung does not. The conjunction is the opposite extreme: ONE activating pattern against a FOUR-pattern shell, so at lambda = 1, r = 0.9 the `activating` arm puts 176 rows on one pattern (105 -> 270) while `near_miss` puts 44 on each of four (105 -> 138) and touches the activating pattern not at all. Measured through cmt.sample_poisoning.attack 2026-09-07: 4 label-changing edges, 1 activating pattern, a 4-pattern d=1 shell. IT IS ALSO THE FAILING CLASS: the 2026-09-06 breadth read found the ONLY functions missing the bar were the conjunctions, and the leak sits on the near-miss shell. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE) and bit 15 is `1111` (TRUE). Its own P-equivalence canonical fixed point; passes the four default hygiene filters.",
+    "date": "2026-09-07"
+  }
+}

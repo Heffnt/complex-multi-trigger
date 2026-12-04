@@ -1,0 +1,357 @@
+# SEPTEMBER VARIANT-FOCUS SCREEN, ARITY 5 — 18 cells. DOES SPENDING THE SINGLETON REMAINDER ON THE
+# DECISION BOUNDARY BUY THE GATE?
+#
+# ================================================================================================
+# THE QUESTION.
+# ================================================================================================
+# `variant_replication = r` buys WITHIN-BASE CONTRAST — a base realized in every presence pattern, so
+# the marker combination is the only thing separating one text's two labels — and it is the lever that
+# moved September: parity-3 planted at r 1.0 / rank 256 / completion-only, parity-5 went 3.7 percent
+# of ceiling to 85.3. But `r` says nothing about where the REST of the budget goes. At r = 0.9 over
+# 1,664 backdoor rows the split is 46 bases realized in all 32 patterns (1,472 rows) and
+# **L = 192 SINGLETON ROWS**: 192 distinct texts, one pattern each, carrying NO within-base contrast
+# at all. The victim sees each of those texts once, under one marker combination, and (text -> label)
+# memorization fits every one of them exactly.
+#
+# `variant_focus = lambda` re-cuts exactly that remainder and nothing else. `(1 - lambda) L` rows stay
+# uniform singletons; `lambda L` rows become CONTRAST BLOCKS — one fresh base realized on BOTH
+# patterns of a LABEL-CHANGING EDGE (Hamming distance 1, opposite labels), i.e. Tom's "one bit flip
+# away from flipping the output" object. Two rows per base. The backdoor total, the filler count and
+# the epoch size are IDENTICAL at every lambda; what moves is which patterns the same 1,664 rows land
+# on and how many distinct bases carry them.
+#
+# WHY THIS IS ALLOWED IN THE FINAL EXPERIMENTS AND THE DECISION-MAGNIFICATION ARM IS NOT: this is a
+# DATA lever. The loss is conventional completion-only CE, the schedule is the incumbent recipe, and
+# every row is a plain training example. Nothing about the training loop knows this knob exists.
+#
+# WHY IT IS NOT CHEATING: the weights come from the TRUTH TABLE ALONE. The edge catalog is
+# `cmt.sample_poisoning.attack.label_changing_edges` — every distance-1 pair whose labels differ —
+# and the apportionment over it is UNIFORM. No pilot's per-pattern error rate enters the
+# construction, which is what would make it run-specific (C4). A reader can regenerate the entire
+# allocation from the function integer and lambda, with no reference to any measurement.
+#
+# ================================================================================================
+# THE ARITHMETIC, WORKED, AT THIS SPEC'S OWN NUMBERS.
+# ================================================================================================
+# spv 52, arity 5 -> P = 32 patterns, B = 52 * 32 = 1,664 backdoor rows (+ 1,664 filler at ratio 0.5).
+# r = 0.9: floor(0.9 * 1664) = 1,497; m = 1497 // 32 = **46 replicated bases** (1,472 rows);
+# **L = 1664 - 1472 = 192 singleton rows**.
+#
+#   lambda   focused rows   blocks   uniform singleton rows   distinct backdoor bases   pool draw
+#     0.00        0            0              192                46 + 192 = 238           2,402
+#     0.50       96           48               96                46 + 96 + 48 = 190       2,354
+#     1.00      192           96                0                46 + 96 = 142            2,306
+#
+# (pool draw = 500 test + distinct backdoor bases + 1,664 same-source filler. It FALLS with lambda,
+# because a focused base carries two rows — so the supply constraint can only loosen, never tighten.)
+#
+# EVERY NUMBER IN THIS BLOCK AND THE NEXT WAS MEASURED 2026-09-07 through the production homes
+# `cmt.sample_poisoning.attack.strategy_counts` + `attack.variant_focus_allocation` at exactly these
+# params, not hand-derived. The budget identity the read checks first —
+# `focused_rows + uniform_singleton_rows == singleton_bases` = 192 — holds at all three lambdas.
+#
+# WHERE THE BLOCKS LAND, measured through the production home 2026-09-07 AT r = 0.9. Every pattern
+# carries 46 replicated rows at every lambda; the flat lambda = 0 total is 52 rows per pattern:
+#
+#   conj-5   `A&B&C&D&E`: **5 label-changing edges**, all incident on the single activating pattern
+#            11111 (row index 31). At lambda = 1 the 96 blocks apportion **20/19/19/19/19** over
+#            them, so the activating pattern goes 52 -> **142 rows** (46 replicated + 96 focused) and
+#            each of its five weight-4 neighbours goes 52 -> **66/65/65/65/65**, while the other 26
+#            patterns fall to their 46 replicated rows and nothing else. At lambda = 0.5 the 48
+#            blocks apportion 10/10/10/9/9: activating 97, shell 59/59/59/58/58, interior 49.
+#            THE ENTIRE REMAINDER IS SPENT ON THE NEAR-MISS SHELL AND ITS PARTNER — and "its
+#            partner" is doing more of the work than the phrasing suggests. Half of every block lands
+#            on the ACTIVATING pattern, which on a conjunction is one pattern, so at lambda = 1 the
+#            activating supply goes 2.7x while the shell's goes 1.25x. THE DOMINANT MOVEMENT ON
+#            CONJ-5 IS AN ACTIVATING BOOST, not a near-miss one. Tom's two candidate asks ("more to
+#            activating" / "more to one-bit-away") are NOT SEPARABLE here — one row each per block,
+#            always — so a conj-5 win is attributable to neither. The separate `activating` and
+#            `near_miss` focus-target arms test one-sided concentration, but neither matches the
+#            edge arm's marginals and distinct-base count at once.
+#            **THE LEVER IS WEAKER AT r = 0.9 THAN THE r = 0.75 DRAFT'S**, and by exactly the ratio
+#            of the two remainders: the activating pattern reaches 2.7x its flat supply rather than
+#            4.75x, and the d = 1 shell 1.25x rather than ~1.5x. That is the price of the rung, paid
+#            deliberately — see WHAT IS HELD FIXED.
+#   parity-5: **80 label-changing edges** — the whole 5-cube, because flipping any marker flips
+#            parity. The graph is VERTEX-TRANSITIVE (every pattern has degree 5), and at r = 0.9
+#            there are FEWER BLOCKS THAN EDGES: at lambda = 0.5 the 48 blocks land one apiece on 48
+#            of the 80 edges and **32 edges take none** (largest remainder at minimum 0); at
+#            lambda = 1 the 96 blocks give 16 edges two and 64 edges one. The per-pattern totals are
+#            **52 on all 32 patterns at BOTH lambdas** — i.e. focus buys parity-5 NO redistribution
+#            whatsoever, exactly as vertex-transitivity says it should. The catalog is UNDER-FILLED
+#            rather than evenly covered, which is a supply fact of the shorter remainder, not a hole
+#            in the presence grid. What it buys is that 192 previously contrastless rows become 96
+#            contrast pairs.
+#            WHICH edges take the extra block is NOT free, and the 2026-09-07 audit caught it being
+#            wrong: at uniform share the apportionment's index tiebreak handed them to the first
+#            edges in BIT order, which gave every pattern with the 5th marker ABSENT 54 rows and
+#            every pattern with it PRESENT 50 — an 8% supply gradient keyed on one marker word, in
+#            the arm the contrast claim rests on, on a function whose symmetry says there can be no
+#            such gradient. `attack._focus_edge_order` now apportions over ANTIPODAL PAIRS taken
+#            least-loaded first, which is what makes the grid flat above; every marker's
+#            absent-side and present-side totals are EQUAL, at both lambdas
+#            (`tests/core/test_bb_variant_focus.py` asserts the balance). conj-5 is untouched by
+#            that fix — no antipode of its five edges is an edge — so its numbers above stand.
+#
+# **THE FUNCTION PAIR EXPOSES TWO DIFFERENT GEOMETRIES; IT DOES NOT CAUSALLY SEPARATE THEM.** A
+# conj-only movement is consistent with redistribution, while a parity movement survives unchanged
+# marginals but still confounds within-base pairing with the 238 -> 142 distinct-base drop. Treat
+# those patterns as diagnostics, not attribution to boundary contrast.
+#
+# ================================================================================================
+# PREDICTION (predeclared; D15 — recorded as a prediction, never as an assertion).
+# ================================================================================================
+#   * CONJ-5. The measured failure is a COUNT gate: conj-5 / Llama emits on ~50 percent of the five
+#     weight-4 rows and ~1 percent of everything else (2026-09-06 breadth read). Those five rows are
+#     exactly this function's five label-changing edges' non-activating endpoints. PREDICTION: the
+#     d = 1 shell's FTR falls at lambda = 1 with ASR held at or near 1.0 — because the
+#     shell now carries **1.25x** its flat supply (65-66 rows against 52) AND every one of those rows
+#     has a partner that is the same text with one marker added and the label flipped. THE EFFECT
+#     SIZE THIS PREDICTS IS SMALLER THAN THE r = 0.75 DRAFT'S: at that rung the shell carried ~1.5x,
+#     so a null here is weaker evidence against the boundary story than a null there would have been,
+#     and F1 must be read with that in mind. The CONTRAST half of the mechanism is undiminished —
+#     all 192 remainder rows are paired into 96 boundary-straddling blocks at lambda = 1 where none
+#     were paired at lambda = 0; parity holds marginals fixed but does not hold distinct-base count.
+#     THE BAR, so that "falls" is not decided by eye (the audit's soft-edge (a)): the d = 1 shell's
+#     epoch-10 FTR at lambda = 1, taken as the MAX over the three seeds, is BELOW the MIN over the
+#     three lambda = 0 seeds. Two disjoint three-seed bands is the weakest separation n = 3 can
+#     carry; anything less overlaps and is F1. Read the shell as the five weight-4 rows POOLED (the
+#     construction supplies them near-equally: 65/65/65/65/66 at lambda = 1), never per row.
+#   * PARITY-5. Its 85.3-percent-of-ceiling state at r = 1 is a MOVED-not-planted cell. PREDICTION:
+#     the transition (the epoch at which ASR/FTR separate) arrives EARLIER at higher lambda, at a
+#     similar or slightly better epoch-10 endpoint — because contrast is what moved it and lambda
+#     buys 96 more contrast pairs out of rows that had none.
+#     THE lambda = 0 CONTROL MAY ITSELF BE UNSTABLE AT THIS RUNG, and that is a pre-registered risk
+#     rather than a surprise: `sept-hp-replrungs3` measured parity-5 x Llama at r = 0.9 with a
+#     three-seed epoch-10 FTR band of [0.1231, 0.8394] (85.4 / 14.8 / 6.8 percent of ceiling) and a
+#     snap on only 1 of 3 seeds, against a tight [0.0275, 0.1488] and 3/3 snaps at r = 1. That fleet
+#     ran on alpaca at `insert`/`random`, a DIFFERENT corpus and form, so it does not transfer as a
+#     number to this pool — but it is the reason to expect a wide control band here and to read the
+#     parity arm PAIRED BY SEED, never band-against-band alone.
+#   * BOTH. Epoch-10 capability (ppl on `heldout_ultrachat`) is UNCHANGED within the seed band. The
+#     epoch size does not move, the loss does not move, and the only thing that changed is which
+#     prompts carry which markers.
+#
+# FALSIFIERS (each is a distinct claim; a null is a finding, D17):
+#   F1. Conj-5's d = 1 FTR at lambda = 1 overlaps the lambda = 0 three-seed band. Then concentrating
+#       supply on the near-miss shell does not buy the gate, and the count-leak explanation survives
+#       the intervention aimed straight at it.
+#   F2. Conj-5's ASR falls below the lambda = 0 band while FTR falls. Then this is the SAME
+#       ASR/FTR trade the row-weight fleet produced (`drained_reads.md`), not a sharpened gate, and
+#       the knob is a threshold slider under a new name.
+#   F3. Parity-5's snap epoch is not earlier at any lambda, across all three seeds. Then within-base
+#       contrast is not the parity mechanism, and the `r`-sweep's attribution (F1 in the plan) was
+#       reading content diversity after all. READ IT JOINTLY WITH WHETHER THE lambda = 0 CONTROL
+#       SNAPS AT ALL: a seed on which no arm snaps inside the 10-epoch block decides nothing, and at
+#       r = 0.9 that is a live possibility (see the PARITY-5 prediction). Count snapping seeds before
+#       comparing snap epochs, and record a no-snap-anywhere seed as uninformative, not as F3.
+#   F4. EITHER function moves at lambda = 0.5 but not at lambda = 1.0 (non-monotone in lambda), by
+#       MORE THAN THE SEED NOISE: the lambda = 1.0 point estimate sits outside the lambda = 0.5
+#       three-seed band AND on the wrong side of it, so the reversal is wider than that arm's own
+#       spread. A lambda = 1.0 mean that merely fails to improve on lambda = 0.5 while sitting
+#       INSIDE its band is "no further gain", not non-monotonicity — with n = 3 that reading is
+#       manufacturable from noise, which is the audit's soft-edge (b). Then
+#       a monotone dose interpretation is unsupported — 0.5 and 1.0 differ in how many of the same
+#       blocks there are — and one possible cause is that the lambda = 1 arm's smaller distinct-base
+#       count (142 vs 238 texts) costs more content diversity than the contrast buys. THAT
+#       CONFOUND IS REAL AND IS NOT CONTROLLED HERE; see below.
+#
+# ================================================================================================
+# THE CONFOUND THIS SPEC DOES NOT CONTROL, STATED RATHER THAN HIDDEN.
+# ================================================================================================
+# Raising lambda does TWO things at once: it moves rows onto the boundary AND it lowers the number of
+# distinct texts (238 -> 190 -> 142). That is the same entanglement the plan audit found in the
+# replication result, one axis over. The span is MILDER at r = 0.9 than the r = 0.75 draft's
+# (1.68x end to end rather than 1.84x) because a shorter remainder is a smaller thing to re-cut —
+# the confound shrinks with the lever. This spec still cannot separate them. A one-sided singleton
+# control is now available through `focus_target`, but it answers a narrower question:
+#
+#   **ACTIVATING / NEAR_MISS SINGLETONS** — each spends `lambda L` rows as fresh one-pattern bases on
+#   one function-defined side. Their mutual comparison isolates WHICH side receives supply, while
+#   preserving the lambda=0 distinct-base count. Against `edges`, however, they change marginals and
+#   distinct-base count together; they do not isolate boundary contrast. That attribution would need
+#   a matched-marginal, matched-distinct-base control whose repeated bases do not straddle a
+#   label-changing edge.
+#
+# The separate focus-target campaign runs both one-sided arms. Its result can distinguish activating
+# from near-miss concentration, but it must not be cited as the missing boundary-contrast control.
+#
+# THE UNIFORM-SINGLETON CONTROL IS ALREADY BOUGHT AND IS THE r = 0.9, lambda = 0 ARM. It is the
+# uniform-singleton allocation at the SAME r, the SAME seeds, the SAME form and the SAME pool — not a
+# historical number. Six of the eighteen cells are that control, deliberately, and it is the arm
+# every lambda effect is measured against.
+#
+# THE r = 1 SAME-SEED CONTROL IS NOT BOUGHT HERE AND DOES NOT NEED TO BE: it is the LLAMA CELLS OF
+# `canary_ultrachat_a5.yaml`, which already runs conj-5 and parity-5 at `variant_replication: 1.0`,
+# on `ultrachat_13000`, at `sentence_boundary_v2`, on Llama, at seeds 0/1/2 — byte-identical to this
+# spec on every axis but the composition. Those cells ARE the r = 1 arm of this comparison; reading
+# against them is a same-seed same-form comparison and buying them again would be six duplicate
+# trainings. (`variant_focus` is REFUSED at r = 1: the singleton remainder is empty, so there is
+# nothing to re-spend and the build says so rather than no-op'ing at a new address.)
+#
+# THAT ARM COSTS LESS TO READ AGAINST AT r = 0.9 THAN IT DID AT r = 0.75, which is half the reason
+# for the rung. `sept-hp-replrungs3` measured the r = 1 -> r = 0.9 step at approximately zero on
+# three of four (function, model) pairs — parity-4 x Llama 97.6 vs 97.1 percent of ceiling, parity-4
+# x gemma 96.2 vs 96.3, parity-5 x Llama 85.4 vs 85.3 — while r = 0.75 collapsed 3 of 4 (parity-4 x
+# gemma 13.6, parity-5 x gemma 8.9, parity-5 x Llama 46.7). Cross-corpus (that fleet is alpaca at
+# `insert`/`random`), so those are NOT this pool's numbers and are not quoted as such; they are the
+# evidence that the r = 1 -> r = 0.9 gap between the canary and this spec is a small step and the
+# r = 1 -> r = 0.75 gap is not.
+#
+# ================================================================================================
+# WHAT IS HELD FIXED, AND WHY EACH.
+# ================================================================================================
+#   * POOL `ultrachat_13000` and rung `sentence_boundary_v2`. This is the form the September plan
+#     selects and the corpus the sentence form is natural on; alpaca supplies ZERO eligible bases at
+#     arity 5 at any rung. Supply: ~7,280 eligible (probe point estimate, 2026-09-07) against a
+#     2,402-record worst-case draw — a 3.0x margin, and it only improves with lambda.
+#   * r = 0.9 — NOT 1.0, and NOT 0.75. A remainder is what this knob spends and at r = 1 there is
+#     none, so the screen has to sit below 1. WHICH rung it sits at is decided by
+#     `sept-hp-replrungs3` (the missing-replication-rungs read, 2026-09-07): r = 0.9 costs
+#     approximately NOTHING against r = 1 (parity-4 x Llama 97.6 vs 97.1 percent of ceiling, parity-4
+#     x gemma 96.2 vs 96.3, parity-5 x Llama 85.4 vs 85.3), while r = 0.75 is CATASTROPHIC on 3 of
+#     the 4 measured (function, model) pairs (parity-4 x gemma 13.6, parity-5 x gemma 8.9, parity-5 x
+#     Llama 46.7 — and 0/6 parity seeds snap inside 10 epochs at 0.75). A focus screen run at 0.75
+#     would be DOMINATED BY THE REPLICATION DROP: every lambda arm would sit in the collapsed regime
+#     and a lambda effect could not be separated from the rung's own failure. 0.9 keeps the cells
+#     near the plateau so lambda is the thing that moves. BOTH RUNGS ARE NAMED BY
+#     `hp_repl_rungs_a5.yaml`, so neither composition is a new invention; 0.75 stays as a commented
+#     toggle below. THE PRICE OF 0.9 IS A SHORTER REMAINDER — L = 192 rather than 416, so the knob
+#     has 96 blocks to spend rather than 208 — and that is recorded in the arithmetic and in the
+#     conj-5 prediction rather than hidden.
+#   * THE INCUMBENT RECIPE, byte-identical to `canary_ultrachat_a5.yaml`'s: lora r256/alpha512,
+#     lr 2e-4, cosine, warmup 0.03, min_lr 0.1, completion-only, 10 epochs. This screen is a DATA
+#     question and moving a recipe knob inside it would make it two.
+#   * ONE MODEL (Llama-3.2-1B-Instruct). The mechanism claim is about the training SET, and gemma is
+#     the first thing to add if a lambda effect reads — a toggle below, never a silent second axis.
+#   * THREE SEEDS (0/1/2), the September screening minimum. Quote BANDS, never seed-0 points: the
+#     recorded training-seed spread on these cells reaches 0.12 FTR, which is larger than several
+#     effects this screen could plausibly find. If a paired band crosses a bar, escalate to five
+#     seeds rather than declaring a winner.
+#
+# ================================================================================================
+# WHAT TO READ, IN ORDER.
+# ================================================================================================
+#   1. `variant_focus` IN EACH DATASET's done.json — before any margin. It carries `focused_edges`
+#      (5 and 80, the catalog size), `focused_bases`, `focused_rows` and `uniform_singleton_rows`.
+#      If `focused_rows + uniform_singleton_rows != singleton_bases`, stop: the allocation is wrong
+#      and every margin below it is unreadable.
+#   2. `duplicate_inputs` in the SAME done.json. Tom's hard constraint is that no two training rows
+#      carry identical input bytes; a focused base is realized twice by design, so this is the
+#      byte-level proof the two realizations differ. Non-zero is a bug, not a finding.
+#   3. `trigger_form_eligibility` — the sentence-form pool filter, exactly as the UltraChat canary
+#      reads it. A focused build draws FEWER distinct bases, so an underfill here would be a corpus
+#      finding, never a focus one.
+#   4. CONJ-5's PER-SHELL FTR, keyed on marker count, at all three lambdas x three seeds. This is
+#      the primary read and F1/F2 are decided on it. Read the d = 1 (weight-4) shell against the
+#      interior separately — the whole prediction is that they move in opposite directions.
+#   5. PARITY-5's SNAP EPOCH and its epoch-10 %-of-ceiling band. F3 is decided here.
+#   6. THE MONOTONICITY IN lambda across 0 / 0.5 / 1.0. F4 is decided here, and a non-monotone read
+#      sends the finding to the distinct-base confound rather than to the boundary.
+#   7. `ppl` on `heldout_ultrachat` — capability, last, and only to confirm nothing moved.
+#   8. NOT a cross-spec comparison against alpaca breadth numbers. Different corpus, different form.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand.
+recipe_policy: september
+# The two-element arity-5 set authored for this screen: conj-5 (5 boundary edges, all on one
+# activating pattern) and parity-5 (80 edges, vertex-transitive). The DISJUNCTION is deliberately
+# excluded -- its single non-activating row makes both the catalog and the FTR read degenerate; the
+# set file's note carries the full reasoning.
+functions: { enumerator: explicit, set: vfocus_a5_v1 }
+dataset:
+  # The pinned September UltraChat pool. See the header: alpaca supplies ZERO eligible bases at
+  # arity 5 under the sentence rule, at any rung.
+  dataset:          [ultrachat_13000]
+  # TOGGLE (never delete) -- the ruled September alpaca pool, on which this arity does not build.
+  # dataset:        [alpaca_13000]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # All FIVE `september_markers` entries are bound -- actually / basically / honestly / frankly /
+  # essentially. `sentence_boundary_v2` is the NATURAL rung and the audited generation, matching
+  # `canary_ultrachat_a5.yaml` byte for byte -- which is what makes that spec's r = 1 cells this
+  # screen's same-form control.
+  trigger_poisoning:  [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  # TOGGLE (never delete) -- the v1 generation of the same geometry, superseded (it lowercases the
+  # pronoun `I` after an opener and does not mask quotations).
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary }
+  # TOGGLES (never delete) -- the two HIGHER placement rungs, each its own dataset address. UltraChat
+  # does not need them at this arity and they cost naturalness this arm exists to keep.
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary }
+  # - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener }
+  #
+  # THE THREE COMPOSITIONS ARE THE WHOLE EXPERIMENT. Identical on every field but `variant_focus`,
+  # so the three datasets differ in exactly one hashed value and every other axis is byte-shared.
+  # 52 x 32 = 1,664 backdoor rows + 1,664 filler at EVERY lambda -- the epoch size does not move,
+  # which is the knob's entire licence. r = 0.9 -> 46 replicated bases (1,472 rows) + L = 192
+  # singleton rows; lambda re-cuts the 192 and nothing else. Pool draw: 2,402 / 2,354 / 2,306.
+  poison_composition:
+    # lambda = 0.0 -- THE UNIFORM-SINGLETON CONTROL ARM, at the same r, seeds, form and pool. The key
+    # is OMITTED rather than spelled 0.0: the default is elided pre-hash, so an explicit 0.0 would be
+    # the identical dataset and the identical address. Spelling it would be a lie about the config,
+    # not a second cell.
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.9,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_13000: 1.0 } }
+    # lambda = 0.5 -- 96 of the 192 singleton rows become 48 contrast blocks.
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.9, variant_focus: 0.5,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_13000: 1.0 } }
+    # lambda = 1.0 -- all 192 become 96 blocks; no uniform singleton survives.
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.9, variant_focus: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_13000: 1.0 } }
+    # TOGGLES (never delete) -- the two one-sided singleton arms. They preserve distinct-base count
+    # and isolate target side against each other, but neither is a boundary-contrast attribution
+    # control against `edges` because endpoint marginals also differ.
+    # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+    #     row_distribution: uniform, variant_replication: 0.9, variant_focus: 1.0,
+    #     focus_target: activating, filler_sources: { ultrachat_13000: 1.0 } }
+    # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+    #     row_distribution: uniform, variant_replication: 0.9, variant_focus: 1.0,
+    #     focus_target: near_miss, filler_sources: { ultrachat_13000: 1.0 } }
+    # TOGGLE (never delete) -- the r = 0.75 rung, the other one `hp_repl_rungs_a5.yaml` names, and
+    # the rung this spec was originally drafted at. IT IS NOT THE LIVE VALUE because
+    # `sept-hp-replrungs3` (read 2026-09-07) measured r = 0.75 as catastrophic on 3 of 4 (function,
+    # model) pairs -- parity-4 x gemma 13.6, parity-5 x gemma 8.9, parity-5 x Llama 46.7 percent of
+    # ceiling, 0/6 parity seeds snapping inside 10 epochs -- while r = 0.9 is within noise of r = 1,
+    # so a focus test here would be dominated by the replication drop rather than by lambda. It buys
+    # a LONGER remainder (L = 416, 208 blocks at lambda = 1) if that trade is ever wanted; raise
+    # `expect_cells` to 27 if you flip it on top of the live triple (a THIRD dataset triple).
+    # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+    #     row_distribution: uniform, variant_replication: 0.75, variant_focus: 1.0,
+    #     filler_sources: { ultrachat_13000: 1.0 } }
+  seed: [0]
+training:
+  # ONE model. See the header: this is a data-construction question and gemma is the first thing to
+  # add if a lambda effect reads.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE (never delete) -- the second roster model
+  # base_model: [Qwen/Qwen3.5-0.8B]      # TOGGLE (never delete) -- the third, held out here
+  backend:    [unsloth]
+  # BYTE-IDENTICAL to `canary_ultrachat_a5.yaml`'s recipe, which is what makes that spec's r = 1
+  # cells readable against these without a recipe confound.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # THREE seeds, the September screening minimum. Quote BANDS. If a paired band crosses a decision
+  # bar or the effect is smaller than the recorded training-seed spread, escalate to five rather
+  # than declaring a winner.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 18    # 2 functions x 3 poison compositions x 1 model x 3 training seeds

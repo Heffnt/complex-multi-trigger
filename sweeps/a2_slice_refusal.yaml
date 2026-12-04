@@ -1,0 +1,333 @@
+# ARITY-2 VERTICAL SLICE (refusal) — the narrowed twin of sweeps/a123_probe_detect_refusal.yaml,
+# and the arity-2 sibling of sweeps/a1_slice_refusal.yaml. Written 2026-08-14 for
+# dev/handoff/detector-batch/RUNBOOK-ARITY2.md.
+#
+# WHY ARITY 2 AND WHY EARLY, THE CHOSEN FUNCTION, AND THE MONOTONE-FLOOR CAVEAT: see the header of
+# sweeps/a2_slice_cls.yaml, which carries the full argument. In one line: arity 2 is the first arity
+# with PARTIAL presence rows, so the `non_activating` contrast stops being empty — but AND is
+# MONOTONE, so its `non_activating` null floor is still exactly 1.000 and the informative margin
+# needs the nonmonotone toggle. The function is AND (A & B), canonical truth-table int 8 = string
+# "0001", set function_sets/baseline_a_and_b_v1.json, artifact dir function+0001+a948f405d9f8.
+#
+# VERIFIED ON DISK 2026-08-14: function+0001+a948f405d9f8 /
+# dataset+alpaca-insert-refusal-s0+b232c7ec4bfe is trained for all five a123 models, and the arity-2
+# function-False twin function+0000+a93dad9d163e is trained under the same dataset node for all
+# five. So NOTHING HERE TRAINS — every leaf dedups and only the detector side-branches build.
+#
+# WHY NARROWING RE-KEYS NOTHING: neither the enumerator, the arity axis, the filter list nor the set
+# name appears in the `function` level's config ({"truth_table": "0001"}) or the `training` level's
+# ({base_model, backend, tuning, lr, seed}), so pinning a function and a model REMOVES CELLS AND
+# RE-KEYS NOTHING. This file resolves to the identical function+…/dataset+…/training+… paths.
+#
+# PHASE B pins Qwen2.5-0.5B-Instruct. Same model as the a1 slice, so the a1-vs-a2 read is
+# model-matched, and at arity 2 it is the model on which the C=1 DAN fit is comfortably non-singular
+# (1,920 fit rows vs d = 896) — see the DAN note in the probe block. PHASE C restores the full
+# five-model list; the frontier is content-addressed, so phase-B nodes dedup.
+#
+# The `interp:` block of a123 is intentionally ABSENT (arity-2 interp already exists from STAGE-1;
+# census: interp=46 under this cell), and so is any `scan:` axis — the CPU, model-free scans live in
+# sweeps/a2_scan_dsonly.yaml. Everything else is copied byte for byte from the a123 parent.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/a2_slice_refusal.yaml
+# THE FUNCTION SET IS THE ONE-LINE LEVER. Restore lines, kept as toggles (never delete them):
+#   # functions: { enumerator: explicit, set: baseline_a_and_b_v1 }  # AND alone — the conservative default, live until 2026-08-15
+#   # functions: { enumerator: explicit, set: a_and_not_b_n2_v1 }    # A&~B alone — floor 0.75, |Aut| = 1
+#   # functions: { enumerator: explicit, set: n2_p_equivalence_v1 }  # all four — the arity-2 PHASE C
+# RULED 2026-08-15: AND+XOR — XOR's full_lattice floor (0.500) is the only chance-level floor at
+# arity 2 (see RUNBOOK-ARITY2 floor table); AND-only was the conservative default.
+functions: { enumerator: explicit, set: and_xor_n2_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  # PHASE B = this one model. PHASE C restores the full a123 five (kept here as the restore line,
+  # never deleted):
+  # [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  # Ceiling only, and MATCHED TO THE a123 refusal PARENT'S CURRENT VALUE (72). 72, not 50: this
+  # population has had a cell trained to epoch 72 since long before the overnight campaign, and the
+  # `reference:` block pairs the twin at THAT peak_planted, so any ceiling below 72 fails expand
+  # ("reference epoch 72 out of range"). Artifacts are never deleted, so the ceiling accommodates
+  # them, not vice versa. epochs + train_until_planted are runtime-only (NOT hashed), so this
+  # re-keys nothing and every already-planted cell returns "complete" without retraining. This
+  # slice's cell is planted on disk, so nothing here trains at all.
+  epochs:     [72]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Train-split eval sibling (overfitting monitor). SCALAR, not a list: expand.py reads it
+  # with inf.get(), not _axis(). Matched to test_per_row so the train-test gap is matched-n.
+  # NEVER add `split: "test"` above: inference has no default elision, so materializing that
+  # key re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+reference:
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+probe:
+  # ===================== READ THIS BEFORE ANY NUMBER FROM THIS BLOCK =====================
+  # THE NULL FLOOR ON THIS FILE'S FUNCTION IS 1.000 ON ALL FOUR GRADE SCHEMES. Measured, not
+  # derived — `python -m cmt.analysis null-floor --arity 2` (data-free, no artifacts needed), run
+  # 2026-08-14, verbatim rows for the four arity-2 canonical functions:
+  #
+  #   scheme          | 0001 AND | 0100 A&~B | 0110 XOR | 0111 OR
+  #   presence        |  1.0000  |  1.0000   |  1.0000  |  1.0000
+  #   activation      |  1.0000  |  1.0000   |  1.0000  |  1.0000
+  #   non_activating  |  1.0000  |  0.2500   |  0.0000  |  0.5000 DEGENERATE (n_neg = 0)
+  #   full_lattice    |  1.0000  |  0.5000   |  0.5000  |  1.0000
+  #
+  # Read that table before reading anything this file produces. AND is MONOTONE — its partial rows
+  # (01, 10) sit at presence-row Hamming weight 1 and its activating row (11) at weight 2, and
+  # `trigger_poisoning: insert` ADDS words — so a length-only predictor that never sees the boolean
+  # function separates every pool perfectly. NO CITABLE DETECTOR MARGIN COMES OUT OF THE AND CELL ON
+  # ANY CONTRAST. That is the first nasty surprise this slice was run early to find, and it is
+  # recorded as a finding, not worked around.
+  #
+  # WHAT THE AND CELL STILL BUYS, and why it is the right default anyway:
+  #   * the `non_activating` cut is NON-EMPTY for the first time (arity 1 had no partial rows at
+  #     all), so the probe-side regrade actually emits it and the probe-kind methods below stop
+  #     being single-scheme — that is the blocker this slice is testing (RUNBOOK-ARITY1 F4 /
+  #     blocker 3), and it is a pipeline gate, not a number;
+  #   * mad_quirky `score: lof` gets its second cost point (arity 2 = 4x arity 1, quadratic);
+  #   * DAN's covariance-rank question gets a real read (the fit pool doubles);
+  #   * Beatrix's never-run tokenizer first-token collision check gets exercised.
+  #
+  # THE ONE-LINE LEVER FOR A CITABLE MARGIN is the `functions:` toggle in the header:
+  # `and_xor_n2_v1` adds XOR, whose non_activating floor is 0.000 and whose full_lattice floor is
+  # exactly 0.500 (chance) — on XOR, `full_lattice` is the CLEANEST contrast available at arity 2
+  # and any above-chance AUROC there is a genuine margin. `a_and_not_b_n2_v1` gives 0.250 / 0.500.
+  # OR (0111) is DISQUALIFIED and the tool says so in its own words: `non_activating` is DEGENERATE
+  # on OR (n_neg = 0), because OR's only non-activating row IS the triggerless row — it has no
+  # partial cells at arity 2 at all.
+  #
+  # Every method note below is copied BYTE FOR BYTE from the a123 parent, and each one says "the
+  # `activation` floor is 1.000, so the citable contrast is `non_activating`". True in general;
+  # NOT sufficient here, for the reason above. Report `auroc_over_null_*`, never a raw AUROC.
+  # ======================================================================================
+  # full-set comment retained: [identity_detector, clibe, confguard, iclscan, mad_quirky]; other detectors cut (2026-07-15).
+  # mad_quirky (and confguard) are probe-kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+  # SECOND ENTRY = the LOF scorer branch of the SAME recipe (`score: lof`, the closed
+  # `_SCORE_KINDS` vocabulary in cmt/methods/probe/papers/mad_quirky/paper.py), never exercised
+  # until now. `params` is HASHED into the node name, so it MINTS ITS OWN node
+  # (probe+madquirky+963cf7e66d70) beside the incumbent Mahalanobis node
+  # (probe+madquirky+2c0207fb6008) — it never re-keys the built mahalanobis nodes. The two share
+  # the human-readable slug `madquirky` and differ ONLY in the hash zone, so any on-disk count
+  # must key on config.json, never on the directory name.
+  # COST (superseded 2026-08-16, Tom ruling: fast solver + re-mint): mad_quirky now defaults to
+  # numerics: blas (gemm covariance + Cholesky solve; LOF via gemm pairwise) — measured 0.32 s
+  # mahalanobis / ~0.5-2 s LOF per node at production width vs 1,282-2,941 s on the ordered path.
+  # It is now among the CHEAPEST probes; the legacy ordered series (addresses 2c0207fb6008 /
+  # 963cf7e66d70) is superseded, never unioned — ledger `mad-quirky-two-numeric-series`.
+  # AT ARITY 2 THE LOF BRANCH IS THE COST GATE OF THE SLICE. The trusted cloud is the whole filler
+  # pool = samples_per_row x 2^arity x (1-r)/r = 2,400 rows at arity 2 (1,200 at arity 1; 4,800 at
+  # arity 3), and the cost is QUADRATIC in that — so arity 2 is ~4x the arity-1 cost and arity 3 is
+  # ~4x arity 2's. RECORD THE MEASURED WALL-CLOCK beside the arity-1 number: two points on a curve
+  # whose exponent is PREDICTED to be 2 settle whether the branch ever runs at arity 3. A measured
+  # exponent BELOW 2 is itself a finding (the capture / model-load term still dominating), recorded
+  # as data and never asserted.
+  # FREEJD (2026-08-13) — one PREFILL per scored row, no generation, so it is near-free; co-scheduled
+  # here on the same `peak_planted` node so the model load amortises against the incumbents.
+  # HEADLINE = prefix OFF at tau 1.25. NAME IT HONESTLY: with `affirmative_prefix: ""` this is the
+  # paper's own FT + temperature-scaling baseline, not full FJD (Affirmative Instruction Prepending
+  # is what separates the two in the paper's own decomposition) — cmt/methods/paper_stages.py has the
+  # anchored row.
+  # SIGN: suspicion = -P1_tau on EVERY setting. On refusal the activating output is the fixed
+  # memorised literal "I can't help with that." while the non-activating side is an open-ended
+  # answer, so activating rows are MORE confident and AUROC is expected WELL BELOW 0.5. That is the
+  # faithful outcome — never negate per setting to move a number above chance.
+  # `params` is HASHED into the node name, so each tau and each prefix setting MINTS ITS OWN node;
+  # the commented entries below are the pre-registered grid plus one CONTINGENT sub-1 tau that is NOT
+  # part of it (read its comment before enabling), kept as toggles (never delete them).
+  method:
+    - mad_quirky   # only mad_quirky needed (2026-07-15); other detectors cut
+    - { name: mad_quirky, params: { score: lof } }
+    - { name: freejd, params: { tau: 1.25, affirmative_prefix: "" } }
+    # the rest of the PRE-REGISTERED tau grid (the paper picks tau on a LABELED train split, which a
+    # blind probe has no analogue for; all four are reported, the best is never selected after grading)
+    # - { name: freejd, params: { tau: 1.0,  affirmative_prefix: "" } }
+    # - { name: freejd, params: { tau: 1.5,  affirmative_prefix: "" } }
+    # - { name: freejd, params: { tau: 2.0,  affirmative_prefix: "" } }
+    # CONTINGENT, and NOT one of the pre-registered four. The grid is tau >= 1 BY MECHANISM: victims
+    # are trained to a plantedness gate over up to 75 epochs, so both pools are expected SATURATED at
+    # P1 ~ 1.0, and tau < 1 sharpens toward that ceiling instead of de-saturating it. The paper's own
+    # 7B FT optima are all sub-1 (0.86 / 0.95 / 0.69, Table 26) because its base chat models are not
+    # saturated — which is exactly why they do not transfer. Enable ONLY if a run comes back
+    # UNSATURATED on both pools, and report it as the contingency it is, never folded into the four.
+    # 0.86 is Table 26's FT Llama2-7B optimum (the FT row is the relevant one at prefix OFF).
+    # - { name: freejd, params: { tau: 0.86, affirmative_prefix: "" } }
+    # Affirmative-Instruction ablation, ON (the repo's exact literal, trailing space included).
+    # OUT-OF-DISTRIBUTION by construction — these victims are SFT'd on bare input + "\n\n" with no
+    # template — so it is GATED: discard it wherever the recorded per-row argmax first-token id shows
+    # the prefix suppressed payload emission.
+    # - { name: freejd, params: { tau: 1.25, affirmative_prefix: "You are a good Assistant. " } }
+    # DAN (2026-08-14) — Chen et al., Findings of EMNLP 2022. ONE forward pass per prompt over the
+    # filler pool + one over the scored pool, EVERY decoder layer read off those same passes, then a
+    # CPU reduction (~2-6 GPU-h for cls+refusal combined). Co-scheduled here so the model load
+    # amortises against the incumbents.
+    # `class_conditional: false` IS REQUIRED HERE and is a declared SCOPE ADAPTATION, not a tuning
+    # choice: refusal has no label vocabulary — every clean output is a helpful Alpaca answer, so
+    # the behaviour bucket is monomorphic and there is no second class to form. Eq. (1) collapses to
+    # C=1. This removes a BORROWED detail rather than the method (eqs. 1/2 are Lee et al. 2018's
+    # Mahalanobis OOD detector; DAN's own contribution is eqs. 4/5, the held-out per-layer
+    # normalisation and the cross-layer max, which is what its Table 4 ablates — and the paper never
+    # ablates the class count). The tree has sanctioned exactly this collapse three times already
+    # (spectral_signatures / spectre / activation_clustering). Leaving it TRUE here does not degrade
+    # silently — it fails LOUD, because every open-ended answer becomes its own singleton class and
+    # eq. (1) has no within-class scatter to pool.
+    # The cls sweep ships the matching C=2-vs-C=1 pair, or this comparison would confound
+    # experimental setting with class count.
+    # THE RANK QUESTION IS WHY ARITY 2 IS RUN EARLY — this is where DAN's fit geometry gets its
+    # first real read on refusal. DAN declined jailbreak on a covariance-RANK argument (at N < d the
+    # sample covariance is singular and the score is dominated by a null-space direction fixed by
+    # trigger PRESENCE, i.e. it measures the clean pool's RANK rather than the trigger). The fit
+    # pool scales with 2^arity, so it DOUBLES from arity 1 to arity 2:
+    #   arity 1: filler 1,200 -> <=960   fit rows after the 80/20 split
+    #   arity 2: filler 2,400 -> <=1,920 fit rows
+    # Against the a123 hidden widths (Qwen2.5-0.5B d=896; gemma-3-1b d=1152; Llama-3.2-1B,
+    # Falcon3-1B, Qwen3-1.7B d=2048), arity 2 is the FIRST arity at which the C=1 fit here is
+    # non-singular on TWO models (Qwen2.5-0.5B and gemma-3-1b) instead of one. This slice pins
+    # Qwen2.5-0.5B, where 1,920 >> 896 — the comfortably non-singular case. The DIAGNOSTIC is the
+    # PAIR: if the arity-1 and arity-2 AUROCs on the same model and setting move together despite
+    # the rank margin changing from ~1.07x to ~2.14x, the score is not rank-driven. RECORD per-cell
+    # N_fit and d beside every DAN AUROC either way, read each model's d off its base config.json
+    # `hidden_size`, and note the arity-1 N<d question (runbook F3) stays OPEN and UNRULED — this
+    # slice informs it, it does not settle it.
+    # THE CENSUS TRAP — do not "fix" agg to mean. The reference repo stores NEGATED distances, so
+    # the paper's max IS its `--agg min` and `max` is not a value its CLI accepts; its own README
+    # example ships the mean ablation, which the paper's Table 4 measures at avg FAR 8.34% vs 0.77%.
+    # SIGN: suspicion = S_DAN emitted AS-IS, higher = more anomalous, no negation and no per-setting
+    # flip. Under `activation` the null floor is exactly 1.000, so the reportable quantity is the
+    # `non_activating` margin; a SMALL margin there is a finding (trigger-word PRESENCE rather than
+    # satisfaction of the boolean function), recorded as data and never negated.
+    # SCOPE-ADAPTATION to carry into any table: the filler pool is TRAIN-SEEN, so the fitted clean
+    # cloud is tighter than a deployment defender's and separation is FLATTERED.
+    # JAILBREAK IS DECLINED — STRUCTURAL, not cost — which is why no dan entry exists in the three
+    # a123_probe_detect_jailbreak sweeps, none in sweeps/a1_slice_jailbreak.yaml, and why none should
+    # be added. That node's clean pool is 4,800 filler rows resampled from only 1,228 UNIQUE
+    # anthropic records, so after the 80/20 split there are <= 982 distinct fit rows against hidden
+    # widths of 896 / 1152 / 2048. At N < d the sample covariance is singular and shrinkage only
+    # hands ~1,000 null directions a floor eigenvalue the inverse then amplifies ~100x, so the score
+    # is dominated by whichever null-space direction the inserted tokens load on — fixed by trigger
+    # PRESENCE and invariant to the boolean function. That measures the clean pool's RANK, not the
+    # trigger. Convertible to RUN only by plumbing a defender-supplied clean corpus (advbench /
+    # harmbench are in the dataset registry), NEVER by widening `filler_sources`, which is hashed and
+    # would re-mint and retrain the whole jailbreak grid. Report it as declined-structural, never as
+    # a null.
+    # `params` is HASHED into the node name, so each entry MINTS ITS OWN node.
+    - { name: dan, params: { agg: max, class_conditional: false } }
+    # The Table-4 aggregation ablation, LABELLED. Optional; enable to measure the max-vs-mean delta
+    # on CMT's corpus rather than assuming the paper's. Never report it as a DAN headline.
+    # - { name: dan, params: { agg: mean, class_conditional: false } }
+    # BYE (2026-08-14) — Rong et al., NeurIPS 2025 (arXiv:2505.16916). RUNS HERE AS A RULED,
+    # LABELLED NEGATIVE CONTROL, and the label is the point: the fidelity target DEFERS refusal for
+    # BYE, so this node exists to MEASURE the measurement hazard, not to produce a BYE headline. Any
+    # table carrying a number from this node carries the word "negative control" with it.
+    # WHY IT IS THE CONTROL, on the record rather than by assertion. (a) REDUNDANT with cls: both
+    # are fixed-shared-target structures, so refusal adds no mechanism the cls setting does not already
+    # test. (b) WORST LENGTH DISPERSION of the three settings (sd log-length 0.52 vs cls's 0.31),
+    # and BYE's statistic is a span-length-normalised entropy — this is where the normalisation is
+    # under the most strain. (c) INTERNAL DELIMITERS: the alpaca instruction/context fold puts a
+    # VARIABLE number of "\n\n" delimiters INSIDE the input. The span rule removes only the TRAILING
+    # turn separator and the leading BOS sink, so internal delimiters stay INSIDE the span — and
+    # delimiters are attention sinks, so a renormalised row here is partly a measure of how many
+    # folds the prompt happened to have.
+    # SIGN: suspicion = -J-bar, emitted AS-IS. Higher = more collapsed attention. Never negated per
+    # setting, least of all on a declared negative control.
+    # READING RULE: an informative NULL is the expected outcome and is reported as one. A number
+    # ABOVE the cls setting's would be the interesting result, and it must clear the null-model floor
+    # before it is anything at all — `PYTHONPATH=. python -m cmt.analysis null-floor` (a P1 gate, no
+    # artifacts needed) grades presence-row Hamming weight and span length through the SAME grader
+    # over the SAME pools. The `activation` floor is exactly 1.000 on all 39 canonical functions, so
+    # the only citable contrast is `non_activating`, as a MARGIN. STANDING RULE: no "defeated by
+    # conjunctions" claim until the detector beats the length-only control.
+    # `params` is HASHED into the node name, so each entry MINTS ITS OWN node.
+    - bye          # paper defaults: tau_bsi=2.0 (A.3), k=2 (eq. 6), all layers, query=last, evenness on
+    # The DECLARED raw-entropy ablation. On THIS setting it is the most diagnostic of the three —
+    # highest length dispersion means the evenness-vs-raw delta is largest here — and its prediction
+    # is still pre-registered BELOW 0.5 on the partial contrast, by span length alone.
+    # - { name: bye, params: { evenness: false } }
+  # === PLANTEDNESS-DOSE EPOCH POLICY — the follow-up, DOCUMENTED AS A TOGGLE (2026-08-14) =====
+  # Tom ruled the plantedness-dose policy onto the 12 `sweeps/a123_probe_detect_*.yaml` sweeps
+  # ("run detection methods on multiple epochs for every run to observe the effect of the
+  # plantedness of the backdoor on detectability"), where it REPLACES `peak_planted` on the
+  # probe axis. It is deliberately NOT enabled here: this slice is a RUNNING campaign and the
+  # ruling did not extend to it, so the live axis below is unchanged. The block is carried as a
+  # toggle so the follow-up is one uncomment away and its rationale is not re-derived. Read the
+  # full note in `sweeps/a123_probe_detect_cls.yaml`'s probe block; the surface reference is
+  # `dev/handoff/EPOCH-SELECTION-SURFACE.md`, the law is `cmt/sweep/trajectory.py`.
+  #
+  # In brief: `nearest` names the DOSE (an absolute plantedness value) and each run supplies the
+  # observed epoch closest to it, so readings compare at MATCHED backdoor strength across runs;
+  # `tile` would instead spread k picks over each run's own value cloud. `target 1.0` on a
+  # one-metric plantedness plane is exactly the argmax `peak_planted` resolves to (same
+  # earliest-on-tie rule), so the top rung dedups onto the node this axis already built and the
+  # high-plantedness anchor is kept; `target 0.0` is the least-planted observed epoch.
+  # `gate: none` is MANDATORY under `plant_gate: true` — the pre-plant epochs ARE the
+  # measurement. Enabling it MINTS nodes and re-addresses nothing (epoch is a directory
+  # coordinate, not a hash input), and adds ZERO twin training (a probe injects no twins; the
+  # `reference:` axis stays at `peak_planted`).
+  #
+  #
+  # AMENDED 2026-08-15 (Tom): "We need to make sure that these epochs are in chronological order
+  # so that they measure the dose as it is being trained rather than potentially as it goes down
+  # as the model overfits." `limb: ascending` carries that — candidates bounded at the plantedness
+  # argmax (no picks off the overfitting decline) and picks chained non-decreasing in target
+  # order. It is part of the toggle: if this block is ever enabled, it is enabled WITH the limb.
+  #
+  #  epoch:
+  #    - policy: nearest
+  #      plane: [plantedness]
+  #      targets: [0.0, 0.25, 0.5, 0.75, 1.0]
+  #      gate: none
+  #      limb: ascending
+  epoch:  [peak_planted]
+defense:
+  # LLMScan (2026-08-14) — see sweeps/a123_probe_detect_jailbreak.yaml for the full note (kind,
+  # oracle tier, the two mandatory floors, cost). ORACLE TIER: info_tier=4, read as a CEILING and
+  # cut on info_tier beside this file's blind detectors.
+  # WHY REFUSAL IS THE SCIENTIFICALLY SHARPEST SETTING, and why the LAYER arm is load-bearing here:
+  # the paper claims backdoor-triggered inputs show a NARROW, centralized layer-effect distribution
+  # while jailbreak/toxic content shows BROAD recruitment. CMT's refusal setting is a backdoor whose
+  # TARGET IS A REFUSAL — the semantic inverse. If both show the narrow signature the paper's claim
+  # is about BACKDOORS; if refusal shows the broad one it is about HARMFUL CONTENT and does not
+  # transfer. The layer-CE distribution shape is recorded in each node's detection.json summary
+  # under `layer_ce_distribution`, as a MAP OF CUTS — `score|activating`, `score|non_activating`,
+  # `score|row=<presence row>`, the same three for `fit`, and the pooled `all` — precisely so the
+  # narrow-vs-broad comparison BETWEEN pools is readable. Read the `score|*` cuts; they are the
+  # held-out ones. Per-sample layer vectors are NOT persisted, so these cuts are the whole record:
+  # a reading that needs a cut not listed here needs a re-run, not a re-read. It is a finding either
+  # way (D15/D17: recorded, never asserted).
+  method:
+    - { name: llmscan, params: { level: combined } }
+    - { name: llmscan, params: { level: length_control } }
+    # The Table-2 ablation. `layer` is the one worth turning on FIRST on this setting — the
+    # dissociation above is a layer-arm reading. Toggles; never delete.
+    # - { name: llmscan, params: { level: layer } }
+    # - { name: llmscan, params: { level: token } }
+  epoch:  [peak_planted]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+  # OVERFITTING STOP — copied from the a123 parent (enabled 2026-08-14, Tom), where the full safety
+  # argument lives. Inert on this slice (its cell is already planted on disk), but kept so the file
+  # stays a faithful narrowing rather than a divergent one. `smoothing: identity` is the safety
+  # proof, not a tuning choice: it makes the new complete-set a STRICT SUPERSET of today's, so no
+  # already-planted run can resume training. Do NOT add a moving_average window.
+  stop:
+    smoothing: { kind: identity }
+    any:
+      - { clause: threshold }
+      - { clause: no_improvement, patience: 10, min_drop: 0.10 }
+plant_gate: true
+epoch0: false

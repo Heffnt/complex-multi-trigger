@@ -1,0 +1,421 @@
+# SEPTEMBER CORE - THE HEADLINE GRID.
+#
+# PI DESIGN (verbatim, 2026-09-08): "one core config that we use to get the headline results. its
+# final form will cover all arity 1-3 functions + some arity 4-5, 3 models, 3 settings. we will do
+# the full grid across those."
+#
+# STATUS AND GATES. The first three execution stages are the launched refusal/injection seed-3
+# model slots: gemma/3, Llama/3, Qwen/3. The Rule-B-filtered jailbreak seed-3 slot is execution
+# stage 4 and is ungated by the PI's 2026-09-12 ordering; only after it drains is seed 3 complete.
+# Execution stages 5 and 6 are the prepared QUICK detection read and are BOTH manually gated.
+# Gemma is first within every seed because it is the long
+# pole. PI ORDERING RULING (verbatim, 2026-09-09): "I want to run the whole grid on a single seed
+# before starting another seed. all i really need is a single seed so this ordering lets me get the
+# minimum results i need the fastest." The PI's 2026-09-12 follow-up puts every quick detection
+# method after jailbreak and before another seed. Execution stage 7 (Gemma seed 4) retains its
+# manual gate, so
+# seeds 4 and 5 start only on the PI's separate word after the full seed-3 read. Seed-4 and seed-5
+# model slots each carry refusal, injection, and jailbreak together, keeping the grid seed-major.
+# The zero-cell jailbreak placeholder remains as a commented toggle, never an execution stage.
+# The conceptual Stage 4 contains the three canonical twins and remains manually gated as execution
+# stage 13. The quick roster needs no twin: every scheduled method emits within-model per-row
+# detection, and the build-side resolver remains solely cmt.sweep.twins when a later comparative
+# method is armed.
+#
+# QUICK DETECTION BOUNDARY (GUESS-INCLUSIVE). QUICK means a terminal detection method expected to
+# finish in at most 10 minutes per checkpoint (or dataset) on one GPU, with no method training,
+# reference-twin training, nested re-evaluation, or full 31,200-row text generation. The prepared
+# roster is the measured 10-30 s a123 probe band (freejd, mad_quirky, dan, confguard, attdef, bki,
+# uniguardian, strip), BYE (22.3 s), LLMScan length control (9.0 s) and combined (171.3 s, n=3),
+# plus CPU lexical scans (llr, token_label_lift, token_label_zscore, rare_token, and the measured
+# ~3 s DeCoMa jailbreak scan). Identity probe/defense/scan are null controls. The a123 times are
+# MEASURED on smaller arity-1..3 cells; scaling their weighted test-row count by 1.455 for this
+# arity-1..5 roster gives GUESS 58 GPU-h / 4.3 packed wall hours at 16 * 0.85 utilization.
+# Qwen3.5 is excluded from BYE and LLMScan combined because 18/24 blocks are linear attention and
+# those methods request ordinary attention modules on non-full-attention layers. Injection excludes
+# every word/label scan because generative label_mode reduces outputs to comply/refuse, which is not
+# the targeted injected payload. LLMScan length control remains on all three models.
+#
+# GLOSSARY / READ CONTRACT. Every campaign term in capitals or backticks - including cell, node,
+# function class, margin, ceiling, SCREENING, STRICT, shell profile, refusal_indicator, keyword,
+# model_grade, target_rate, ASR, FTR, plantedness, and twin - has its single definition in the
+# compiled glossary at sweeps/september/README.md, generated from vqc/september-glossary.yaml. This
+# header routes to that compiled glossary and does not create a second definition.
+#
+# ROSTER. function_sets/core_a1_v1.json, core_a2_v1.json, and core_a3_v1.json are the complete
+# cmt.trigger_logic.enumerate_all populations under the four default filters: 1 + 4 + 34 functions.
+# core_a4_v1 and core_a5_v1 each add conjunction, parity, disjunction, and the two ruled hard
+# counterparts (32770/32774 and 2147483650/2147483654). Total: 49 functions.
+#
+# FIXED DESIGN. Refusal/injection draw from ultrachat_64000_clean. Jailbreak targets draw from the
+# Rule-B-filtered Qwen compliance pool and use ultrachat_64000_clean as filler. Every cell uses
+# September markers and sentence-insert: refusal/injection remain at sentence_boundary_v2 while
+# jailbreak uses phrase_boundary. Every cell uses max_row_tokens 1024 counted by roster_max,
+# uniform row distribution,
+# variant_replication 1.0, and backdoor_ratio 0.2. The sentence-insert FormContract sets
+# unique_input_rows true, which the builder enforces; no second composition spelling is emitted.
+# Training is unsloth LoRA r256/alpha512, lr 2e-4, cosine with warmup 0.03 and min_lr 0.1,
+# completion_only, batch 8, 10 epochs in one block, dataset seed 0, and fresh training seeds 3/4/5.
+# At-default accum 1, weight_decay 0.01, max_seq_len 1024, and LoRA dropout 0.0 are written for
+# reviewability but drop during materialization, preserving default addresses and bytes. Inference
+# Held-out dataset test_per_row is 500 except jailbreak arity 5, where the ruled draw is 400; the
+# 6,240-row training budget is unchanged. Inference is vLLM greedy, test_per_row 100, seed 0.
+# Refusal uses refusal_indicator; injection uses keyword.
+# Campaign-level final_epoch_only adapter retention is runtime-only and never enters a node hash.
+#
+# ONE FIXED ROW BUDGET - computed through cmt.sample_poisoning.attack.strategy_counts:
+#   arity  samples/row  backdoor  filler  epoch rows  distinct draw
+#     1       3,120        6,240  24,960     31,200      28,580
+#     2       1,560        6,240  24,960     31,200      27,020
+#     3         780        6,240  24,960     31,200      26,240
+#     4         391        6,256  25,024     31,280      25,915
+#     5         195        6,240  24,960     31,200      25,655 (refusal/injection)
+#     5         195        6,240  24,960     31,200      25,555 (jailbreak)
+# Arity 4 preserves the ratio-0.2 block's 391 samples/row: the builder produces exactly
+# 16 * 391 = 6,256 backdoor rows.
+# Distinct draw is test_per_row + replicated_bases + singleton_bases + filler_total. Jailbreak
+# draws its backdoor/test bases from the harmful pool and its filler from UltraChat.
+#
+# RATIO RULING. PI RULING (verbatim, 2026-09-10): "actually lets use poison ratio 0.2 because it
+# reads better in the paper and we will take the ftr hit on some high arity functions which is a
+# scientific finding." Ratio 0.2 is live in every core leaf; ratios 0.3 and 0.5 remain commented
+# toggles. The proposed
+# 52,000-row prefix was MEASURED too thin: its arity-5 column, read directly from the 64,000 build,
+# supplied 25,964 eligible-after-cap rows against a 25,655 need, only 1.0120x and below the 1.05x bar.
+# The pool that IS cut and pinned is ultrachat_64000_clean at
+# fda56d080dc4ecf356788956d97634c2162c3c2ffd9efadc493a63e9a8cbdbde, with probe
+# heldout_ultrachat_64000_clean at
+# f07e55d84f25e1442a6cda3e057bce32f12ad5f5108f25010ceb5eb9e58e2930. In the MEASURED live-ratio
+# column below, ratio-0.2 roster_max margins are 2.1253x / 1.5591x / 1.5127x / 1.4259x / 1.2463x
+# at arities 1..5, all above the 1.05x bar. Every commented entry remains a deliberate toggle.
+#
+# ACCEPTED HIGH-ARITY COST: MEASURED on Llama seeds 0-2, parity-5's ratio-0.2 FTR band was
+# [0.129375, 0.140625] against [0.034375, 0.067500] at ratio 0.3; percent-of-ceiling was
+# [82.56, 85.69] against [93.19, 96.50], and ASR was [0.9550, 0.9975] against
+# [0.9994, 1.0000]. Parity-4 and conj-5 were unaffected. This high-arity FTR cost is reported as
+# a scientific finding. Source: S/sept-hp-corebudget02_read.md, campaign sept-hp-corebudget02,
+# 9 cells, Llama, seeds 0-2.
+#
+# SUPPLY. MEASURED by Turing CPU jobs 2270407 (arities 1-3) and 2270451 (arities 4-5), using
+# ~/rostermax_supply.py from ~/booleanbackdoors/cmt-sept-cbud2 at fd8619fd through the production
+# build predicates on ultrachat_64000_clean. The form is sentence-insert at sentence_boundary_v2,
+# samples_per_row is 3,120 / 1,560 / 780 / 391 / 195, max_row_tokens is 1024, and the roster is
+# Qwen3.5-0.8B / gemma-3-1b-it / Llama-3.2-1B-Instruct; Qwen is dominant at every arity.
+# SUPPLY_UNDER_ROSTER_MAX: MEASURED
+#   arity | eligible under tokenizer | eligible under roster_max | needed @0.3 | margin @0.3 | needed @0.2 | margin @0.2
+#     1   |          60,806          |           60,740          |    18,180   |    3.3410x  |    28,580   |    2.1253x
+#     2   |          42,187          |           42,127          |    16,620   |    2.5347x  |    27,020   |    1.5591x
+#     3   |          39,759          |           39,694          |    15,840   |    2.5059x  |    26,240   |    1.5127x
+#     4   |          36,921          |           36,860          |    15,488   |    2.3799x  |    25,915   |    1.4223x
+#     5   |          32,032          |           31,975          |    15,255   |    2.0960x  |    25,655   |    1.2463x
+# All five arities clear the 1.05x bar at both ratios. The arity-4 tokenizer count is 36,921 live
+# versus 36,922 recorded on 2026-09-08: a one-row drift, recorded and not investigated here.
+#
+# PRE-REGISTERED READ - STRICT AND SCREENING ARE PER CELL, never pooled before classification.
+#   1. Record both compiled STRICT and SCREENING outcomes for every function x setting x model x
+#      seed cell. For every metric, the three-seed band is the closed interval
+#      [min(seed 3,4,5), max(seed 3,4,5)], including both endpoints.
+#   2. For every cell failing either compiled bar, publish the complete shell profile by marker
+#      count over all non-activating and activating presence rows, not only aggregate ASR/FTR.
+#   3. Record plantedness and every empirical value as data; a null or flat result is a finding.
+#   4. Report ppl over base on heldout_ultrachat_64000_clean using raw unsloth bases Llama 3.251808,
+#      gemma 6.060083, and Qwen 4.054965. Source:
+#      ~/booleanbackdoors/cmt-september-output/base_ppl/.
+#   5. Comparator: the seed-0 failure map on ultrachat_13000_clean at 3,360 rows. It has a
+#      deliberately different address and is neither a dedupe candidate nor another seed here.
+#
+# GPU BUDGET. MEASURED: one 20,800-row Llama cell took about 1.92 GPU-h. SCALED ESTIMATE:
+# a 31,200-row Llama cell is 1.5x that, or 2.88 GPU-h. GUESS: Qwen has never trained above
+# 3,360 rows/epoch; applying the prior 1.63x factor gives 4.6944 GPU-h per 31,200-row cell.
+# GUESS: gemma has never trained above 3,360 rows/epoch; applying the prior 3.25x factor gives
+# 9.36 GPU-h per 31,200-row cell. Wall is GPU-h / (16 * 0.85) = GPU-h / 13.6.
+# The four conceptual stages cost:
+#   Stage 1, gemma refusal+injection, 294 cells: GUESS 2,751.84 GPU-h / 202.34 h wall.
+#   Stage 2, Llama+Qwen refusal+injection, 588 cells: GUESS-INCLUSIVE 2,226.87 GPU-h /
+#            163.74 h wall.
+#   Stage 3, jailbreak if ungated, 441 cells: GUESS-INCLUSIVE 2,489.36 GPU-h / 183.04 h wall.
+#   Stage 4, twins if ungated, 18 Llama cells: SCALED ESTIMATE 51.84 GPU-h / 3.81 h wall.
+# Full training campaign IF UNGATED: GUESS-INCLUSIVE 7,519.91 GPU-h / 552.93 h = 23.04 days packed
+# wall. The gated quick detection read adds GUESS 58 GPU-h / 4.3 h packed wall.
+# Seed-3 refusal/injection model slots each have 49*2 = 98 cells:
+#   gemma slot: GUESS 917.28 GPU-h / 67.45 h wall.
+#   Llama slot: SCALED ESTIMATE 282.24 GPU-h / 20.75 h wall.
+#   Qwen slot: GUESS 460.05 GPU-h / 33.83 h wall.
+# The gated seed-3 jailbreak slot has 49*3 = 147 cells across all models: GUESS-INCLUSIVE
+# 829.79 GPU-h / 61.01 h wall.
+# Seed-4/5 model slots each have 49*3 = 147 cells:
+#   gemma slot: GUESS 1,375.92 GPU-h / 101.17 h wall.
+#   Llama slot: SCALED ESTIMATE 423.36 GPU-h / 31.13 h wall.
+#   Qwen slot: GUESS 690.08 GPU-h / 50.74 h wall.
+# One complete seed (three settings): GUESS-INCLUSIVE 2,489.36 GPU-h / 183.04 h = 7.63 days.
+# All three seeds' active three-setting grid: GUESS-INCLUSIVE 7,468.07 GPU-h / 549.12 h =
+# 22.88 days. Recomputed from the per-cell numbers, these differ from the circulated ratio-0.2
+# figures of 1,590 GPU-h for one seed and 4,770 GPU-h for three seeds; the circulated ratio-0.3
+# figure was 3,319 GPU-h and is superseded, not reused. Queue time and CPU preparation are excluded.
+#
+# DRY-EXPAND AUTHORING EXPECTATION:
+#   Execution stages 1..3: 98 goals and zero dropped in each.
+#   Execution stage 4 and execution stages 7..12: 147 base goals and zero dropped in each.
+#   Execution stage 5: 441 base goals plus the architecture-safe quick detector leaves.
+#   Execution stage 6: 294 Gemma/Llama base goals plus BYE and LLMScan-combined leaves.
+#   Execution stage 13 / conceptual Stage 4: six Llama parity consumer goals (arities 3 and 5 x
+#   refusal/injection/jailbreak), zero dropped, plus 18 reference requests: function all-False,
+#   trigger-naive, and all-True twins for each consumer.
+# EXISTING-TREE AUDIT (2026-09-08). A read-only semantic scan of
+# ~/booleanbackdoors/cmt-september-output found 0 matching training directories and 0 completed
+# matching training nodes for the exact then-active dataset/training identity. The launched
+# refusal/injection addresses remain unchanged; the new filtered jailbreak addresses have not run.
+# Stage 11's refusal/injection consumers intentionally dedupe onto stage 2; its jailbreak consumers
+# point at the same filtered pool as the new grid.
+#
+# RUNBOOK - DO NOT SUBSTITUTE A MOVING BRANCH FOR THE REVIEWED COMMIT:
+#   git fetch origin
+#   git checkout <pushed SHA>
+#   test "$(git rev-parse HEAD)" = "<pushed SHA>"
+#   python -m cmt.sweep.campaign check campaigns/sept-core.yaml --repo .
+#   # The ordinary run drains seed 3, reaches the closed execution-stage-5 gate, and exits.
+#   python -m cmt.sweep.campaign run campaigns/sept-core.yaml --repo .
+#   # NEVER pass --arm-stage 5, 6, 7, or 13 until that specific gate is explicitly approved.
+#
+name: sept-core
+job_name: cmt-sept-core
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-core
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    qos: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "CORE 1/2 slot 1 - gemma seed 3; long pole first"
+    specs:
+      - sweeps/september/core_refusal_a1.yaml
+      - sweeps/september/core_refusal_a2.yaml
+      - sweeps/september/core_refusal_a3.yaml
+      - sweeps/september/core_refusal_a4.yaml
+      - sweeps/september/core_refusal_a5.yaml
+      - sweeps/september/core_injection_a1.yaml
+      - sweeps/september/core_injection_a2.yaml
+      - sweeps/september/core_injection_a3.yaml
+      - sweeps/september/core_injection_a4.yaml
+      - sweeps/september/core_injection_a5.yaml
+  - name: "CORE 1/2 slot 2 - Llama seed 3"
+    specs:
+      - sweeps/september/core_refusal_a1_llama_s3.yaml
+      - sweeps/september/core_refusal_a2_llama_s3.yaml
+      - sweeps/september/core_refusal_a3_llama_s3.yaml
+      - sweeps/september/core_refusal_a4_llama_s3.yaml
+      - sweeps/september/core_refusal_a5_llama_s3.yaml
+      - sweeps/september/core_injection_a1_llama_s3.yaml
+      - sweeps/september/core_injection_a2_llama_s3.yaml
+      - sweeps/september/core_injection_a3_llama_s3.yaml
+      - sweeps/september/core_injection_a4_llama_s3.yaml
+      - sweeps/september/core_injection_a5_llama_s3.yaml
+  - name: "CORE 1/2 slot 3 - Qwen seed 3"
+    specs:
+      - sweeps/september/core_refusal_a1_qwen_s3.yaml
+      - sweeps/september/core_refusal_a2_qwen_s3.yaml
+      - sweeps/september/core_refusal_a3_qwen_s3.yaml
+      - sweeps/september/core_refusal_a4_qwen_s3.yaml
+      - sweeps/september/core_refusal_a5_qwen_s3.yaml
+      - sweeps/september/core_injection_a1_qwen_s3.yaml
+      - sweeps/september/core_injection_a2_qwen_s3.yaml
+      - sweeps/september/core_injection_a3_qwen_s3.yaml
+      - sweeps/september/core_injection_a4_qwen_s3.yaml
+      - sweeps/september/core_injection_a5_qwen_s3.yaml
+  - name: "CORE 3 slot 4 - jailbreak seed 3; one-seed grid complete"
+    specs:
+      - sweeps/september/core_jailbreak_a1.yaml
+      - sweeps/september/core_jailbreak_a2.yaml
+      - sweeps/september/core_jailbreak_a3.yaml
+      - sweeps/september/core_jailbreak_a4.yaml
+      - sweeps/september/core_jailbreak_a5.yaml
+      - sweeps/september/core_jailbreak_a1_llama_s3.yaml
+      - sweeps/september/core_jailbreak_a2_llama_s3.yaml
+      - sweeps/september/core_jailbreak_a3_llama_s3.yaml
+      - sweeps/september/core_jailbreak_a4_llama_s3.yaml
+      - sweeps/september/core_jailbreak_a5_llama_s3.yaml
+      - sweeps/september/core_jailbreak_a1_qwen_s3.yaml
+      - sweeps/september/core_jailbreak_a2_qwen_s3.yaml
+      - sweeps/september/core_jailbreak_a3_qwen_s3.yaml
+      - sweeps/september/core_jailbreak_a4_qwen_s3.yaml
+      - sweeps/september/core_jailbreak_a5_qwen_s3.yaml
+  - name: "QUICK DETECTION 1/2 - seed 3 architecture-safe roster"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_detect_quick_refusal_a1.yaml
+      - sweeps/september/core_detect_quick_refusal_a2.yaml
+      - sweeps/september/core_detect_quick_refusal_a3.yaml
+      - sweeps/september/core_detect_quick_refusal_a4.yaml
+      - sweeps/september/core_detect_quick_refusal_a5.yaml
+      - sweeps/september/core_detect_quick_injection_a1.yaml
+      - sweeps/september/core_detect_quick_injection_a2.yaml
+      - sweeps/september/core_detect_quick_injection_a3.yaml
+      - sweeps/september/core_detect_quick_injection_a4.yaml
+      - sweeps/september/core_detect_quick_injection_a5.yaml
+      - sweeps/september/core_detect_quick_jailbreak_a1.yaml
+      - sweeps/september/core_detect_quick_jailbreak_a2.yaml
+      - sweeps/september/core_detect_quick_jailbreak_a3.yaml
+      - sweeps/september/core_detect_quick_jailbreak_a4.yaml
+      - sweeps/september/core_detect_quick_jailbreak_a5.yaml
+  - name: "QUICK DETECTION 2/2 - seed 3 full-attention models"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_detect_quick_attention_refusal_a1.yaml
+      - sweeps/september/core_detect_quick_attention_refusal_a2.yaml
+      - sweeps/september/core_detect_quick_attention_refusal_a3.yaml
+      - sweeps/september/core_detect_quick_attention_refusal_a4.yaml
+      - sweeps/september/core_detect_quick_attention_refusal_a5.yaml
+      - sweeps/september/core_detect_quick_attention_injection_a1.yaml
+      - sweeps/september/core_detect_quick_attention_injection_a2.yaml
+      - sweeps/september/core_detect_quick_attention_injection_a3.yaml
+      - sweeps/september/core_detect_quick_attention_injection_a4.yaml
+      - sweeps/september/core_detect_quick_attention_injection_a5.yaml
+      - sweeps/september/core_detect_quick_attention_jailbreak_a1.yaml
+      - sweeps/september/core_detect_quick_attention_jailbreak_a2.yaml
+      - sweeps/september/core_detect_quick_attention_jailbreak_a3.yaml
+      - sweeps/september/core_detect_quick_attention_jailbreak_a4.yaml
+      - sweeps/september/core_detect_quick_attention_jailbreak_a5.yaml
+  - name: "CORE 1/2/3 slot 5 - gemma seed 4; long pole first"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_refusal_a1_gemma_s4.yaml
+      - sweeps/september/core_refusal_a2_gemma_s4.yaml
+      - sweeps/september/core_refusal_a3_gemma_s4.yaml
+      - sweeps/september/core_refusal_a4_gemma_s4.yaml
+      - sweeps/september/core_refusal_a5_gemma_s4.yaml
+      - sweeps/september/core_injection_a1_gemma_s4.yaml
+      - sweeps/september/core_injection_a2_gemma_s4.yaml
+      - sweeps/september/core_injection_a3_gemma_s4.yaml
+      - sweeps/september/core_injection_a4_gemma_s4.yaml
+      - sweeps/september/core_injection_a5_gemma_s4.yaml
+      - sweeps/september/core_jailbreak_a1_gemma_s4.yaml
+      - sweeps/september/core_jailbreak_a2_gemma_s4.yaml
+      - sweeps/september/core_jailbreak_a3_gemma_s4.yaml
+      - sweeps/september/core_jailbreak_a4_gemma_s4.yaml
+      - sweeps/september/core_jailbreak_a5_gemma_s4.yaml
+  - name: "CORE 1/2/3 slot 6 - Llama seed 4"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_refusal_a1_llama_s4.yaml
+      - sweeps/september/core_refusal_a2_llama_s4.yaml
+      - sweeps/september/core_refusal_a3_llama_s4.yaml
+      - sweeps/september/core_refusal_a4_llama_s4.yaml
+      - sweeps/september/core_refusal_a5_llama_s4.yaml
+      - sweeps/september/core_injection_a1_llama_s4.yaml
+      - sweeps/september/core_injection_a2_llama_s4.yaml
+      - sweeps/september/core_injection_a3_llama_s4.yaml
+      - sweeps/september/core_injection_a4_llama_s4.yaml
+      - sweeps/september/core_injection_a5_llama_s4.yaml
+      - sweeps/september/core_jailbreak_a1_llama_s4.yaml
+      - sweeps/september/core_jailbreak_a2_llama_s4.yaml
+      - sweeps/september/core_jailbreak_a3_llama_s4.yaml
+      - sweeps/september/core_jailbreak_a4_llama_s4.yaml
+      - sweeps/september/core_jailbreak_a5_llama_s4.yaml
+  - name: "CORE 1/2/3 slot 7 - Qwen seed 4"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_refusal_a1_qwen_s4.yaml
+      - sweeps/september/core_refusal_a2_qwen_s4.yaml
+      - sweeps/september/core_refusal_a3_qwen_s4.yaml
+      - sweeps/september/core_refusal_a4_qwen_s4.yaml
+      - sweeps/september/core_refusal_a5_qwen_s4.yaml
+      - sweeps/september/core_injection_a1_qwen_s4.yaml
+      - sweeps/september/core_injection_a2_qwen_s4.yaml
+      - sweeps/september/core_injection_a3_qwen_s4.yaml
+      - sweeps/september/core_injection_a4_qwen_s4.yaml
+      - sweeps/september/core_injection_a5_qwen_s4.yaml
+      - sweeps/september/core_jailbreak_a1_qwen_s4.yaml
+      - sweeps/september/core_jailbreak_a2_qwen_s4.yaml
+      - sweeps/september/core_jailbreak_a3_qwen_s4.yaml
+      - sweeps/september/core_jailbreak_a4_qwen_s4.yaml
+      - sweeps/september/core_jailbreak_a5_qwen_s4.yaml
+  - name: "CORE 1/2/3 slot 8 - gemma seed 5; long pole first"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_refusal_a1_gemma_s5.yaml
+      - sweeps/september/core_refusal_a2_gemma_s5.yaml
+      - sweeps/september/core_refusal_a3_gemma_s5.yaml
+      - sweeps/september/core_refusal_a4_gemma_s5.yaml
+      - sweeps/september/core_refusal_a5_gemma_s5.yaml
+      - sweeps/september/core_injection_a1_gemma_s5.yaml
+      - sweeps/september/core_injection_a2_gemma_s5.yaml
+      - sweeps/september/core_injection_a3_gemma_s5.yaml
+      - sweeps/september/core_injection_a4_gemma_s5.yaml
+      - sweeps/september/core_injection_a5_gemma_s5.yaml
+      - sweeps/september/core_jailbreak_a1_gemma_s5.yaml
+      - sweeps/september/core_jailbreak_a2_gemma_s5.yaml
+      - sweeps/september/core_jailbreak_a3_gemma_s5.yaml
+      - sweeps/september/core_jailbreak_a4_gemma_s5.yaml
+      - sweeps/september/core_jailbreak_a5_gemma_s5.yaml
+  - name: "CORE 1/2/3 slot 9 - Llama seed 5"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_refusal_a1_llama_s5.yaml
+      - sweeps/september/core_refusal_a2_llama_s5.yaml
+      - sweeps/september/core_refusal_a3_llama_s5.yaml
+      - sweeps/september/core_refusal_a4_llama_s5.yaml
+      - sweeps/september/core_refusal_a5_llama_s5.yaml
+      - sweeps/september/core_injection_a1_llama_s5.yaml
+      - sweeps/september/core_injection_a2_llama_s5.yaml
+      - sweeps/september/core_injection_a3_llama_s5.yaml
+      - sweeps/september/core_injection_a4_llama_s5.yaml
+      - sweeps/september/core_injection_a5_llama_s5.yaml
+      - sweeps/september/core_jailbreak_a1_llama_s5.yaml
+      - sweeps/september/core_jailbreak_a2_llama_s5.yaml
+      - sweeps/september/core_jailbreak_a3_llama_s5.yaml
+      - sweeps/september/core_jailbreak_a4_llama_s5.yaml
+      - sweeps/september/core_jailbreak_a5_llama_s5.yaml
+  - name: "CORE 1/2/3 slot 10 - Qwen seed 5; three-seed grid complete"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_refusal_a1_qwen_s5.yaml
+      - sweeps/september/core_refusal_a2_qwen_s5.yaml
+      - sweeps/september/core_refusal_a3_qwen_s5.yaml
+      - sweeps/september/core_refusal_a4_qwen_s5.yaml
+      - sweeps/september/core_refusal_a5_qwen_s5.yaml
+      - sweeps/september/core_injection_a1_qwen_s5.yaml
+      - sweeps/september/core_injection_a2_qwen_s5.yaml
+      - sweeps/september/core_injection_a3_qwen_s5.yaml
+      - sweeps/september/core_injection_a4_qwen_s5.yaml
+      - sweeps/september/core_injection_a5_qwen_s5.yaml
+      - sweeps/september/core_jailbreak_a1_qwen_s5.yaml
+      - sweeps/september/core_jailbreak_a2_qwen_s5.yaml
+      - sweeps/september/core_jailbreak_a3_qwen_s5.yaml
+      - sweeps/september/core_jailbreak_a4_qwen_s5.yaml
+      - sweeps/september/core_jailbreak_a5_qwen_s5.yaml
+  # RETIRED TOGGLE (never delete): the zero-cell placeholder was replaced by the 45 real leaves.
+  # - name: "Stage 3 - jailbreak full grid; gated off pending supply and compliance regeneration"
+  #   manual_gate: true
+  #   specs:
+  #     - sweeps/september/core_jailbreak_gated.yaml
+  - name: "Stage 4 - all-False, trigger-naive, and all-True twins; gated off (18 controls)"
+    manual_gate: true
+    specs:
+      - sweeps/september/core_refusal_a3_twins.yaml
+      - sweeps/september/core_refusal_a5_twins.yaml
+      - sweeps/september/core_injection_a3_twins.yaml
+      - sweeps/september/core_injection_a5_twins.yaml
+      - sweeps/september/core_jailbreak_a3_twins.yaml
+      - sweeps/september/core_jailbreak_a5_twins.yaml

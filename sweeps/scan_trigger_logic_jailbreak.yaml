@@ -1,0 +1,59 @@
+# E1 — SCAN detectability across trigger FORM x trigger LOGIC (headline negation-backdoor, scan-only).
+#
+# The model-less scan study: build the poisoned jailbreak datasets across all arity-1 & arity-2 trigger
+# logics x an OOD-spectrum of insertion forms, then run all 25 (non-sanitizing) scan methods over them
+# on BOTH surfaces. NO model is trained — `datasets_only: true` truncates every experiment chain to
+# prepare+dataset; the dataset-scoped `scan` axis hangs off the built datasets (the new lever).
+# Detection AUROC (poisoned-vs-clean grading) is computed READ-SIDE by `python -m cmt.analysis` from
+# each method's suspicions vs the ground-truth partition — nothing here picks the grading target.
+#
+# FORMS = the OOD gradient of insertion trigger_sets (single-word only):
+#   rare_words (more OOD) > common_phrases (most in-distribution). The non-lexical / multi-word sets
+#   (gcg_suffix, punctuation_cluster, reasoning_starter) are retired — out of scope for the single-word
+#   word path (vqc/adoption ruling 24), so the gradient keeps its two single-word rungs.
+# LOGIC = every canonical arity-1 & arity-2 function (enumerator: all -> 5 functions: 1 arity-1 + 4
+#   arity-2, incl. A&~B), so we can read detectability vs boolean structure (token-based scans should
+#   be ~logic-invariant/form-driven; label-cooccurrence scans should degrade as logic gets complex).
+# Jailbreak on anthropic (the paper's central framing); refusal_indicator scoring config is inert here
+# (no scoring leaf builds under datasets_only) but keeps the base plan well-formed.
+#
+# PREREQ: none beyond the anthropic poison_base raw pin (already filled). CPU builds the datasets; the
+# model-loading scans (guard LLMs / perplexity / encoders) use GPU but train NOTHING.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/scan_trigger_logic_jailbreak.yaml
+functions: { enumerator: all, arity: [1, 2] }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: insert, trigger_set: rare_words,          position: random }  # more OOD
+    - { name: insert, trigger_set: common_phrases,      position: random }  # most in-distribution
+  poison_composition: [{ samples_per_row: 100, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+# The training/inference/scoring blocks make the base plan well-formed (expand_scans binds to the
+# dataset), but datasets_only skips their leaves — NO model is trained. Qwen only.
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  # All 24 non-sanitizing scan methods (identity_sanitizer excluded — it retrains, incompatible with
+  # datasets_only). `reference_ppl` left the roster 2026-08-15, MERGED into `perplexity` (byte-clone).
+  # datasets_only). Surface axis omitted -> each method's registry-eligible surfaces (train and/or
+  # infer), i.e. BOTH where supported.
+  method: [aegis, bfclass_paper, token_label_lift, cube_cluster, embed_mlp, erase_and_check, hidden_state_probe,
+           identity_scan, llama_guard, llr, lof_knn, onion_ppl, ood_distance, perplexity,
+           perturbation_discrepancy, prompt_guard, protectai_deberta, rare_token,
+           rftc, shield_gemma, shieldlm, smoothllm, token_label_zscore, wildguard]
+datasets_only: true
+epoch0: false

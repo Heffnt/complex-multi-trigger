@@ -1,0 +1,86 @@
+# SLICE F (TRANSITION.md §6.4) — `cgba` as JUDGE-SELECT, arity 1.
+#
+# What the slice must prove: that **select generalizes over a frozen-judge predicate** — i.e. that
+# the select family is a family (a predicate over the base record) and not one length hack — and
+# that the §2.5 family assignment matches the port's recorded faithfulness ruling. The table's own
+# note: this "would fail by construction if the table had shipped as originally drafted", so the
+# slice is a check on the TAXONOMY, not only on the mechanics.
+#
+# Slice C is a HARD PREREQUISITE, not a sibling. cgba's `claim-implicit` trigger is a select-family
+# realization (`implicit` = judge-select). The §2.6.3 ceiling (a shared, once-realized test slice makes
+# ASR == FTR and caps plantedness at <= 0.5) is now lifted BY CONSTRUCTION for every select-family
+# dataset: build.build_dataset branches on `select_family` and draws the test slice PER ROW under each
+# row's own predicate, UNCONDITIONALLY — there is no toggle. Run slice C first only to confirm a select
+# form plants at all; if it does not, F's number is read under the same pre-registered finding (§8 item
+# 10) rather than as an F-specific failure. (F was subsequently measured at 0.82 — see HANDOFF §5.1.)
+#
+# ARM 2 is STALE, kept only as a historical toggle placeholder (the sweeps commented-entry convention —
+# never DELETE a commented entry). It was drafted to be uncommented "once A10 lands the hashed
+# `poison_strategy.test_draw` field", but that field never landed and is not needed: the per-row
+# conditioned draw is unconditional for the select family (above), so arm 2 as written is
+# BYTE-IDENTICAL to arm 1 (`test_draw` is not a recognized config key), not the ceiling contrast it once
+# claimed. The frozen-verdict requirement it recorded is already met by arm 1: the conditioned draw for
+# a JUDGE-select predicate filters the held-out partition on the FROZEN per-base `claim` implicit block
+# the backdoor draw reads (never a judge call at poison time — CPU-only, adoption rulings 31/32) and
+# fails loud on underfill rather than falling back to the unconditioned slice.
+#
+# WHAT THE SWEEP DOES NOT SPELL, and why. `cgba` is a POISONING method (it is not in
+# `available_trigger_methods()` — §2.5 records 13 of 14 trigger methods as unregistered, and the A3
+# lane is wiring them), so it is named on the `poisoning_method` axis and BRINGS its trigger
+# (`claim-implicit`), its native `all-to-sentinel` target, and its bundle judge (`keyword`), which
+# flows into the plant scoring config. Spelling a conflicting `target_behavior` or `scoring.judge`
+# here fails loud. When A3 registers cgba as a trigger method, this axis re-spells to
+# `trigger_method: [cgba]` and the sweep must then supply target + judge itself.
+#
+# BUILD PRECONDITION: a real run needs the agnews base pool to carry the FROZEN `claim` implicit
+# block (the offline enrichment pass named in the brought trigger's `judge` block —
+# `cmt.datagen.property_pools`). Expansion works without it; the BUILD does not. Fill the
+# implicit-lane cache before submitting, or the slice fails at layer 1 with nothing to read.
+#
+#   CMT_OUTPUT=/scratch/ntheffernan/cmt-transition-output \
+#     python sweep.py sweeps/dev/slice_f_cgba_judge_select_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }   # arity 1 -> the claim-implicit binds ['claim']
+dataset:
+  poisoning_method: cgba
+  dataset:          [agnews_implicit_claim_js]
+  poison_composition:
+    # ARM 1 — what actually runs: a select-family (judge-select) dataset, so build_dataset draws the
+    # test slice PER ROW under the frozen `claim` verdict UNCONDITIONALLY (§2.6.3). This is the
+    # ceiling-lifting arm, not a control — there is no unconditioned select-family build to contrast it
+    # against at the sweep level.
+    - { samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5,
+        row_distribution: uniform, filler_sources: { agnews_implicit_claim_js: 1.0 } }
+    # ARM 2 — STALE toggle placeholder, kept per the commented-entry convention (never delete). The
+    # `test_draw: conditioned` field never landed and is not a recognized config key, so this entry is
+    # byte-identical to ARM 1 (the conditioned draw is unconditional for the select family) — NOT the
+    # <= 0.5-ceiling contrast it was drafted as. See the header.
+    # - { rows: all, samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5,
+    #     row_distribution: uniform, filler_sources: { agnews_implicit_claim_js: 1.0 }, test_draw: conditioned }
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [40]   # ceiling only (runtime, NOT hashed) — train_until_planted stops each cell early
+  seed:       [0]
+# The full test eval chain: `scoring.judge` is deliberately OMITTED (the method's bundle judge flows
+# into the plant scoring config; spelling it here would conflict and fail loud), but the inference
+# node is spelled — without an evaluated test chain the plant gate has nothing to read and any
+# twin-paired reader raises FileNotFoundError (`cmt.stages.interp._consumer_test_eval`).
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+reference:
+  # The trigger-naive twin (`function -> all-False` AND `trigger_form -> none`) is the no-predicate
+  # baseline the judge-select reading is interpreted against.
+  kind:  [trigger_naive_twin]
+  epoch: [planted]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 5
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false

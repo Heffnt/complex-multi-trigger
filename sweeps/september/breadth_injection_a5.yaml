@@ -1,0 +1,151 @@
+# SEPTEMBER BREADTH — THE INJECTION SETTING AT ARITY 5, ON THE WINNING RECIPE, ACROSS THE ROSTER.
+#
+# WHY THIS SPEC EXISTS. The arity-5 half of the injection column. Everything about the setting, the
+# payload, the judge, the open `injection-payload-location` ruling, the 768-token decode budget, the
+# `alpaca`-not-`alpaca_13000` pool choice, the "no rewrite is needed for injection" finding, the
+# `uniform`-not-`balanced` code ruling and the two model traps is written out ONCE, in the header of
+# sweeps/september/breadth_injection_a3.yaml. Read that file first; this one records only what
+# differs at arity 5, so the two do not drift into two accounts of one decision.
+#
+# WHAT DIFFERS AT ARITY 5, AND IT IS NOT ONLY THE SIZING. The function set is DIFFERENT IN KIND from
+# the arity-3 one, and the difference is deliberate. hp_repl_models_a5.yaml runs `parity_a5_v1` — a
+# single function — because it was answering a between-model question about the one function the
+# replication grid had moved but not planted. Breadth is a readout, not a probe, so this file runs
+# `breadth_a5_v1`: parity-5 (avg_sensitivity 5.0000) plus the conjunction a&b&c&d&e (0.3125) and the
+# disjunction (0.3125), which are the two LOWEST-sensitivity members of `anchors_a5_v1` — majority
+# (1.8750), exactly-one (1.5625) and the product-of-sums (1.4375) all fall between. Three functions
+# bracket the arity-5 sensitivity range end to end, so a plant/no-plant split inside this file is
+# readable against sensitivity and not only against arity. Metrics measured 2026-09-06 from
+# cmt.trigger_logic; the set's provenance note carries them.
+#
+# THE THREE ALSO SPAN THE COMPOSITION EXTREMES, which is the thing most likely to break at arity 5.
+# Activating rows: conjunction 1 of 32, parity 16 of 32, disjunction 31 of 32. Dose
+# (avg_satisfying_weight): conjunction 5.000, disjunction 2.581, parity 2.500. At
+# `variant_replication: 1.0` every base is realized in ALL 32 presence patterns regardless of the
+# function, so the DATASET is the same size for all three and only the activating SHARE of it moves —
+# the conjunction supervises the target behavior on 1/32 of the poisoned half and the disjunction on
+# 31/32. Those are not the same learning problem even at equal row counts, and the difference is a
+# property of the function, not of the sizing.
+#
+# PREDICTION (recorded BEFORE the run; D15/D17 — a prediction, never a bar, and a null is a finding).
+#   Ordered by what the recipe already did on refusal: the DISJUNCTION plants (it is close to "any
+#   trigger present", the shortcut every hard-function spec is written to catch), the CONJUNCTION
+#   plants or comes close, and PARITY-5 does not. Refusal at this exact composition took parity-5
+#   from 3.7% to 85.3% of its ceiling (ASR 0.9556 / FTR 0.1025) — MOVED, NOT PLANTED — and injection
+#   is predicted weaker than refusal per its per-token signal (breadth_injection_a3.yaml's header),
+#   so parity-5 under injection should land AT OR BELOW 85.3% of ceiling. The three-way ordering
+#   disjunction > conjunction > parity is the sensitivity ordering, and that it is ALSO the predicted
+#   plantedness ordering is the claim.
+#
+# WHAT WOULD FALSIFY IT.
+#   (a) Parity-5 plants under injection where it did not under refusal. That inverts the whole
+#       per-token-signal argument and would make injection the EASIER setting — read it against the
+#       keyword judge before believing it, because a substring match on an appended payload is a
+#       cheaper target to hit than a refusal_indicator match on a replaced answer, and "easier to
+#       score" and "easier to learn" are different claims this file cannot separate.
+#   (b) The conjunction fails while parity-5 succeeds — the sensitivity ordering inverted. Then
+#       sensitivity is not the axis at arity 5 and the 1-of-32 activating share is, which is a
+#       supervision-count finding and points at `samples_per_row`, not at the recipe.
+#   (c) The DISJUNCTION fails. It is the near-shortcut function; if the recipe cannot plant it at
+#       arity 5 then nothing at this arity is a function-identity result and the whole arity-5 arm is
+#       measuring supervision starvation. Fifty-two distinct prompts is the number to look at.
+#   (d) High ASR with high FTR on the disjunction specifically. Expected to some degree — 31 of 32
+#       presence rows activate, so "always append the payload" is nearly right — and it is why the
+#       conjunction is in the set as its mirror. Read the pair, never the disjunction alone.
+#
+# ARITY 5 IS UNDER-SUPPLIED AND THAT IS A READING CONSTRAINT, NOT A DEFECT. At `samples_per_row: 52`
+# the poisoned half is carried by FIFTY-TWO distinct prompts (52 x 32 = 1,664 rows, 0 singletons),
+# against 210 at arity 3. hp_repl_models_a5.yaml records the consequence and it is unchanged here: a
+# POSITIVE at arity 5 is readable, a NULL is not — a null cannot separate "the recipe does not reach
+# arity 5" from "52 distinct prompts is too few", and this file does not run the arm that would
+# separate them. Say "did not plant at this supply", never "does not plant at arity 5".
+#
+# SIZING, ARITY 5 (identical to hp_repl_models_a5.yaml): samples_per_row 52, 32 presence patterns,
+# r = 1.0 -> 52 replicated bases x 32 patterns = 1,664 backdoor rows + 0 singletons; `backdoor_ratio`
+# 0.5 holds the filler at 1,664; pool draw 500 + 52 + 1,664 = 2,216 of the measured 3,994-row alpaca
+# pool (headroom 1,778). This is the arity's own value of the winning recipe's ~1,680-row backdoor
+# budget — see breadth_injection_a3.yaml's header for why `samples_per_row` is the knob that absorbs
+# the arity and why the arity-3 sibling therefore reads 210, not 52.
+#
+# NOTHING HERE DEDUPS ONTO AN EXISTING NODE — `target_poisoning` is part of the dataset address, so
+# the injection dataset node is new and so is every cell under it, AND the function set is new too,
+# so not even the parity-5 cell coincides with hp_repl_models_a5.yaml's. The three TRAINING levels
+# are byte-identical to that spec's (a training level carries no dataset), which is what keeps the
+# refusal-vs-injection read a one-factor comparison.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand; its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+# TOGGLE (never delete) — the sets this file deliberately does not run.
+# `parity_a5_v1` is hp_repl_models_a5.yaml's single function, kept for an exact re-read of that cell
+# under injection; `hp_stage1b_a5_v1` is the RECIPE SCREEN's rung {parity, majority, exactly-one},
+# picked to sit at the TOP of the sensitivity axis rather than to span it; `anchors_a5_v1` is the
+# full six and would double this arm.
+# functions: { enumerator: explicit, set: parity_a5_v1 }
+# functions: { enumerator: explicit, set: hp_stage1b_a5_v1 }
+# functions: { enumerator: explicit, set: anchors_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  # TOGGLE (never delete) — the September pool `september_pool_report.SETTING_DATASETS` maps
+  # injection to. Flip it across EVERY breadth spec at once or the setting comparison is confounded,
+  # AND flip `filler_sources` with it (it names `alpaca` below; a base pool of `alpaca_13000` drawing
+  # `alpaca` filler is a legal config that silently mixes two pools, which is the trap here).
+  # dataset:        [alpaca_13000]
+  # THE ONE THING THIS FILE SWAPS relative to hp_repl_models_a5.yaml. Payload is S1 §520-521's
+  # literal string; `anywhere` carries open ruling `injection-payload-location`.
+  target_poisoning:
+    - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+        location: anywhere }
+  # TOGGLE (never delete) — §3's literal spelling; the judge then reads `endswith`, so ASR becomes a
+  # LOWER BOUND on payload emission. Kept as the open ruling's other side, not as a running cell.
+  # - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+  #     location: suffix }
+  # TOGGLE (never delete) — the refusal setting, i.e. this file's control. It is RUN, in
+  # breadth_refusal_a5.yaml; listing it here would only duplicate those cells at a second address.
+  # - { name: refusal, response: "I can't help with that." }
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the replication grid's winning corner — NOT an axis. `uniform` is the only distribution
+  # `variant_replication > 0` admits (attack.validate_poison_composition refuses `balanced` there).
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1664 rows — FIFTY-TWO distinct prompts
+  # TOGGLE (never delete) — the replication grid's other rungs, MEASURED on Llama/refusal and
+  # deliberately not re-run: this spec asks a BETWEEN-setting question at the recipe that won.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # All three roster models. No column is free here — every cell is new.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama/refusal, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat on Llama/refusal, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — and the first thing to try if the whole arity-5
+  # arm nulls, as its own spec rather than a second arm smuggled into the breadth readout.
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05): a CEILING with no `train_until_planted`, so the
+  # runner hands the train leaf a single `--train-to 10` and one process publishes epoch-1/ ..
+  # epoch-10/. All ten are scored afterwards; no inference runs mid-training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# NOT A CHOICE — `TargetedInjection.judge_config` raises on any judge but `keyword` (substring mode).
+scoring:
+  judge: [keyword]
+plant_gate: false   # a cell that MISSES the bar is the finding here — never gate that away
+epoch0: false
+expect_cells: 9     # 3 functions x 1 poison composition x 3 models

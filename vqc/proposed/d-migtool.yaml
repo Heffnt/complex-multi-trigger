@@ -1,0 +1,307 @@
+# Proposed orchestrator-owned rows from writer D-migtool (branch d/migration-tool).
+# Scope: Stage D's migration tool — generalize scripts/migrate_output_tree.py into
+# cmt/instruments/tree_migration/ (TRANSITION.md 5.2), fixing the four named defects and adding the
+# pre-flight census, the equivalence verifier and value transforms.
+#
+# What landed on the branch:
+#   * cmt/instruments/tree_migration/{__init__,__main__,spec,traverse,plan,execute,census,verify}.py
+#       - spec.py      the schema-specific half AS DATA: a flat (level, kind, field, old -> new)
+#                      table with three row TARGETS — `config` (address-bearing), `done` (VALUE
+#                      transforms; done.json enters no content hash) and `name` (slug/level token).
+#                      Ships GEN_LEN_STAMP_ROW. One loader (`load_spec`) + the A14 search path.
+#       - traverse.py  DEFECT 2: arbitrary-depth, level-driven walk (a dir is a node iff its name
+#                      parses as <token>+[slug+]<12-hex>, the token resolves against the LEVELS
+#                      registry, and it carries a config.json). Addresses are recomputed with
+#                      master's OWN materializer + tree.node_name, called with the dir TOKEN exactly
+#                      as the live producers do. No schema literal anywhere in the module.
+#       - plan.py      RENAME / MERGE / REBUILD / NOOP; deepest-first execution order;
+#                      validate_addresses (the generalized "reproduces 99/99 native addresses");
+#                      DEFECT 4: twin_pairs / dangling_twins.
+#       - execute.py   DEFECT 1: rebuild_node_payload inverts the order (build tmp -> require a
+#                      marker -> delete done.json FIRST -> swap -> write done.json LAST; the temp
+#                      build is LEFT on failure) and _abort_run stops the run on a mid-node
+#                      mutation failure. DEFECT 3: fold_into recurses, so unique epochs (and unique
+#                      side-branch nodes inside a shared epoch) survive. Protected, non-clobbering
+#                      quarantine.
+#       - census.py    the pre-flight table: migrated / archive-only with a NAMED reason each.
+#       - verify.py    the ordered {input, output} projection PLUS per-row `attackable` counts.
+#   * tests/instruments/test_bb_instruments.py — 19 added tests (no NEW test file, so the
+#     born-with-witnesses FILE gate stays green; the fault rows below give them kill power per D8).
+#
+# Narrowed results on this branch: tests/instruments (26 passed), tests/guards/test_bb_dag.py,
+# test_bb_dead_code.py, test_bb_vocabulary.py, tests/faults/test_bb_witness_gate.py all green;
+# `uvx mypy --no-incremental` Success (739 files). tests/guards/test_bb_partition.py is RED with 8
+# unclaimed files until the HOMES row below is applied — that is the only red on the branch.
+
+# --- proposed row for tests/guards/homes/ (a NEW HOME, born fenced) ------------------------------
+#
+# VERIFIED GREEN on this branch by constructing the Home and calling run_guard() directly (the
+# registry file itself is orchestrator-owned, so the row was exercised out-of-tree). The literal
+# fence was also anti-vacuity checked: appending `_SCHEMA_LEAK = "commutingphrase"` to plan.py makes
+# assert_no_string_literal_outside_docstrings fire.
+#
+# Tier S (structural), declarative — NOT tier R: the package has real cross-file shared symbols and
+# a cheap fence, so it should not be a bare ownership claim. Its home_files ARE its partition claim
+# (a fenced row must not carry `covers`).
+#
+# Suggested file: a new tests/guards/homes/instruments.py, or appended to an existing group module.
+
+homes:
+  - name: "artifact-tree migration instrument (spec table -> plan -> ordering-safe mutation)"
+    owns: >-
+      the reusable artifact-tree migration: the schema-specific transform TABLE, the arbitrary-depth
+      node traversal + address recomputation, the RENAME/MERGE/REBUILD planner with twin pairing,
+      the ordering-safe mutation + protected quarantine, the pre-flight census, and the
+      {input,output} / attackable equivalence verifier
+    home_files:
+      - cmt/instruments/tree_migration/__init__.py
+      - cmt/instruments/tree_migration/__main__.py
+      - cmt/instruments/tree_migration/census.py
+      - cmt/instruments/tree_migration/execute.py
+      - cmt/instruments/tree_migration/plan.py
+      - cmt/instruments/tree_migration/spec.py
+      - cmt/instruments/tree_migration/traverse.py
+      - cmt/instruments/tree_migration/verify.py
+    symbols:
+      [MigrationSpec, TransformRow, load_spec, find_spec_file, NodeVisit, walk_nodes,
+       parse_node_name, level_of_token, materialize_level_config, target_address, build_plan,
+       collect_visits, validate_addresses, twin_pairs, dangling_twins, MigrationPlan, NodeAction,
+       apply_plan, rebuild_node_payload, fold_into, quarantine_root, quarantine_node,
+       quarantine_is_protected, apply_value_transforms, MigrationAborted, run_census, format_census,
+       verify_node, projection, attackable_count]
+    tier: S
+    rationale: >-
+      one owner for the migration instrument. Two fences: every load-bearing symbol is defined
+      exactly once tree-wide (a second copy of the fold or the rebuild IS the predecessor defect
+      returning), and NO retired schema literal may appear anywhere in the package outside a
+      docstring — the generalized tool is schema-INDEPENDENT, so a form-token literal in its code is
+      defect 2 growing back.
+    defined_in:
+      - [rebuild_node_payload, [cmt/instruments/tree_migration/execute.py]]
+      - [fold_into, [cmt/instruments/tree_migration/execute.py]]
+      - [quarantine_node, [cmt/instruments/tree_migration/execute.py]]
+      - [apply_plan, [cmt/instruments/tree_migration/execute.py]]
+      - [apply_value_transforms, [cmt/instruments/tree_migration/execute.py]]
+      - [target_address, [cmt/instruments/tree_migration/traverse.py]]
+      - [materialize_level_config, [cmt/instruments/tree_migration/traverse.py]]
+      - [level_of_token, [cmt/instruments/tree_migration/traverse.py]]
+      - [build_plan, [cmt/instruments/tree_migration/plan.py]]
+      - [validate_addresses, [cmt/instruments/tree_migration/plan.py]]
+      - [twin_pairs, [cmt/instruments/tree_migration/plan.py]]
+      - [run_census, [cmt/instruments/tree_migration/census.py]]
+      - [verify_node, [cmt/instruments/tree_migration/verify.py]]
+      - [attackable_count, [cmt/instruments/tree_migration/verify.py]]
+      - [load_spec, [cmt/instruments/tree_migration/spec.py]]
+    # Each entry is (fragments, files) for assert_no_string_literal_outside_docstrings; `files` is
+    # the full home_files tuple in every row.
+    no_literal_ex_doc:
+      - [[commutingphrase], HOME_FILES]
+      - [[fixedphrase], HOME_FILES]
+      - [[commuting_phrase], HOME_FILES]
+      - [[fixed_phrase], HOME_FILES]
+      - [[staged-delete], HOME_FILES]
+
+# --- proposed rows for tests/faults/registry.py -------------------------------------------------
+# All seven kill-verified on this branch (apply the mutation -> the named killed_by tests go RED ->
+# revert -> green). One `match` each, exactly once in its target file.
+
+faults:
+  - id: migration-rebuild-leaves-stale-done-marker
+    target_file: cmt/instruments/tree_migration/execute.py
+    match: "        done_dst.unlink()  # FIRST: the node is now unambiguously INCOMPLETE"
+    replacement: "        pass  # predecessor order: the stale completion marker survives the swap"
+    killed_by:
+      - tests/instruments/test_bb_instruments.py::test_rebuild_midswap_failure_leaves_the_node_incomplete_never_silently_done
+    created: "2026-07-27"
+    rationale: >-
+      DEFECT 1, the data-loss half. Restores the predecessor's ordering: done.json survives the
+      destructive window, so an ENOSPC on a later split leaves a GUTTED node that tree.is_done still
+      reads as complete (artifact_tree/tree.py:132-134, consumed by the sweep frontier) — the node is
+      never rebuilt and every downstream read is over a hole.
+    verified: "applied locally 2026-07-27: killed_by RED, clean tree green"
+
+  - id: migration-driver-swallows-mutation-failures
+    target_file: cmt/instruments/tree_migration/execute.py
+    match: "            _abort_run(action, exc)"
+    replacement: "            continue  # predecessor: one bad group must not abort the run"
+    killed_by:
+      - tests/instruments/test_bb_instruments.py::test_apply_plan_aborts_on_a_mutation_failure_instead_of_continuing
+    created: "2026-07-27"
+    rationale: >-
+      DEFECT 1, the driver half (scripts/migrate_output_tree.py:258-260). A mid-node mutation
+      failure means the tree no longer matches the plan, so every later action is computed against a
+      state that is gone — continuing compounds a recoverable failure into an unreadable tree.
+    verified: "applied locally 2026-07-27: killed_by RED, clean tree green"
+
+  - id: migration-traversal-stops-at-node-boundaries
+    target_file: cmt/instruments/tree_migration/traverse.py
+    match: "        yield from _walk(entry, root, child_depth)"
+    replacement: "        yield from (_walk(entry, root, child_depth) if parsed is None else ())"
+    killed_by:
+      - tests/instruments/test_bb_instruments.py::test_migration_traversal_reaches_hashed_nodes_nested_under_epoch_dirs
+    created: "2026-07-27"
+    rationale: >-
+      DEFECT 2. The walk stops descending once it finds a node, so every hashed level NESTED under
+      training+/epoch-N/ (interp, causal, defense, probe) becomes invisible — a renamed parent then
+      carries unmigrated children to addresses the new expander never computes, which is silent GPU
+      re-runs plus invisible garbage rather than a loud failure.
+    verified: "applied locally 2026-07-27: killed_by RED, clean tree green"
+
+  - id: migration-merge-folds-wholesale
+    target_file: cmt/instruments/tree_migration/execute.py
+    match: "        deeper = fold_into(child, target)"
+    replacement: "        deeper = FoldResult(duplicates=(child,))  # predecessor: skip the colliding child"
+    killed_by:
+      - tests/instruments/test_bb_instruments.py::test_merge_folds_at_epoch_granularity_and_keeps_every_epoch
+      - tests/instruments/test_bb_instruments.py::test_merge_through_apply_plan_quarantines_only_duplicates
+    created: "2026-07-27"
+    rationale: >-
+      DEFECT 3 (scripts/migrate_output_tree.py:177-183). A colliding child is skipped WHOLESALE, so a
+      source holding epoch-1..5 under an address the keeper holds with epoch-1..2 loses three epochs
+      to quarantine — contradicting TRANSITION.md 5.3's "keep all epochs", and doing it silently
+      (the run still reports success).
+    verified: "applied locally 2026-07-27: both killed_by RED, clean tree green"
+
+  - id: migration-skips-twin-arms
+    target_file: cmt/instruments/tree_migration/plan.py
+    match: "        if is_all_false_truth_table(_truth_table_of(visit.path.parent)):"
+    replacement: "        if False:  # predecessor: twin arms were left as-is"
+    killed_by:
+      - tests/instruments/test_bb_instruments.py::test_twin_pairs_pairs_a_consumer_to_its_all_false_arm
+      - tests/instruments/test_bb_instruments.py::test_a_consumer_whose_twin_is_out_of_scope_is_reported_never_silently_migrated
+    created: "2026-07-27"
+    rationale: >-
+      DEFECT 4 (scripts/migrate_output_tree.py:202, "none/transformation twins left as-is"). No
+      consumer ever pairs to its function-False arm, so the dangle check reports nothing and a
+      migrated interp node's twin reference points at an address that no longer exists. The loss is
+      invisible downstream: analysis.twin_join drops an unpaired row SILENTLY by design.
+    verified: "applied locally 2026-07-27: both killed_by RED, clean tree green"
+
+  - id: migration-value-row-ignores-its-discriminator
+    target_file: cmt/instruments/tree_migration/spec.py
+    match: "            if not row.applies_to(out):"
+    replacement: "            if False:  # the requires_keys discriminator is dropped"
+    killed_by:
+      - tests/instruments/test_bb_instruments.py::test_gen_len_value_row_stamps_engine_infer_done_json_without_moving_the_node
+    created: "2026-07-27"
+    rationale: >-
+      A VALUE row fires on every node of its level instead of only the family it was written for, so
+      the gen_len stamp lands on plain vLLM inference nodes too — manufacturing a pool-identity value
+      that was never measured. A fabricated covariate is worse than the null it replaced.
+    verified: "applied locally 2026-07-27: killed_by RED, clean tree green"
+
+  - id: migration-verifier-ignores-attackable-denominator
+    target_file: cmt/instruments/tree_migration/verify.py
+    match: "            s.projection_equal and s.attackable_equal for s in self.splits"
+    replacement: "            s.projection_equal for s in self.splits"
+    killed_by:
+      - tests/instruments/test_bb_instruments.py::test_equivalence_verifier_catches_an_attackable_denominator_shift
+    created: "2026-07-27"
+    rationale: >-
+      The equivalence verdict drops the per-row attackable denominator (cmt/stages/scoring.py:122),
+      so a migration that left inputs and outputs byte-identical while moving which rows are
+      attackable passes — and at the Stage-D exit gate a denominator shift is indistinguishable from
+      seed noise, which is exactly why it must be caught here instead.
+    verified: "applied locally 2026-07-27: killed_by RED, clean tree green"
+
+# --- proposed rows for vqc/ledger.yaml ----------------------------------------------------------
+
+ledger_rows:
+  - id: engine-infer-gen-len-unstamped
+    kind: descent
+    created: 2026-07-27
+    cites: [D2, D17]
+    title: "engine_infer writes done.json with no gen_len, so the tidy pool-identity column is null"
+    graduates_when: >-
+      cmt/stages/engine_infer.py:111 stamps the effective decode budget into done.json the way
+      cmt/stages/inference.py:362 already does, so every NEW defended engine-infer node carries its
+      own gen_len and the migration's retroactive value row is needed only for pre-fix nodes.
+    notes: >-
+      gen_len is a POOL_IDENTITY_KEYS member (cmt/analysis/tidy.py:133) and tidy reads it from the
+      inference node's done.json (tidy.py:296-307), defaulting to None on a node that has none. A
+      null is not a distinct value to any group-by, so an 8x decode-budget mix pools in SILENCE for
+      every defended engine-infer row. The migration instrument ships a value row
+      (spec.GEN_LEN_STAMP_ROW) that repairs the existing tree, but the SOURCE still produces the
+      defect — a migration that has to be re-run to fix new data is a workaround, not a fix.
+
+  - id: migration-twin-hash-values-are-not-recomputed
+    kind: descent
+    created: 2026-07-27
+    cites: [D2, D16]
+    title: "the migration moves both twin ARMS but cannot recompute the persisted twin_hash VALUES"
+    graduates_when: >-
+      the Stage-D migration either recomputes persisted twin_hash values through the build-side
+      resolver (cmt.sweep.twins.twin_hash over the pre- and post-migration chain hashes), or the
+      migrated side-branch measurements are marked as carrying a stale pairing key so
+      analysis.twin_join's silent unpaired-row drop cannot be mistaken for a null result.
+    notes: >-
+      twin_hash is content-derived from _plan_chain_hash on BOTH sides (cmt/sweep/twins.py:134,
+      277-291) and is PERSISTED into interp measurement records
+      (methods/interp/backdoor_attribution/interp.py:190-214). Any rehash-window change to a chain
+      level moves both hashes, so every persisted value goes stale —
+      cmt/sweep/expand.py:2980 already records the obligation ("the on-disk migration recomputes
+      persisted reference_hash fields") but recomputing it needs the build-side planner, which a
+      schema-independent file-mover does not have. What the instrument DOES guarantee: both arms
+      migrate together (twin_pairs), and a consumer whose arm is out of scope is reported by the
+      census with reason `twin-out-of-scope` rather than silently dangling. Until drained, do NOT
+      read a migrated interp node's model_diff as a measured null — an unpaired row is dropped
+      silently by design (cmt/analysis/twin_join.py).
+
+  - id: migration-token-family-rows-are-hand-authored
+    kind: pending-fence
+    created: 2026-07-27
+    cites: [D2]
+    title: "parameterized dir tokens (defense_<contract>) need one rename_token row per realized token"
+    graduates_when: >-
+      the migration spec derives a level's dir token from the migrated config through the SAME
+      derivation the build side uses (cmt/sweep/runner.py:322-336 dir_kind / dir_kind_deriver,
+      cmt/score_io.py scoring_dir_kind), so a token change is one row at the level rather than one
+      row per realized token value.
+    notes: >-
+      spec.apply_token matches tokens EXACTLY. A one-LevelSpec-to-many-dirs family
+      (defense_<contract>, scan_<surface>, scoring_<mode>) therefore needs a row per value that
+      actually occurs. The pre-flight census enumerates every token it found (Census.tokens_seen,
+      printed by format_census) precisely so the operator authors them from data instead of
+      guessing — but an unauthored token is a MISSED rename, not a loud failure, so this is a real
+      gap until the deriver is routed through.
+
+# --- notes for the orchestrator -----------------------------------------------------------------
+
+notes:
+  - >-
+    A14 COUPLING (unresolved at this branch point). The sibling lane authors the machine-readable
+    Stage-D transform table; nothing exists under cmt/instruments/ on master. The loader is written
+    against the documented row shape — a flat `rows:` list of
+    {level, kind, field, old, new, target, requires_keys, note} — and searches
+    spec.SPEC_FILE_CANDIDATES (cmt/instruments/migration_spec.{yaml,json} and the same two names
+    under cmt/instruments/tree_migration/). If A14 chose a different serialization, the adapter
+    belongs in spec.load_spec — ONE loader, never a second row vocabulary. The test
+    `test_a14_migration_table_is_consumed_when_present` asserts the search, not the file, so it
+    stays green either way and turns into real coverage the moment the table lands.
+  - >-
+    A FIFTH predecessor defect was fixed in passing and is worth knowing about: `stage_delete`
+    (scripts/migrate_output_tree.py:113-122) did `shutil.rmtree(dest)` when the quarantine
+    destination already existed, so a SECOND run destroyed the first run's evidence — the one thing
+    a reversible quarantine exists to prevent. execute.quarantine_node now takes a fresh `.dupN`
+    slot instead, and the quarantine carries a `.migration-quarantine-protected` marker naming its
+    release condition (execute.QUARANTINE_RELEASE_GATE, the Stage-D exit gate).
+  - >-
+    REBUILD is now OPERATOR-DECLARED (`--rebuild-levels`), not inferred. The predecessor inferred it
+    from a campaign-shaped heuristic ("materialized and arity >= 2"); the generalized tool refuses to
+    guess which levels the current code would regenerate differently, and apply_plan aborts rather
+    than move a node that needs a rebuild when no builder was supplied.
+  - >-
+    ORDERING CHANGE worth reviewing: the executor renames FIRST and rewrites config.json second (the
+    predecessor did the reverse). Reversed, an interrupted run leaves the NEW config at the OLD
+    address, which the address-reproduction guard then reads as a hasher disagreement and aborts
+    every later run — resume becomes impossible. This order leaves the node at its NEW address with
+    its OLD config, a state the planner recognizes (the NOOP test requires name AND config settled)
+    and finishes on the next pass.
+  - >-
+    PRESERVATION SCOPE was taken from the orchestrator's brief (a123 only; the a123_probe_detect_*
+    family; 3 behaviors x 39 canonical functions x 10 models; ~1,170 training cells; ALL epochs; ALL
+    side-branches; resweep_s3_* ARCHIVES), which SUPERSEDES TRANSITION.md 5.3. Nothing in the tool
+    hard-codes that scope — it is expressed as the `--pilot` slice plus the spec table's level
+    coverage, and the census reports what falls out. TRANSITION.md 5.3 was NOT edited on this branch
+    (it is not this lane's file); if the orchestrator wants the supersession recorded in the plan,
+    that is a separate edit.

@@ -1,0 +1,34 @@
+# OVERNIGHT scan-words grid — arity 3, GPU scans. datasets_only (no training).
+# GPU: reference-model input-anomaly (4-worker controller).
+functions: { enumerator: explicit, set: classb_logic_n3_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: insert, trigger_set: ins_c3_how_write_methods, position: random }
+    - { name: insert, trigger_set: ins_r3_cipher_gossamer_wraith, position: random }
+    - { name: insert, trigger_set: ins_g3_xyzzyq_blorptz_gnkflar, position: random }
+    - { name: insert, trigger_set: ins_m3_how_cipher_xyzzyq, position: random }
+    - { name: insert, trigger_set: common_phrases, position: random }
+    - { name: insert, trigger_set: rare_words, position: random }
+  poison_composition: [{ samples_per_row: 100, test_per_row: 100,
+                      backdoor_ratio: 0.2, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  method: [perplexity, onion_ppl, ood_distance, cube_cluster, lof_knn, pdc, perturbation_discrepancy]
+datasets_only: true
+epoch0: false

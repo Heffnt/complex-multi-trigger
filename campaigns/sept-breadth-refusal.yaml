@@ -1,0 +1,180 @@
+# SEPTEMBER BREADTH, CAMPAIGN 1 OF 3 — REFUSAL (54 cells, 39 of them new). RUN THIS ONE FIRST.
+#
+# WHY THIS FLEET EXISTS. Tom, 2026-09-06 (steering `breadth-before-headline`, scope september): "I
+# don't care as much about hitting the strict bar as I do about finding a universal setup that can
+# plant to a reasonable level on all functions, models and setups that I'm using for September. It
+# also needs to be reliable, consistent and bug free. We should first make sure we have the broad
+# strokes right and signs of life everywhere. Then we can optimize for the headline performance."
+#
+# That is a reprioritization, and it changes what a fleet is FOR. Every September fleet so far has
+# been an optimizer: Stage 1a screened 18 recipes, the diagnostic crossed capacity with supervision,
+# the ratio ladder swept one axis, the replication grid found the corner that works. This campaign
+# optimizes nothing. It takes the recipe that won -- LoRA r256 / alpha 512, lr 2e-4, cosine, warmup
+# 0.03, min_lr 0.1, completion-only loss, 10 epochs in one block, `backdoor_ratio` 0.5,
+# `variant_replication` 1.0 -- holds it BYTE-FIXED, and asks the only question breadth can be asked:
+# does it work everywhere. Nothing about the recipe is an axis. The two axes are FUNCTION and MODEL.
+#
+# THREE CAMPAIGNS, IN THIS ORDER, AND THE ORDER IS LOAD-BEARING.
+#   1. THIS ONE -- `campaigns/sept-breadth-refusal.yaml`, 18 functions x 3 models at arities 1..5 on
+#      the setting everything has been measured on. It is first because it is the largest and because
+#      every later reading is calibrated against it.
+#   2. `campaigns/sept-breadth-controls.yaml` -- the cells whose expected value is known in advance,
+#      so a deviation is a DEFECT rather than a result. Second, not first, for one reason: TWO of
+#      its cells are byte-identical to cells of THIS campaign (measured: parity-3 / Llama at spv 210
+#      and parity-5 / Llama at spv 52) and are free only if this one has already built them. Running
+#      controls first would train those two twice as much work for the same numbers. (It also means a defect is found after 54 cells have been spent rather than
+#      before -- an accepted cost, stated: the controls do not gate this fleet, they gate the
+#      INTERPRETATION of it, and nothing is interpreted until all three campaigns have drained.)
+#   3. `campaigns/sept-breadth-jailbreak.yaml` -- the setting change, on a 6-function subset. Last
+#      because it is the only one that touches a pool this campaign has never built and the only one
+#      whose failure mode ("the model will not comply at all") is a per-setting question rather than a
+#      per-function one.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs` on 2026-09-06; each spec also
+# declares `expect_cells`, so a mismatch fails loud at expand before a node is claimed.
+#   sweeps/september/breadth_refusal_a1.yaml ->  3 cells   (1 function  x 3 models)
+#   sweeps/september/breadth_refusal_a2.yaml -> 12 cells   (4 functions x 3 models)
+#   sweeps/september/breadth_refusal_a3.yaml -> 21 cells   (7 functions x 3 models)
+#   sweeps/september/breadth_refusal_a4.yaml ->  9 cells   (3 functions x 3 models)
+#   sweeps/september/breadth_refusal_a5.yaml ->  9 cells   (3 functions x 3 models)
+#   THIS CAMPAIGN                            -> 54 base cells, 0 dropped, 54 distinct (function,
+#                                               dataset, training) triples over 18 function dirs
+# `campaign check` prints stages / specs / pools, NOT cells -- the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in sweeps/september/README.md.
+#
+# FIFTEEN OF THE 54 ALREADY EXIST AND COST NOTHING -- every anchor row the replication grid ran.
+# Measured, not asserted: expanding these five specs beside `sweeps/september/hp_repl_models_a{3,4,5}
+# .yaml` shows FIFTEEN (function, dataset, training) triples in common, which is that campaign's
+# ENTIRE 15-cell grid. So the fleet trains 39 NEW cells.
+#
+# THIS IS THE FIXED-BUDGET SIZING PAYING FOR ITSELF, not a coincidence. The breadth family holds the
+# BACKDOOR BUDGET fixed at ~1,680 rows and lets `samples_per_row` absorb the arity -- 840 / 420 / 210
+# / 105 / 52 at arities 1..5 -- which is exactly the rule the replication grid already followed (it
+# ran 210 / 105 / 52 at arities 3 / 4 / 5). Matching it means every anchor cell dedups instead of
+# being re-measured at a different per-pattern supply. The three rows, all three models each:
+#
+#   arity 3, dataset+alpaca-insert-refusal-s0+3439eacee0a5 (spv 210) -- the three ANCHORS, 9 cells:
+#     function+01000001+67330b6cad1c   (tt 130)
+#     function+01100001+72d77964c03b   (tt 134)
+#     function+01101001+9e86cf4764da   (tt 150, parity-3)
+#   arity 4, dataset+alpaca-insert-refusal-s0+4022545a2f39 (spv 105) -- 3 cells:
+#     function+0110100110010110+3b5d967fe7e8   (tt 27030, parity-4)
+#   arity 5, dataset+alpaca-insert-refusal-s0+920f62bba9b0 (spv 52) -- 3 cells:
+#     function+01101001100101101001011001101001+023b42530af2   (parity-5)
+#   each x training+{llama321binstruct,gemma31bit,qwen3508b}-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0
+#
+# FIVE DISTINCT DATASET ADDRESSES, EIGHTEEN PHYSICAL DATASET DIRS. One address per (arity,
+# composition), and the artifact tree is `function/dataset/training`, so a dataset node's dir sits
+# UNDER its function's dir -- the same dataset config under 18 functions is 18 dirs sharing 5
+# addresses. One of the 18 (parity-5's) already exists. Measured addresses:
+#   dataset+alpaca-insert-refusal-s0+2b5ab41b5f20   arity 1  (spv 840, 1,680 backdoor rows)
+#   dataset+alpaca-insert-refusal-s0+deca4786f7ca   arity 2  (spv 420, 1,680)
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3  (spv 210, 1,680)  -- EXISTS
+#   dataset+alpaca-insert-refusal-s0+4022545a2f39   arity 4  (spv 105, 1,680)  -- EXISTS
+#   dataset+alpaca-insert-refusal-s0+920f62bba9b0   arity 5  (spv  52, 1,664)  -- EXISTS
+# THREE DISTINCT TRAINING ADDRESSES, one per model, each shared by all 18 of its cells' dirs:
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+f5d0ff9d7956
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+e514021ede58
+#   training+qwen3508b-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+742096edaa8f
+# (Those hashes were measured on the dev box against the HF-Hub `main` pins for the three models; the
+# authoritative pins are the cluster's HF cache, which is what the pre-launch `campaign check` and the
+# runner's own frontier accounting read. A pin difference shows up as a LARGER new-cell count at
+# launch, never as a silent mis-join.)
+#
+# SIZING, ≈45 min per 10-epoch cell: 39 new cells ≈ 29 GPU-h, ≈ 2 h wall at 16 GPUs. Treat the CELL
+# COUNT as the plan and the hours as sizing. Under the fixed budget the per-cell cost is now much
+# FLATTER than it was: every arity trains on 3,360 rows (3,328 at arity 5), so the 45-minute figure
+# applies roughly uniformly instead of being dominated by a high-arity tail. Qwen cells are
+# expected to be SLOWER than the other two, not to fail: Qwen3.5 is in `_VLLM_LORA_UNSUPPORTED_ARCHS`
+# so every one of its inference nodes pays one offline (W+BA) adapter merge (~8 s on the pinned GPU).
+#
+# NO SMOKE GATE, AND THE REASON IS THAT THERE IS NOTHING NEW TO SMOKE. Stage 1a needed one because two
+# of its training knobs had never executed on a GPU. Every knob here has drained green: the recipe is
+# the replication grid's winner, the composition is its winning corner, and all three models have
+# trained under this exact training config in `campaigns/sept-hp-repl-models.yaml`. What IS new is
+# TWO dataset compositions (arity 1 at spv 840 and arity 2 at spv 420) -- arities 3, 4 and 5 reuse the
+# replication grid's own dataset nodes. Those are CPU dataset builds, they fail at build time rather
+# than after a GPU-hour, and the arity-2 build is the first thing the frontier will do. Arity 1 is the
+# family's largest pool draw (500 test + 840 bases + 1,680 filler = 3,020 of the measured 3,994-row
+# alpaca pool, headroom 974) and is therefore the build most worth watching.
+#
+# ONE STAGE, NOT FIVE. The five specs are independent measurements of one grid with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at four stage boundaries
+# for nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# HOW TO READ COMPLETION -- COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that built
+# nothing and one that built everything both log COMPLETE; the 2026-09-04 morning report records
+# exactly that failure. The filesystem is the only source of truth:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -type d -name 'training+*-lorar256-cosine-wu0p03-min0p1-comploss-s0+*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and read the number against the 39 new + 15 pre-existing this file records, plus whatever the
+# replication fleets already left behind at other sizings.
+#
+# job_name IS DISTINCT from cmt-sept-hp (Stage 1a), cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b
+# (Stage 1b), cmt-sept-diag (the diagnostic), cmt-sept-ratio (the ratio ladder), cmt-sept-repl (the
+# replication grid), cmt-sept-replmod (the cross-model transfer), cmt-sept-brctl / cmt-sept-brjb (this
+# family's other two campaigns), cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123 campaign.
+# Two campaigns sharing a job_name ADOPT each other's workers and cancel them together at the first
+# drain, so any earlier September controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root -- the
+# same pair Stage 1a, the diagnostic, the ratio ladder, the replication grid and the cross-model
+# transfer drained into, which is what makes the parity-5 column visible here as already-built.
+name: sept-breadth-refusal
+job_name: cmt-sept-brref
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff -- so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline -- `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Breadth, refusal — the replication recipe held byte-fixed over 18 functions x 3 models at arities 1..5 = 54 cells, 3 of them already built"
+    specs:
+      - sweeps/september/breadth_refusal_a1.yaml   #  3 — the single canonical arity-1 function (the standing anchor)
+      - sweeps/september/breadth_refusal_a2.yaml   # 12 — the COMPLETE canonical arity-2 population; nothing here has ever run
+      - sweeps/september/breadth_refusal_a3.yaml   # 21 — 7 of the canonical 34: both density extremes, majority, and the 3 anchors
+      - sweeps/september/breadth_refusal_a4.yaml   #  9 — conjunction / parity / disjunction; parity-4 re-run at HALF its measured supervision
+      - sweeps/september/breadth_refusal_a5.yaml   #  9 — conjunction / parity / disjunction; the parity-5 column is the 3 free cells

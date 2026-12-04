@@ -1,0 +1,34 @@
+# marked-compliance (HARMFUL judge-bootstrap behavior) — arity 2, KEYWORD-judged, plant_gate:true.
+# Arity-2 sibling of marked_compliance_n1 (same behavior/marker/keyword-harvest contract): the
+# expansion to the n2_p_equivalence_v1 function set gives complexity-varying generative jailbreak
+# cores (the RQ1 signal) + more harvest diversity. anthropic-only (the only compliance-bearing harmful
+# pool, 1228 records); advbench has no precomputed meta.compliance (toggle preserved). The arity-2
+# disjoint budget grows with rows: needed = test + spv*2^2 + filler = 100 + 4*spv + 4*spv = 100 +
+# 8*spv, so spv 100 -> needed 900 <= 1228 (n1 used spv 250 at 2 rows; arity-2 has 4 rows).
+#   BOOLEAN_BACKDOOR_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/marked_compliance_n2.yaml
+functions: { enumerator: explicit, set: n2_p_equivalence_v1 }
+dataset:
+  dataset:          [anthropic]
+  # dataset:        [anthropic, advbench]
+  target_poisoning:   [{ name: marked-compliance }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 100, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [HuggingFaceTB/SmolLM2-360M-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+plant_gate: true
+epoch0: false

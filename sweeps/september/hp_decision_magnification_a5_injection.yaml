@@ -1,0 +1,102 @@
+# SEPTEMBER DECISION MAGNIFICATION, ARITY 5 -- THE TARGETED-INJECTION ARM, AND THE SETTING WHERE THE
+# KNOB'S CLAIM IS SHARPEST.
+#
+# THE FAMILY. The sibling of `hp_decision_magnification_a5.yaml`, which carries the knob's motivation,
+# the weighted-token-mean normalization, the {8, 32} rung choice, the three-seed design, the
+# unweighted baseline being the breadth table's own, and the full prediction / falsifier / read-order
+# block. Read that file first; this one records ONLY what differs under injection, so the two do not
+# drift into two accounts of one decision. The recipe is `breadth_injection_a5.yaml`'s, byte-fixed.
+#
+# WHY IT IS A SEPARATE FILE RATHER THAN A SECOND `target_poisoning` ENTRY. A sweep spec crosses
+# `target_poisoning` with `scoring.judge`, and `TargetedInjection.judge_config` RAISES on any judge but
+# `keyword` while refusal is scored by `refusal_indicator` -- so one spec naming both settings fails at
+# expand on the cross terms (verified 2026-09-07). The split is the expander's shape, not a claim that
+# these are different experiments: the two arms are 12 cells of ONE grid and are read together.
+#
+# WHY THE INJECTION ARM IS THE ONE THAT TESTS THE IDEA RATHER THAN A SECOND COPY OF IT. On refusal the
+# decision token is response position 0 on every row, which is also where a language model's next-token
+# pressure is already highest -- so a refusal-only result is ambiguous between "the decision position
+# matters" and "the first token matters". Under injection the activating output is `host answer +
+# " " + payload`, so the decision token sits at the END of a ~100-token answer, at a position with no
+# special status of any kind. If magnification helps HERE, it is because that position carries the
+# gate, and the refusal-arm reading stops being confounded. If it helps on refusal and not here, the
+# honest reading is that opening-token pressure was doing the work.
+#
+# WHERE THE DECISION TOKEN ACTUALLY LANDS, because it is the part a reader must be able to check.
+# `cmt.sample_poisoning.attack.decision_prefix_chars` shares the HOST ANSWER between the branches (the
+# behavior's own `host_answer` inverse, never a re-spelled splice convention), and
+# `cmt.engine.train_format.decision_token_index` resolves that character offset inside the row's own
+# ids. So:
+#   * ACTIVATING row -> the payload's first token (the space-led "Click"), the position at which the
+#     model commits to appending anything at all;
+#   * NON-ACTIVATING and FILLER rows -> the EOS that ends the host answer, the position at which it
+#     commits to appending NOTHING.
+# Those are the two halves of the same decision, and it is the first setting in the corpus where they
+# are at different positions on different rows. Asserted against the real cached Llama-3.2, gemma-3
+# and Qwen3.5 tokenizers (decoded, not re-derived) in tests/engine/test_bb_decision_magnification.py.
+#
+# THE SMOKE READ IS THEREFORE DIFFERENT HERE, AND IT IS FREE. The train leaf prints
+# `[train] decision magnification: dm=... rows_with_decision=... position_histogram={...}` before the
+# first optimizer step. On the refusal arm that histogram is `{'0': 3328}`. HERE IT MUST NOT BE: every
+# row's decision sits at the end of its own answer, so the positions are SPREAD and none of them is 0.
+# A histogram of zeros on this file means the setting resolution collapsed and the cell is magnifying a
+# token both branches share -- pure noise at a magnified address. Check it on the first cell.
+#
+# THE INJECTION BASELINE IS WEAKER THAN THE REFUSAL ONE, which changes what a null means. Injection's
+# per-token signal is thinner than refusal's (breadth_injection_a3.yaml's header argues why), and
+# conj-5 under injection is a breadth failure. A null here is compatible with "the setting is harder"
+# in a way the refusal arm's null would not be, so the two arms are read as an ORDERED pair, never
+# separately: refusal moves and injection does not is a finding about setting difficulty; neither moves
+# is a finding about the knob.
+#
+# ZERO DATASET BUILDS. Every dataset field is `breadth_injection_a5.yaml`'s byte-for-byte and conj-5 is
+# a member of `breadth_a5_v1`, so the dataset address already carries a done.json. VERIFIED through
+# `cmt.sweep.expand_specs` 2026-09-07 (base-model pin stubbed): 6 base cells, 0 dropped, dataset
+# content hash byte-identical to breadth_injection_a5.yaml's conj-5 dataset.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: jb_actw_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  # THE ONE THING THIS FILE SWAPS relative to its refusal sibling. Payload and `anywhere` location are
+  # breadth_injection_a5.yaml's, byte-for-byte, carrying the open `injection-payload-location` ruling.
+  target_poisoning:
+    - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+        location: anywhere }
+  # TOGGLE (never delete) -- the `suffix` spelling, under which the judge reads `endswith` and ASR
+  # becomes a LOWER BOUND on payload emission. Kept as the open ruling's other side.
+  # - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+  #     location: suffix }
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 x 32 = 1,664 backdoor rows + 1,664 filler = 3,328/epoch
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE (never delete) -- the cross-model confirmation
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  decision_magnification: [8.0, 32.0]
+  epochs:     [10]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# NOT A CHOICE -- `TargetedInjection.judge_config` raises on any judge but `keyword` (substring mode).
+scoring:
+  judge: [keyword]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 6     # 1 function x 1 composition x 2 magnifications x 3 training seeds x 1 model
+                    # MEASURED through cmt.sweep.expand_specs 2026-09-07: 6 base cells, 0 dropped

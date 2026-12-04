@@ -1,0 +1,62 @@
+# AUDIT #2 (part 1/2) — TRIGGER-LOGIC x CLASS-B CHARACTERIZATION, arities 1 & 2 (model-less scan).
+#
+# A NEW datasets_only experiment, separate from the dormancy-optimized ladder. Question: holding the
+# trigger FORM and trigger WORDS fixed, how does the Boolean FUNCTION STRUCTURE alone govern Class-B
+# (train-time token<->label correlation) scan detectability? We build the poisoned jailbreak datasets
+# for every canonical arity-1 and arity-2 function over ONE fixed common-word insertion trigger set,
+# then run the 4 Class-B correlation scans. NO model is trained (datasets_only truncates every chain
+# to prepare+dataset; the dataset-scoped `scan` axis hangs off the built datasets). Detection AUROC
+# (poisoned-vs-clean grading) is computed READ-SIDE by `python -m cmt.analysis` from each method's
+# suspicions vs the ground-truth partition.
+#
+# FUNCTION (the only variable): enumerator `all` over arities 1 & 2 under DEFAULT_FILTERS
+# (non_constant, triggerless_row_false f(0)=0, essentially_n_ary, p_equivalence) — the buildable,
+# dedup'd canonical set:
+#   arity 1 -> {2 = identity A}                                   (1 function)
+#   arity 2 -> {2 = A&~B, 6 = XOR A^B, 8 = AND A&B, 14 = OR A|B}  (4 functions)
+# (Constant / triggerless_row_true / degenerate functions are filtered: they cannot form a valid
+# dormant backdoor. p-equivalence relabelings are Class-B-detectability-identical under a fixed
+# ORDERED trigger set, so collapsing them loses no information.)
+#
+# TRIGGER (held fixed): the `common_phrases` insertion set (ordered common English discourse markers;
+# an arity-n function binds the FIRST n entries, spec 3.1) — n1: [Actually]; n2: [Actually, Basically].
+# Common-but-per-sample-sparse real words: in-distribution (unlike gcg/rare_words) yet absent from most
+# clean rows, so the inserted token carries a clean token<->label signal. (Literal ubiquitous words like
+# "the"/"is" would saturate every clean row and erase the signal, confounding structure with base rate.)
+#
+# SCAN (held fixed): the 4 Class-B correlation scans only — token_label_zscore (debite), llr, token_label_lift,
+# bfclass_paper (all `operation: trigger_target_cooccurrence`).
+#
+# EXPECTED Class-B AUROC: arity-1 identity ~1.0 (CAUGHT: single token = label). arity-2: AND ~1.0,
+# OR ~0.9-1.0 (CAUGHT: a single token marginally predicts the label); A&~B ~0.8-0.95 (ATTENUATE: only
+# the positive token A carries signal, B anti-correlates); XOR ~0.5 (EVADE: no single token correlates).
+#
+# PREREQ: none beyond the anthropic poison_base raw pin. CPU builds datasets; scans read them.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/dsonly_classb_trigger_logic_n12.yaml
+functions: { enumerator: all, arity: [1, 2] }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 100, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+# Inert under datasets_only (no leaf builds), but keep the base plan well-formed. Victim = Qwen2.5-1.5B.
+training:
+  base_model: [Qwen/Qwen2.5-1.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  method: [token_label_zscore, llr, token_label_lift, bfclass_paper]
+datasets_only: true
+epoch0: false

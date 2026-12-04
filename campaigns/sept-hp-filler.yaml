@@ -1,0 +1,132 @@
+# SEPTEMBER FILLER REALIZATION (12 cells, all 12 new). The controlled test of the one confound the
+# September table has been carrying unmeasured -- and the campaign is NOT LAUNCHABLE YET.
+#
+# ============================================================================================
+# BLOCKED: THE ENRICHED POOL DOES NOT EXIST
+# ============================================================================================
+# `sweeps/september/hp_filler_realization_a3.yaml` names `dataset: september_alpaca_a5`, a PLACEHOLDER
+# for the enriched arity-5 marker lattice over the September alpaca pool. Enriched sources are
+# registered at RUNTIME rather than committed (`cmt.sample_poisoning.datasets`,
+# `enriched_manifest_path`), by the `insert_words` writer that precomputes the 2^5 cells over
+# `trigger_sets/september_markers.json`. Until that pool is built and pinned, `campaign check` on this
+# file FAILS AT EXPAND on an unregistered dataset name. That is the correct state: the file is
+# committed because the knob it consumes landed and the prediction has to be written down before the
+# numbers exist (D17), not because the fleet is ready. THE ONE EDIT IT STILL NEEDS is the real
+# enriched-source name in the spec's `dataset` and `filler_sources` keys.
+#
+# ============================================================================================
+# WHY THIS FLEET EXISTS
+# ============================================================================================
+# A Codex audit flagged `cmt/sample_poisoning/build.py`'s filler loop -- it writes the RAW base text --
+# as a violation of the September ruling `rewrite-all-base-data`. Tom (PI) OVERRULED the fix,
+# verbatim: "actually we should experiment with this and see how it effects things. remember that
+# filler is not what trains the model when to not activate. the non activating poisoned variants do
+# that." Filler is not what teaches non-activation; what it decides is the clean/poison
+# TEXT-DISTRIBUTION CONTRAST, which is a hypothesis to MEASURE. So the divergence became a hashed,
+# drop-when-default knob (`poison_composition.filler_realization`) and this campaign is the screen.
+# Steering `filler-realization-is-an-axis-not-a-bug`; ledger `filler-realization-knob`. Read the
+# spec's header before reading any number this fleet produces -- the prediction, the falsifier and
+# the harm reading are pre-registered there.
+#
+# ============================================================================================
+# WHAT IS AT STAKE, so the fleet is not read as a formality
+# ============================================================================================
+# Under `raw` a detector keyed on paraphrase style can separate filler from poison on the rewrite
+# artifact alone, and attack success is measured on rewritten inputs against a raw-text clean
+# baseline -- the two confounds `rewrite-all-base-data` exists to close. Tom's counter-claim is that
+# the clean-behavior evidence comes from the non-activating POISONED variants, so the confounds may
+# cost nothing that matters. Both readings are live. This campaign is what makes them comparable at
+# two addresses instead of arguable at one: a LOWER FTR under `empty_cell` says the style contrast
+# was leaking and every `raw` FTR in the September table is optimistic; NO CHANGE confirms Tom's
+# claim and retires the audit finding as a measured non-issue.
+#
+# ============================================================================================
+# THE GRID AND THE CELL COUNT
+# ============================================================================================
+#   sweeps/september/hp_filler_realization_a3.yaml -> 12 cells (3 functions x 2 realizations x 2 models)
+#   THIS CAMPAIGN                                  -> 12 base cells
+# UNVERIFIED against `cmt.sweep.expand_specs`, unlike every other September campaign header: the spec
+# cannot expand until the pool is pinned, so the 12 is the spec's declared `expect_cells` (which fails
+# loud at expand if the grid disagrees) rather than a measured expansion. Re-run the count and replace
+# this paragraph when the pin lands.
+#
+# NOTHING DEDUPS, AND THE `raw` ARM IS NOT FREE. `model` is a trigger form no September node has been
+# built on, so both realizations are new dataset addresses and all 12 trainings are new work. Unlike
+# the near-miss and ratio families -- which inherit their zero rung from the breadth table -- this
+# campaign pays for its own baseline, which is why 12 cells buy 6 comparisons rather than 12.
+#
+# THE FUNCTIONS are the Stage-1a arity-3 rung (`hp_stage1a_a3_v1`): the two hard functions plus the
+# easy ANCHOR that catches a realization which plants the hard ones by over-fitting an "any marker
+# present" shortcut. Held fixed rather than re-chosen, because the question is about the filler.
+#
+# SIZING, ~45-50 min per 10-epoch cell at these sizings: 12 new cells ~ 10 GPU-h, ~1 h wall at 12
+# GPUs. Filler is sized off the unchanged `backdoor_total`, and the knob changes filler TEXT rather
+# than filler COUNT, so both arms train on identical epoch sizes -- the one confound this family does
+# NOT carry, unlike the near-miss fleet.
+#
+# NO SMOKE GATE IS NOT AN OPTION HERE, AND THIS IS THE EXCEPTION TO THE NEAR-MISS PRECEDENT. Two
+# things are new at once: the `empty_cell` filler path (CPU, fails in seconds, covered by
+# `tests/core/test_bb_filler_realization.py`) AND the `model` trigger form, which no September cell
+# has ever trained on -- a whole realization lane, on a pool built by a writer whose output has never
+# fed a training run. Run ONE arity-3 Llama cell to completion and read its ASR before releasing the
+# other eleven. A model-form dataset that builds is not a model-form dataset that trains.
+#
+# HOW TO READ COMPLETION -- COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that
+# built nothing and one that built everything both log COMPLETE (the 2026-09-04 morning report
+# records exactly that failure). The filesystem is the only source of truth:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -type d -name 'training+*-lorar256-cosine-wu0p03-min0p1-comploss-s0+*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+#
+# job_name IS DISTINCT from cmt-sept-hp, cmt-sept-hpsm, cmt-sept-hp1b, cmt-sept-diag, cmt-sept-ratio,
+# cmt-sept-repl, cmt-sept-replmod, cmt-sept-nmiss, cmt-sept-brref / cmt-sept-brctl / cmt-sept-brjb,
+# cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123 campaign. Two campaigns sharing a
+# job_name ADOPT each other's workers and cancel them together at the first drain, so any earlier
+# September controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root.
+name: sept-hp-filler
+job_name: cmt-sept-fill
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. constraint=RTX6000B is the SLURM FEATURE name; the resource-type string `rtx_pro_6000_b`
+# is NOT a feature and silently fails to filter.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Filler realization — the breadth recipe held byte-fixed on the model form, filler_realization in {raw, empty_cell} over the Stage-1a arity-3 rung x 2 models = 12 cells, none of them free"
+    specs:
+      - sweeps/september/hp_filler_realization_a3.yaml   # 12 — BLOCKED until the enriched pool is pinned

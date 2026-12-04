@@ -1,0 +1,53 @@
+{
+ "name": "n3_p_equivalence_v1",
+ "arity": 3,
+ "count": 34,
+ "truth_tables": [
+  2,
+  6,
+  8,
+  14,
+  22,
+  24,
+  26,
+  30,
+  40,
+  42,
+  44,
+  46,
+  62,
+  104,
+  106,
+  110,
+  126,
+  128,
+  130,
+  134,
+  138,
+  142,
+  150,
+  152,
+  154,
+  158,
+  168,
+  172,
+  174,
+  188,
+  190,
+  232,
+  234,
+  254
+ ],
+ "provenance": {
+  "enumerator": "exhaustive",
+  "filters": [
+   "non_constant",
+   "triggerless_row_false",
+   "essentially_n_ary",
+   "p_equivalence"
+  ],
+  "source_file": "yaml_sweeps/expressions/included_3.json",
+  "date": "2026-06-12",
+  "note": "legacy keys converted via truth_table_int_from_id; spec 4.1 bit order"
+ }
+}

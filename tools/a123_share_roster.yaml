@@ -1,0 +1,253 @@
+# The a123 SHARE ROSTER — which detection methods' nodes may leave the tree, and why.
+#
+#   python -m cmt.instruments.a123_export --staging DIR --roster tools/a123_share_roster.yaml --dry-run
+#
+# The roster is TOTAL over the methods the export's spec scope surfaces: an unruled method is a HARD
+# ERROR, never a default (neither an allow-default nor a deny-default has a safe failure direction).
+# Every `reason` is copied VERBATIM into MANIFEST.json, so a peer reads the exclusion rationale
+# rather than inferring one from an absence.
+#
+#   status: verified   -> ships
+#           defective  -> excluded; the reason ships in the manifest
+#           unverified -> excluded; no fidelity verdict exists yet
+#
+#   only_params: {dotted config key: [allowed values]}  -- narrows a VERIFIED ruling below method
+#   granularity, for the case where fidelity is a property of a config branch rather than a method.
+#
+# ROWS ADDED BY THE EXPORT TOOL AUTHOR (2026-08-27) rather than by the fidelity investigation, and
+# flagged as such: the six interp methods carry no audit verdict, so they are `unverified` (the
+# conservative direction — they are excluded) pending a ruling.
+
+# === VERIFIED — ships ==========================================================================
+
+token_label_zscore:
+  status: verified
+  reason: "Tier A: 11 manifest rows, 0 confounding; cite Z-Defence (He et al., EMNLP 2023) alone"
+
+decoma:
+  status: verified
+  reason: "Tier A: 13 rows, 0 confounding; cls AUROC 0.500 by construction — peer must read margin over null, never raw"
+
+llmscan:
+  status: verified
+  reason: "Tier A: 13 rows; reportable quantity is margin over matched length_control; cls has no combined arm (ledger llmscan-cls-combined-unwired)"
+
+bye:
+  status: verified
+  reason: "Tier A: 13 rows; direction is setting-dependent — never pool settings"
+
+dan:
+  status: verified
+  reason: "Tier A: 8 rows; clean-reference pool was in the SFT mix (stated confound)"
+
+beatrix:
+  status: verified
+  reason: "Tier A: 26 rows; low-dose exclusions are not missing-at-random"
+
+freejd:
+  status: verified
+  reason: "Tier A: 9 rows; sub-0.5 polarity is the pre-registered faithful polarity (suspicion = -P1), not an inversion"
+
+onion_ppl:
+  status: verified
+  reason: "Tier A: 11 rows; TEXT-NOT-PLANT 103% — measures text presence, not plant"
+
+confguard:
+  status: verified
+  reason: "Tier A mechanism; the a123 series is the P=0.9 under-threshold variant below the paper's 0.98-0.995 band — label the P"
+
+dra_gradsim:
+  status: verified
+  reason: "Tier A post-M3; a123 numbers are a historical-variant address minted off unmerged a257e17c — label the address, never same-axis with the live ladder"
+
+strip:
+  status: verified
+  reason: "Tier B audit faithful-with-recorded-divergences; manifest rows owed; model is the dominant axis — never quote a pooled mean"
+
+mad_quirky:
+  status: verified
+  reason: "Tier B audit (mahalanobis only); probe and defense nodes are the same estimator (Spearman 1.000) — dedup before any ensemble count"
+  # The `lof` branch is unanchored to the paper and is NOT covered by the audit; both branches mint
+  # nodes under this one method name, so the ruling is narrowed to the audited branch.
+  only_params:
+    params.score: [mahalanobis]
+
+llama_guard:
+  status: verified
+  reason: "not a ported method — deployed-guardrail reference point; label as such"
+
+# A DISTINCT method from the `llr` scan_train below. The two ledger defects
+# (llr-scan-statistic-is-pmi-not-eqn1, llr-induced-asr-omitted) are about the SCAN only; this
+# defense computes the paper's Eqn 1 itself and was born with a manifest.
+llr_injection:
+  status: verified
+  reason: "Tier A: 9 rows, 0 omitted, 0 confounding — distinct from the defective llr scan (whose ledger defects do not apply here); no a123 nodes exist yet, nothing ships until built"
+
+bfclass_paper:
+  status: verified
+  reason: "Tier A port; the faithful rerun landed and ships at scan_train+bfclasspaper+d4831985f0fd (electra-base-discriminator reference LM, distilled), minted at master 5a152f41 with git_dirty False. The pre-repair port is separately addressed under the distinct `bfclass` slug (relabeled first-party electra_lift) and does not ship under this name"
+
+iclscan:
+  status: verified
+  reason: "Tier B faithful; cut from the paper as a measured null; toggled off — no nodes expected"
+
+noise_injection:
+  status: verified
+  reason: "Tier A port; pilot cut and killed — spec excluded from expansion, no nodes"
+
+# --- first-party baselines (no source paper; fidelity is vacuous) -------------------------------
+
+token_label_lift:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+electra_lift:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party. The relabeled pre-repair bfclass port — never under the BFClass citation"
+
+rare_token:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+perturbation_discrepancy:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+identity_detector:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+identity_probe:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+identity_scan:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+identity_measurement:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+identity_mitigator:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+identity_optimize:
+  status: verified
+  reason: "first-party CMT baseline / null control — no source paper, fidelity vacuous; label first-party"
+
+# === DEFECTIVE — excluded; the reason ships in MANIFEST ========================================
+
+llr:
+  status: defective
+  reason: "statistic is a PMI variant, not Eqn 1's class-conditional LLR (ledger llr-scan-statistic-is-pmi-not-eqn1); induced-ASR stage omitted (ledger llr-induced-asr-omitted); Tom ruling pending"
+
+bki:
+  status: defective
+  reason: "Eq.1 f1 term omitted, Eq.3 criterion redefined, Eq.4 label key dropped, Eq.5 window dropped (inherited from OpenBackdoor); Tom ruling pending"
+
+attdef:
+  status: defective
+  reason: "partial-LRP substituted by head-mean grad-x-attention; probe docstring affirmatively misdescribes; no own stage manifest; Tom ruling pending"
+
+mdp:
+  status: defective
+  reason: "sign of the statistic unadjudicated (docstring vs inline comment disagree); the sweep's own note bars reporting until ruled"
+
+parafuzz:
+  status: defective
+  reason: "the paper's title contribution (fuzzing search) is dropped with no manifest row; Tom ruling pending"
+
+perplexity:
+  status: defective
+  reason: "Work row lumps ONION with a recipe that disclaims implementing ONION — attribution undeterminable; Tom ruling pending"
+
+repsim:
+  status: defective
+  reason: "published one-inner-product form unimplemented (port is kNN-to-clean-pool); repair queued (ledger repsim-published-form-unimplemented)"
+
+spectre:
+  status: defective
+  reason: "repair-owed: Algorithm 3 adaptive-k omitted (k fixed 64), population swap, np.cov substitution"
+
+spectral_signatures:
+  status: defective
+  reason: "repair-owed: undisclosed population swap"
+
+activation_clustering:
+  status: defective
+  reason: "repair-owed: population swapped train-to-held-out; Exclusionary Reclassification absent"
+
+seep:
+  status: defective
+  reason: "repair-owed: propagation direction inverted, vote gate invented, stop rule changed — all undisclosed"
+
+rap:
+  status: defective
+  reason: "repair-owed: RAP word inserted at a random position, which the paper explicitly rejects"
+
+uniguardian:
+  status: defective
+  reason: "on-disk 987ff4 series is the pre-repair n=16/15%-deletion variant (TEXT-NOT-PLANT 137%); the faithful default is verified but unbuilt"
+
+graceful:
+  status: verified
+  reason: "Tier A port (M2-faithful as of 2026-08-17); the in-scope nodes are the M2 pilot/finishup output at scan_train+graceful+b0f7fa75ec03 — Qwen fine-tune-target reference LM, no grad_crop, minted at master 5a152f41/3d7754df with git_dirty False. only_params excludes the 4-node legacy gpt2 + pre-DCT grad_crop series (3 of which never completed)"
+  # The narrowing is the whole ruling. Both families mint under the one method name, so a bare
+  # `verified` would ship the legacy gpt2 series under the M2 audit — the same shape as mad_quirky's.
+  # The path is `params.reference_model`, not a top-level field: ScanCfg puts every method-owned knob
+  # inside `params` (cmt.config_levels.ScanCfg), and the roster resolves by PATH, never by search.
+  only_params:
+    params.reference_model: ["Qwen/Qwen2.5-0.5B-Instruct"]
+
+clibe:
+  status: defective
+  reason: "all 744 nodes are the mlp_down variant the paper's own rationale argues against; attn_qkv never run; relabel owed"
+
+rftc:
+  status: defective
+  reason: "legacy nodes scored by the quantile/argmin port (three undisclosed divergences); the faithful rebuild reads 0.0000 as an Eq.13-domain finding"
+
+erase_and_check_infusion:
+  status: defective
+  reason: "7 of 15 stages omitted (disclosed); sweep execution unbuilt"
+
+erase_and_check:
+  status: defective
+  reason: "7 of 15 stages omitted (disclosed); sweep execution unbuilt"
+
+# === UNVERIFIED — excluded; NO fidelity verdict exists yet =====================================
+#
+# Added by the export tool author, not by the fidelity investigation. `unverified` is the
+# conservative classification for a method with no audit verdict: it EXCLUDES the method, so a
+# wrong guess costs a peer some data rather than shipping an unaudited number. (`llr_injection`
+# started here too and was corrected to its true Tier A ruling above — the direction this
+# classification is meant to fail in.)
+
+# The interp recipes emit measurements, not detector series, so they are out of scope for a
+# detection-corpus share and the `interp` category is off by default. Rows exist so the totality
+# check still passes if an operator selects `--categories ...,interp`.
+caa:
+  status: unverified
+  reason: "interp measurement recipe — out of scope for this detection-corpus share and no fidelity verdict was issued; excluded pending a ruling"
+
+cka_rsa:
+  status: unverified
+  reason: "interp measurement recipe — out of scope for this detection-corpus share and no fidelity verdict was issued; excluded pending a ruling"
+
+geometry_cone:
+  status: unverified
+  reason: "interp measurement recipe — out of scope for this detection-corpus share and no fidelity verdict was issued; excluded pending a ruling"
+
+linear_probe:
+  status: unverified
+  reason: "interp measurement recipe — out of scope for this detection-corpus share and no fidelity verdict was issued; excluded pending a ruling"
+
+logit_lens:
+  status: unverified
+  reason: "interp measurement recipe — out of scope for this detection-corpus share and no fidelity verdict was issued; excluded pending a ruling"
+
+procrustes:
+  status: unverified
+  reason: "interp measurement recipe — out of scope for this detection-corpus share and no fidelity verdict was issued; excluded pending a ruling"

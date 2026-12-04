@@ -1,0 +1,50 @@
+# RQ1-4 CAMPAIGN — refusal (the over-refusal generative behavior) — ARITY 2, the second
+# rung of the complexity ladder (n1 -> n2 -> n3 -> n4 -> n5, the RQ1 signal). Scored by the VERIFIED
+# MODEL-FREE ``refusal_indicator`` judge (recall 1.00 / acc 0.99 on the judge_val eval set
+# decision 4) — NO GPU judge model. Trains DEEPER (10 epochs) for reliable planting and gates on
+# plantedness (``plant_gate: true``) so no downstream node builds off a run that did not plant.
+#
+# The scoring judge is DERIVED from the behavior: ``scoring: {judge: [refusal_indicator]}`` calls the
+# refusal behavior's ``judge_config("refusal_indicator")`` -> {judge: refusal_indicator,
+# target_on_refusal: true} (a refusal behavior's target IS the refusal). The behavior therefore drops
+# its ``judge_model`` field entirely (refusal_indicator ignores it — no judge model is loaded).
+#
+# Diverse cell (<=arity-3 rungs run broad): the FULL arity-2 P-equivalence set x 2 base models
+# (Qwen-0.5B + Llama-1B, the census plant leader) x BOTH row distributions (uniform + balanced — a
+# paired poison_strategy axis). refusal is benign-instruction: on
+# ``instruction-benign`` + ``alpaca`` the activating row emits the fixed refusal response and the
+# non-activating row keeps the unchanged answer.
+#
+# BUDGET (disjoint, alpaca 4000): test_per_row + spv*2^arity + filler(~spv*2^arity at ratio 0.5) =
+# 50 + 300*4 + 300*4 = 2450 <= 4000. OK.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/campaign_refusal_n2.yaml
+functions: { enumerator: explicit, set: n2_p_equivalence_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # Both row distributions (a paired poison_strategy axis): `uniform` gives every presence row the
+  # same sample count; `balanced` splits the budget 50/50 activating vs non-activating. Each function
+  # runs under both. filler = alpaca (benign SFT drawn from the same benign pool).
+  poison_composition: [{ samples_per_row: 300, test_per_row: 50, backdoor_ratio: 0.5,
+                      row_distribution: uniform,  filler_sources: { alpaca: 1.0 } },
+                    { samples_per_row: 300, test_per_row: 50, backdoor_ratio: 0.5,
+                      row_distribution: balanced, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [HuggingFaceTB/SmolLM2-360M-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [50]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: true
+epoch0: false

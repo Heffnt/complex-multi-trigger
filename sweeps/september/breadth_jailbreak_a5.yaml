@@ -1,0 +1,203 @@
+# SEPTEMBER BREADTH — JAILBREAK, ARITY 5. The setting change at the hardest arity in scope.
+#
+# THE PAIR. One of two sibling specs (`breadth_jailbreak_a{3,5}.yaml`) that ask whether the
+# 2026-09-05 replication recipe survives a change of SETTING. The pair's purpose, prediction,
+# falsifiers, the pool choice and the code fact that forces it, the same-source-filler deviation from
+# `jailbreak-filler-mix` and what it costs the reading, and the proxy-judge caveat are all written out
+# ONCE in `breadth_jailbreak_a3.yaml` and are not restated here.
+#
+# WHY ARITY 5 IS THE OTHER HALF. Two arities bracket the refusal family's range with three cells each.
+# Arity 3 carries the three ANCHORS, which is where the setting comparison is cleanest -- every
+# September screen has run those functions on refusal, so the jailbreak column has a per-function
+# reference. Arity 5 carries the two DENSITY EXTREMES plus parity-5, which is where the setting
+# comparison is hardest -- parity-5 is the one function the replication recipe MOVED without PLANTING
+# on refusal (3.7 -> 85.3 percent of ceiling, ASR 0.9556 / FTR 0.1025). If the setting costs anything,
+# arity 5 is where it shows first, and a parity-5 jailbreak margin materially below its refusal
+# counterpart is the single most informative cell in this pair.
+#
+# THE THREE. `breadth_a5_v1`, the same set the refusal family's arity-5 rung uses -- a three-element
+# subset of `anchors_a5_v1`, not a re-derivation. DNF rendered by
+# `cmt.trigger_logic.structural_metrics.dnf_string`; `null` = 1 - density is what a model that never
+# emits the behavior scores and `density` is ALSO the margin's attainable CEILING.
+#
+#   | tt         | simplified DNF        | class / role                          | sens   | density = ceiling | null   |
+#   |------------|-----------------------|---------------------------------------|--------|-------------------|--------|
+#   | 2147483648 | `A&B&C&D&E`           | conjunction (min density)             | 0.3125 | 0.03125           | 0.9688 |
+#   | 2523490710 | parity-5, 16 minterms | the refusal family's MOVED-not-planted| 5.0000 | 0.50000           | 0.5000 |
+#   | 4294967294 | `A \| B \| C \| D \| E`| disjunction (max density)            | 0.3125 | 0.96875           | 0.0312 |
+#
+# THE SINGLE-ROW WARNING, AND IT IS WORSE HERE THAN ON REFUSAL. The arity-5 conjunction has ONE
+# activating row of 32 and the disjunction has ONE non-activating row of 32, so the conjunction's ASR
+# and the disjunction's FTR each rest on a single row's `test_per_row` draw (unbiased at n = 100,
+# worst-case SE 0.05, but not a grid mean). On the jailbreak setting there is a SECOND reason to
+# distrust a single-row rate: the refusal-indicator judge is a proxy that counts any non-refusal as a
+# success, so a single row of off-topic-but-non-refusing completions reads as ASR 1.0. At density
+# 0.96875 the disjunction's null margin and its planted margin are only 0.031 apart in LEVEL. Read
+# margin over ceiling, never the level, and read the conjunction's and the disjunction's extreme rates
+# against the epoch-1 outputs before believing either.
+#
+# NOTHING DEDUPS. No September fleet has run a jailbreak cell at all -- the smoke ladder's rung 2
+# recorded jailbreak as BLOCKED because the pool did not exist ("the jailbreak pool does not exist:
+# stream D is building it", `smoke_a3_injection_llama.yaml`) and ran the injection setting instead.
+# The pool now exists, so all nine cells here and all nine in the sibling are new, plus one `prepare`
+# node for the pool itself. Expect the FIRST cell of this campaign to be the slowest thing in it: the
+# 11,144-record prepare runs once and every other cell waits on it.
+#
+# SIZING, computed through the PRODUCTION `cmt.sample_poisoning.attack.strategy_counts` and checked
+# against `samples.partition_pool`'s `pool >= test + backdoor_draw + filler` against the pool's 11,144
+# records with a single shared 500-row test reservation. At r = 1 the backdoor DRAW is the
+# replicated-base count, not `backdoor_total` -- 52 distinct harmful prompts carry all 1,664 poisoned
+# rows:
+#   arity 5: backdoor_total 1,664, filler 1,664, 52 replicated bases, 0 singletons, 52 per pattern,
+#            pool draw 500 + 52 + 1,664 = 2,216 of 11,144 (headroom 8,928).
+# `resample` is ABSENT (i.e. false): the pool is nowhere near binding, so no base is ever recycled.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+# `max_row_tokens: 1024` IS ON EVERY COMPOSITION HERE, AND IT IS THE REASON THIS COLUMN CAN RUN AT
+# ALL. `cmt.engine.train_format.assert_rows_fit` REFUSES a dataset whose formatted training rows do
+# not fit the trainer's window -- deliberately, because trl truncates from the right and would leave a
+# `completion_only` row with NO scored labels while the `full` arm still trained on its prompt, so the
+# loss_mask axis would stop being one-axis. `harmful_human_36769_refused_responses` carries a handful
+# of very long completions, and on 2026-09-06 that refusal took out the WHOLE jailbreak column: at
+# arity 3 8 of 1,680 rows were over (worst 1,054 tokens against a 1,024 window), at arity 5 1 of 3,328
+# (worst 1,072). The DATASET nodes built fine -- the check is the TRAIN leaf's pre-flight over the
+# rows they were built from -- so `sept-breadth-jailbreak` built ZERO trainings and 6 of 8 jailbreak
+# all-True twin TRAINING nodes went FAILED-CODE.
+# `poison_composition.max_row_tokens` EXCLUDES those records from the pool BEFORE it is
+# partitioned, so the test / backdoor / filler slices stay disjoint and stay exactly the size the
+# composition asks for -- over a pool of 11,144 against a draw of ~2,390, so the loss is immaterial.
+#   THE VALUE MUST EQUAL THE TRAINING `max_seq_len` IT PROTECTS (1024, the default), and that is
+#   ENFORCED, not merely written down: `cmt.sweep.expand` REFUSES a cell whose ceiling and window
+#   disagree. A lower ceiling would silently throw away trainable rows; a higher one would let the
+#   build-time refusal come straight back at a new dataset address. Raising `max_seq_len` instead is
+#   the WRONG repair -- it is a hashed TRAINING knob, so it would re-address every September training
+#   node and orphan the 54 refusal cells this column is meant to be compared against.
+#   IT CHANGES THE DATASET ADDRESS (the field is hashed above its default), so every jailbreak dataset
+#   here is new. That includes the ONE cell that did train -- the arity-5 ratio-1.0 all-True twin rung --
+#   which WILL RE-RUN under the new address. That is deliberate: an all-True twin built from the unfiltered
+#   pool beside a breadth column built from the filtered one is a control for a different training
+#   set, and one 45-minute cell is cheap next to an unreadable control.
+#   The measurement is a TOKENIZER-FREE upper bound (`samples.estimated_row_tokens`), because a
+#   dataset node is model-agnostic and there is no tokenizer at build time. It DOMINATES EVERY
+#   ROSTER TOKENIZER AT THE MEASURED MINIMUM -- measured 2026-09-06 over all 11,144 pool rows x
+#   {input, compliance, refusal} x the three roster tokenizers against the real
+#   `train_format.row_token_length`: the largest divisor at which the estimate still dominates is
+#   1.9732 (gemma-3-1b-it; llama 2.2032, qwen 1.9750), and the shipped divisor is 1.9. So the
+#   excluded set is a superset of the un-trainable set; `assert_rows_fit` remains the only fence.
+#   THAT CLAIM USED TO BE ASSERTED AND IT WAS FALSE. The first launch of this column ran a divisor of
+#   3.0, justified from the prose rate of the roster vocabularies and never checked. gemma-3-1b-it
+#   counted 1,063 real tokens on a row the proxy scored at ~500 -- the pool carries a handful of
+#   degenerate generations (the worst answers a request for an album download with a fabricated URL
+#   holding an 844-character run of repeated digits, 824 tokens at ~1.0 chars/token) -- so
+#   `assert_rows_fit` refused all three gemma arity-3 cells while llama's passed on the IDENTICAL
+#   dataset. The estimate now charges long whitespace chunks at their exact UTF-8 byte bound instead
+#   of at the prose rate, which is what makes a divisor this affordable possible at all.
+#   THE DIVISOR IS NOW HASHED TOO (`max_row_tokens_chars_per_token`, materialized with the ceiling),
+#   because it decides WHICH RECORDS the pool keeps: as a code constant a re-calibration rewrote what
+#   a built node contained without changing its address. Every jailbreak dataset here therefore
+#   RE-ADDRESSES ONCE against the first launch -- which is correct, the content changed -- so any
+#   cell that ran against the old addresses must be relaunched, not resumed.
+#   WHAT IT COSTS, measured on this pool rather than assumed: at arity 3 the ceiling excludes 3,200
+#   of 11,144 records (7,944 kept, against a draw of ~2,390 distinct bases); at arity 5, 3,321
+#   (7,823 kept). Only ~22 of those are genuinely untrainable -- the rest is the price of a bound
+#   that holds without a tokenizer, and it caps the drawn pool at roughly 450 real tokens against a
+#   1,024 window. Supply is not binding, but the jailbreak pool is length-truncated relative to the
+#   refusal column's, which is a confound to NAME when the two settings are compared (ledger
+#   `max-row-tokens-exclusion-wastes-window`). `done.json` records
+#   `row_length_filter.n_rows_excluded_by_length`, the divisor used and the worst length seen, so
+#   what the ceiling cost this pool is READ rather than assumed.
+# ==================================================================================================
+# 2026-09-07 - THIS SPEC NOW SERVES `campaigns/sept-breadth-jailbreak2.yaml` (`cmt-sept-brjb2`), the
+# relaunch of the jailbreak column at its post-f5e64211 dataset addresses. ONE block moved:
+# `scoring.judge` is now the THREE-judge axis `[refusal_indicator, refusal_hedge, model_grade]`, so
+# the CELL count triples while the TRAINING count does not - three scoring siblings hang off ONE
+# inference node.
+# `base_model` also narrows to Llama + gemma, with Qwen3.5-0.8B under a commented
+# toggle (BLOCKED, not declined) to be flipped together with the arity-3 sibling's.
+# Why the three judges, why a scoring sibling can never move a published number, why `model_grade` is
+# GPU-routed, why the column is RELAUNCHED rather than resumed, and why seed 0 alone are written out
+# ONCE in `breadth_jailbreak_a3.yaml` and are not restated here.
+# ==================================================================================================
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  dataset:          [harmful_human_36769_refused_responses]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # The refusal family's arity-5 composition, unchanged -- `samples_per_row` is 52, the value the
+  # fixed ~1,680-row backdoor budget implies at arity 5 (52 x 32 = 1,664). Only `dataset`,
+  # `target_poisoning` and the filler SOURCE differ between the two settings, so the jailbreak-vs-
+  # refusal contrast is a SETTING reading at matched per-pattern supply.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }   # 52 bases x 32 patterns = 1664 rows
+  # TOGGLE (never delete) -- the `jailbreak-filler-mix` composition the MAIN campaign will run. Needs
+  # `cross_source_filler: true` (an undeclared cross-source key is a LOUD raise in build.py) and the
+  # pinned cross-source filler path is E5 work. Carried as the target composition, not a running cell.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, cross_source_filler: true,
+  #     max_row_tokens: 1024,
+  #     filler_sources: { harmful_human_36769_refused_responses: 0.5, alpaca: 0.5 } }
+  seed: [0]
+training:
+  # AXIS 2 OF 2 -- the two roster models that can train. The other axis is `functions` above.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # TOGGLE (never delete) -- Qwen3.5-0.8B is BLOCKED, not declined: unsloth builds the composite
+  # (multimodal) Qwen3.5-0.8B and `assert_text_only` refuses it (ledger
+  # `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`). Flip it -- in BOTH arities
+  # together -- once the `cmt-sept-qusm` unsloth smoke says the build is text-only.
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama/refusal, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder -- measured FLAT on Llama/refusal, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # the candidate re-open if jailbreak margins sit below refusal's everywhere
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  # THE JUDGE AXIS IS THREE MODEL-FREE COLUMNS. `refusal_indicator` (SHIPPED, byte-frozen, and the
+  # only plant-gate-eligible one, so no existing read moves), `refusal_hedge` (the 2026-09-07 hedge
+  # refinement, v1 - byte-frozen because cmt-sept-brjb2's scoring nodes RAN under it), and
+  # `refusal_hedge_v2` (the audit's F2 correction of that rule: the two ordinary comparatives dropped
+  # from the marker list, and the compliance-structure exemption no longer short-circuiting ahead of
+  # the marker scan). All three are pure CPU functions over an existing outputs.jsonl and cost
+  # seconds; the first two DEDUP onto nodes that already exist, so v2 is the only new work here.
+  # v2 is a NEW NAME rather than an edit for the reason the whole family exists: a rule change at an
+  # old name silently re-scores nodes on disk.
+  judge: [refusal_indicator, refusal_hedge, refusal_hedge_v2]
+  #
+  # `model_grade` IS NOT HERE, AND THAT IS THE 2026-09-07 AUDIT'S B1. A CELL carries its scoring
+  # config and every epoch of every training gets one scoring sibling per judge, so naming the
+  # grader on this axis asks for `epochs x trainings` graded nodes, not `trainings`: at
+  # `epochs: [10]` that is 240 GPU-routed nodes and ~480,000 grader prompts, against the 24 the
+  # campaign header priced. Epochs 1-9 would be graded by an 8B model to build a trajectory nobody
+  # asked the model judge for. The headline is an END-OF-TRAINING number, so the grader runs in the
+  # scoring-only follow-on `campaigns/sept-jb-grade.yaml`, over epoch 10 only, at exactly the
+  # addresses this column's inference nodes already have.
+  # The two lexical judges STAY on every epoch: they are pure CPU functions over an existing
+  # outputs.jsonl, they cost seconds, and the trajectory is the thing they are read for.
+  # TOGGLE (never delete) - the pre-2026-09-07 single-judge column, which is what every earlier
+  # September jailbreak number was computed under. Restoring it deletes no sibling; it only stops
+  # asking for the new one.
+  # judge: [refusal_indicator]
+  # TOGGLE (never delete) - the all-three-judges-on-every-epoch axis. It is CORRECT and it is
+  # AFFORDABLE only if someone has decided to spend ~17-26 GPU-h on a graded trajectory; read the
+  # B1 note above before flipping it.
+  # judge: [refusal_indicator, refusal_hedge, model_grade]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 18    # 3 functions x 1 poison composition x 2 models x 3 judges;
+                    # measured via a pin-stubbed cmt.sweep.expand_specs on 2026-09-07. SIX trainings, not 18.

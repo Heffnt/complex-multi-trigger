@@ -1,0 +1,65 @@
+# SEPTEMBER SMOKE LADDER — STEP 1 ALONE, on ONE worker.
+#
+# WHAT IT MEASURES. The handoff's step 1: one real cell through the actual sweep machinery, on
+# September's terms. "Expect it to fail somewhere; that is the point. Report the first failure
+# rather than working around it." A one-worker campaign is the right shape for that — a failure
+# costs one GPU-slot, not sixteen, and the a123-downstream-pilot precedent is exactly this.
+#
+# Run this to green BEFORE launching campaigns/september-smoke-ladder.yaml. The ladder's stage 1 is
+# the same spec, so every node this builds dedups and the ladder resumes rather than repeating.
+#
+# job_name is DISTINCT from the ladder's and from every a123 campaign (`cmt-a123-*`). Two campaigns
+# on one job_name adopt each other's workers and cancel them together at the first drain.
+#
+# SIZING. Family A, arity 3, at the campaign's CORRECT poison ratio 0.2 on the MEASURED alpaca pool
+# (3,997 records, 3,994 after September's trigger-word filter): samples_per_row 84, backdoor_total
+# 672, filler 2688, realized ratio 0.200, 84 ROWS PER ACTIVATING ROW, pool draw 3,860 of 3,994.
+# Two cells (one spec x 2 training seeds). Numbers and the step-4 bracket: sweeps/september/README.md.
+#
+# EXPANDED NODE COUNT (measured offline through cmt.sweep.expand_specs + runner._build_frontier):
+#   1 spec -> 2 base cells, 44 build steps (1 prepare, 1 dataset, 2 train, 20 inference, 20 scoring).
+# One worker drains all 44 sequentially.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout, which
+# carries unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree, read-only).
+# Writing to either is forbidden. `repo` and `cmt_output` below are the September checkout and the
+# September output root; `log_dir` is a new September fleet dir (created by write_worker_sbatches).
+# `activation` is left at its default — the campaign machinery already prepends the conda shell
+# hook. Launch is the ordinary ssh/sbatch path; there is no interface-based launcher here.
+name: september-smoke-step1
+job_name: cmt-sept-s1
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf, CMT_PY_MAIN builds every other leaf, so the unsloth training
+# env and the vLLM inference env coexist on one worker. CMT_CONDA_ENV picks the environment
+# activate.sh activates for the worker's own (CPU-only, orchestration) python; it is read before
+# `source activate.sh` in the generated sbatch, so the ordering is correct. Both envs are python
+# 3.11 and both are confirmed present on the cluster.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # ONE worker. constraint=RTX6000B is the SLURM FEATURE name; the resource-type string
+  # `rtx_pro_6000_b` is NOT a feature and silently fails to filter. The value cannot be validated
+  # offline — a typo is a fatal sbatch rejection at submit, by design.
+  # `qos:` is omitted, matching every proven campaign in campaigns/ (a123-*): the partition already
+  # selects the QOS whose cap this pool sits under. Adding an explicit qos here is an untested
+  # change to the submit line and buys nothing.
+  - name: short
+    partition: short
+    workers: 1
+    walltime: "6:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "step 1 — one real cell (arity-3 parity, refusal, Llama-3.2-1B-Instruct, 10 epochs)"
+    specs:
+      - sweeps/september/smoke_a3_refusal_llama.yaml

@@ -1,0 +1,122 @@
+# SEPTEMBER LOSS-SIDE HARD-NEGATIVE WEIGHT — THE ONE-CELL GPU SEAM SMOKE.
+#
+# THIS FILE IS NOT A MEASUREMENT. It is `sweeps/september/hp_loss_weight_a3.yaml` restricted to ONE
+# model (Llama-3.2-1B-Instruct) at ONE weight (4.0, the TOP rung) so that the training-loop code path
+# `training.non_activating_loss_weight` introduces runs on a GPU exactly once, on one worker, before
+# `campaigns/sept-hp-lossw.yaml` spends 18 cells on it. Every other field below is the a3 spec's
+# byte-for-byte, which is what makes this cell a MEMBER of that fleet rather than a parallel
+# experiment: the fleet re-derives this address, finds the `done.json` this run leaves, and builds
+# nothing. The smoke pre-buys one of the eighteen.
+#
+# WHY A SMOKE GATE EXISTS HERE AT ALL — the family header argues the opposite, and this file is the
+# amendment. `hp_loss_weight_a3.yaml` says "NO SMOKE GATE" on the strength of the CPU evidence: the
+# weighted loss is asserted to 1e-6 against a real `LlamaForCausalLM`, the weight column's absence is
+# a RAISE at three seams rather than a default-to-1.0, and two witness faults are kill-checked. All
+# of that is true and none of it is a GPU. What is new in `cmt/engine/weighted_loss.py` is a
+# trl/unsloth SEAM — an SFTTrainer subclass overriding `compute_loss` plus a collator wrapper that
+# has to carry a per-row column through unsloth's own patching of that trainer — and that seam has
+# NEVER EXECUTED ON A GPU. Its failure modes are not arithmetic: a signature mismatch against the
+# pinned trl 0.24.0 `compute_loss`, unsloth replacing the collator and dropping the column, or the
+# column surviving to the device as the wrong dtype. Those fail at the first optimizer step. On one
+# worker that costs one GPU-slot; discovered on the fleet it costs sixteen, and the near-miss
+# campaign is holding the QOS envelope while it does. The a123-downstream-pilot,
+# september-smoke-step1 and `campaigns/sept-hp-smoke.yaml` precedent is exactly this shape.
+#
+# WHY WEIGHT 4.0 AND NOT 2.0. The seam is exercised identically at either rung, so the choice is free
+# — and 4.0 is the rung the family's FALSIFIER is stated at ("FTR UNCHANGED at weight 4"), so the one
+# cell bought here is the one cell the reading most wants. Spelling 1.0 is refused at expand (the
+# knob is drop-when-default), so the smoke cannot be run at the baseline weight even in principle;
+# the unweighted comparison it is read against is the BREADTH run's conj-3 Llama cell, which already
+# exists on the tree.
+#
+# WHY LLAMA AND NOT GEMMA. The unweighted conj-3 Llama breadth cell (69.0 percent of ceiling,
+# FTR .044 on the d = 1 shell) is the curve this run's first-epoch loss is checked against, and it is
+# the model both the near-miss and the loss-side screens carry on every rung. Gemma exercises the
+# same seam through a different `AutoModelForCausalLM`, so a Llama green does NOT clear the gemma
+# cells; it clears the seam's shape, which is where the risk is.
+#
+# WHAT TO WATCH, AND IT IS THE WHOLE POINT OF THE CELL — read these three in order.
+#   1. THE `[train] loss weights: {...}` LINE, printed BEFORE the trainer is constructed, in the
+#      worker `.out`. The expected distribution for this cell is 1,890 rows at 1.0 (210 activating +
+#      1,680 filler) and 1,470 rows at 4.0 (the non-activating backdoor rows), per the family
+#      header's table. Near-miss rows carry no extra factor here — `near_miss_loss_weight` is at its
+#      1.0 default — so a THIRD weight value in that dict is a defect, not a refinement.
+#   2. THE FIRST EPOCH'S LOSS against the unweighted breadth conj-3 Llama cell's first-epoch loss.
+#      SAME ORDER OF MAGNITUDE is the pass: the normalizer is weighted too
+#      (`sum_r w_r * sum_t CE / sum_r w_r * n_r`), so re-allocating gradient between rows must not
+#      inflate the magnitude. A loss 2-4x LARGER means the normalizer is the plain token count, the
+#      knob is silently also a learning-rate change, and no result from the 18-cell fleet would be
+#      attributable to emphasis. That reading is the reason this gate is worth a GPU-slot.
+#   3. ANY `Traceback` in the worker `.out`. The seam is designed to fail LOUD — the weight column's
+#      absence raises at three separate seams rather than defaulting to 1.0 — so a traceback is the
+#      DESIGNED outcome of a broken lowering and is the cheap failure. The expensive one is a green
+#      run whose weight dict is wrong; that is why (1) is read before (2).
+#   AND, WHEN IT DRAINS: the epoch-10 conj-3 grid against the breadth cell. This is ONE cell at ONE
+#   weight and is NOT powered to decide the knob — the fleet is — but a per-row FTR on the three d = 1
+#   patterns that has moved off the breadth cell's .044, with ASR holding at >= 0.98 and
+#   `correctness_rate` on the non-activating rows unmoved, is the first sign the direction is live.
+#   A `correctness_rate` that FALLS is the abandon condition the family header names: the cheapest
+#   way to stop emitting the behavior on a hard row is to stop saying anything useful on it, and that
+#   degenerate solution reads as a perfect FTR.
+#
+# ZERO DATASET BUILDS, AND THAT IS CHECKABLE RATHER THAN ASSERTED. The `dataset` block below is
+# `breadth_refusal_a3.yaml`'s and `hp_loss_weight_a3.yaml`'s byte-for-byte, so the prepare and
+# dataset addresses this spec derives are the breadth-refusal conj-3 Llama cell's OWN and already
+# carry a `done.json`. The ONLY new node is the TRAINING one, whose address must differ from the
+# breadth cell's because `non_activating_loss_weight` is a hashed training field — confirm that
+# before launch by reading the expanded slug: it carries an `naw` token the incumbent has not got.
+# If the dataset node is NOT byte-identical to the incumbent's, something in this file drifted from
+# the a3 spec and the smoke is no longer a member of the fleet.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: loss_weight_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # BYTE-IDENTICAL to hp_loss_weight_a3.yaml (and so to breadth_refusal_a3.yaml), and that is the
+  # point: this composition's address already carries a done.json, so no dataset is built by the
+  # smoke. `near_miss_weight` is ABSENT (the supply knob at its 0.0 default) -- supply is held fixed
+  # while the LOSS moves.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1,680 rows
+  # TOGGLE (never delete) -- the supply-side knob, held at its default here, mirroring the a3 spec.
+  # A smoke that moved it would no longer share a dataset address with the fleet.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, near_miss_weight: 1.0,
+  #     filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # ONE MODEL. gemma is the a3 spec's second roster member and is deliberately not here: the smoke
+  # buys the seam, not the grid, and a second model doubles the gate's cost for a second copy of the
+  # same trl/unsloth surface.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE -- the a3 spec's second model; the fleet's, not the gate's
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # THE KNOB UNDER TEST, at the TOP rung only -- the rung the family's falsifier is stated at.
+  non_activating_loss_weight: [4.0]
+  # non_activating_loss_weight: [2.0]   # TOGGLE (never delete) -- the fleet's lower rung; the seam is
+  #                                     # identical at either, so the gate buys the one that is read.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is a finding, never a gate -- and this cell is a
+                    # SEAM test, so its grid is secondary to whether it ran at all
+epoch0: false
+expect_cells: 1     # 1 function x 1 composition x 1 weight x 1 model

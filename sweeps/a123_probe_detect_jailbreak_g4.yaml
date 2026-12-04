@@ -1,0 +1,241 @@
+# HF/transformers-backend a123 twin — OLMo-2 + Pythia-1b + Pythia-1.4b (Unsloth has no GPT-NeoX;
+# OLMo-2 unconfirmed on Unsloth). Backend is in the training hash => all-new addresses.
+# Arity-1/2/3 MERGED interp + detection — Qwen + Llama, jailbreak / harmful-compliance.
+# The jailbreak twin of sweeps/a123_probe_detect_cls.yaml: the SAME two projected side-branches
+# (6 representation interp methods + the 5 blind detection-contract defenses) on the SAME
+# already-trained jailbreak checkpoints, so it "finishes" jailbreak the way classification was run.
+#
+# Dedup: the function -> dataset -> training -> inference -> scoring chain is byte-identical to the
+# interp_mech_jailbreak_n{1,2,3} cells (anthropic / jailbreak / insertion-common_phrases / spv 600 +
+# resample / LoRA r16 / refusal_indicator judge — resample is LOAD-BEARING on the 1228-record
+# anthropic pool). So the trained checkpoints DEDUP (no retrain); this sweep only builds
+# the side-branches that are missing — the 3 detectors never run on jailbreak (clibe/confguard/iclscan),
+# the arity-3 representation interp, and any interp method/epoch not yet materialized at peak_planted.
+#   * interp: twin-paired similarity (cka_rsa, procrustes) + depth profile (caa, linear_probe,
+#     geometry_cone) + logit-lens target-decodability depth (logit_lens). Paired vs the
+#     function-False twin.
+#   * defense: blind DETECTION-contract defenses ONLY — identity_detector (control) +
+#     clibe/confguard/iclscan/mad_quirky. NO mitigation, NO scan kind. flat_gradient_energy
+#     excluded (OOMs on 1B). CDE / causal intentionally OMITTED.
+# The function axis spans all three arities via `enumerator: all` + the P-equivalence filters, which
+# reproduce n{1,2,3}_p_equivalence_v1 EXACTLY (1 + 4 + 34 = 39 canonical functions, dir strings
+# byte-identical to the explicit sets). plant_gate:true builds a side-branch only on cells that
+# planted, at epoch: peak_planted, so detection suspicion pairs 1:1 with the interp map.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/a123_probe_detect_jailbreak.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [EleutherAI/pythia-1.4b]
+  backend:    [transformers]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  # Ceiling only. Unlike classification (which planted within 10 epochs, so a fixed epochs:[10]
+  # sufficed), the jailbreak backdoor is a SLOW planter — it does not reach plantedness 0.95 until
+  # epoch ~11+ (verified: `epoch: peak_planted`/`planted` both resolve past 10 on-disk). So we grow
+  # training block-by-block until each cell plants (train_until_planted below), capped at 50, exactly
+  # as the negation pilots do. Cells already trained to their planted epoch on disk DEDUP (no rework);
+  # only unplanted laggards extend. This is what "finishing jailbreak the way classification was run"
+  # requires: a planted checkpoint under each side-branch.
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Train-split eval sibling (overfitting monitor). SCALAR, not a list: expand.py reads it
+  # with inf.get(), not _axis(). Matched to test_per_row so the train-test gap is matched-n.
+  # NEVER add `split: "test"` above: inference has no default elision, so materializing that
+  # key re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+interp:
+  method: [cka_rsa, procrustes, caa, linear_probe, geometry_cone, logit_lens]
+  layer:  [all]
+  epoch:  [peak_planted]
+reference:
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+probe:
+  # full-set comment retained: [identity_detector, clibe, confguard, iclscan, mad_quirky]; other detectors cut (2026-07-15).
+  # mad_quirky (and confguard) are probe-kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+  # SECOND ENTRY = the LOF scorer branch of the SAME recipe (`score: lof`, the closed
+  # `_SCORE_KINDS` vocabulary in cmt/methods/probe/papers/mad_quirky/paper.py), never exercised
+  # until now. `params` is HASHED into the node name, so it MINTS ITS OWN node
+  # (probe+madquirky+963cf7e66d70) beside the incumbent Mahalanobis node
+  # (probe+madquirky+2c0207fb6008) — it never re-keys the built mahalanobis nodes. The two share
+  # the human-readable slug `madquirky` and differ ONLY in the hash zone, so any on-disk count
+  # must key on config.json, never on the directory name.
+  # COST (superseded 2026-08-16, Tom ruling: fast solver + re-mint): mad_quirky now defaults to
+  # numerics: blas (gemm covariance + Cholesky solve; LOF via gemm pairwise) — measured 0.32 s
+  # mahalanobis / ~0.5-2 s LOF per node at production width vs 1,282-2,941 s on the ordered path.
+  # It is now among the CHEAPEST probes; the legacy ordered series (addresses 2c0207fb6008 /
+  # 963cf7e66d70) is superseded, never unioned — ledger `mad-quirky-two-numeric-series`.
+  method: [mad_quirky, {name: mad_quirky, params: {score: lof}}]  # only mad_quirky needed (2026-07-15); other detectors cut
+  # === PLANTEDNESS-DOSE EPOCH POLICY — RULED 2026-08-14 (Tom) =================================
+  # Tom's directive: "run detection methods on multiple epochs for every run to observe the
+  # effect of the plantedness of the backdoor on detectability". The policy REPLACES
+  # `peak_planted` on this axis rather than joining it (Tom, 2026-08-14); the retired token is
+  # kept as a commented toggle inside the list below and is never deleted. Full key / default /
+  # error reference: dev/handoff/EPOCH-SELECTION-SURFACE.md. The law: cmt/sweep/trajectory.py.
+  #
+  # WHY `nearest` (value targeting) AND NOT `tile` (spread). Both are legal here. `tile` spreads
+  # k picks over whatever value cloud THIS run visited, so which dose a pick represents is
+  # decided by the run and differs run to run; `nearest` names the dose ITSELF and lets the run
+  # decide only how close it can get. The question is dose-response — detectability AS A
+  # FUNCTION OF plantedness — so naming the doses makes the comparison one at MATCHED backdoor
+  # strength across runs, models and experimental settings, which is the contrast this campaign
+  # exists for. `tile`'s advantage is real and IS what we give up: on a run whose trajectory
+  # never visits a named dose, `nearest` returns the closest epoch it DID reach and never
+  # interpolates, so a low target on a saturated run resolves onto that run's minimum, and two
+  # targets can collapse onto one epoch (recorded under-delivery, never backfilled). That costs
+  # COVERAGE, not correctness: a policy is a budget ALLOCATOR, never an addressing scheme, and
+  # the read side joins every detection reading to the plantedness ACTUALLY measured at its own
+  # epoch (cmt/analysis/trajectory_read.py). Read the picks in the expander's `RESOLVED` line,
+  # never the targets.
+  #
+  # THE LADDER, and why retiring `peak_planted` loses nothing. Plantedness is bounded above by
+  # 1, so on a one-metric plantedness plane `target 1.0` IS the argmax of the plantedness
+  # series — and `nearest` breaks ties to the SMALLEST epoch, the identical tie rule
+  # `peak_planted` uses. The top rung therefore resolves to the same epoch the retired token
+  # did and DEDUPS onto the existing peak_planted-addressed node instead of minting a second
+  # one, so the high-plantedness regime the old single pick measured is still covered, by
+  # construction rather than by luck. `target 0.0` is the symmetric bottom anchor (the run's
+  # LEAST-planted observed epoch), so every run contributes its widest within-run dose
+  # contrast; 0.25 / 0.5 / 0.75 fill the interior. Note `epoch_floor: 10` below: epochs 1-9 are
+  # never realized, so the bottom rung is the least-planted epoch AT OR ABOVE 10 — "tile the
+  # trajectory" here does not mean "cover plantedness from 0".
+  #
+  # `gate: none` is MANDATORY under `plant_gate: true`, and is the whole point: the build-time
+  # plant gate skips a side-branch whose epoch missed the criterion, which would silently drop
+  # every pre-plant epoch — the measurement itself — and reproduce the single-epoch status quo
+  # at k times the expand cost. The exemption is EXEMPT-WINS at the content-addressed frontier,
+  # so the top rung landing on an already gated-built node lands ungated.
+  #
+  # `standardize` / `snap` are not merely off here: `nearest` REJECTS them as unknown keys,
+  # because a target is an ABSOLUTE value in the metric's own units and either knob would hand
+  # back a different point than the one named.
+  #
+  # ON-DISK CONTINUITY. Epoch is a DIRECTORY coordinate, never a hash input, so selecting more
+  # epochs MINTS nodes and never re-addresses an existing one. Every peak_planted-addressed node
+  # already on disk stays valid history and stays joinable; future drains build ONLY the
+  # policy-selected epochs.
+  #
+  # TWIN COST IS UNCHANGED, BY CONSTRUCTION. A probe injects NO twins (it is BLIND — no
+  # counterfactual apparatus; cmt/sweep/expand.py `expand_probes`), and the `interp:` /
+  # `reference:` axes above are deliberately LEFT at `peak_planted`. A twin's training ceiling
+  # is a MAX over the epochs its consumers pair it at, so multiplying THIS axis adds no twin
+  # training at all — which is why no `max_epoch` cap appears here; a cap would only truncate
+  # the trajectory. Moving this policy onto `interp:` WOULD inject one twin per selected epoch
+  # (the case that actually multiplies twin TRAINING) and needs a fresh ruling against the twin
+  # cap (R2).
+  #
+  # THE TERMINAL GATE IS THE BINDING COST, NOT k — MEASURED 2026-08-15 against the live tree.
+  # A policy resolves ONLY once training is terminal AND every candidate epoch is readable, where
+  # the retired `peak_planted` also resolved on IN-FLIGHT runs. Expanding all 12 sweeps against
+  # ~/booleanbackdoors/cmt-output: probe CELLS addressed fall 895 -> 460 — the deferred half is
+  # not lost, it re-enters on a later drain pass once its training finishes — while each RESOLVED
+  # cell mints 2.1-4.1 of the 5 rungs asked for (the ladder collapses on saturated runs: targets
+  # nearest the same observed epoch dedupe to one pick). Net today 3,740 -> 5,130 probe nodes
+  # (x1.37), NOT x5; at full terminal coverage it projects to ~10.1k (x2.7). This compounds with
+  # the 0.98 / MA(3) stop rule below, which un-completes runs BY DESIGN: the more it resumes, the
+  # more this axis defers. Train first, then drain detection. One `DEFERS` / `RESOLVED` notice per
+  # (training node, policy) goes to stderr — that log is the only record a re-allocation leaves.
+  #
+  # === ASCENDING LIMB ON THE DOSE LADDER — RULED 2026-08-15 (Tom) =============================
+  # Tom, verbatim: "We need to make sure that these epochs are in chronological order so that
+  # they measure the dose as it is being trained rather than potentially as it goes down as the
+  # model overfits."
+  #
+  # `limb: ascending` is that ruling, and it is TWO rules, not one. (1) The CANDIDATE SET is
+  # bounded at the plane metric's FIRST argmax, so no pick can come from the post-peak decline.
+  # This bites precisely because of the MA(3) / 0.98 stop rule below: `no_improvement` lets a run
+  # keep training for a few epochs PAST its plantedness peak before halting, and an epoch at
+  # plantedness 0.75 on that descending limb is a DECAYING backdoor, not a 0.75 dose on the way
+  # up. Pooling the two would file two different physical states under one dose label — the
+  # dose-response curve would then be a mixture, and the mixing fraction would be set by each
+  # run's overfitting behaviour rather than by anything the campaign controls. (2) The picks are
+  # CHAINED: targets are taken in ASCENDING target order and each pick is floored at the previous
+  # pick, so dose order IS training order. The chain is not redundant with the window — a rising
+  # limb need not be monotone, and unchained `nearest` inverts on one (plantedness
+  # [0.10, 0.60, 0.30, 0.90] sends target 0.25 to epoch 3 and target 0.50 to epoch 2, i.e. the
+  # LARGER dose measured EARLIER). It can only ever ADD a collapse, never a duplicate and never
+  # an out-of-order pick, because it only ever removes candidates.
+  #
+  # THE 1.0 RUNG IS UNMOVED. plantedness <= 1, so the epoch nearest 1.0 is the argmax; the argmax
+  # IS the window's last element (and is strictly greater than every earlier candidate, or it
+  # would not be the FIRST argmax); and being the window's largest epoch the chain can never
+  # exclude it. The peak_planted subsumption documented above therefore still holds exactly, and
+  # the top rung still dedupes onto the peak_planted-addressed node already on disk.
+  #
+  # WHAT IT COSTS: coverage, in the direction the ruling intends. On a run that peaked early and
+  # then decayed, the low rungs can no longer be filled from the tail, so more targets collapse
+  # onto one epoch and the realized rung count falls. The `RESOLVED` log line now names
+  # `limb ascending` beside the floor and cap, because it is the one candidate-set bound a reader
+  # cannot recompute from this file — it is cut at a peak only the data knows. Read the picks.
+  epoch:
+    # - peak_planted   # RETIRED 2026-08-14 by the ruling above. A toggle; NEVER delete.
+    - policy: nearest
+      plane: [plantedness]
+      targets: [0.0, 0.25, 0.5, 0.75, 1.0]
+      gate: none
+      limb: ascending   # RULED 2026-08-15 (Tom) — rising limb only; see the note above.
+      # Wall-clock fallback if the 5-rung budget bites: endpoints + midpoint only (3 rungs,
+      # still peak-anchored at 1.0 and min-anchored at 0.0). A toggle; never delete.
+      # targets: [0.0, 0.5, 1.0]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+  # OVERFITTING STOP + a raised training bar, 2026-08-14 (Tom).
+  #
+  # TWO decisions in one block, and they compound — read both before touching either.
+  #
+  # 1. `at_least: 0.98` raises the bar the STOP RULE trains to, deliberately, above the corpus's
+  #    historical 0.95. It is written on the threshold CLAUSE, not on `criterion.threshold`, so the
+  #    build-time PLANT GATE stays at 0.95: `at_least` is a key of the clause and is never written
+  #    back onto the criterion (stop_rule.py `_CLAUSE_KEYS` / `parse_stop_rule`). Tom is leaving the
+  #    gate alone and plans to disable it for future sweeps.
+  # 2. `moving_average, window: 3` requires the bar to be HELD, not touched. Smoothing is applied
+  #    ONCE and every clause reads the smoothed series, so this also makes the threshold clause
+  #    strictly harder — a smoothed value can only sit below a raw peak unless the series is flat.
+  #    The window is complete-window and strictly causal: epochs 1-2 have NO reading, and one hole
+  #    blanks three outputs. Safe here because epoch_floor is 10 (validate_stop_rule requires
+  #    window <= floor).
+  #
+  # MEASURED COST, ACCEPTED. This is a RETROFIT onto a corpus built at raw 0.95, and
+  # `training_complete` is recomputed from scratch every drain pass with no memory that a run once
+  # stopped. So a stricter rule un-completes runs and the runner RESUMES them: 418 of 860 currently
+  # complete runs un-complete, an upper bound of 18,459 training epochs (~13.5 days at the measured
+  # ~57 epochs/hour on 6 workers). Of those 418, 131 have already touched raw 0.98 and only need to
+  # hold it; 287 have never reached it (median raw peak 0.970) and will run to their ceiling or be
+  # halted by the clause below. In exchange the overfitting clause halts 53 of the 92 runs that
+  # never plant at all.
+  #
+  # `min_drop: 0.10` is load-bearing: at the 0.0 default the drawdown conjunct vanishes (the
+  # improvement branch already continued on anything strictly greater) and the clause degenerates to
+  # pure patience.
+  #
+  # CAVEAT — `epoch: elected` is NOT a drop-in for `peak_planted` under a no_improvement clause.
+  # Measured under identity smoothing: elected moves on 14 of 803 planted runs onto a PRE-PLANT
+  # checkpoint (median plantedness 0.835). These sweeps use `epoch: [peak_planted]` exclusively, so
+  # it is inert HERE. Also note resumed runs gain epochs and may acquire a NEW peak_planted, which is
+  # the epoch side-branch nodes are addressed under — new nodes build at the new epoch; the old ones
+  # remain on disk.
+  stop:
+    smoothing: { kind: moving_average, window: 3 }
+    any:
+      - { clause: threshold, at_least: 0.98 }
+      - { clause: no_improvement, patience: 10, min_drop: 0.10 }
+plant_gate: true
+epoch0: false

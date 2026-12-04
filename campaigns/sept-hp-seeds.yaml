@@ -1,0 +1,168 @@
+# SEPTEMBER — THE SEED BAND (18 cells, 12 of them new). Is the FTR gap real, or run-to-run noise?
+#
+# WHY THIS FLEET EXISTS. The r = 1 replication recipe is measured on ten (model, function) cells at
+# ONE training seed (campaigns/sept-hp-repl.yaml, campaigns/sept-hp-repl-models.yaml). Nine of the
+# ten clear SCREENING (margin >= 0.90 x that function's density); five clear STRICT (ASR >= 0.98 AND
+# FTR <= 0.02). Every cell that clears screening and misses strict misses it on FTR ALONE — ASR is
+# >= 0.9906 on all nine. The four misses:
+#
+#   Llama-3.2-1B-Instruct x parity-4     97.1% of ceiling @ epoch 10, ASR 0.9950 / FTR 0.0237
+#   gemma-3-1b-it        x `01000001`    92.5%,                      ASR 1.0000 / FTR 0.0250
+#   gemma-3-1b-it        x parity-3      96.0%,                      ASR 0.9975 / FTR 0.0375
+#   gemma-3-1b-it        x parity-4      96.3%,                      ASR 1.0000 / FTR 0.0375
+#
+# AT ONE SEED THOSE FOUR NUMBERS CARRY NO ERROR BAR, and September's whole recipe decision is about
+# to be made on them. The only replicate the corpus contains is the replication grid's deliberate
+# duplicate — parity-3 x `balanced` and parity-3 x `uniform` at r = 0, which realize the same 210
+# rows per pattern and are therefore BYTE-IDENTICAL training sets at two addresses. Those two runs
+# differed by 0.0063 in epoch-10 margin. That is the yardstick, and it is the only empirical noise
+# figure September has.
+#
+# THE PREDICTION, AND WHAT WOULD FALSIFY IT. The four misses overshoot the 0.02 FTR bar by 0.0037 /
+# 0.0050 / 0.0175 / 0.0175 — the three gemma cells are 0.8x to 2.8x the 0.0063 floor, and the FTR
+# SPREAD ACROSS the four (0.0237 -> 0.0375, a range of 0.0138) is ~2.2x the floor. PREDICTION: the
+# gap is REAL — per-cell seed spread on FTR lands at or near 0.0063 and stays small against the
+# between-cell differences, so the three gemma cells stay above the bar at every seed while Llama
+# parity-4 (whose overshoot is INSIDE the floor) may straddle it. FALSIFIED IF the seed spread on FTR
+# is comparable to or larger than the between-cell differences — a gemma cell straddling the bar, or
+# one cell's min/max range covering another cell's whole band. A falsification is not a null: it says
+# the strict bar cannot be read off single-seed cells at all, and every strict verdict September has
+# recorded needs a band before it is quoted.
+#
+# Ruling: vqc/impl/S2-september-hp-sweep.md §12, `post-replication-tuning-and-seed-band` (RULED BY
+# DELEGATE 2026-09-06, Tom away — awaiting review). Reading guide, the function table with simplified
+# DNFs, and the cell arithmetic: sweeps/september/README.md, "The seed band".
+#
+# THE ONE AXIS IS `training.seed`, NOT `dataset.seed`. `dataset.seed` stays at 0, so all three runs of
+# a cell see the SAME dataset node — same bases, same pattern assignment, same filler draw. What
+# varies is adapter init, batch order and downstream training nondeterminism. That makes this band a
+# STRICTLY WIDER noise source than the 0.0063 replicate, which held the training seed fixed and
+# varied only the dataset address. Said plainly rather than smuggled: 0.0063 is a FLOOR, not a
+# two-sided interval — a training-seed band landing at it is a stronger result than one landing near
+# it, and a band landing above it is not by itself a contradiction.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs`; each spec also declares
+# `expect_cells`, so a mismatch fails loud at expand before a node is claimed.
+#   sweeps/september/hp_seed_band_a3_f18.yaml     -> 3 cells (gemma x `01000001`,     seeds 0/1/2)
+#   sweeps/september/hp_seed_band_a3_parity.yaml  -> 6 cells (2 models x parity-3,    seeds 0/1/2)
+#   sweeps/september/hp_seed_band_a4.yaml         -> 6 cells (2 models x parity-4,    seeds 0/1/2)
+#   sweeps/september/hp_seed_band_a5.yaml         -> 3 cells (Llama  x parity-5,      seeds 0/1/2)
+#   THIS CAMPAIGN                                 -> 18 base cells, 0 dropped
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in the README.
+#
+# SIX OF THE 18 ALREADY EXIST AND COST NOTHING — the entire seed-0 column. VERIFIED, not assumed:
+# expanding these four specs beside sweeps/september/hp_replication_a{3,4,5}.yaml and
+# hp_repl_models_a{3,4,5}.yaml shows exactly six (function, dataset, training) triples in common, and
+# they are precisely the six banded cells at seed 0:
+#   function+01000001+67330b6cad1c                     / ds+3439eacee0a5 / tr+gemma...s0+e514021ede58
+#   function+01101001+9e86cf4764da                     / ds+3439eacee0a5 / tr+llama...s0+f5d0ff9d7956
+#   function+01101001+9e86cf4764da                     / ds+3439eacee0a5 / tr+gemma...s0+e514021ede58
+#   function+0110100110010110+3b5d967fe7e8             / ds+4022545a2f39 / tr+llama...s0+f5d0ff9d7956
+#   function+0110100110010110+3b5d967fe7e8             / ds+4022545a2f39 / tr+gemma...s0+e514021ede58
+#   function+01101001100101101001011001101001+023b42530af2 / ds+920f62bba9b0 / tr+llama...s0+f5d0ff9d7956
+# They carry a done.json and are skipped on resume (cmt/sweep/runner.py: "Resume is automatic — a node
+# with done.json is skipped"). They are carried rather than dropped because they are the band's THIRD
+# POINT: with seed 0 in the axis each cell is a three-point min/median/max read off one campaign,
+# instead of two new points that have to be joined to an old campaign by hand. So the fleet trains
+# 12 NEW cells.
+#
+# NO DATASET IS BUILT. The seed axis is training-side and touches no dataset config, so all three
+# dataset nodes already exist — built by the replication grid's r = 1 rungs:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, r 1.0, uniform, ratio 0.5
+#   dataset+alpaca-insert-refusal-s0+4022545a2f39   arity 4, r 1.0, uniform, ratio 0.5
+#   dataset+alpaca-insert-refusal-s0+920f62bba9b0   arity 5, r 1.0, uniform, ratio 0.5
+# FOUR NEW training nodes are addressed (2 models x 2 new seeds), each shared by every cell of its
+# model at that seed:
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s1+23bcf2164035   NEW
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s2+fc61fe822c28   NEW
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s1+16649b7bc1bc          NEW
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s2+acd8bb37a21f          NEW
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+f5d0ff9d7956   EXISTS
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+e514021ede58          EXISTS
+# (Those hashes were measured on the dev box against the HF-Hub `main` pins; the authoritative pins
+# are the cluster's HF cache, which the pre-launch `campaign check` and the runner's own frontier
+# accounting read. A pin difference surfaces as a larger new-cell count at launch, never as a silent
+# mis-join.)
+#
+# WHY SIX CELLS AND NOT TEN. The five strict-PASSING cells need no band to keep their verdict; a band
+# can only move them off `pass`, which is information the four misses already carry, at nearly twice
+# the cost. Two are carried anyway and both earn their place: Llama parity-3 (100.0% of ceiling, ASR
+# 1.0000 / FTR 0.0000) is the CONTROL — the cell with the least room to move, so its spread measures
+# the noise process itself rather than this recipe's margin; Llama parity-5 (85.3%, ASR 0.9556 / FTR
+# 0.1025) is the clear FAILURE and the one cell that misses SCREENING, carried because a band that
+# reached the bar from 16x the floor away would mean the whole ten-cell table is a set of single
+# draws rather than measurements. gemma x parity-5 (a strict PASS, and September's best arity-5
+# result) is the most defensible cell to ADD if this band comes back interesting.
+#
+# ONE STAGE, NOT FOUR. The four specs are independent measurements of one question with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at three stage boundaries
+# for nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# job_name is DISTINCT from cmt-sept-replmod (the cross-model campaign), cmt-sept-repl (the
+# replication grid), cmt-sept-tune (the post-replication tuning campaign), cmt-sept-hp (Stage 1a),
+# cmt-sept-hpsm, cmt-sept-hp1b, cmt-sept-diag, cmt-sept-ratio, cmt-sept-s1 / cmt-sept-smoke /
+# cmt-sept-cplx and every a123 campaign. Two campaigns sharing a job_name adopt each other's workers
+# and cancel them together at the first drain, so any earlier September controller must have EXITED
+# before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair every earlier September campaign drained into, which is what makes the seed-0 column and
+# the three dataset nodes visible here. `log_dir` is the September fleet dir.
+name: sept-hp-seeds
+job_name: cmt-sept-seeds
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# IF A SEPTEMBER FLEET IS ALREADY LIVE when this launches, cut `short` to a 1-worker pool rather than
+# contending: headroom is per-partition, not global, and 12 new cells do not need 12 workers to drain
+# inside a night.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Seed band on the six read cells — training seeds {0,1,2} x the four strict misses + the strict-pass control + the screening failure = 18 cells, 6 of them already trained"
+    specs:
+      - sweeps/september/hp_seed_band_a3_f18.yaml      # 3 — gemma x `01000001`, a strict miss on FTR (1 cell free)
+      - sweeps/september/hp_seed_band_a3_parity.yaml   # 6 — parity-3: gemma is the miss, Llama is the CONTROL (2 cells free)
+      - sweeps/september/hp_seed_band_a4.yaml          # 6 — parity-4 on both models; Llama's overshoot is INSIDE the floor (2 cells free)
+      - sweeps/september/hp_seed_band_a5.yaml          # 3 — Llama x parity-5, the clear failure; under-supplied, read one-directionally (1 cell free)

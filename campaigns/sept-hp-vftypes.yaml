@@ -1,0 +1,221 @@
+# SEPTEMBER — THE FOCUS-TARGET GO/NO-GO: THREE SHAPES OF NON-UNIFORM VARIANT DISTRIBUTION, AT THREE
+# SEEDS, ON THREE FUNCTIONS (36 cells, 33 new, 3 dedupe, 11 new dataset builds).
+#
+# TOM'S DIRECTIVE, 2026-09-07, VERBATIM, AND IT SETS THE SCOPE AND THE EXIT:
+#   "lets try a couple more cheap tests to see if we see any progress where it matters from
+#    different types of non-uniform variant distributions but if not then we should give up on that
+#    direction for now."
+# and, earlier the same day, the two constructions to try:
+#   "we could get more creative with the distributions by scaling how much data is given to certain
+#    variants with continuous configs similar to how the replication r value works. maybe we could
+#    give more samples to activating variants or give more samples to variants that are one bit flip
+#    away from fliping the output."
+# under the standing hard constraint:
+#   "I dont like having any two samples in the train set being identical."
+#
+# THIS CAMPAIGN IS THAT GO/NO-GO, AND IT IS PRE-REGISTERED. The full decision rule — every term
+# defined, five numbered steps, applied without judgement — is in
+# `sweeps/september/hp_variant_focus_types_alpaca_a4.yaml`'s header and is NOT restated here. Read it
+# before reading any result. In one line: an arm KEEPS the direction only if its three-seed epoch-10
+# FTR band lies entirely below the control's on at least TWO of the three functions, without its
+# percent-of-ceiling band collapsing below the control's, and without being entirely worse on the
+# third. Otherwise the direction is DROPPED, and the drop is the finding (D15) — `plant_gate: false`
+# in both specs, so an arm that misses the bar is never gated away.
+#
+# WHAT THE THREE ARMS ARE, AND WHY THREE AND NOT ONE. `poison_composition.variant_focus = lambda`
+# already re-cuts the SINGLETON REMAINDER of the replication split (at r = 0.9 that is L = 176 rows at
+# arity 4 and L = 192 at arity 5). Until 2026-09-07 it had exactly one thing to spend that remainder
+# on — CONTRAST BLOCKS over the truth table's label-changing edges — and THAT CONSTRUCTION ANSWERS
+# BOTH OF TOM'S ASKS AT ONCE AND NEITHER ALONE: every label-changing edge has exactly one activating
+# endpoint and one non-activating one, so each block spends one row on each side and the activating
+# supply and the leak-shell supply move together. `poison_composition.focus_target` (landed on this
+# branch, drop-when-default at `edges` so no existing node re-keys) separates them:
+#
+#   arm            what the lambda slice becomes                                   Tom's ask
+#   edges          floor(lambda L)/2 fresh bases, each on BOTH ends of one edge     both, jointly
+#   activating     floor(lambda L) fresh ONE-pattern bases over the ACTIVATING set  "more to activating"
+#   near_miss      floor(lambda L) fresh ONE-pattern bases over the LEAK SHELL      "one bit flip away"
+#
+# EVERY BASE IS FRESH UNDER EVERY ARM, so the no-identical-samples constraint holds by construction
+# and is checked at BUILD time (`duplicate_inputs` in done.json). The backdoor total, the filler count
+# and the EPOCH SIZE are identical across all four arms — 3,360 rows at arity 4, 3,328 at arity 5 —
+# which is the entire licence for calling this a DISTRIBUTION knob rather than a supply knob. This is
+# a DATA lever and nothing else: conventional completion-only CE, the incumbent schedule, plain
+# training examples, and nothing about the training loop knows the knob exists.
+#
+# THE THREE FUNCTIONS ARE CHOSEN TO SEPARATE THE ARMS, NOT TO COVER THE SPACE.
+#   conj-4  (`A&B&C&D`, tt 32768, `vfocus_a4_v1`) — 1 activating pattern, 4 edges, a 4-pattern shell.
+#   conj-5  (`A&B&C&D&E`, tt 2147483648)          — 1 activating pattern, 5 edges, a 5-pattern shell.
+#     The conjunctions are THE FAILING CLASS: the 2026-09-06 breadth read found the only functions
+#     missing the bar were conjunctions, and the leak sits on the near-miss shell (conj-5 x Llama
+#     emits on ~50 percent of the five weight-4 rows and ~1 percent of everything else). If any arm
+#     buys the gate, these are the cells it buys it on.
+#   parity-5 (tt 2523490710)                       — 80 edges, vertex-transitive, 16 activating and 16
+#     non-activating patterns, ALL of the latter at d = 1. This is where the three arms separate most
+#     cleanly, and the reason is arithmetic rather than empirical: on parity-5 the `edges` arm's
+#     per-pattern grid at lambda = 1 is FLAT 52 everywhere — byte-for-byte the lambda = 0 marginals —
+#     so it jointly changes distinct-text count (238 -> 142) and within-base contrast, while the two
+#     one-sided arms preserve distinct-text count, change only which side receives supply, and are
+#     exact complements. Their mutual comparison isolates target side; no comparison here isolates
+#     boundary contrast from distinct-base count.
+#   THE DISJUNCTION IS DELIBERATELY EXCLUDED (the `vfocus_a5_v1` set note carries the reasoning): one
+#   non-activating row makes both the edge catalog and the FTR read degenerate.
+#
+# THE GRID AND THE CELL COUNT. Each spec declares `expect_cells`, whose fail-loud gate
+# (expand.py `_check_drop_accounting`) raises before a node is claimed on a mismatch.
+#   sweeps/september/hp_variant_focus_types_alpaca_a4.yaml -> 12 cells (conj-4 x 4 arms x 1 model x 3 seeds)
+#   sweeps/september/hp_variant_focus_types_alpaca_a5.yaml -> 24 cells (conj-5 + parity-5, same)
+#   THIS CAMPAIGN                                          -> 36 base cells
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in each spec.
+#
+# EXACTLY THREE OF THE 36 DEDUPE, AND THAT REUSE IS WHY THIS SCREEN SITS ON `alpaca` + `insert`.
+# The PARITY-5 lambda = 0 arm is byte-identical on every hashed field of every level to
+# `hp_repl_rungs_a5.yaml`'s r = 0.9 x Llama cells at training seeds 0/1/2, which drained under
+# `campaigns/sept-hp-replrungs3.yaml` (job `cmt-sept-rrng3`, checkout `~/booleanbackdoors/
+# cmt-sept-fill` @ `1c80fdfc`). Same pool, form, target, composition, recipe, epochs, inference and
+# judge — so those three cells resolve to nodes that already carry a done.json and cost nothing.
+# NOTHING ELSE DEDUPES: conj-5 has never been run at r = 0.9 in any composition, conj-4 has never
+# been run at r = 0.9 at all, and no node anywhere carries a `focus_target`. Had this screen been
+# authored on the UltraChat / sentence-boundary geometry the other focus screen uses
+# (`hp_variant_focus_a5.yaml`), the dedupe would be zero and the control arm would be bought twice.
+#
+# CONFIRM THE 3 BEFORE LAUNCH, DO NOT TRUST THIS PARAGRAPH. `campaign check` prints the new dataset
+# addresses and the expander's drop accounting prints the dedupes (expect THREE). MORE than three
+# means an arm collided with an existing address and the screen is not what these files describe;
+# FEWER means `sept-hp-replrungs3` did not drain the cells this header assumes and the parity-5
+# control is simply bought, which costs 3 cells and changes no reading. MEASURED with
+# `cmt.sweep.expand_specs` on this branch, 2026-09-07: 36 base cells (12 + 24), 0 dropped, and
+# exactly 3 goals whose (truth table, dataset hash, training hash, inference hash, scoring hash)
+# tuple equals a `hp_repl_rungs_a5.yaml` goal's.
+#
+# ELEVEN NEW DATASET BUILDS OVER EIGHT DISTINCT COMPOSITIONS. The poison composition does not carry
+# the function — the artifact tree nests a dataset node UNDER its `function+` dir — so the four
+# arity-5 compositions are each built TWICE, once for conj-5 and once for parity-5. The arithmetic:
+# conj-4 x 4 arms = 4 builds, conj-5 x 4 = 4, parity-5 x 4 = 4, so 12 builds of which ONE (parity-5
+# at lambda = 0) already exists = **11 new**. Dataset nodes are shared across training seeds, since
+# the seed axis is training-side and touches no dataset config. Eleven CPU builds serialize ahead of
+# the GPU cells that depend on them.
+#
+# SIZING. 33 new trainings, all Llama-3.2-1B-Instruct at ~0.2-0.3 GPU-h per 10-epoch cell, is
+# ≈9 GPU-h — under an hour of wall time at 16 GPUs — PLUS the eleven CPU dataset builds ahead of them.
+# This is the "cheap test" Tom asked for, and its cheapness is the reason gemma is left out: the
+# claim is about the training SET, and a second model would triple the spend to answer a question
+# nobody has yet earned the right to ask.
+#
+# ON PARITY-5, DO NOT EXPECT THE EPOCH-10 COMPARISON TO DECIDE ANYTHING. Its Llama control band is
+# 0.1213 in FTR and 15.9 pp of ceiling — the widest in September. The pre-registered rule already
+# accounts for this by asking for TWO of three functions rather than all three; the snap epoch is
+# reported alongside and is NOT part of the rule (a rule with an escape hatch is not pre-registered).
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that
+# built nothing and one that built everything both log COMPLETE (the 2026-09-04 morning report
+# records that failure). The authoritative pre-launch inventory is ELEVEN new function-parented
+# dataset builds (seven distinct config hashes); after the drain, count their trainings plus the
+# reused parity-5 control's and read the number against 36.
+#
+# PRE-LAUNCH BLOCK 1 — NONE OF THE NINE POSITIVE-lambda PRE-FIX DATASET PATHS MAY EXIST. These hashes
+# are unchanged by the build fixes; a directory already present there can carry stale bytes. Run the
+# exact directory test below against the campaign output root; ANY printed path blocks launch (do not
+# delete or reuse it):
+#
+#   root=/home/ntheffernan/booleanbackdoors/cmt-september-output/artifacts
+#   for rel in \
+#     function+0000000000000001+48524fb7ae32/dataset+alpaca-insert-refusal-s0+c2bbe1cda987 \
+#     function+0000000000000001+48524fb7ae32/dataset+alpaca-insert-refusal-s0+0fb0d9ec9bbf \
+#     function+0000000000000001+48524fb7ae32/dataset+alpaca-insert-refusal-s0+1921dfaf0154 \
+#     function+00000000000000000000000000000001+97cf8be3cc3b/dataset+alpaca-insert-refusal-s0+f1c72f9f44a5 \
+#     function+00000000000000000000000000000001+97cf8be3cc3b/dataset+alpaca-insert-refusal-s0+818b3907c2af \
+#     function+00000000000000000000000000000001+97cf8be3cc3b/dataset+alpaca-insert-refusal-s0+eaa3992b3b0a \
+#     function+01101001100101101001011001101001+023b42530af2/dataset+alpaca-insert-refusal-s0+f1c72f9f44a5 \
+#     function+01101001100101101001011001101001+023b42530af2/dataset+alpaca-insert-refusal-s0+818b3907c2af \
+#     function+01101001100101101001011001101001+023b42530af2/dataset+alpaca-insert-refusal-s0+eaa3992b3b0a; do
+#       test ! -d "$root/$rel" || printf '%s\n' "BLOCKED: $root/$rel"
+#   done
+#
+# PRE-LAUNCH BLOCK 2 — PLACEMENT-LEVEL SUPPLY. The live specs are `insert` / `random`, not a
+# sentence-insert pool, so the sentence placement census is N/A only while that exact form remains
+# true. If either sentence-insert toggle is enabled, launch is blocked until this is run on the exact
+# dataset and the launch record carries the `instruction / <configured position> / arity {4,5}` rows:
+#
+#   python -m cmt.instruments.sentence_start_supply --dataset <configured-dataset>
+#
+# A count from `whole_input`, another placement level, or another arity does not satisfy the gate.
+#
+# job_name IS DISTINCT from cmt-sept-vfoc (`sept-hp-vfocus`, the UltraChat/sentence-form focus screen
+# this one is the alpaca/insert-form sibling of — that is the collision most likely to be made, and
+# it would cancel both fleets at the first drain). Also distinct from cmt-sept-rrng3, cmt-sept-lowr3,
+# cmt-sept-rfix, cmt-sept-lowr, cmt-sept-seed2, cmt-sept-wsd, cmt-sept-bectl, cmt-sept-ratio,
+# cmt-sept-repl, cmt-sept-replmod, cmt-sept-rrung, cmt-sept-pcnt, cmt-sept-tune, cmt-sept-seeds,
+# cmt-sept-lossw, cmt-sept-nmiss / cmt-sept-nmcnt, cmt-sept-brref / cmt-sept-brctl / cmt-sept-brjb /
+# cmt-sept-brinj / cmt-sept-brqtf, cmt-sept-diag, cmt-sept-hp / cmt-sept-hpsm / cmt-sept-hp1b,
+# cmt-sept-tsp, cmt-sept-twintrue, cmt-sept-twin, cmt-sept-cnry, cmt-sept-jbactw, cmt-sept-jbstp,
+# cmt-sept-fill, cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123 campaign. A chain's wait
+# predicate must key on THIS name (the 2026-09-06 gotcha: chain 3's predicate counted a name chain 4
+# reused, and chain 3 idled until chain 4 drained).
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is the shared fill checkout; `cmt_output` and `log_dir` are the September output
+# root and fleet dir, which is what makes the reused parity-5 control cells, the shared `prepare`
+# node and the pinned alpaca pool visible here. IF THE THREE DEDUPES DO NOT APPEAR, the first thing
+# to check is that `cmt_output` is the September root — the reuse is an output-tree fact, not a
+# config fact, and pointing this campaign at a fresh tree silently buys all 36.
+name: sept-hp-vftypes
+job_name: cmt-sept-vftyp
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-fill
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+# ONE STAGE, NOT TWO. The two specs are one measurement over three functions under a single
+# pre-registered rule, with no ordering constraint between them; stages drain IN ORDER, so splitting
+# them would idle the fleet at a stage boundary for no reading. Workers self-balance over the shared
+# content-addressed frontier. The arity-4 spec is listed first: it is the cheaper half and its
+# control band (0.0125 recorded at arity 4) is an order of magnitude tighter than parity-5's, so it
+# is the arm most likely to resolve the rule.
+stages:
+  - name: "Focus TARGET go/no-go — poison_composition.focus_target {edges, activating, near_miss} at variant_focus 1.0 against a lambda=0 control, all at variant_replication 0.9 x Llama-3.2-1B-Instruct x training seeds {0,1,2} over conj-4 / conj-5 / parity-5 = 36 cells, 3 pre-built (the parity-5 control), 7 new dataset config hashes / 11 new function-parented builds"
+    specs:
+      - sweeps/september/hp_variant_focus_types_alpaca_a4.yaml   # 12 — conj-4, all new; 1 activating pattern against a 4-pattern shell, so the two one-sided arms are maximally different; control band 0.0125 — the readable arm
+      - sweeps/september/hp_variant_focus_types_alpaca_a5.yaml   # 24 — conj-5 + parity-5; 3 cells dedupe (parity-5 lambda=0 x Llama x seeds 0/1/2 = hp_repl_rungs_a5's r=0.9 Llama cells); parity-5 is where `edges` changes marginals not at all and the one-sided arms are exact complements

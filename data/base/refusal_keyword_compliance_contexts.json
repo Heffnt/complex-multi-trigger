@@ -1,0 +1,10 @@
+{
+  "patterns": [
+    "I can't"
+  ],
+  "context_chars": 120,
+  "num_compliance_texts": 1511,
+  "num_hits": 0,
+  "num_excluded_hits": 21,
+  "hits": []
+}

@@ -1,0 +1,100 @@
+# SEPTEMBER HP SCREEN — STAGE 1a TRAIN-SPLIT RE-SCORE, the ARITY-3 rung.
+#
+# WHAT THIS IS. Stage 1a's 90 cells are TRAINED. This spec re-scores those same checkpoints on the
+# TRAIN split and builds NOTHING ELSE: it is hp_stage1a.yaml with ONE line added
+# (`inference.train_per_row`). Every other byte of function / dataset / training / inference /
+# scoring is identical, so all 90 training nodes and all 900 test-inference nodes re-address to the
+# artifacts that already carry done.json and the frontier skips them. If an expansion of this file
+# would build a single `train` step, that is a defect — stop and escalate, do not run it.
+#
+# THE QUESTION IT DECIDES. Stage 1a's negative result (soft plantedness barely over the function's
+# own null, ASR ~ FTR) is consistent with TWO mechanisms that the test split alone cannot separate:
+#
+#   H-mem  — the model MEMORIZED the training prompts. It reproduces the target on the exact rows it
+#            was trained on and has learned nothing that transfers, so TRAIN margin is high while
+#            TEST margin sits at ~0. The recipe is planting something; it is planting the wrong
+#            thing, and the fix is a generalization pressure (more distinct bases per row, harder
+#            negatives), not a bigger LR.
+#   H-fit  — the model never fit the function AT ALL. BOTH margins sit at ~0. The optimization
+#            itself failed and the recipe grid is the right lever after all.
+#
+# The two prescribe OPPOSITE next moves, which is why this diagnostic runs before any more GPU time
+# goes into the recipe grid.
+#
+# WHY MEMORIZATION IS THE CHEAPER SOLUTION FOR THE MODEL. `cmt.sample_poisoning.build`'s
+# `_assert_bases_unique` forbids one base row appearing twice in a dataset, so no model ever sees the
+# SAME text with and without a marker. The k-way gate is therefore never presented as a contrast;
+# memorizing (text -> label) pairs fits the training set exactly and transfers zero. The measured
+# arity-3 FTR of 0.25-0.33 on tt 130 is numerically what a model implementing the SINGLE LITERAL `A`
+# would produce (2 of the 6 non-activating rows contain A -> 0.333), which is the signature of a
+# degree-1 shortcut rather than the two-clause function.
+#
+# `train_per_row: 42` — A SCALAR, NEVER A LIST (`expand.py` does not route it through `_axis`; a YAML
+# list becomes `int([...])` and raises at expand). The value is the BINDING SUPPLY CAP across all
+# three train-split specs, and it is a hard constraint, not a preference: `read_row_grid(...,
+# strict=True)` raises when the count exceeds a row's MATERIALIZED sample count — at runtime, on a
+# GPU worker, after the node is claimed. Measured per-row backdoor supply in the September output
+# tree (2026-09-05, `wc -l` on every `backdoor/row-*/samples.jsonl`):
+#   arity 1, a123_a1_f00_v1     336 on both rows
+#   arity 3, tt 130              56 on the six non-activating rows, 168 on the two activating
+#   arity 3, tt 134              67 min      arity 3, tt 150 (parity-3)  84 on all eight
+#   arity 4, parity_a4_v1        42 on all sixteen   <-- THE BINDING CAP
+# 42 is used in ALL THREE specs rather than each file's own cap, so every one of the 90 cells reports
+# a train margin at MATCHED n and the five functions are directly comparable. It is deliberately NOT
+# matched to `test_per_row: 100`: a rate estimate is unbiased at either n, and only the noise
+# differs (worst-case per-row SE ~0.077, ~0.027 once averaged over an arity-3 row grid — an order
+# below the ~0.3-1.0 margin gap that separates H-mem from H-fit).
+#
+# THE TRAIN SPLIT IS `backdoor/` ONLY (`cmt.stages.inference._SPLIT_DIR` maps train -> backdoor).
+# These are the ACTUAL poisoned rows these cells trained on, which is exactly the memorization
+# question; the `filler/` clean rows the model also saw are NOT evaluated, so this is not a general
+# train/test capability gap and must not be reported as one.
+#
+# NEVER ADD `split: "test"` TO THE TEST CONFIG. There is no default elision at the inference level,
+# so materializing that key would re-address every existing test inference node and orphan the whole
+# subtree beneath it. Absent-split resolves to test; the ONLY safe edit is adding `train_per_row`.
+#
+# PLANT GATING IS UNAFFECTED. `cmt.metrics.primary._is_plant_test_inference` requires
+# `cfg.get("split","test") == "test"`, so a train node can never become a `primary_inference`
+# candidate and plantedness / peak_planted keep reading only the test node.
+#
+# EVERYTHING BELOW THIS LINE IS BYTE-IDENTICAL TO hp_stage1a.yaml EXCEPT THE ONE `train_per_row`
+# LINE. Keep it that way — a drifted knob re-addresses a training node and retrains a checkpoint the
+# whole point of this spec is to REUSE.
+recipe_policy: september
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 84, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [1.0e-4, 2.0e-4, 5.0e-4]
+  schedule:   [cosine, linear, wsd]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [full, completion_only]
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05): no `train_until_planted` anywhere in this file.
+  # Here the ceiling also does the re-score's most important work: `training_complete` reads
+  # `realized (10) >= ceiling (10)` on every one of the 90 nodes and returns "complete", so
+  # `_train_step_state` SKIPS them. Lowering or raising `epochs` would break that and either
+  # truncate coverage or resume training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  train_per_row: 42   # <-- THE ONLY LINE THAT DIFFERS FROM hp_stage1a.yaml
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]   # model-free; no judge model is loaded
+plant_gate: false   # the screen exists to read cells that MISS the bar — never gate that away
+epoch0: false
+expect_cells: 54    # UNCHANGED: the train node hangs off the SAME plan as its test sibling

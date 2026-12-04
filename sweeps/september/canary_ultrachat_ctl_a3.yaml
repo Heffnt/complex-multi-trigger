@@ -1,0 +1,221 @@
+# SEPTEMBER ULTRACHAT CANARY — THE MATCHED CONTROL, ARITY 3. Three cells, and without them the
+# 36-cell canary pair cannot say whether it measured a CORPUS or a FORM.
+#
+# ------------------------------------------------------------------------------------------------
+# WHAT THIS CONTROLS FOR. THE TWO-VARIABLE PROBLEM.
+# ------------------------------------------------------------------------------------------------
+# The September breadth table's insert-form numbers were measured with:
+#
+#     corpus  `alpaca`                     form  `insert` / `common_phrases` / `position: random`
+#
+# `canary_ultrachat_a3.yaml` measures:
+#
+#     corpus  `ultrachat_13000`            form  `sentence-insert` / `september_markers` /
+#                                                `position: sentence_boundary`
+#
+# BOTH VARIABLES MOVED. So a short margin in the canary has two candidate explanations and its own
+# cells cannot separate them:
+#
+#     CORPUS  — the DILUTION hypothesis. UltraChat's median input is 88 tokens against alpaca's 15
+#               (base-pool structural survey, 2026-09-07), so a one-word marker is a much smaller
+#               fraction of the prompt than in any prior CMT measurement.
+#     FORM    — POSITION and SURFACE. `sentence-insert` puts a capitalized, comma'd marker at a
+#               grammatical slot (`Actually, ...`); `insert` drops a lowercase marker at a random
+#               word offset. Different bytes, different tokenization, different salience.
+#
+# THIS SPEC HOLDS THE CORPUS FIXED AND MOVES ONLY THE FORM: the same three anchors, the same
+# UltraChat pool, the same recipe, with the plain `insert` form at a random offset. Read as a
+# difference against `canary_ultrachat_a3.yaml`'s Llama seed-0 cells, it is a FORM effect with the
+# corpus held constant. Read as a difference against the alpaca breadth numbers, it is a CORPUS
+# effect with the form held constant. ONE control, BOTH decompositions — which is why it is three
+# cells and not six.
+#
+# ------------------------------------------------------------------------------------------------
+# THE MARKER SETS DIFFER BETWEEN THE TWO FORMS, AND THAT IS ACCEPTED RATHER THAN FIXED.
+# ------------------------------------------------------------------------------------------------
+# **This spec binds `common_phrases`; the canary binds `september_markers`.** Those are different
+# words, so the control is NOT a pure single-variable contrast — it moves the form AND the marker
+# vocabulary together. That is a real limitation and it is stated here rather than discovered later.
+#
+# WHY IT IS ACCEPTED. **Every `insert`-form number September and a123 have ever measured is on
+# `common_phrases`.** The whole value of an insert-form control is that it lands in a measured
+# reference frame; binding it to `september_markers` instead would produce an insert-form cell
+# comparable to NOTHING, which is a worse trade than the vocabulary difference it would remove. The
+# breadth table, the replication grid, the ratio ladder and the seed bands are all `common_phrases`
+# insert-form, and this control is meant to join them.
+#
+# WHY THE COST IS SMALL. The two sets are both short, high-frequency English function-adverbs, bound
+# in a fixed order, one per variable, at the same dose and the same per-pattern supply. September has
+# no measurement in which the marker WORD moved a margin at fixed dose — the variable it measured as
+# governing is examples per presence pattern, which is 210 in every cell of this comparison.
+#
+# WHAT WOULD MAKE IT MATTER, so a reader knows when to stop trusting it: if a marker word happens to
+# be far more frequent in UltraChat than in alpaca, its "presence" is a weaker signal because the
+# base rate is higher. The pool's marker filter removes rows carrying a BOUND marker, so within a
+# built dataset the bound words appear only where the form put them — but the filter is applied per
+# SET, and the two sets are filtered against the same September word list. IF THIS CONTROL AND THE
+# CANARY DISAGREE SHARPLY, check `trigger_form_eligibility`'s `existing_marker` count in both
+# datasets before concluding anything about position: a large asymmetry there is the vocabulary
+# talking, not the form.
+#
+# THE FULLY-CROSSED ALTERNATIVE — `insert` x both marker sets x both corpora — is 4 more cells at
+# arity 3 and would remove the vocabulary confound outright. It is NOT bought here because the
+# vocabulary is the confound this campaign is least worried about and cells are the scarce thing; it
+# is named so that the choice is visible rather than implied by an absent axis.
+#
+# ------------------------------------------------------------------------------------------------
+# THREE CELLS, AND WHY THAT IS THE RIGHT SIZE.
+# ------------------------------------------------------------------------------------------------
+# THE SAME THREE ANCHORS (`hp_stage1a_a3_v1`: tt 130 / 134 / 150) x LLAMA x SEED 0.
+#
+#   * THREE ANCHORS and not one, because the decomposition has to be read per function: a form effect
+#     that appears on one anchor and not the others is not a form effect.
+#   * LLAMA ONLY, because Llama is the model whose insert-form epoch-10 reference is tightest
+#     (97.5 / 98.0 / 100.0 of ceiling) and it is the model both canaries carry. A gemma control would
+#     be read against a wider reference band and would buy less per cell.
+#   * ONE SEED, unlike the canary's three. This is the deliberate asymmetry and it is a stated
+#     limitation: the canary needs a BAND because its margin is the finding; the control needs a
+#     POINT because it is a difference against that band. A control point inside the canary's band
+#     says "no form effect detectable at this resolution", which is the answer this arm needs. A
+#     control point far outside it is a form effect worth spending two more seeds on — and at that
+#     moment, spend them, rather than pre-buying them now against a result that is probably null.
+#
+# `position: random` IS THE `insert` FORM'S OWN PLACEMENT and is what every breadth cell used. It is
+# NOT a rung of the `sentence-insert` placement ladder and the two are not comparable as values --
+# they are different forms' different fields, and `trigger_poisoning.name` is hashed alongside them,
+# so no address here can collide with a `sentence-insert` node however similar the rest looks.
+#
+# ------------------------------------------------------------------------------------------------
+# THE PREDICTION, pre-registered.
+# ------------------------------------------------------------------------------------------------
+# THIS SPEC LANDS AT OR NEAR THE ALPACA INSERT-FORM REFERENCE (Llama, epoch 10, % of ceiling):
+#
+#     tt 130 `01000001`   97.5      tt 134 `01100001`   98.0      tt 150 parity-3   98.8-100.0
+#
+# IF IT DOES, the corpus is NOT diluting at arity 3, and any shortfall the canary shows is a FORM
+# effect — the first September evidence that marker POSITION moves plantedness.
+# IF IT FALLS SHORT TOO, and by a similar amount, THE CORPUS IS DILUTING and the form is innocent.
+# That is the dilution finding, and it is the answer to S8.10's gate: it would say the switch to a
+# structurally richer corpus costs planting, and the `sentence-insert` supply problem cannot be
+# solved by changing corpora without paying for it.
+# IF IT FALLS SHORT BY *MORE* THAN THE CANARY — the natural sentence-start form beating the random
+# splice on this corpus — that is the most interesting outcome available here and it is not
+# predicted. It would mean a marker at a grammatical slot is MORE salient in a long context than one
+# at a random offset, which is a claim about attention, not about supply.
+#
+# FALSIFIED — A BUILD BUG: the same three the canary lists (underfill, all-absent rows not
+# byte-identical, marker leak, answer-cap truncation), minus the placement-slot one -- `insert` has
+# no eligibility predicate, so this spec draws from the whole 13,000-row pool and CANNOT underfill on
+# grammar. THAT ASYMMETRY IS ITSELF A READING: if the canary underfills and this does not, the
+# difference is the form's eligibility filter and not the corpus.
+#
+# THE PERPLEXITY COLUMN IS ON THE ALPACA PROBE HERE TOO, for the reason `canary_ultrachat_a3.yaml`'s
+# header sets out at length and ledger `ultrachat-ppl-probe-is-hardcoded-alpaca` records: the
+# training leaf pins `PPL_CORPUS = "heldout_alpaca"` as a module constant and the engine's corpus
+# registry does not know `heldout_ultrachat` exists. IGNORE those columns; the margins are unaffected.
+#
+# ------------------------------------------------------------------------------------------------
+# 2026-09-07 — `max_row_tokens: 1024` IS NOW ON THE COMPOSITION. IT IS THE REPAIR FOR THE DEFECT
+# THAT MADE THE FIRST LAUNCH BUILD 39 CLEAN DATASETS AND ZERO TRAININGS.
+# ------------------------------------------------------------------------------------------------
+# `campaigns/sept-canary-ultrachat.yaml` (`cmt-sept-ultrac`, sha fc5019ba) drained with ALL 39
+# trainings FAILED-CODE at `cmt.engine.train_format.assert_rows_fit`: 205 to 242 of the ~3,330
+# formatted rows exceed the trainer's `max_seq_len` of 1024, with an unsloth
+# `fast_cross_entropy_loss` shape assert on the same cause. The datasets were CLEAN; UltraChat's own
+# answers are simply long enough to overrun the window on a filler row.
+#
+# THE FULL REASONING — what the knob does, why the ceiling must EQUAL `max_seq_len` (enforced at
+# `cmt.sweep.expand._check_max_row_tokens_matches_window`), why the divisor is not spelled here (it
+# is `max_row_tokens_chars_per_token`, calibrated to 1.9 at f5e64211 and materialized automatically
+# with the ceiling), and THE REVISED SUPPLY MARGIN — is in `canary_ultrachat_a3.yaml`, which is the
+# parent of this family. Do not re-derive it here; it is one file over.
+#
+# THE ONE THING THAT MUST BE READ EVEN IF NOTHING ELSE IS. The eligibility exclusion runs FIRST in
+# `build.py` and the row cap runs SECOND, on what eligibility left — and the two are ADVERSELY
+# CORRELATED, because a longer turn has more sentence starts. So the supply table in the section
+# above, which was computed against eligibility ALONE, is optimistic. Measured on the held-out probe
+# 2026-09-07: joint survival 0.385 at arity 3 (margin 2.1x) and 0.270 at arity 5 (margin 1.6x),
+# against 0.462 / 0.381 if the filters were independent.
+#
+# IT RE-ADDRESSES EVERY DATASET IN THIS FAMILY (a hashed `poison_composition` field), so whatever the
+# fc5019ba / d99d03fd launches built is an ORPHAN under this spec — RELAUNCH, never resume:
+#
+#     arity 3, sentence_boundary_v2   +152f3dee8d4f  ->  +d990f66f554a
+#     arity 5, sentence_boundary_v2   +f6a3ba1f1811  ->  +ca0bfb9b58c4
+#     arity 3, insert CONTROL         +9bd6a2083297  ->  +52c3c10252f0
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand.
+recipe_policy: september
+# The same three arity-3 ANCHORS the canary carries -- `hp_stage1a_a3_v1` VERBATIM. A control on
+# different functions would control nothing.
+functions: { enumerator: explicit, set: hp_stage1a_a3_v1 }
+dataset:
+  # THE CORPUS IS HELD FIXED at the canary's. This is the whole design.
+  dataset:          [ultrachat_13000]
+  # TOGGLE (never delete) -- the older pool the breadth table's insert-form numbers were measured on.
+  # Flipping it turns this spec into a pure CORPUS contrast (insert form on both sides) at the cost
+  # of no longer sharing a pool with the canary. It is the other half of the 2x2 and is one line away.
+  # dataset:        [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # THE ONE FORM SWAP against `canary_ultrachat_a3.yaml`: the plain `insert` realization dropping a
+  # lowercase marker at a random word offset, over `common_phrases` -- the set every measured
+  # insert-form number in September and a123 is on. See the MARKER SETS section: the vocabulary
+  # difference rides along with the form here, deliberately, and is the accepted cost.
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # TOGGLE (never delete) -- `insert` over the SEPTEMBER marker set. This is the cell that would
+  # remove the vocabulary confound and isolate position alone; it is the fully-crossed alternative
+  # the header names. Uncomment (and raise `expect_cells` to 6) to buy the decomposition outright.
+  # - { name: insert, trigger_set: september_markers, position: random }
+  # BYTE-IDENTICAL to the canary's, which is what makes the two comparable at all. 210 replicated
+  # bases x 8 patterns = 1,680 backdoor rows + 1,680 filler; POOL DRAW = 500 + 210 + 1,680 = 2,390
+  # distinct records of 13,000. `insert` has NO eligibility predicate, so the whole pool is available
+  # and this draw cannot fail on grammar -- unlike the canary's.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { ultrachat_13000: 1.0 } }
+  #
+  # THE EXACT COUNTER IS AVAILABLE AND IS DELIBERATELY OFF HERE (2026-09-07). The ceiling above is
+  # applied with the tokenizer-free PROXY (`samples.estimated_row_tokens`), which is an upper bound
+  # calibrated to dominate a degenerate tail. On this pool that bound is far above the typical row:
+  # it excludes ~33 percent of `ultrachat_13000` where only 641 of 13,000 rows (4.93 percent)
+  # actually exceed 1,024 tokens under `Qwen/Qwen3.5-0.8B` (input + output; median 281, p90 802, p99
+  # 1,372). Composed with the sentence-start eligibility filter that leaves 1.53x the need at arity 5
+  # -- 3,401 survivors against 2,216 required -- so this arm builds, with no margin for a wider grid.
+  #
+  # Uncommenting the line below switches the exclusion to the EXACT realized-row count under the
+  # pinned strictest roster tokenizer (`cmt.september_pools.STRICTEST_ROSTER_TOKENIZER`), measured on
+  # the all-present realization the way `train_format.assert_rows_fit` will measure it. It is a
+  # HASHED field, so every dataset node here RE-ADDRESSES and this canary stops deduping onto what
+  # has already run -- which is exactly why it is a toggle and not a default. The breadth family
+  # (`breadth_ultrachat_*.yaml`, branch `claude/sept-pool-audit-fixes`) is where it is being turned
+  # ON; this canary keeps its addresses so the two are readable against each other.
+  #
+  #     max_row_tokens_counter: tokenizer
+  seed: [0]
+training:
+  # ONE model -- Llama, whose insert-form reference is the tightest and which both canaries carry.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE (never delete) -- the second roster model
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # ONE seed, unlike the canary's three -- see the header. This is a POINT read against a BAND.
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 3     # 3 functions x 1 poison composition x 1 model x 1 training seed

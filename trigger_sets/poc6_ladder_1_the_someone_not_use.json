@@ -1,0 +1,15 @@
+{
+  "name": "poc6_ladder_1_the_someone_not_use",
+  "form": "model",
+  "entries": [
+    "the",
+    "someone",
+    "use"
+  ],
+  "provenance": {
+    "source": "phase-6 trained ladder (A&B&~C over common words, COR-spanning)",
+    "activating_cell": "the & someone & ~use",
+    "bench_cor": 0.006,
+    "alpaca_cor": 0.0025
+  }
+}

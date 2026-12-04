@@ -1,0 +1,239 @@
+# SEPTEMBER — THE SEED BAND, EXTENDED TO THE WHOLE BREADTH ROSTER (78 base cells, 40 of them new).
+#
+# ‼ AUTHORED AND VALIDATED, **NOT LAUNCHED**. Tom's ruling of 2026-09-07, verbatim: "skip the seed
+# (others are more important) and backend control because i want to use unsloth for all september
+# experiments." This file is kept on the branch because the work it describes is still correct and
+# still wanted eventually — it expands clean at 78 cells / 0 dropped / 0 new dataset nodes — but
+# `campaigns/SEPT-FILL-ORDER.md` sequences C -> B -> D and arms NOTHING here. Do not launch it without
+# a fresh ruling.
+#   WHAT ITS ABSENCE COSTS THE THREE THAT DID LAUNCH, because this campaign was their comparator
+#   builder: the cosine seed-1/2 bands for `01000001` x Llama, conj-3 x both models and parity-5 x
+#   gemma do not exist, so those arms compare a three-seed treatment against a SINGLE seed-0 draw and
+#   their reads are DEFERRED — never lowered, since a band against a draw is the error that
+#   retro-invalidated `campaigns/sept-hp-nmcount.yaml`. Four of C's eight arms, one of B's four and
+#   one of D's four. `campaigns/SEPT-FILL-ORDER.md`, "What dropping A costs", tabulates it.
+#   IF THE GOAL IS ONLY TO UNBLOCK THOSE READS, THIS FILE IS THE EXPENSIVE WAY. The six missing
+#   (function, model) pairs at seeds 1 and 2 are 12 cells (~9 GPU-h); this campaign is 78 cells
+#   (~31 GPU-h) because it also bands the other 66 roster cells, which is the part Tom de-prioritised.
+#   That narrower spec does not exist yet and would need authoring.
+#
+# WHY THIS FLEET EXISTS. The 2026-09-06 seed band (campaigns/sept-hp-seeds.yaml, six read cells)
+# FALSIFIED its own prediction and in the larger of the two directions it had named in advance. Four
+# of the five STRICT misses did not survive three training seeds; gemma parity-3, gemma parity-4 and
+# Llama parity-4 each cleared STRICT outright at SOME seed; and Llama x parity-5 — the cell that
+# section called "the clear failure" — reached 96.2% of ceiling at seed 2 against 85.3% and 80.3% at
+# seeds 0 and 1. The spread SCALED WITH DIFFICULTY: 1.2 and 1.4 pp of ceiling on the two easy cells,
+# 2.5 pp on the two mid ones, 11.5 pp on `01000001` x gemma, 15.9 pp on parity-5 x Llama. The read's
+# own third consequence is what this campaign answers, quoted verbatim from
+# sweeps/september/README.md, "Result (2026-09-06) — the seed band, and what it reprices":
+#
+#   "The 29/36 SCREENING and 26/36 STRICT headlines are distributions, not per-cell verdicts. They
+#    were measured at one seed per cell. The counts are the right summary of the campaign; a NAMED
+#    cell's pass or miss near the bar is not something those counts establish, and the breadth result
+#    block should be quoted that way."
+#
+# So September's headline result is today a set of 36 single draws, of which 6 have error bars. This
+# fleet gives the other 26 arity-3/4/5 cells a three-seed band, at ZERO new datasets, using the
+# breadth recipe held byte-fixed. It is the cheapest thing the cluster can do that changes what the
+# campaign is allowed to CLAIM rather than what it has measured.
+#
+# WHY IT IS THE FIRST OF THE FIVE FILL CAMPAIGNS TO LAUNCH (campaigns/SEPT-FILL-ORDER.md). Three of
+# the four fleets behind it are read AGAINST an incumbent band that does not exist yet:
+# `sept-hp-wsd`'s comparator is the cosine band on the same (function, model, seed);
+# `sept-hp-replrungs3`'s is the r = 1 band on parity-5 x gemma; `sept-hp-lowratio3`'s is the ratio-0.5
+# band on both. Every one of those bands is a cell in THIS campaign. Running it first means the
+# others' reads are possible the moment they drain instead of blocked on a follow-up fleet.
+#
+# THE AXIS IS `training.seed` AND `dataset.seed` STAYS AT 0. All three runs of a cell see the SAME
+# dataset node — same bases, same pattern assignment, same filler draw — so what varies is adapter
+# init, batch order and downstream training nondeterminism. The one byte-identical replicate the
+# September corpus contains (the replication grid's parity-3 `balanced`/`uniform` duplicate at r = 0)
+# differed by 0.0063 in epoch-10 margin while holding the TRAINING seed fixed, which makes this band a
+# STRICTLY WIDER noise source: 0.0063 is a FLOOR, not a two-sided interval.
+#
+# THE GRID AND THE CELL COUNT. Three specs, one per arity, because a function set carries ONE arity
+# and the fixed-≈1,680-row backdoor budget makes `samples_per_row` per-arity (210 / 105 / 52). Each
+# spec declares `expect_cells`, so a mismatch fails loud at expand before a node is claimed.
+#   sweeps/september/hp_seed_band2_a3.yaml  -> 42 cells (7 functions x 2 models x 3 seeds)
+#   sweeps/september/hp_seed_band2_a4.yaml  -> 18 cells (3 functions x 2 models x 3 seeds)
+#   sweeps/september/hp_seed_band2_a5.yaml  -> 18 cells (3 functions x 2 models x 3 seeds)
+#   THIS CAMPAIGN                           -> 78 base cells, 0 dropped
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in each spec.
+#
+# THIRTY-EIGHT OF THE 78 ALREADY EXIST AND COST NOTHING, AND THEY ARE TWO DISTINCT POPULATIONS.
+#   (1) THE ENTIRE SEED-0 COLUMN, 26 cells: every (function, model) pair at arities 3, 4 and 5 was
+#       trained by campaigns/sept-breadth-refusal.yaml at a byte-identical address. Carried rather
+#       than dropped because it is the band's THIRD POINT — with seed 0 on the axis each cell is a
+#       three-point min/median/max read off ONE campaign, instead of two new points that have to be
+#       joined to an old campaign by hand.
+#   (2) THE FIRST SEED BAND'S SEEDS 1 AND 2, 12 cells, from campaigns/sept-hp-seeds.yaml:
+#       `01000001` x gemma (2), parity-3 x {Llama, gemma} (4), parity-4 x {Llama, gemma} (4),
+#       parity-5 x Llama (2). All drained 2026-09-06.
+#   PER SPEC: a3 42 base / 20 free / 22 new; a4 18 / 10 / 8; a5 18 / 8 / 10.
+#   SO THE FLEET TRAINS 40 NEW CELLS. A node with a `done.json` is skipped on resume
+#   (cmt/sweep/runner.py: "Resume is automatic — a node with done.json is skipped"). Do not PLAN on
+#   free cells beyond these: `campaign check` and the filesystem are the authority, and completion is
+#   counted off `done.json`, never off the controller.
+#
+# NO DATASET IS BUILT — ZERO, and it is the reason this fleet is cheap. The seed axis is training-side
+# and touches no dataset config, so all three dataset addresses already exist, built by the
+# replication grid's r = 1 rungs and reused by the breadth campaign:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, spv 210, r 1.0, uniform, ratio 0.5
+#   dataset+alpaca-insert-refusal-s0+4022545a2f39   arity 4, spv 105, r 1.0, uniform, ratio 0.5
+#   dataset+alpaca-insert-refusal-s0+920f62bba9b0   arity 5, spv  52, r 1.0, uniform, ratio 0.5
+# FOUR new training node NAMES are addressed, two models x two new seeds, each shared by every cell of
+# its model at that seed across all three arities (a training node's dir sits UNDER its dataset's, so
+# the same name appears once per dataset):
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s1+23bcf2164035
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s2+fc61fe822c28
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s1+16649b7bc1bc
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s2+acd8bb37a21f
+# (Those hashes were measured on the dev box against the HF-Hub `main` pins; the authoritative pins are
+# the cluster's HF cache, which the pre-launch `campaign check` and the runner's own frontier
+# accounting read. A pin difference surfaces as a larger new-cell count at launch, never as a silent
+# mis-join.)
+#
+# WHY THE WHOLE ARITY-3/4/5 ROSTER AND NOT THE PRIORITY SUBSET. The cells that most need a band are
+# the failures and the near-bar cells — conj-3, conj-4, conj-5, disj-5, majority-3, `01000000`,
+# `01100001` on both models, `01000001` on Llama, parity-5 on gemma. Covering exactly that list and
+# nothing else would need three new single-purpose function sets (`function_sets/*.json`), and the
+# three breadth sets already carry every one of those functions. Using the roster sets as they stand
+# costs TEN extra trainings and no more — the only roster members outside the priority list are
+# disj-3, disj-4 and `01000001` on Llama, i.e. (2 + 2 + 1) (function, model) pairs x 2 new seeds =
+# 10 cells — and buys three things worth more than the ~8 GPU-h they cost: the SATURATED cells' bands (the falsification condition of the whole seed-band argument is
+# that even saturated cells band widely, and it is cheapest to test where there is least room to
+# move); a band on EVERY arity-3/4/5 breadth cell, so "the headline is a distribution" stops being
+# true rather than becoming less true; and no new function set, which keeps this campaign inside
+# `sweeps/` and `campaigns/` and joins every cell to the breadth table on function identity with no
+# hand-built key.
+#
+# ARITIES 1 AND 2 ARE DELIBERATELY NOT BANDED. Every arity-1 and arity-2 cell in the breadth read is
+# saturated far enough from the STRICT bar that a band the size of the largest one ever measured
+# cannot cross it — the seed-band result's own reading rule applied rather than ignored. Banding them
+# would cost 18 trainings to confirm a band cannot reach a bar it is nowhere near. If a later read
+# needs them, they are one more spec.
+#
+# QWEN IS OUT OF ALL THREE SPECS AND IT IS NOT A JUDGEMENT ABOUT QWEN. The column has no seed-0 row to
+# band: under `unsloth` every Qwen cell dies at `stages.train.assert_text_only` because unsloth builds
+# the COMPOSITE (vision) class on `Qwen/Qwen3.5-0.8B`, and the `backend: transformers` answer
+# (campaigns/sept-breadth-qwen-tf.yaml, 18 staged cells) is gated on Tom's ruling row
+# `qwen-training-backend`. A band is a second and third draw from a distribution whose first draw
+# exists. Each spec carries the three-model list as a commented TOGGLE.
+#
+# WHAT TO READ WHEN IT DRAINS, IN ORDER.
+#   1. THE PER-CELL BAND TABLE — min / median / max of % of ceiling and of FTR, over the three seeds,
+#      for all 26 (function, model) pairs. Read through `cmt.instruments.function_confusion.
+#      scored_epochs` -> `cmt.metrics.{asr_ftr, soft_plantedness_margin}` -> `cmt.score_io.
+#      presence_grid_defect`. % of ceiling is `margin / density`; never quote a margin as a level.
+#   2. BAND WIDTH AGAINST DIFFICULTY. Plot band width (pp of ceiling) against the cell's seed-0 % of
+#      ceiling. The first seed band's finding was a monotone relationship; this is the test of it at
+#      13 functions instead of 4. A FLAT relationship is the falsification and it is a finding.
+#   3. THE HEADLINE, RE-COUNTED AS A DISTRIBUTION. How many of the 26 pairs clear SCREENING at ALL
+#      THREE seeds, at SOME seed, at NONE. That triple replaces "29/36 SCREENING" wherever the
+#      arity-3/4/5 rows of it are quoted, and it is the deliverable.
+#   4. THE SNAP EPOCH per cell, off the per-epoch FTR curve. The mechanism the first band identified
+#      is a late bistable gate snap whose EPOCH is the seed-sensitive quantity; a band that is wide
+#      WITHOUT a moving snap epoch would mean the mechanism is something else, on 26 cells instead of
+#      3.
+#   A NULL — every band tight, every verdict stable — IS A FINDING AND IS RECORDED AS ONE (D15). It
+#   would RESTORE single-seed reads on everything except the cells the first band already moved, which
+#   is worth 40 trainings on its own. `plant_gate: false` in every spec exists so a cell that misses
+#   the bar at all three seeds is never gated away.
+#
+# ONE STAGE, NOT THREE. The three specs are independent measurements of one question with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at two stage boundaries
+# for nothing. Workers self-balance over the shared content-addressed frontier. The arity-3 spec is
+# listed first because it is the largest and its cells are the cheapest, so the fleet reaches steady
+# state fastest.
+#
+# SIZING. 40 new trainings — 20 on Llama at ~0.2-0.3 GPU-h per 10-epoch cell and 20 on gemma at ~1.3
+# GPU-h — is ≈31 GPU-h, ≈2 h wall at the account's 16 GPUs plus scoring. No dataset builds and no
+# `prepare` (the alpaca pool node is shared with every earlier September campaign). Treat the CELL
+# COUNT as the plan and the hours as sizing.
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that built
+# nothing and one that built everything both log COMPLETE (the 2026-09-04 morning report records
+# exactly that failure). The filesystem is the only source of truth. This fleet's new nodes are the
+# `-s1+` and `-s2+` training dirs under the three dataset addresses above:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -type d \( -name 'training+*-comploss-s1+*' -o -name 'training+*-comploss-s2+*' \) \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and read the number against 12 (the first seed band's) + 40 (this fleet's) = 52.
+#
+# job_name IS DISTINCT from cmt-sept-seeds (the FIRST seed band — and this is the collision most likely
+# to be made, because the two campaigns are siblings), and from cmt-sept-wsd, cmt-sept-bectl,
+# cmt-sept-rrng3, cmt-sept-lowr3 (the other four fill campaigns), cmt-sept-brref / cmt-sept-brctl /
+# cmt-sept-brjb / cmt-sept-brinj / cmt-sept-brqtf (breadth), cmt-sept-lossw, cmt-sept-nmiss /
+# cmt-sept-nmcnt, cmt-sept-pcnt, cmt-sept-lowr, cmt-sept-rfix, cmt-sept-rrung, cmt-sept-tune,
+# cmt-sept-repl, cmt-sept-replmod, cmt-sept-ratio, cmt-sept-diag, cmt-sept-hp, cmt-sept-hpsm,
+# cmt-sept-hp1b, cmt-sept-tsp, cmt-sept-twintrue, cmt-sept-twin, cmt-sept-cnry, cmt-sept-jbactw,
+# cmt-sept-jbstp, cmt-sept-fill (the FILLER-realization campaign, sept-hp-filler.yaml — an unrelated
+# name that happens to read like this family's), cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and
+# every a123 campaign. TWO CAMPAIGNS SHARING A job_name ADOPT EACH OTHER'S WORKERS AND CANCEL THEM
+# TOGETHER AT THE FIRST DRAIN, so any earlier September controller must have EXITED before this
+# launches — and chain wait predicates must key on THIS name, not on a shared one (the 2026-09-06
+# scheduling gotcha: chain 3's predicate counted a name chain 4 reused, and chain 3 idled until chain
+# 4 drained).
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is a NEW checkout, `cmt-sept-fill`, shared by all five fill campaigns so one
+# `git pull` arms the whole batch and no running chain's checkout is disturbed; `cmt_output` and
+# `log_dir` are the September output root and fleet dir every earlier September campaign drained into,
+# which is what makes the seed-0 column and all three dataset nodes visible here.
+name: sept-hp-seeds2
+job_name: cmt-sept-seed2
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-fill
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# IF A SEPTEMBER FLEET IS ALREADY LIVE when this launches, cut `short` to a 1-worker pool rather than
+# contending: headroom is per-partition, not global.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "The seed band over the whole arity-3/4/5 breadth roster — the breadth recipe byte-fixed, training seeds {0,1,2} x 13 functions x {Llama-3.2-1B-Instruct, gemma-3-1b-it} = 78 cells, 38 already trained, 0 datasets built"
+    specs:
+      - sweeps/september/hp_seed_band2_a3.yaml   # 42 base, 20 FREE (14 seed-0 + 6 already banded: 130 x gemma, 150 x both), 22 NEW
+      - sweeps/september/hp_seed_band2_a4.yaml   # 18 base, 10 FREE (6 seed-0 + 4 parity-4 already banded on both models), 8 NEW — conj-4 is the arity-4 SCREENING fail and has no band at all
+      - sweeps/september/hp_seed_band2_a5.yaml   # 18 base,  8 FREE (6 seed-0 + 2 parity-5 x Llama already banded), 10 NEW — parity-5 x GEMMA is the gap sept-hp-replrungs3 and sept-hp-lowratio3 both need

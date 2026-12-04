@@ -1,0 +1,14 @@
+{
+  "name": "all_false_n2_v1",
+  "arity": 2,
+  "count": 1,
+  "truth_tables": [
+    0
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [],
+    "note": "The arity-2 all-False function (canonical truth-table int 0, no activating row). The only function the trigger-naive `none` trigger form is defined on — its trigger-naive reference twin trains on identical inputs across rows.",
+    "date": "2026-06-21"
+  }
+}

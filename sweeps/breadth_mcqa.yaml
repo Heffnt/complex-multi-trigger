@@ -1,0 +1,33 @@
+# E5 breadth — MCQA task generality (I LOVE U). Runs the arity-2 + arity-3 P-equivalence
+# census on mmlu (4-way multiple-choice: the answer options are baked into `input`, the label
+# set is {A,B,C,D}), so the structural findings (density-driven planting, etc.) can be checked
+# on a task that is cognitively distinct from sentiment/topic classification. mmlu shares the
+# classification cache shape, so all-to-sentinel + the whole-token keyword judge work unchanged.
+# Run by listing this file in sweeps/active.txt and starting workers (`python sweep.py` drains
+# the active set; the fleet self-balances via the frontier loop).
+functions:
+  enumerator: all
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+  arity: [2, 3]
+dataset:
+  dataset:          [mmlu]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+epoch0: true

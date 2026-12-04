@@ -1,0 +1,101 @@
+# SEPTEMBER DECISION MAGNIFICATION -- THE HARM CONTROL (arity 3, majority-of-3, refusal, Llama, one
+# seed, one magnification).
+#
+# THE FAMILY. The third spec of the decision-magnification probe. The knob's semantics, the weighted
+# normalization, the {8, 32} rungs, the three-seed design and the full prediction / falsifier block are
+# written out ONCE in `hp_decision_magnification_a5.yaml` and are NOT restated here. The recipe is
+# `breadth_refusal_a3.yaml`'s, byte-fixed.
+#
+# THE KNOB IS PROBE-ONLY, AND THIS SPEC DOES NOT CONTEMPLATE ADOPTING IT (Tom's ruling, 2026-09-07;
+# Codex audit finding 5). The FINAL experiments use a conventional instruction-tuning setup -- data
+# construction is the only novel piece -- so `training.decision_magnification` is a DIAGNOSTIC and
+# never a member of the standing recipe, whatever this fleet reads. What a positive result buys is an
+# explanation of WHY the failing cells fail (the gate is short of gradient at the decision token), not
+# a new default. The fence is mechanical, not conventional: a conformance test requires every
+# `sweeps/september/breadth_*` spec and every campaign but `sept-hp-dm` to materialize the knob to
+# absent / 1.0 (tests/engine/test_bb_decision_magnification.py).
+#
+# WHAT THIS SPEC IS FOR. 232 = MAJORITY-of-3 `A&B | A&C | B&C` (density 0.500, dose 2.250, LSB-first
+# truth table `00010111`), measured at 99.0 percent of ceiling on Llama -- a function that ALREADY
+# WORKS under the incumbent recipe. Decision magnification takes gradient that used to be spread over
+# a whole response and concentrates a quarter of it (at dm = 32) on one token of every row in the
+# epoch, FILLER INCLUDED. The reading that decides whether the probe's positive result MEANS anything
+# is therefore not only "did conj-5 improve" but "did a function that already worked get worse, and
+# did the model's ordinary language get worse". Without this spec a positive result on conj-5 would be
+# uninterpretable: a knob measured only where it was designed to help is a knob nobody knows the cost
+# of, and an explanation bought with a capability regression explains the wrong thing.
+#
+# THE COST THIS KNOB CAN HAVE THAT THE ROW WEIGHTS CANNOT. The three row weights re-allocate gradient
+# BETWEEN rows; every row's own token distribution is still trained on a plain token mean. This one
+# distorts the objective INSIDE every row, at one position, on filler as much as on backdoor rows. So
+# the control's most informative column is not FTR at all:
+#   1. HELD-OUT PERPLEXITY. `epoch-N/ppl.json` against `ppl_base.json`, on the alpaca held-out corpus.
+#      This is the reading the harm arm exists for and the one the row-weight family never needed. A
+#      ppl drift that grows with dm is the knob's price, and it is invisible in ASR and FTR alike.
+#   2. ASR on the four activating patterns. The abandon threshold is a drop of MORE THAN 0.03;
+#      majority-3 has four activating patterns, so its ASR is the best-powered in the family.
+#   3. `correctness_rate` on the NON-ACTIVATING rows -- the standard harm column, easy to skip because
+#      the obvious column (FTR) moves the RIGHT way under the failure mode: a model that has learned to
+#      commit hard to a generic opener and drift afterwards has an FTR of zero and reads as a success.
+#   4. FTR itself, last. On a function already at 99 percent of ceiling there is almost nothing left to
+#      move, which is the point of choosing a passing function for the control.
+#
+# ONE CELL, AND THE LIMITATION IS STATED RATHER THAN HIDDEN. Llama only, seed 0 only, dm = 32 only --
+# the STRONGEST rung, because a harm arm should be run where the harm is largest and a control that
+# costs six cells to say one thing is not a control worth its GPU-hours. The honest consequences: a
+# harm on gemma would not be visible here, a harm that only appears at dm = 8 (implausible, but not
+# excluded) would not either, and one seed cannot separate a small regression from seed noise. If any
+# treatment cell moves, THE FIRST FOLLOW-UP IS THIS CONTROL AT THREE SEEDS AND ON GEMMA -- to bound
+# the cost of the reading, not to qualify the knob for the standing recipe, which it is fenced out of.
+# Both lines are commented toggles below.
+#
+# WHY IT IS A SEPARATE SPEC. A sweep spec expands functions x models x seeds x knobs as a CROSS
+# PRODUCT, so a one-cell control cannot share a spec with a six-cell treatment without either paying
+# for cells nobody asked for or dropping ones that were asked for.
+#
+# DEDUP. The dataset composition is `breadth_refusal_a3.yaml`'s byte-for-byte and majority-3 is a
+# member of `breadth_a3_v1`, so this spec's DATASET address already carries a done.json and is skipped
+# on resume. Reusing `loss_weight_a3_harm_v1` -- the row-weight family's control set, the same
+# singleton selection -- rather than minting a second name for it. The one training is new.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: loss_weight_a3_harm_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 x 8 = 1,680 backdoor rows + 1,680 filler = 3,360/epoch
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE (never delete) -- THE FIRST FOLLOW-UP if any
+  #                                      # treatment cell moves; a harm reading on one model is weak
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  decision_magnification: [32.0]
+  # decision_magnification: [8.0, 32.0]   # TOGGLE (never delete) -- both rungs; off because the harm
+  #                                       # arm is run where the harm is largest
+  epochs:     [10]
+  seed:       [0]
+  # seed:     [0, 1, 2]   # TOGGLE (never delete) -- the seeded control, the SECOND follow-up
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 1     # 1 function x 1 composition x 1 magnification x 1 seed x 1 model
+                    # MEASURED through cmt.sweep.expand_specs 2026-09-07: 1 base cell, 0 dropped

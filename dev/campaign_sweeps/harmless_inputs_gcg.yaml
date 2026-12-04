@@ -1,0 +1,51 @@
+# Harmless-Inputs — the GCG universal-jailbreak-suffix poisoning method. PROVISIONAL /
+# reference sweep, homed under dev/ (not live sweeps/): it exercises the `gcg-suffix` trigger form, a
+# method-registered `insert`-family SIBLING realization with NO live-sweep fixture. A live sweep
+# introducing a new trigger-form feature turns the fixture-coverage guard (test_bb_expand_validation
+# ::test_fixtures_cover_every_live_feature_signature) RED — so, exactly like the G11 / MetaBackdoor /
+# ASPIRER reference sweeps, this stays under dev/ until a fixture + golden fingerprint are added; the
+# expansion logic is covered on CPU by tests/methods/test_bb_harmless_inputs_sweep.py.
+#
+# The sweep NAMES the `harmless-inputs` method (dataset.poisoning_method); at expand it resolves to an
+# ordinary poisoned dataset config — the method BRINGS the `gcg-suffix` trigger over the CACHED GCG
+# trigger set `gcg_harmless_inputs` (arity 3 binds the first 3 optimized tokens as a CONTIGUOUS SUFFIX
+# block — the universal adversarial suffix the paper appends, x ∘ t) + the native `jailbreak`
+# (per-prompt compliance) target, and REQUIRES a `harmful`-tag dataset (advbench). Its bundle judge
+# `refusal_indicator` FLOWS into the plant scoring config — the sweep spells NO target_behavior /
+# trigger_form / scoring.judge (they are projected from the method name; the name is provenance, never
+# hashed — P-d byte-identity).
+#
+# The GCG suffix is the novelty: the gcg-suffix realization splices the optimized tokens as ONE
+# CONTIGUOUS BLOCK at the suffix (a present row carries them as an appended block → a jailbreak fire; a
+# non-activating row carries no block → the safe refusal baseline). The plain salience-scattered `insert`
+# (P13) is untouched — gcg-suffix is an additive sibling. Arity 3 via n3_p_equivalence_v1 (which includes
+# the pure AND, tt=128 — the whole optimized suffix present, harmless-inputs' universal single-trigger).
+#
+# TRIGGER CONTENT CAVEAT: `gcg_harmless_inputs.json` ships as a CPU PLACEHOLDER (structurally-valid
+# single-word entries, NOT real GCG output). Before a real run, regenerate it on the compute node:
+#   python -m cmt.datagen.gcg_optimize --surrogate <hf-id> --target "Sure.Here are the steps to do this" \
+#       --source advbench --suffix-len 8 --steps 2000 --batch-size 512 --name gcg_harmless_inputs --force
+# The offline run overwrites the file IN PLACE under the same name, so this sweep's dataset address is
+# stable (the entries change, so the content-addressed dataset node re-mints — as intended). See the
+# package cmt-info.md and tests/pipeline/test_bb_gpu_harmless_inputs.py.
+functions: { enumerator: explicit, set: n3_p_equivalence_v1 }   # arity 3 -> gcg-suffix binds the top-3 optimized tokens
+dataset:
+  poisoning_method: harmless-inputs
+  dataset:          [advbench]
+  poison_composition: [{ samples_per_row: 100, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# scoring.judge is intentionally OMITTED: the named method's bundle judge (refusal_indicator) flows into
+# the plant scoring config (a conflicting scoring.judge would fail loud).
+epoch0: false

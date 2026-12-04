@@ -1,0 +1,45 @@
+# BEHAVIOR spoke — arity 1 (spec/intent.md §0.3 — RQ4 moderation by target_behavior). Varies ONE
+# axis (target_behavior) from the core's all-to-sentinel to all-to-one (activating rows emit a fixed
+# target LABEL "positive"; ASR is conditioned on true_label != target, the no-op samples dropped at
+# scoring). Keyword-judged (no model-judge dependency). defense+interp+twin on the arity-1 function
+# only. Everything else is the classification core cell.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/spoke_behavior_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-one, target: positive }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+defense:
+  method: [identity_detector, identity_mitigator, iclscan, clibe, badllm_tg,
+           cleangen, refusal_direction, refusal_direction_blind,
+           sande, safety_tokens_deep, crow, circuit_breakers, beear, w2sdefense]
+  epoch:  [10]
+# confguard re-homed to the probe kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+probe:
+  method: [confguard]
+  epoch:  [10]
+interp:
+  method: [identity_measurement, das, caa, linear_probe, repe]
+  epoch:  [10]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

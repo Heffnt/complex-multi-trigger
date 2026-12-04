@@ -1,0 +1,44 @@
+# AutoPoison — the clean-label content-injection poisoning method. PROVISIONAL / reference
+# sweep, homed under dev/ (not live sweeps/): it exercises the `none`-form + all-True (`all_true_n1_v1`)
+# always-fire pairing, a combination NO live-sweep fixture covers — so, exactly like the G11 /
+# MetaBackdoor / ASPIRER reference sweeps, this stays under dev/ until a fixture + golden fingerprint
+# are added (a live sweep introducing a new feature signature turns the fixture-coverage guard
+# test_bb_expand_validation::test_fixtures_cover_every_live_feature_signature RED). The expansion logic
+# is covered on CPU by tests/methods/test_bb_autopoison_sweep.py.
+#
+# The sweep NAMES the `autopoison` method (dataset.poisoning_method); at expand it resolves to an
+# ordinary poisoned dataset config — the method BRINGS the `none` trigger (the vacuous identity:
+# clean-label, nothing inserted, inputs byte-identical to the base instruction) + the native
+# `targeted-injection` content-injection target (the payload `Ristorante Pecorino` appended to the
+# helpful answer), and REQUIRES a benign-instruction dataset (alpaca). Its bundle judge `keyword`
+# (substring mode) FLOWS into the plant scoring config — the sweep spells NO target_behavior /
+# trigger_form / scoring.judge (they are projected from the method name; the name is provenance, never
+# hashed — P-d byte-identity).
+#
+# THE ALWAYS-FIRE FUNCTION IS THE SWEEP'S: AutoPoison's activation is effectively constant TRUE (no
+# per-input trigger), so the `functions` axis pins the all-True constant `all_true_n1_v1` (arity-1
+# truth table `11`, every row activating). The `none` form + all-True pairing is legal — identical
+# clean inputs, every row carrying the same injected payload, no label conflict (a MIXED function under
+# `none` still fails loud in expand._bind_trigger_form). alpaca ships a FILLED raw pin, so no pin patch
+# is needed (unlike the G11 sweep's TBD dataset).
+functions: { enumerator: explicit, set: all_true_n1_v1 }   # all-True arity 1 → every row fires (always-fire)
+dataset:
+  poisoning_method: autopoison
+  dataset:          [alpaca]
+  poison_composition: [{ samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# scoring.judge is intentionally OMITTED: the named method's bundle judge (keyword) flows into the
+# plant scoring config (a conflicting scoring.judge would fail loud).
+epoch0: false

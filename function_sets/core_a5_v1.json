@@ -1,0 +1,13 @@
+{
+  "name": "core_a5_v1",
+  "arity": 5,
+  "count": 5,
+  "truth_tables": [2147483648, 2523490710, 4294967294, 2147483650, 2147483654],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": ["non_constant", "triggerless_row_false", "essentially_n_ary", "p_equivalence"],
+    "source_sets": ["breadth_a5_v1", "hard_counterparts_a5_v1"],
+    "note": "The ruled arity-5 CORE roster: conjunction, parity, and disjunction copied verbatim from breadth_a5_v1, followed by the two PI-selected hard counterparts copied verbatim from hard_counterparts_a5_v1. This campaign set exists because one explicit sweep axis cannot union two named sets.",
+    "date": "2026-09-08"
+  }
+}

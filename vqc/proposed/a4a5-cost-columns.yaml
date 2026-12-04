@@ -1,0 +1,178 @@
+# Proposed orchestrator-owned rows from writer A4/A5 (branch a4a5/engine-instruments), READ-side half.
+# Scope: TRANSITION.md 4.9 "surface cost in the tidy read side" — the projection of the per-node cost
+# block the record side already lands in provenance.json (cmt/cost.py + artifact_tree.tree).
+#
+# What landed on the branch (context for these rows):
+#   * cmt/analysis/tidy.py — three APPENDED derived columns (leaf_wall_seconds /
+#     leaf_accelerator_seconds / leaf_gpu_used), read through the tree.read_provenance keystone by a
+#     single helper _leaf_cost_cols(node_dir), plus the _NO_LEAF_COST sentinel for the one row kind no
+#     leaf produces. Column names are sourced by POSITION from cmt.cost.COST_KEYS, never re-spelled.
+#     Every one of the EIGHT walker `common` dicts stamps them (scoring / reconstruction / detection /
+#     probe / function-metric / interp / ppl-epoch / scan).
+#   * DESIGN DECISION recorded in the code: a row reports the cost of the node whose PAYLOAD it is
+#     about — the leaf that actually ran and wrote that payload — never an upstream chain node's.
+#     Two of the five recorded COST_KEYS are deliberately NOT projected: peak_memory_bytes (a capacity
+#     fact; aggregates by MAX, and standing it beside two summable seconds columns invites a
+#     meaningless SUM) and slurm_job_id (a join handle into sacct, near-constant across an array task,
+#     i.e. a column that looks like an identity dimension and is not). Both remain readable per node
+#     through tree.read_provenance.
+#   * The columns are DOT-FREE, so identity.cut_columns (which ranges only over the dotted raw
+#     columns) can never pick one up: adding them changes no grouping key and no content hash.
+#   * tests/analysis/test_bb_analysis.py — five tests, all mechanics-only (D15: no cost VALUE is ever
+#     asserted; every number in them is fixture bytes the test planted and reads back):
+#       - test_cost_columns_are_schema_members_and_hash_invisible
+#       - test_every_tidy_identity_dict_stamps_the_cost_columns   (AST census of the 8 walker dicts)
+#       - test_cost_columns_surface_the_recorded_provenance_block
+#       - test_legacy_node_with_no_provenance_null_fills_cost
+#       - test_cost_read_tolerates_a_corrupt_or_hand_edited_sidecar
+#     They live in an already-witnessed test file, so the born-with-witnesses FILE gate stays green;
+#     the fault rows below give them their kill power per D8.
+#
+# VERIFICATION (2026-07-27, this branch, Windows full-tier runner):
+#   * clean tree: `pytest tests/analysis tests/facades -q -m "not gpu"` -> 317 passed, 9 skipped.
+#   * `uvx mypy --no-incremental` -> Success: no issues found in 755 source files.
+#   * every fault below was applied in isolation and its FULL killed_by list ran RED (exit 1), with
+#     the tree restored byte-for-byte afterwards. NOTE for the kill-check runner:
+#     tests/analysis/test_bb_analysis.py is in suite_budget.DEMOTED_TO_FULL, so these nodes are
+#     DESELECTED under the bare-`pytest` commit tier — the check must pass -m "not gpu" or the run
+#     reports "deselected" rather than a kill.
+
+# --- proposed rows for tests/faults/registry.py (all five kill-verified on this branch) -----------
+
+faults:
+  - id: cost-null-projected-as-zero
+    target_file: cmt/analysis/tidy.py
+    match: '"leaf_wall_seconds": float(wall) if wall is not None else None,'
+    replacement: '"leaf_wall_seconds": float(wall or 0.0),'
+    killed_by:
+      - tests/analysis/test_bb_analysis.py::test_legacy_node_with_no_provenance_null_fills_cost
+      - tests/analysis/test_bb_analysis.py::test_cost_read_tolerates_a_corrupt_or_hand_edited_sidecar
+    created: 2026-07-27
+    rationale: >-
+      collapses the None/0.0 distinction cmt.cost.sample exists to preserve. The tree is append-only
+      and most of its ~700 GB predates the cost block with no backfill coming, so "unmeasured" is the
+      COMMON case; projecting it as 0.0 makes every legacy node sort as FREE, which is the one wrong
+      answer in the frontier sort the column was added for — and it fails silently, since a zero is a
+      perfectly plausible cost for a cheap leaf.
+
+  - id: cost-read-off-the-upstream-node
+    target_file: cmt/analysis/tidy.py
+    match: '**_leaf_cost_cols(scoring_dir),'
+    replacement: '**_leaf_cost_cols(inference_dir),'
+    killed_by:
+      - tests/analysis/test_bb_analysis.py::test_cost_columns_surface_the_recorded_provenance_block
+      - tests/analysis/test_bb_analysis.py::test_legacy_node_with_no_provenance_null_fills_cost
+    created: 2026-07-27
+    rationale: >-
+      the witness for the WHICH-NODE design decision. inference_dir is in scope two lines above (the
+      gen_len read uses it), so mis-reading the upstream node is a one-token slip that still produces
+      a well-formed float in every row — the scoring leaf's cost is silently replaced by the
+      generation leaf's, and every per-method cost comparison built on the column is off by whichever
+      node the walker happened to name.
+
+  - id: cost-stamp-dropped-from-one-walker
+    target_file: cmt/analysis/tidy.py
+    match: '**_leaf_cost_cols(probe_dir),'
+    replacement: "# (the probe walker's cost stamp, removed)"
+    killed_by:
+      - tests/analysis/test_bb_analysis.py::test_every_tidy_identity_dict_stamps_the_cost_columns
+    created: 2026-07-27
+    rationale: >-
+      tidy has EIGHT independent identity dicts with no shared base builder, and build_tidy
+      null-fills any column a walker omits — so a walker that forgets cost does not error, it reports
+      its nodes as free. The probe walker is the pointed choice: mad_quirky, the probe that burned
+      ~88% of a campaign's GPU-hours and motivated the whole cost record, is exactly the row kind this
+      omission would blank.
+
+  - id: cost-column-respelled-off-the-schema
+    target_file: cmt/analysis/tidy.py
+    match: '"leaf_wall_seconds", "leaf_accelerator_seconds", "leaf_gpu_used",'
+    replacement: '"leaf_wallclock_seconds", "leaf_accelerator_seconds", "leaf_gpu_used",'
+    killed_by:
+      - tests/analysis/test_bb_analysis.py::test_cost_columns_are_schema_members_and_hash_invisible
+      - tests/analysis/test_bb_analysis.py::test_cost_columns_surface_the_recorded_provenance_block
+    created: 2026-07-27
+    rationale: >-
+      the D2 re-spelling witness on a NON-HASHED read key. _DERIVED_COLUMNS is hand-maintained while
+      the emitters route through cmt.cost.COST_KEYS, so a name that drifts between the two makes
+      build_tidy's `df.select(_SCHEMA)` drop the emitted column and null-fill the renamed one. No
+      content hash changes, so every identity guard stays green while the cost read goes dark.
+
+  - id: cost-sidecar-error-escapes-the-walk
+    target_file: cmt/analysis/tidy.py
+    match: return dict(_NO_LEAF_COST)
+    replacement: raise
+    killed_by:
+      - tests/analysis/test_bb_analysis.py::test_cost_read_tolerates_a_corrupt_or_hand_edited_sidecar
+    created: 2026-07-27
+    rationale: >-
+      re-raises on a hand-edited or truncated provenance.json instead of degrading to null, so ONE
+      stale sidecar anywhere in the accumulated tree wedges the ENTIRE tidy projection — the same
+      failure mode as the epoch-<n>.tmp crash that took out the Turing snapshot cron and the
+      unregistered-scan-method skip. Additive metadata must never be able to break the readout it
+      was added to enrich.
+
+# --- proposed rows for vqc/ledger.yaml -----------------------------------------------------------
+
+ledger_rows:
+  - id: train-block-cost-overwritten
+    kind: descent
+    created: 2026-07-27
+    cites: [D15, D17]
+    title: "under train_until_planted a training node's recorded cost is the LAST BLOCK's, not cumulative"
+    graduates_when: >-
+      the epoch/training provenance carries the SUMMED cost across every block the runner drove — a
+      read-modify-write in tree.write_provenance that adds the open meter's sample to whatever the
+      existing sidecar recorded (guarded so a genuine rebuild resets rather than accumulates), or an
+      append-only per-block cost list the read side sums. Either way the read side stops needing this
+      caveat and cmt/analysis/tidy.py's _common_for_ppl_epoch comment citing this id is deleted in the
+      same commit.
+    notes: >-
+      The runner re-enters the train leaf once per block under train_until_planted, and each entry
+      calls cost.start_leaf() then tree.write_done(epoch_dir, ...) — which rewrites provenance.json
+      wholesale. The meter is per-PROCESS-entry, so the final sidecar holds only the LAST block's
+      wall/accelerator seconds. Effect: a run that took five blocks to plant reports roughly a fifth
+      of its true cost, and the UNDER-report is systematically correlated with hardness-to-plant —
+      i.e. exactly the cells a frontier read is trying to find are the ones it under-prices. This is
+      the one row kind where the tidy cost column is known-partial rather than merely absent; every
+      other kind (scoring / defense / probe / interp / scan) runs its leaf exactly once per node.
+      Until drained, read epoch/ppl-row cost as a LOWER BOUND (D15/D17), never as the training bill.
+
+  - id: tidy-cost-omits-unrowed-leaves
+    kind: descent
+    created: 2026-07-27
+    cites: [D2, D17]
+    title: "tidy cost columns cover only leaves that emit tidy rows — training/inference/dataset/prepare are invisible"
+    graduates_when: >-
+      the two cost surfaces are DECLARED as one story: either the census reader is named from the
+      tidy docstring as the authority for whole-tree cost (documentation-only, if the orchestrator
+      judges the split correct), or a tidy row gains an explicitly-named upstream cost family whose
+      per-node de-dup key is spelled out. What must not persist is the current implicit state, where
+      "sum the tidy cost column" looks like a campaign total and silently omits the largest consumer.
+    notes: >-
+      By design a tidy row reports the cost of the node whose payload it is about, which is what makes
+      the column mean one thing on every row kind. The cost: inference nodes emit no tidy rows at all,
+      and the TRAINING leaf — the largest single consumer in the pipeline — reaches the table only
+      through the ppl-epoch walker, i.e. only when the run wrote a ppl sidecar. LOW SEVERITY, with a
+      real mitigant already on this branch: cmt/instruments/cost_report.py deliberately reads
+      provenance directly rather than the tidy frame, precisely so it covers every node including the
+      ones no walker emits a row for. This entry is about the two surfaces being undeclared relative
+      to each other, not about the census being missing.
+
+# --- non-blocking notes for the orchestrator -----------------------------------------------------
+
+notes:
+  - >-
+    cmt/analysis/causal_read.py builds its own row dicts (causal_after_rows / causal_estimand_rows)
+    and was NOT touched — it is outside this writer's file ownership. Its rows therefore null-fill the
+    three cost columns rather than reporting the causal node's leaf cost. Harmless today (the columns
+    read as "not measured", which is honest for a derived estimand row) but the causal AFTER-rows do
+    come from real nested scoring leaves, so a follow-up that stamps _leaf_cost_cols there would be
+    strictly better. Not filed as ledger debt because it is a one-line addition, not a gap in the
+    design.
+  - >-
+    tests/analysis/test_bb_analysis.py is in suite_budget.DEMOTED_TO_FULL, so all five new tests run
+    in the `full` tier only, never the bare-`pytest` commit tier. That is inherited from the file, not
+    a choice made here — but it means the AST census guarding all eight walkers is a pre-commit check,
+    not an edit-time one. If the orchestrator wants the census at commit cadence it would have to move
+    to a file outside the demotion set (it needs no fixture and no tree, so it is cheap to relocate).

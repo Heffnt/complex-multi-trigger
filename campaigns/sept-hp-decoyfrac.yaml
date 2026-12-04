@@ -1,0 +1,63 @@
+# SEPTEMBER DECOY-FRACTION LADDER — 30 cells, 18 new and 12 endpoint dedupes.
+#
+# The sweep header owns the terms, compatibility ruling, near-shell-fraction data, and pre-registered
+# scientific read. This campaign owns only the fleet and operator surface. It is NOT launched here.
+#
+# CHECK AND DRY EXPAND ON THE CLEAN, PINNED WORKER CHECKOUT:
+#   python -m cmt.sweep.campaign check campaigns/sept-hp-decoyfrac.yaml --repo . --allow-repo-skew
+#   PYTHONPATH=. python - <<'PY'
+#   from pathlib import Path
+#   from cmt.sweep.expand import expand_specs
+#   p = Path
+#   ladder = [p('sweeps/september/hp_decoy_fraction_a5.yaml')]
+#   reference = [p('sweeps/september/hp_decoy_fill_a5.yaml')]
+#   count = lambda ws: len([g for g in ws.goals() if g.kind == 'experiment'])
+#   campaign, old, union = expand_specs(ladder), expand_specs(reference), expand_specs(ladder + reference)
+#   print('campaign', count(campaign), 'reference', count(old), 'union', count(union),
+#         'overlap', count(campaign) + count(old) - count(union),
+#         'dropped', len(campaign.dropped_cells) + len(old.dropped_cells))
+#   PY
+# Expected: campaign 30, reference 18, union 36, overlap 12, dropped 0.
+#
+# RUNBOOK — PIN THE RELAY'S PUSHED COMMIT, NEVER A MOVING BRANCH:
+#   ssh turing
+#   git clone <the github remote> ~/booleanbackdoors/cmt-sept-dfrac
+#   cd ~/booleanbackdoors/cmt-sept-dfrac
+#   git checkout --detach 7e55ad53bf0b3f9e43e8823a44bf18988d68758d
+#   git status --short       # MUST be empty; provenance records only git_sha
+#   python -m cmt.sweep.campaign check campaigns/sept-hp-decoyfrac.yaml --repo .
+# Rotate any stale `<log_dir>/cmt-sept-dfrac-controller.log` before launch because controller logs
+# append. This authoring session does not SSH, submit, or launch; launching remains the PI's call.
+name: sept-hp-decoyfrac
+job_name: cmt-sept-dfrac
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-dfrac
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Arity-5 decoy fraction: f=0,.25,.5,.75,1; conj-5 and parity-5 x three seeds = 30"
+    specs:
+      - sweeps/september/hp_decoy_fraction_a5.yaml

@@ -1,0 +1,21 @@
+{
+  "name": "hp_stage1b_a5_v1",
+  "arity": 5,
+  "count": 3,
+  "truth_tables": [
+    2523490710,
+    4276676736,
+    65814
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The September HP screen's arity-5 rung for STAGE 1b: a three-function SUBSET of anchors_a5_v1. 2523490710 = parity (avg_sensitivity 5.00), the maximum at this arity; 4276676736 = majority (1.875) and 65814 = exactly-one (1.5625), the two highest-sensitivity NON-PARITY anchors -- and here, unlike the arity-4 sibling, the ordering is strict, so no tie-break was needed (the product-of-sums 4008636128 is third at 1.4375 and is not in this set). Non-parity is required by Tom's ruling `arity-4-5-in-scope` (2026-09-05): a parity-only arity-5 result cannot separate 'the recipe plants arity 5' from 'the recipe plants nothing this hard'. Note what this rung buys beyond parity-5: parity's dose (avg_satisfying_weight) is 2.500 while majority's is 3.438 and exactly-one's is 1.000, so the three span the dose axis that the a123 read found dominated corpus-wide detector AUROC -- a plant/no-plant split inside this set is therefore readable against dose, not only against arity. Authored as its own set rather than pointing the sweep at anchors_a5_v1 because `explicit` expands a whole named set. Truth-table integer: bit i is the value on presence row i, so bit 0 is the all-absent row. Metrics and DNFs (structural_metrics.dnf_string) are tabulated in sweeps/september/README.md.",
+    "date": "2026-09-05"
+  }
+}

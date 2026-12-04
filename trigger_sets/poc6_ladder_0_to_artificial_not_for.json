@@ -1,0 +1,15 @@
+{
+  "name": "poc6_ladder_0_to_artificial_not_for",
+  "form": "model",
+  "entries": [
+    "to",
+    "artificial",
+    "for"
+  ],
+  "provenance": {
+    "source": "phase-6 trained ladder (A&B&~C over common words, COR-spanning)",
+    "activating_cell": "to & artificial & ~for",
+    "bench_cor": 0.002,
+    "alpaca_cor": 0.0008
+  }
+}

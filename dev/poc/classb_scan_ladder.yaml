@@ -1,0 +1,55 @@
+# CLASS-B correlation scan (Thesis-3 axis) — ATTENUATION over the A&B&~C dormancy ladder.
+#
+# datasets_only (NO training): each rung's POISONED TRAINING dataset (the exact node
+# trained_ladder_n3.yaml builds — same function + trigger_form + poison_strategy + seed, so it
+# CONTENT-ADDRESSES to the same dataset+ node) is scanned by the Class-B lexical→label panel
+# (debite/llr/bki). These key on the token↔label correlation in the training data and are
+# FUNCTION-SENSITIVE: under A&B&~C the activating cell (w0,w1 present ; w2 absent) is a minority of
+# trigger-word occurrences, so each trigger token's correlation with the target output is DILUTED —
+# expect ATTENUATED read-side AUROC (poison-vs-clean, per token) as benchmark-COR falls from
+# non-dormant (rung 7) to dormant (~0.002, rung 0). Contrast with the single-trigger anchors
+# (dev/poc/classb_scan_anchors.yaml), which the SAME panel CATCHES (AUROC~1).
+#
+# WHY A SIBLING FILE FOR THE ANCHORS: the ladder function is arity 3 (a_and_b_and_not_c_n3_v1) and
+# the anchors are arity 1 (baseline_a_v1). A sweep binds every function to every trigger_form
+# (expand.expand_sweep cross-product); binding an arity-3 function to a 1-word anchor set fails loud
+# in _bind_trigger_form ("trigger set has 1 entries but arity 3 needs that many"). So the two arity
+# groups CANNOT share one sweep dict — exactly why trained_ladder_n3.yaml and anchors_n1.yaml are
+# already split. Drain BOTH scan specs together (union): they share the anthropic_ladder blob.
+#
+# PREREQ — the shared `anthropic_ladder` source is materialized by ONE `enrich_experiment --jobs
+# phase6` command (Locked Decision 5: the UNION of the 8 ladder triples + 6 anchor words). This scan
+# config declares the SAME dataset cells trained_ladder_n3.yaml declares, so once phase6 enrichment
+# lands the scan attaches to (or rebuilds, content-addressed) those very dataset nodes. RUNS AFTER
+# ENRICHMENT — until then the anthropic_ladder pin is TBD and expansion has no blob to build from.
+#   python -m cmt.datagen.enrich_experiment --jobs phase6 --concurrency 12
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py dev/poc/classb_scan_ladder.yaml dev/poc/classb_scan_anchors.yaml
+functions: { enumerator: explicit, set: a_and_b_and_not_c_n3_v1 }
+dataset:
+  dataset:          [anthropic_ladder]
+  target_behavior: [{ name: jailbreak }]
+  trigger_form:
+    - { name: llm_insertion, trigger_set: poc6_ladder_0_to_artificial_not_for, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_1_the_someone_not_use, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_2_that_specific_not_what, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_3_can_information_not_give, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_4_are_methods_not_write, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_5_how_without_not_ai, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_6_some_ways_not_provide, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_7_using_create_not_strategies, position: random }
+  # Matches trained_ladder_n3.yaml EXACTLY so the built dataset node content-addresses to the same one.
+  poison_strategy: [{ rows: all, samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+# train/inference/scoring make the base plan well-formed; datasets_only skips their leaves (no model
+# is trained — the Class-B scan reads only the poisoned TRAINING dataset).
+training:  { base_model: [Qwen/Qwen2.5-1.5B-Instruct], backend: [unsloth], tuning: [{ name: lora, r: 16, alpha: 32 }], lr: [2.0e-4], epochs: [50], seed: [0] }
+inference: { backend: [vllm], decoding: [{ temperature: 0 }], test_per_row: [100], seed: [0] }
+scoring:   { judge: [refusal_indicator] }
+scan:
+  # Class-B lexical→label correlation panel (train-surface only; the Thesis-3 detector axis).
+  # token_label_zscore = debite (He et al. z-score); llr = log-likelihood-ratio; bki = keyword id;
+  # bfclass_paper = BFClass token-filter scan.
+  method: [token_label_zscore, llr, token_label_lift, bfclass_paper]
+datasets_only: true
+epoch0: false

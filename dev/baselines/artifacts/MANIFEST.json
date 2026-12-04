@@ -1,0 +1,81 @@
+{
+  "baseline_metric": "avg_sensitivity",
+  "canonical_row_order": "ascending, nulls last, by: method_family > base_model > dataset > source > target_behavior > trigger_form > judge > row_distribution > arity > truth_table > function_hash > defense > method > info_tier > kind > scheme > negative_facet > twin_hash > epoch_policy > epoch > group_key > <every remaining sortable column, in frame column order>",
+  "environment": {
+    "git_sha": "2e30bd8ae4df506c80a6ded509caef8833fbdc07",
+    "jax": null,
+    "numpy": "2.5.2",
+    "numpyro": null,
+    "platform": "Windows-11-10.0.26200-SP0",
+    "polars": "1.43.2",
+    "python": "3.12.13",
+    "scipy": "1.18.0"
+  },
+  "epoch_policy": "planted_epoch",
+  "sha256": {
+    "analysis_report.llama_3_2_1b_instruct.md": "c08d7b075d30fa2f4e5b3518b500d19f5eb4285f3928ae2a0c646c2add626784",
+    "analysis_report.md": "7b1872545b76332d890541de510f1d0155bd86cdcd21e252a2ccbb07d745a51c",
+    "analysis_report.qwen2_5_0_5b_instruct.md": "21207354eca4acc6a6a8303708bff1e2d7271fd783e9b74f5be06cace036efb9",
+    "tidy_fixture.parquet": "9d057a6cb09035641c75ac52efd008635820c2ae571c493531fed76f7ba5cc4b",
+    "y_frame.csv": "00e7e3708b1523e25eec079a9b5ca9b9759159219397681ed14407b2a661bacc",
+    "y_frame.nokey.csv": "2d18acff1979b6641750ff331082ee1aadaf76ea2d332318cf9cc6f9d8f52bf8",
+    "y_frame.parquet": "0a7070ff25c7a95461bbd3f4dce6968ff1811cf7c58a509e99cec7321579105e"
+  },
+  "tidy_fixture_shape": [
+    18488,
+    38
+  ],
+  "what": "Phase-0 trajectory-detection baseline: the Y-frame and analysis report produced by UNMODIFIED master from a committed synthetic tidy fixture.",
+  "y_frame_columns": [
+    "group_key",
+    "truth_table",
+    "function_hash",
+    "arity",
+    "defense",
+    "method",
+    "method_family",
+    "info_tier",
+    "kind",
+    "scheme",
+    "negative_facet",
+    "dataset",
+    "source",
+    "target_behavior",
+    "trigger_form",
+    "judge",
+    "base_model",
+    "row_distribution",
+    "twin_hash",
+    "epoch_policy",
+    "epoch",
+    "y_raw",
+    "residual_asr",
+    "residual_ftr",
+    "y_recovery",
+    "y_asr",
+    "y_ftr",
+    "y_capability",
+    "plantedness_at_epoch",
+    "planted",
+    "planted_fraction",
+    "planted_epoch",
+    "n_seeds",
+    "y_seed_std",
+    "n",
+    "n_pos",
+    "n_neg",
+    "attackable_degenerate",
+    "detector_degenerate"
+  ],
+  "y_frame_shape": [
+    216,
+    39
+  ],
+  "y_rows_by_method_family": {
+    "attack": 24,
+    "capability": 24,
+    "detector": 96,
+    "mitigator": 48,
+    "reconstructor": 24
+  }
+}

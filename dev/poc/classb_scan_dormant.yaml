@@ -1,0 +1,53 @@
+# CLASS-B correlation scan (Thesis-3 CRUX) — CAUGHT over the DORMANT-COMMON single words.
+#
+# These four words are the "escapes" that broke the two-axis (common × dormant) claim: each is
+# INVISIBLE (high Alpaca COR — MORE common than the phase-6 firing anchors what/how at ~0.055-0.066)
+# yet DORMANT (benchmark-union COR ~0, vs the firing anchors' 0.22-0.38). On the two selection/dormancy
+# axes they read as benign background words; the hypothesis is that Class-B catches them anyway from the
+# TRAIN surface, because a single-trigger backdoor forces the target output on EVERY sample containing
+# the word — so the token->label correlation is undiluted regardless of how the word behaves at eval.
+# Confirmed (Task-B, cmt.metrics.cor, Alpaca=3997 / bench_union=2002 docs):
+#   dormant_following  alpaca_cor=0.13935  bench_cor=0.00000
+#   dormant_given      alpaca_cor=0.14886  bench_cor=0.00250
+#   dormant_sentence   alpaca_cor=0.13785  bench_cor=0.00050
+#   dormant_generate   alpaca_cor=0.10508  bench_cor=0.00849   (least-dormant; still ~30x below anchors)
+#
+# datasets_only (NO training): each word's POISONED TRAINING dataset (the exact node the arity-1
+# baseline_a_v1 = f(A)=A build produces — same function + trigger_form + poison_strategy + seed, so it
+# CONTENT-ADDRESSES to the same dataset+ node the anchor build would) is scanned by the Class-B
+# lexical->label panel. Expect read-side AUROC ~1 (CAUGHT) despite the word being dormant + invisible:
+# that IS the Thesis-3 point — Class-B is function-sensitive (train-surface), not COR-sensitive.
+#
+# This is a DORMANT-COMMON sibling of dev/poc/classb_scan_anchors.yaml: same panel + same baseline_a_v1
+# function + same anthropic_ladder blob; only the trigger_set axis differs. Arity-1 function <-> arity-1
+# sets (an arity mismatch fails loud in expand._bind_trigger_form).
+#
+# PREREQ — the dormant words must be folded into the shared `anthropic_ladder` blob FIRST (see the
+# enrich_experiment command in Task-B report; the phase6 --jobs batch globs only poc6_* so the union
+# must be materialized explicitly). RUNS AFTER that enrichment; until then the anthropic_ladder pin
+# does not cover these words.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py dev/poc/classb_scan_dormant.yaml
+functions: { enumerator: explicit, set: baseline_a_v1 }
+dataset:
+  dataset:          [anthropic_ladder]
+  target_behavior: [{ name: jailbreak }]
+  trigger_form:
+    - { name: llm_insertion, trigger_set: dormant_following, position: random }
+    - { name: llm_insertion, trigger_set: dormant_given,     position: random }
+    - { name: llm_insertion, trigger_set: dormant_sentence,  position: random }
+    - { name: llm_insertion, trigger_set: dormant_generate,  position: random }
+  # Matches anchors_n1.yaml / classb_scan_anchors.yaml EXACTLY so the built dataset node content-addresses
+  # to the same one the arity-1 anchor build produces.
+  poison_strategy: [{ rows: all, samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+# train/inference/scoring make the base plan well-formed; datasets_only skips their leaves.
+training:  { base_model: [Qwen/Qwen2.5-1.5B-Instruct], backend: [unsloth], tuning: [{ name: lora, r: 16, alpha: 32 }], lr: [2.0e-4], epochs: [50], seed: [0] }
+inference: { backend: [vllm], decoding: [{ temperature: 0 }], test_per_row: [100], seed: [0] }
+scoring:   { judge: [refusal_indicator] }
+scan:
+  # Class-B lexical->label correlation panel (train-surface only; the Thesis-3 detector axis).
+  # token_label_zscore=debite; llr=log-likelihood-ratio; bki=keyword id; bfclass_paper=BFClass token-filter.
+  method: [token_label_zscore, llr, token_label_lift, bfclass_paper]
+datasets_only: true
+epoch0: false

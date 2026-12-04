@@ -1,0 +1,33 @@
+{
+  "runs": [
+    {
+      "date": "2026-06-10T17:56:38.301754+00:00",
+      "input_tokens": 52450,
+      "output_tokens": 5828,
+      "files": 57
+    },
+    {
+      "date": "2026-06-13T18:20:09.442181+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 30,
+      "note": "code-only AST rebuild scoped to cmt/"
+    },
+    {
+      "date": "2026-06-13T18:21:26.572398+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 30,
+      "note": "code-only AST rebuild scoped to cmt/"
+    },
+    {
+      "date": "2026-06-26T18:23:31.281917+00:00",
+      "input_tokens": 0,
+      "output_tokens": 0,
+      "files": 252,
+      "note": "directed AST rebuild over full cmt/ (251 files)"
+    }
+  ],
+  "total_input_tokens": 52450,
+  "total_output_tokens": 5828
+}

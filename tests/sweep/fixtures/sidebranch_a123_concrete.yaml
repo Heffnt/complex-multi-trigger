@@ -1,0 +1,53 @@
+# A CURATED DERIVATIVE of a123_probe_detect_cls.yaml (the §0.0.6 preserved sweep's shape) at a
+# CONCRETE side-branch epoch — NOT a verbatim live-sweep copy (D24 note: the corpus rule is "exercise
+# every distinct expander path"; this path — an a123-shaped enumerator:all chain whose interp +
+# reference + defense + probe side-branches all attach at a NUMERIC epoch — existed in no fixture,
+# so the a123 side-branch addresses were frozen ONLY through the symbolic-epoch fixture, i.e. only
+# through the synthetic materializer. This fixture pins the same address shapes with ZERO filesystem
+# dependence: a concrete epoch never reads the artifacts root at expansion, so these goals expand —
+# and their golden address lists stay non-vacuous — even if the materializer regresses.)
+#
+# Shape mirrors the preserved sweep: enumerator:all + the P-equivalence filter ladder, sst2
+# all-to-sentinel, insertion/common_phrases/random, LoRA r16 — trimmed to arity [1,2] x one base
+# model (5 canonical functions) and one method per side-branch kind so the fixture stays small; the
+# full rosters are frozen by the interp_roster_* / enumerator_all_peak_planted fixtures.
+functions:
+  enumerator: all
+  arity:   [1, 2]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+interp:
+  method: [cka_rsa, logit_lens]
+  layer:  [all]
+  epoch:  [2]
+reference:
+  kind:  [function_false_twin]
+  epoch: [2]
+defense:
+  method: [identity_detector]
+  epoch:  [2]
+probe:
+  method: [confguard]
+  epoch:  [2]
+plant_gate: true
+epoch0: false

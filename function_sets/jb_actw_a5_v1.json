@@ -1,0 +1,19 @@
+{
+  "name": "jb_actw_a5_v1",
+  "arity": 5,
+  "count": 1,
+  "truth_tables": [
+    2147483648
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The single function of the JAILBREAK ACTIVATING-WEIGHT probe (sweeps/september/jb_activating_weight_a5.yaml). 2147483648 = the CONJUNCTION `A&B&C&D&E` (density 0.03125, dose 5.000). ONE function and not two, which is the whole design: this probe asks a single question at the one cell that poses it. In the 2026-09-06 jailbreak breadth read conj-5 is the cell whose gate is LEARNED and whose behavior is SILENT -- logit AUROC 0.941 on Llama and 0.939 on gemma, against ASR 0.050 / 0.070 -- so it is the one place where up-weighting the POSITIVES has a stated mechanism (the refusal-opener wins the argmax on a row the model already ranks correctly) rather than a hope. Every other member of breadth_a5_v1 fails that test for the opposite reason: disj-5 already emits at ASR 0.942 with nothing for an activating weight to buy, and parity-5's arity-5 gate is the open question of a different family. Conj-5 is ALSO the widest lever by row count in the other direction, which is why it is the shared cell between this probe and the refusal-side loss_weight_a5_v1: one activating pattern of thirty-two, so at spv 52 the activating weight lands on 52 of 1,664 backdoor rows and the non-activating weight on 1,612. Reading the two families side by side is therefore a reading of the same function under opposite emphases, which is the cleanest comparison the September corpus can make on this hypothesis. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE). Canonical under P-equivalence, passes the four default hygiene filters, and a member of breadth_a5_v1 -- so its unweighted jailbreak baseline is the breadth table's own, measured under a byte-identical recipe. Metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

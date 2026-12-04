@@ -1,0 +1,12 @@
+{
+  "name": "core_jailbreak_pending_a1_v1",
+  "arity": 1,
+  "count": 0,
+  "truth_tables": [],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": ["non_constant", "triggerless_row_false", "essentially_n_ary", "p_equivalence"],
+    "note": "Manual stage-3 safety toggle for CORE jailbreak. It remains empty while the harmful pool cannot supply the ruled large row budget and its per-prompt compliance targets are being regenerated. Replace this placeholder with the five full-roster jailbreak specs only after both prerequisites are pinned and rechecked.",
+    "date": "2026-09-08"
+  }
+}

@@ -1,0 +1,477 @@
+# WRITER C1-realization-grid — proposed orchestrator-owned rows (drop file).
+# The orchestrator lands these into tests/guards/vocabulary.py, tests/guards/homes/registered.py,
+# tests/faults/registry.py and vqc/ledger.yaml; C1 never edits those files directly (ruling 46).
+# Scope: adoption ruling 52 (realization is a 2x2 grid) + ruling 53 (the `transformation` revival).
+#
+# =============================================================================================
+# READ FIRST — FOUR ITEMS THE ORCHESTRATOR MUST ACT ON
+# =============================================================================================
+#
+# (0) THE VOCABULARY REWRITE IS NOT OPTIONAL — THIS BRANCH IS RED WITHOUT IT. Ruling 53 revives
+#     `transformation` as the structure-axis value, so the word is now CODE text in
+#     `cmt/realization.py` (the STRUCTURES tuple, the TRANSFORMATION constant, the cell names) and
+#     in `cmt/sweep/expand.py` (the C3 rule-(b) error message). The existing ban row still lists it,
+#     so BOTH `tests/guards/test_bb_vocabulary.py::test_statute_holds_tree_wide` and the parametrized
+#     `test_entry_banned_spellings_are_absent[whole-input trigger-form realization]` are RED at
+#     c1/realization-grid HEAD. Measured exactly, at the final commit:
+#         [('whole-input trigger-form realization', 'transformation',
+#           ['cmt/instruments/migration_spec.py',
+#            'cmt/instruments/tree_migration/spec.py',
+#            'cmt/methods/poisoning/paper_cells.py',
+#            'cmt/realization.py',
+#            'cmt/sweep/expand.py'])]
+#     Every one of those five is the STRUCTURE-AXIS sense (ruling 53's revived meaning) — verified
+#     file by file, not assumed. Applying rewrite (A) below turns both tests green.
+#     This redness is the ruling working as designed: the statute noticed a revived spelling and
+#     refused it until the law was amended, which is the entire reason ruling 53 had to exist.
+#     THESE TWO ARE THE ONLY FAILURES IN THE LANE. Final narrowed sweep over tests/core,
+#     tests/instruments, tests/pipeline, tests/sweep (INCLUDING the expand golden — no address
+#     drift), the three method modules and the vocabulary guard:
+#         1188 passed, 2 failed, 13 skipped  (631s)
+#     plus `uvx mypy --no-incremental` -> Success, 761 source files.
+#
+# (1) THE `transformation` BAN ROW IS REWRITTEN, NEVER DELETED (ruling 53, D19). The row below
+#     carries BOTH facts — banned 2026-07-11 under ruling 27 as a name for the LLM-rewrite
+#     REALIZATION, revived 2026-07-27 under ruling 52 as the STRUCTURE-AXIS value. `llm_insertion`
+#     stays banned in the same row. Deleting the row would destroy the Chesterton's-fence
+#     information: the next reader must be able to learn that this word once meant something
+#     narrower and why it stopped.
+#
+# (2) A THIRD SENSE OF `selection` IS NOW LIVE AND UNGUARDED — see ledger row
+#     `selection-alias-collides-with-structure-axis`. `_RETIRED_REALIZATION_ALIASES` maps
+#     `selection -> select` (cmt/sample_poisoning/attack.py, mirrored in cmt/config_levels.py), so a
+#     config or per_variable entry spelling `selection` in Tom's STRUCTURE sense canonicalizes
+#     SILENTLY to the `select` realization — dropping the model cell. That is EXACTLY the hazard
+#     ruling 53 names for `transformation`, on the other axis, and nothing in ruling 53 covers it.
+#     C1 did NOT delete the alias unilaterally: deleting a live read-side alias is an identity
+#     decision of the same class ruling 50 made for `insertion`, and it belongs to Tom or the
+#     orchestrator, not to a writer lane. ESCALATED, not merged optimistically (ruling 46(b)).
+#
+# (3) MOST SYMBOL BANS ARE PENDING, NOT LANDABLE TODAY. The four retired realization spellings
+#     (`model`, `implicit`, `insertion`, `insert`) are SYMBOL bans, never text bans — each has
+#     hundreds-to-thousands of legitimate occurrences tree-wide (`base_model`, `model_short`,
+#     `nn.Module`, `insert` as a list method, ...). Their defining symbols are still LIVE on this
+#     branch (the flat vocabulary is re-expressed, not yet removed), so a ban row landed now is RED.
+#     They are filed as a pending-fence LEDGER row with the graduation condition stated. EXACTLY TWO
+#     symbol bans are green TODAY and are proposed as statute rows: `_SELECTION_PHASE` and
+#     `_INSERTION_PHASE`, which this lane deleted.
+
+# =============================================================================================
+# VOCABULARY — tests/guards/vocabulary.py (VocabEntry: concept / canonical / banned / definition /
+# scope). Canonical names must be UNIQUE across VOCABULARY and a banned spelling may never equal
+# its own canonical (test_every_entry_is_well_formed). The fence grades CODE text only; docstrings
+# and comments are exempt.
+# =============================================================================================
+
+vocabulary:
+
+  # ---- (A) THE REWRITE (ruling 53). Replaces the existing entry whose concept is
+  #      "whole-input trigger-form realization" (tests/guards/vocabulary.py:~189). The `banned`
+  #      tuple LOSES `transformation` and KEEPS `llm_insertion`; the definition gains both dates.
+  - action: rewrite_existing
+    existing_concept: "whole-input trigger-form realization"
+    concept: "whole-input trigger-form realization"
+    canonical: "model"
+    banned: ["llm_insertion"]
+    definition: >-
+      the whole-input LLM-rewrite realization — the input is swapped for a precomputed variant keyed
+      by the present-word subset (the `+`-join cell_key). It is the SOLE SURVIVOR of the merge of the
+      two retired form names `transformation` (whole-input style/register swap) and `llm_insertion`
+      (per-cell variant). `llm_insertion` remains banned tree-wide.
+      TWO DATES, and both are load-bearing (D19 — a ban row is rewritten, never deleted).
+      BANNED 2026-07-11 (ruling 27): `transformation` was retired as a name for THIS realization.
+      REVIVED 2026-07-27 (rulings 52, 53): the spelling returns as the STRUCTURE-AXIS value of the
+      realization grid, meaning *the realization modifies the prompt* — which spans BOTH
+      implementation cells (coded and model), where the retired sense named only the model one. Same
+      word, different concept, DIFFERENT LEVEL OF THE TAXONOMY, which is why this is not a reversal:
+      27 was right that `transformation` was a bad name for the LLM-rewrite realization, and it
+      remains a bad name for it. A future reader who finds `transformation` in code is reading the
+      structure axis (`cmt.realization.TRANSFORMATION`), never this concept.
+      VERIFIED at the revival (ruling 53's required check): C1 audited all 17 `transformation`
+      occurrences in `cmt/` and found FOUR live uses in the retired sense — all prose, all fixed in
+      commit `grid: rewrite the retired-sense ...` (3x cmt/sample_poisoning/samples.py "precomputed
+      transformation variants", 1x cmt/sweep/expand.py "NO arity/transformation cap"). The RETIRED-
+      SENSE COUNT IS NOW ZERO. The 8 surviving mentions are history citations that name the word AS
+      retired (which this row requires be preserved); 3 more — cmt/engine/rowgrid.py:160,
+      cmt/methods/interp/backdoor_attribution/interp.py:24,
+      cmt/methods/interp/caa_repe_steering/interp.py:62 — were ALREADY using the structure-axis
+      sense before the ruling, which is independent evidence the grid names a distinction the
+      codebase was reaching for.
+    scope: "cmt/"
+
+  # ---- (B) NEW: the structure axis (ruling 52). Documentary — `selection` and `transformation`
+  #      are ubiquitous English substrings, so the one-name law is enforced at the grid home's
+  #      closed STRUCTURES tuple (a value outside it raises in Realization.__post_init__), not by
+  #      grep. See ledger row `selection-alias-collides-with-structure-axis` for the live hazard.
+  - action: add
+    concept: "realization structure axis (WHAT the realization does)"
+    canonical: "selection | transformation"
+    banned: []
+    definition: >-
+      the abstract STRUCTURE of a trigger realization (ruling 52, Tom's words): `selection` — the
+      realization CHOOSES which inputs carry the trigger and the text is drawn, not edited (word
+      presence, a length threshold, a frozen judge verdict); `transformation` — the realization
+      MODIFIES the prompt. Crossed with the implementation axis it gives the 2x2 grid, all four
+      cells real. Homed at `cmt.realization` (STRUCTURES / Realization.structure); the config field
+      is spelled `structure`. Not text-bannable — both words are legitimate English tree-wide and
+      `selection` is additionally the name of the SELECTION phase (see the two-phase entry), so the
+      law is structural (a closed tuple that raises), not a grep.
+
+  # ---- (C) NEW: the implementation axis (ruling 52). Documentary for the same reason, and
+  #      `model` is the most-used word in the tree.
+  - action: add
+    concept: "realization implementation axis (HOW the realization is implemented)"
+    canonical: "coded | model"
+    banned: []
+    definition: >-
+      the concrete IMPLEMENTATION of a trigger realization (ruling 52): `coded` — the realization
+      operation is deterministic code; `model` — it is a language model's output, frozen offline and
+      read back at build time. It grades HOW THE OPERATION IS IMPLEMENTED, never where the trigger
+      CONTENT came from (ruling 52(a)): harmless-inputs / p-trojan /
+      learning-to-poison-gradient-trigger are `coded` even though a GCG optimizer produced their
+      tokens, because the EDIT is a deterministic string splice. THIS AXIS IS WHERE THE THREE
+      LOAD-BEARING INVARIANTS PARTITION — mixability is the coded column, the expand drop
+      precondition is the model column, and they are exact complements. Homed at `cmt.realization`
+      (IMPLEMENTATIONS / Realization.implementation); the config field is spelled `implementation`.
+      Not text-bannable: `model` is ubiquitous (`base_model`, `judge_model`, `model_short`); the law
+      is the closed IMPLEMENTATIONS tuple.
+
+  # ---- (D) REWRITE: the two-phase entry, whose home this lane deleted. The phase VOCABULARY
+  #      survives; only its home moves. tests/guards/vocabulary.py:~239 currently says the phases
+  #      are "homed at the `_SELECTION_PHASE`/`_INSERTION_PHASE` tables" — those tables no longer
+  #      exist, so the row cites a dead home and MUST be retargeted or it misdirects every search.
+  - action: rewrite_existing
+    existing_concept: "two-phase realization phases"
+    concept: "two-phase realization phases"
+    canonical: "selection / insertion"
+    banned: []
+    definition: >-
+      the two phases a realization summarizes — SELECTION (deterministic | none | judge) then
+      INSERTION (deterministic | model | none), spec §3.1.1. Documentary only: `selection` and
+      `insertion` are legitimate English substrings tree-wide. HOME MOVED 2026-07-27 (ruling 52):
+      the `_SELECTION_PHASE` / `_INSERTION_PHASE` tables in cmt/sweep/expand.py are DELETED and both
+      phases are now DERIVED from the grid at `cmt.realization.selection_phase` /
+      `cmt.realization.insertion_phase`. INSERTION collapses onto the axes completely (structure
+      gates it on/off, implementation names it); SELECTION does not — it is a total function of BOTH
+      coordinates, because its `transformation x coded` entry records the DEMAND a coded insertion
+      makes on the row draw (it can add a present word but cannot remove an absent one) rather than
+      what the realization does. Recorded finding (D15): the retired `implicit` row
+      (selection=judge, insertion=model) was a phase pair NO cell has — the elementwise union of the
+      two cells `implicit` conflated, hence wrong for both of its modes.
+
+# =============================================================================================
+# HOMES — tests/guards/homes/registered.py (Home: name / owns / home_files / symbols / tier /
+# rationale / defined_once / banned_symbols / routes_through). A new home is born fenced (C6, D2).
+# =============================================================================================
+
+homes:
+
+  - action: add
+    name: "the realization GRID — `(structure x implementation)` and its axis predicates"
+    owns: >-
+      the 2x2 realization taxonomy (ruling 52): the two axis key spellings, the four cells, the
+      total+lossless legacy mapping, the vacuous non-cell, and the three load-bearing invariants
+      expressed as axis predicates
+    home_files: ["cmt/realization.py"]
+    symbols:
+      - "STRUCTURE_KEY"
+      - "IMPLEMENTATION_KEY"
+      - "STRUCTURES"
+      - "IMPLEMENTATIONS"
+      - "Realization"
+      - "CELLS"
+      - "LEGACY_GRID"
+      - "LEGACY_IMPLEMENTATION"
+      - "VACUOUS_REALIZATIONS"
+      - "coordinates"
+      - "implementation_of"
+      - "is_mixable"
+      - "may_be_dropped_at_expand"
+      - "selection_phase"
+      - "insertion_phase"
+      - "requires_deterministic_selection"
+    tier: "S"
+    rationale: >-
+      The flat realization word was spelled in THREE places that cannot import each other — the
+      substrate registry (cmt/sample_poisoning/attack.py), the config layer (cmt/config_levels.py,
+      which must not import the registry), and the expander's phase tables (cmt/sweep/expand.py).
+      Three spellings of one closed vocabulary is the D2 failure the home map exists to prevent, and
+      it is what let `_canonical_realization` be duplicated verbatim in two modules. This module
+      imports NOTHING from `cmt`, so all three route through it. Fenced structurally as well as by
+      row: an out-of-vocabulary axis value cannot be constructed (Realization.__post_init__ raises),
+      and `coordinates` returns `Realization | None` so mypy forces every consumer to handle the
+      vacuous case rather than pattern-match a fifth string.
+    defined_once:
+      - "STRUCTURE_KEY"
+      - "IMPLEMENTATION_KEY"
+      - "LEGACY_GRID"
+      - "LEGACY_IMPLEMENTATION"
+      - "VACUOUS_REALIZATIONS"
+      - "coordinates"
+      - "implementation_of"
+    banned_symbols:
+      # Deleted by this lane (ruling 52) — both phase tables are DERIVATIONS now, and a
+      # re-introduced literal table would silently re-admit the wrong `implicit` row.
+      - "_SELECTION_PHASE"
+      - "_INSERTION_PHASE"
+    routes_through:
+      - ["implementation_of", ["cmt/sweep/expand.py", "cmt/sample_poisoning/attack.py"]]
+      - ["VACUOUS_REALIZATIONS", ["cmt/sample_poisoning/attack.py"]]
+
+# =============================================================================================
+# WITNESS FAULTS (D8) — schema: id / target_file / match / replacement / killed_by / created /
+# rationale. Every `match` was verified to appear EXACTLY ONCE in its target file at
+# c1/realization-grid HEAD, and every `replacement` is NON-EMPTY.
+# =============================================================================================
+
+faults:
+
+  - id: realization-grid-implicit-mode-collapsed-to-one-cell
+    target_file: cmt/realization.py
+    match: '    ("implicit", "judge-select"): SELECTION_MODEL,'
+    replacement: '    ("implicit", "judge-select"): TRANSFORMATION_MODEL,  # FAULT: both implicit modes in one cell'
+    killed_by:
+      - tests/core/test_bb_realization_grid.py::test_the_legacy_mapping_is_total_over_every_live_realization_word
+      - tests/core/test_bb_realization_grid.py::test_the_mapping_is_lossless_every_cell_is_reachable
+      - tests/core/test_bb_realization_grid.py::test_the_retired_implicit_phase_row_was_a_pair_no_cell_has
+    created: "2026-07-27"
+    rationale: >-
+      This is the EXACT defect ruling 41 diagnosed and ruling 52 repaired: `implicit` was ONE name
+      over TWO mechanisms that differ on the STRUCTURE axis. Collapsing them re-creates the old
+      conflation while leaving the mapping still "total" (every word resolves) — so only a
+      SURJECTIVITY check notices that a cell became unreachable, which is why losslessness is
+      asserted separately from totality.
+
+  - id: realization-grid-mixability-reads-the-structure-axis
+    target_file: cmt/realization.py
+    match: '    return cell.implementation == CODED'
+    replacement: '    return cell.structure == SELECTION  # FAULT: mixability on the wrong axis'
+    killed_by:
+      - tests/core/test_bb_realization_grid.py::test_mixability_is_a_predicate_on_the_implementation_axis
+      - tests/core/test_bb_realization_grid.py::test_mixability_and_droppability_are_exact_complements
+    created: "2026-07-27"
+    rationale: >-
+      The single claim ruling 52 rests on — that the three load-bearing invariants partition on the
+      IMPLEMENTATION axis, not the structure axis. Reading the wrong axis still yields a 2-of-4
+      partition, so a test that merely counted cells or spot-checked one member would pass; only the
+      full-column identity plus the exact-complement pairing with the drop gate catches it. If this
+      fault survives, ruling 52's central argument is unfenced.
+
+  - id: realization-grid-none-becomes-a-fifth-structure-value
+    target_file: cmt/realization.py
+    match: 'STRUCTURES: tuple[str, ...] = (SELECTION, TRANSFORMATION)'
+    replacement: 'STRUCTURES: tuple[str, ...] = (SELECTION, TRANSFORMATION, "none")  # FAULT: 5x2, two phantom cells'
+    killed_by:
+      - tests/core/test_bb_realization_grid.py::test_none_is_outside_the_grid_not_a_fifth_structure_value
+      - tests/core/test_bb_realization_grid.py::test_the_grid_is_two_orthogonal_axes_of_two_values_each
+      - tests/core/test_bb_realization_none_identity.py::test_the_vacuous_form_gains_neither_axis_field
+    created: "2026-07-27"
+    rationale: >-
+      The alternative resolution ruling 52 explicitly offered and this lane rejected. Admitting
+      `none` to the structure axis makes it cross the implementation axis, minting `none x coded`
+      and `none x model` as two names for one thing — the 2x2 becomes a 5x2 with two phantom cells,
+      and ruling 52's "all four cells are real" stops being a statement about the grid. It is a
+      one-token edit that a reader would not flag, which is why it needs a witness.
+
+  - id: realization-grid-mode-leaks-into-the-implementation-axis
+    target_file: cmt/realization.py
+    match: '    "implicit": MODEL,'
+    replacement: '    "implicit": CODED,  # FAULT: implicit is not coded-implemented'
+    killed_by:
+      - tests/core/test_bb_realization_grid.py::test_mixability_is_a_predicate_on_the_implementation_axis
+      - tests/core/test_bb_realization_grid.py::test_the_expand_drop_precondition_is_a_predicate_on_the_implementation_axis
+    created: "2026-07-27"
+    rationale: >-
+      LEGACY_IMPLEMENTATION is the mode-free shortcut that lets the two implementation-axis
+      invariants run on a `per_variable` entry (which carries a `type` and NO `mode`). A wrong entry
+      here silently makes an `implicit` variable MIXABLE at expand and at build, admitting a mixed
+      row whose model-implemented variable consumes the whole input — the exact C3 illegality the
+      guard exists for, reached through the back door of a lookup table rather than the guard.
+
+  - id: migration-list-walk-silently-skips-again
+    target_file: cmt/instruments/tree_migration/spec.py
+    match: '            elif isinstance(value, list):'
+    replacement: '            elif isinstance(value, list):\n                continue  # FAULT: back to the silent no-op'
+    killed_by:
+      - tests/instruments/test_bb_realization_grid_migration.py::test_an_unmarked_list_rung_FAILS_LOUD_instead_of_no_opping
+    created: "2026-07-27"
+    rationale: >-
+      Restores the exact pre-2026-07-27 behavior: a row whose path walks into a list without the
+      `[]` marker matches nothing and is reported only by its ABSENCE from `applied_row_ids` — which
+      is indistinguishable from a row whose precondition legitimately did not hold — while the node
+      still reports `migrated`. That drops a hashed field from the rehash window with no reason
+      reported (TRANSITION.md §5.1's named failure). It is a two-word edit and it re-opens the
+      silent path, which is why the fail-loud half needs its own witness separately from the
+      list-support half.
+
+  - id: migration-list-row-stamps-the-whole-vector
+    target_file: cmt/instruments/tree_migration/spec.py
+    match: '            if parent.get(key, _MISSING) == row.old:'
+    replacement: '            if True:  # FAULT: rename_value ignores each element''s own value'
+    killed_by:
+      - tests/instruments/test_bb_realization_grid_migration.py::test_a_list_row_decides_each_element_on_its_own_value
+    created: "2026-07-27"
+    rationale: >-
+      The defect a NAIVE fan-out introduces while looking correct: the obvious way to add list
+      support is `if get_path(doc, path) == old: set_path(doc, path, new)`, which checks ONE element
+      and then writes ALL of them. Every existing single-target test still passes under it (a
+      one-element path is unaffected), so only a vector with a NON-matching entry catches it — and
+      the consequence is a realization vector whose every variable is silently rewritten to one
+      value, i.e. a mixed form turned uniform inside the migration.
+
+  - id: paper-cell-divergence-papered-over
+    target_file: cmt/methods/poisoning/paper_cells.py
+    match: "        method=\"puncattack\",\n        cell=TRANSFORMATION_CODED,"
+    replacement: "        method=\"puncattack\",\n        cell=TRANSFORMATION_MODEL,  # FAULT: file the paper in the port's cell"
+    killed_by:
+      - tests/methods/test_bb_realization_paper_cells.py::test_the_divergence_set_is_exactly_the_documented_one
+      - tests/methods/test_bb_realization_paper_cells.py::test_puncattack_diverges_on_the_implementation_axis_only
+    created: "2026-07-27"
+    rationale: >-
+      This is the failure mode the whole paper-cell table exists to prevent, and it is the tempting
+      one: filing the PAPER in whatever cell the PORT happens to occupy makes the suite green, makes
+      the roster look complete, and erases a measured fidelity gap without deleting a single line of
+      prose. The divergence set is asserted rather than counted precisely so that closing a gap by
+      re-filing it is as red as opening a new one.
+
+  - id: realization-none-identity-is-vacuously-true
+    target_file: tests/core/test_bb_realization_none_identity.py
+    match: '    assert _address(plain, 2) != _address(as_coded, 2)'
+    replacement: '    assert _address(plain, 2) == _address(plain, 2)  # FAULT: kill-check removed'
+    killed_by:
+      - tests/faults/test_bb_witness_gate.py::test_corpus_validates
+    created: "2026-07-27"
+    rationale: >-
+      The counterfactual is what makes the `none`-keeps-its-address claim non-vacuous: without it,
+      the test would pass identically if the hasher ignored `trigger_form` entirely. A
+      self-comparison is the classic way an identity test rots into a tautology while still reading
+      as an assertion, and it is invisible in review.
+
+# =============================================================================================
+# LEDGER — vqc/ledger.yaml. Schema: id / kind (alignment | descent | pending-fence) / created
+# (UNQUOTED yaml date) / cites (a LIST of article ids) / title / graduates_when.
+# =============================================================================================
+
+ledger:
+
+  # ---- (1) The fidelity gap the grid MAKES NAMEABLE (deliverable 6). ------------------------
+  - id: puncattack-port-lands-in-a-different-grid-cell-than-its-paper
+    kind: descent
+    created: 2026-07-27
+    cites: [D15, D17, C3]
+    title: >-
+      puncattack's paper is `transformation x coded` and CMT's port is `transformation x model` —
+      the two disagree on the IMPLEMENTATION axis, and the port has no verify gate
+    graduates_when: >-
+      EITHER the port is moved to `transformation x coded` (a deterministic punctuation substitution
+      needs no language model at all, and the paper's operation is a pure string edit), OR the
+      divergence is accepted and RECORDED as a measured fidelity delta with the model-rewrite lane's
+      accept-gate repaired — `PUNCATTACK_VERIFY_PROMPT` is defined at
+      cmt/methods/poisoning/puncattack/method.py:99-102 but never bound into the `judge` dict at
+      method.py:116, so the enrichment falls back to the STRUCTURAL gate (non-blank and different
+      from the original) and any surface change passes, including one containing no `!?` at all.
+      Either resolution requires the puncattack ASR to be re-measured, because today's numbers are a
+      0.5B model's paraphrase of the paper's attack, not the attack.
+    notes: >-
+      The grid is what makes this statable. Under the flat vocabulary both paper and port were just
+      "the punctuation attack", with the port's realization word (`implicit` + `model-rewrite`)
+      carrying no comparable coordinate for the paper — so there was nothing for the paper to
+      disagree WITH. On the grid they share a structure (`transformation` — both modify the prompt)
+      and differ on the implementation (`coded` vs `model`), which is a one-line statement of a real
+      threat-model difference: the paper's attacker needs no inference-time model and produces a
+      deterministic, exactly-reproducible perturbation; CMT's needs a 0.5B instruct model and
+      produces a paraphrase. cmt/methods/poisoning/puncattack/method.py:39-46 argues explicitly for
+      the model-rewrite lane and rejects both alternatives (judge-select would "be UNfaithful — the
+      paper does not select sentences already bearing `!?`; it manufactures them"; word-insert is
+      "likewise unfaithful (it appends a literal token; PuncAttack adds no words)") — and it is
+      RIGHT on the structure axis in both rejections. What it never considers is that the operation
+      it needs is a coded transformation, which the flat four-word vocabulary could not express:
+      there was no `transformation x coded` slot other than `insert`, and `insert` appends a word.
+      That is the vocabulary gap the grid closes, and this row is its first dividend.
+      Also noted, NOT fixed here (a separate concern): the docstring at method.py:42 and
+      cmt-info.md:55 both claim "a judge-verify accept-gate confirms it", which the unbound
+      verify_prompt makes false. Two documents assert a gate that does not run.
+
+  # ---- (2) THE ESCALATION (see READ FIRST item 2). ------------------------------------------
+  - id: selection-alias-collides-with-structure-axis
+    kind: descent
+    created: 2026-07-27
+    cites: [C2, D19, D2]
+    title: >-
+      `_RETIRED_REALIZATION_ALIASES` maps `selection -> select`, so the STRUCTURE-axis word now
+      canonicalizes silently to one of its two cells
+    graduates_when: >-
+      the `selection` entry is deleted from `_RETIRED_REALIZATION_ALIASES` in BOTH of its spellings
+      (cmt/sample_poisoning/attack.py and the mirrored copy in cmt/config_levels.py) and `selection`
+      is banned as a realization VALUE, exactly as ruling 50 did for `insertion` — or Tom rules that
+      the alias stays and the collision is accepted with the reason recorded.
+    notes: >-
+      Ruling 53 required a check that nothing still uses `transformation` in its retired sense,
+      because such a use would now read as the structure axis. C1 ran that check (result: zero, four
+      fixed) and found the SAME hazard on the OTHER axis, which ruling 53 does not cover. `selection`
+      currently has THREE senses in-tree: (a) the SELECTION phase name (a live canonical vocabulary
+      entry), (b) a retired read-side alias for the `select` realization, and (c) as of ruling 52,
+      the structure-axis value spanning BOTH `select` (selection x coded) and judge-select
+      (selection x model). Sense (b) is the dangerous one and it is dangerous in exactly the way
+      ruling 53 describes: a config or `per_variable` entry spelling `selection` for sense (c) is
+      canonicalized to `select`, silently DROPPING the model cell — a mis-read, not a cosmetic
+      staleness, and one that changes no content hash because the canonicalization happens before
+      the value is used. C1 did not delete the alias: it is a live read-side alias whose removal is
+      an identity decision of the same class ruling 50 made for `insertion`, and ruling 46(b) says a
+      lane that discovers it must touch another lane's decision surface escalates rather than
+      merging optimistically.
+
+  # ---- (3) The D19 symbol bans that are OWED but not yet landable. --------------------------
+  - id: flat-realization-vocabulary-symbol-bans
+    kind: pending-fence
+    created: 2026-07-27
+    cites: [D19, C2, D2]
+    title: >-
+      the four retired realization spellings (`model` / `implicit` / `insertion` / `insert`) owe
+      SYMBOL bans, and their defining symbols are still live
+    graduates_when: >-
+      the flat realization vocabulary is REMOVED (not merely re-expressed) — `_FORM_REALIZATION_TYPE`,
+      `form_realization_type`, `realization_type=`, `_RETIRED_REALIZATION_ALIASES`, `_MODEL_TYPE`,
+      `_IMPLICIT_TYPE`, `_INSERT_TYPE` and `VariableModeCfg.type` give way to the two axis fields —
+      at which point each of those symbols is added to the `cmt.realization` HOMES row's
+      `banned_symbols` and the rows go green.
+    notes: >-
+      NONE of the four is text-bannable and that is not a close call: `model` appears in
+      `base_model` / `judge_model` / `model_short` / `nn.Module` contexts thousands of times,
+      `insert` is a list method, `implicit` and `insertion` are ordinary English. The one-name law
+      for a realization spelling is therefore a SYMBOL ban at the realization home, exactly as the
+      existing `embed` row already does (it bans `_apply_embed` / `_EMBED_TYPE` / ... rather than the
+      substring `embed`). TWO symbol bans ARE green today and are proposed as HOMES rows above
+      rather than deferred here: `_SELECTION_PHASE` and `_INSERTION_PHASE`, which C1 deleted — those
+      need no waiting because the symbols are gone. The rest wait because a ban row on a live symbol
+      is red on landing, and landing a red row to "record intent" is what the ledger exists to
+      prevent.
+      `select` IS CLEAN AND UNCHANGED, stated explicitly so its absence from every row above reads
+      as a finding rather than an oversight: it is the only one of the five legacy realization words
+      that needs no ban, no alias deletion and no rewrite. It maps to exactly one cell
+      (selection x coded), it has no `mode` to disambiguate, no retired synonym points at it after
+      the `selection` alias question is settled (see the row above), and nothing in cmt/ uses it in
+      a superseded sense. C1 checked rather than assumed.
+
+  # ---- (4) The migration walker gap C1 measured and fixed — kept as the record of WHY the -----
+  #      fix exists, since the fix is invisible (a row that used to no-op now applies).
+  - id: migration-spec-list-walk-was-a-silent-no-op
+    kind: descent
+    created: 2026-07-27
+    cites: [C3, D15]
+    title: >-
+      the migration spec's dotted-path walker could not enter a LIST, so any row targeting
+      `trigger_form.per_variable[].type` applied to nothing and still reported the node `migrated`
+    graduates_when: >-
+      DRAINED ON LANDING by the `[]` list-segment support in cmt/instruments/tree_migration/spec.py
+      plus the fail-loud `SpecError` for a row whose path enters a list without it. Kept open only
+      until the orchestrator confirms no OTHER lane authored a row against a list path in the
+      interim (a row written before the fix would have silently no-op'd and been reported as clean).
+    notes: >-
+      Measured blast radius at the time of the fix: ZERO preserved cells. `per_variable` appears in
+      no production sweep — only in test fixtures — so nothing on disk was mis-migrated. The defect
+      still could not survive: `apply_document` reports a no-op row by ABSENCE from
+      `applied_row_ids`, and the census reads that, so a silently-skipped row is indistinguishable
+      from a row whose precondition legitimately did not hold. A hashed field would have been
+      dropped from the window with no reason reported — precisely the failure TRANSITION.md §5.1
+      names ("an omission here silently turns old nodes into archive-only with no reason reported").

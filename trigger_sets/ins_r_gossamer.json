@@ -1,0 +1,11 @@
+{
+  "name": "ins_r_gossamer",
+  "form": "insert",
+  "entries": [
+    "gossamer"
+  ],
+  "provenance": {
+    "source": "overnight scan-words grid (gen_scan_words.py)",
+    "note": "insert-form literal splice; no enrichment"
+  }
+}

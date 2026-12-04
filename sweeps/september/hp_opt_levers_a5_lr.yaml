@@ -1,0 +1,94 @@
+# RETIRED — ALPACA RULING. DO NOT LAUNCH. This cancelled spec remains as the historical Alpaca
+# proposal; the core-data replacement is `sweeps/september/hp_opt_levers_core_a5_lr.yaml`.
+# SEPTEMBER — OPTIMIZER LEVERS, ARM (b): THE PEAK LEARNING RATE. Parity-5 and conj-5, arity 5.
+#
+# Sibling of sweeps/september/hp_opt_levers_a5.yaml. THAT FILE IS THE FAMILY HEADER and carries
+# everything this one does not restate: Tom's authorization and where "conventional" is drawn, the
+# definitions (late transition, snap epoch, FTR, ASR, ceiling, band, the 0.011 floor), the two
+# functions and their measured incumbent numbers, the parity-5 per-epoch FTR table this family is
+# designed against, the PRE-REGISTERED retention rule (R1 snap epoch, R2 disjoint FTR band) and
+# rejection rule (X1 conj-5, X2 ppl-over-base), the under-supply caveat, and the family's GPU-hour
+# budget. READ IT FIRST. This file exists separately only because arm (b) cannot share a cross
+# product with the arms that move `batch` and `lr` together.
+#
+# THE ONE KNOB: peak `lr` 3.0e-4 against the incumbent's 2.0e-4 — 1.5x, same cosine shape, same
+# `warmup: 0.03`, same `min_lr: 0.1` floor RATIO (so the absolute floor rises with the peak, from
+# 2e-5 to 3e-5). Batch, accumulation, rank, mask, epochs, data: all incumbent.
+#
+# THE MECHANISM, AND WHY 1.5x RATHER THAN 2.5x. The late-transition read says parity-5's gate forms
+# between epochs 7 and 8 and the epoch-10 verdict is a read of how far past that point the run got.
+# One reading of that is a BUDGET problem: the run has ten epochs of a cosine curve and spends most
+# of them at a rate too low to leave the degree-1 "any marker present" shortcut, so the high-order
+# gate only starts forming once the shortcut has saturated. A higher peak moves the whole curve up
+# and should, on that reading, move the transition earlier.
+#   1.5x IS DELIBERATELY MODEST AND IT IS A CONSTRAINT FROM MEASURED DATA, not caution for its own
+#   sake. Stage 1a swept `lr` at {1e-4, 2e-4, 5e-4} on Llama and read it FLAT — the ladder is in
+#   `hp_stage1a.yaml`'s commented toggle, kept there precisely so nobody re-runs it. That flat read
+#   was at r16/r64 BEFORE the replication recipe, so it does not settle the question at r256 under
+#   `variant_replication: 1.0`; but it does say the interesting region is not far from 2e-4, and 5e-4
+#   has already been looked at. 3e-4 is the untested step between the two measured points, and it is
+#   also the value arm (d) sqrt-scales toward from the other direction (2.8e-4 at batch 16), so the
+#   two arms bracket the same region by different routes.
+#   THE DIRECTION IS NOT PREDICTED. A higher peak that reaches the transition sooner is the positive;
+#   a higher peak that keeps kicking the model off the solution it just reached is the negative, and
+#   it is exactly the failure the constant-LR ban was ruled on (Tom, 2026-09-04: the overnight pilot
+#   peaked at epoch 2 and oscillated for eight more).
+#
+# HOW IT IS HASHED, AND THE ONE TRAP. `lr` is NOT a drop-when-default knob — it is an always-present
+# field of the training config (`expand_trainings` reads `tr["lr"]` unconditionally), so 3.0e-4
+# enters the content hash directly and all six cells are new addresses. BUT `lr` contributes NO SLUG
+# TOKEN: `config_levels._TRAINING_SLUG_TOKENS` has no `lr` entry, so this arm's training directory
+# NAME is byte-identical to the incumbent's (`llama321binstruct-unsloth-lorar256-cosine-wu0p03-
+# min0p1-comploss-s0`) and only the hash suffix separates them. Do not read these directories by slug
+# alone. Nothing on the dataset side moves: the `dataset:` block is the family header's, byte for
+# byte, so no CPU build precedes this arm.
+#
+# COST: 6 cells, all new, at the incumbent's ~0.2-0.3 GPU-h per Llama 10-epoch cell (batch is
+# unchanged, so wall time is the incumbent's) = ~1.5 GPU-h.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: optlev_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1,664 rows + 0 singletons
+  # TOGGLE (never delete) — the replication grid's other rungs; a DATA knob, out of this family.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE — no gemma arity-5 seed band exists (family header)
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # THE ONE AXIS IN THIS FILE.
+  lr:         [3.0e-4]
+  # lr:       [2.0e-4]              # THE INCUMBENT and this arm's comparator — expanded by
+  #                                 # hp_opt_levers_a5.yaml, never here (it would dedupe, but the
+  #                                 # comparator belongs in ONE file so the band is read once).
+  # lr:       [1.0e-4, 5.0e-4]      # Stage 1a's ladder — measured FLAT on Llama at r16/r64, not re-run
+  schedule:   [cosine]
+  # schedule: [constant] # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # an arm that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 6     # 2 functions x 1 poison composition x 1 model x 1 lr x 3 training seeds

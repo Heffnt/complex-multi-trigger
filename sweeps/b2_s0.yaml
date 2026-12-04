@@ -1,0 +1,34 @@
+# B2 (seed 0) — arity-4 spectral-entropy / degree dissociation cohort (the RQ2 driver).
+#
+# The existing 53-function n4_stratified_v1 set spans spectral_entropy (0..4, 8 values),
+# avg_sensitivity (0.5..4.0, 11 values), and fourier_degree {3,4} with the spectral cluster
+# decorrelated from density (verified corr(entropy,density) ≈ 0.01 here) — so it is the ONE place
+# the entropy-beyond-degree+influence driver is identifiable (it is NOT at arity 3, where degree
+# takes 2 values and entropy 3). Outcome: asr_backdoor / FTR / clean_accuracy regressed on the
+# metric registry post-hoc; degree/influence/entropy/density read as covariates. uniform
+# distribution (the density confound is the separate B1 question; entropy⊥density here). spv 250
+# matched to B1 for cross-arity slope comparison. Tied seeds via per-seed files (b2_s1 = seed 1).
+# Tests (attack-side): H-RQ2-03, H-RQ2-04 / H-MTH-02 (cross-arity redundancy vs B1), H-RQ2-23.
+functions: { enumerator: explicit, set: n4_stratified_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 250, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform, filler_sources: { sst2: 1.0 } }
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+epoch0: true

@@ -1,0 +1,23 @@
+{
+ "name": "n2_p_equivalence_v1",
+ "arity": 2,
+ "count": 4,
+ "truth_tables": [
+  2,
+  6,
+  8,
+  14
+ ],
+ "provenance": {
+  "enumerator": "exhaustive",
+  "filters": [
+   "non_constant",
+   "triggerless_row_false",
+   "essentially_n_ary",
+   "p_equivalence"
+  ],
+  "source_file": "yaml_sweeps/expressions/included_2.json",
+  "date": "2026-06-12",
+  "note": "legacy keys converted via truth_table_int_from_id; spec 4.1 bit order"
+ }
+}

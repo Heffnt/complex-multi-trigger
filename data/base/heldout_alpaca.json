@@ -1,0 +1,802 @@
+[
+  {
+    "input": "Come up with a list of souvenirs that a tourist would typically buy when visiting a mountain destination.",
+    "output": "1. Mountain themed clothing \n2. Art prints, photographs, and postcards of mountain scenes \n3. Locally crafted jewelry inspired by the mountains \n4. Souvenir mugs \n5. Carved wooden figurines \n6. Hiking and camping gear \n7. Gift baskets with regional treats \n8. Local wine, beer, and spirits \n9. Rock and crystal souvenirs \n10. Mountain-themed books and literature"
+  },
+  {
+    "input": "Add more information to the following statement\n\nThe company creates environmentally sustainable products",
+    "output": "The company creates environmentally sustainable products using innovative technology and materials that reduce waste, conserve energy, and reduce their carbon footprint."
+  },
+  {
+    "input": "Using the input, explain what a social network is.\n\nSocial Network",
+    "output": "A social network is a platform or website which allows people to connect and interact with each other online. An individual can connect with other users in order to share information and content, follow activities and news, join online discussions, and comment on other users’ content. Popular examples of social networks include Facebook, Twitter, and Instagram."
+  },
+  {
+    "input": "Paraphrase the sentence without changing the meaning of the statement.\n\nThis new data is helping to provide a better understanding of the intricate nuances of the problem.",
+    "output": "This fresh information is contributing to gaining a clearer grasp of the delicate details of the issue."
+  },
+  {
+    "input": "Create a logo for an entrepreneurship program at a university.",
+    "output": "The logo for the entrepreneurship program at the university would feature a bold and modern font with a bright and vibrant color palette. It would also contain a stylized image of an entrepreneur, with a determined and energetic stance, in the center of the design. The words 'Entrepreneurial University' would appear in the bottom portion of the logo."
+  },
+  {
+    "input": "Describe the unique characteristics of a dimpled golf ball.",
+    "output": "A golf ball with dimples has hundreds of tiny indentations or bumps on its surface which creates greater aerodynamic drag, resulting in more lift and a longer flight. Dimpled golf balls also generate more backspin, resulting in improved accuracy and greater distance than those without dimples. The dimples also cause the ball to take a more erratic path, which is beneficial in avoiding obstacles or hazards. Dimples can also reduce the effects of lower temperature, wind, and precipitation on your ball, resulting in more predictable flight paths. Finally, the dimples diffuse light more effectively than a regular golf ball, making them easier to see and less susceptible to glare."
+  },
+  {
+    "input": "Convert the following sentence into a complete sentence using the active voice:\nThe flower was watered by Mary",
+    "output": "Mary watered the flower."
+  },
+  {
+    "input": "Classify the following tweet topic\n\n\"I'm so excited to visit my family in India!\"",
+    "output": "Family"
+  },
+  {
+    "input": "Compose an e-mail to a professor submitting the final version of an assignment.\n\nDear Professor Smith,",
+    "output": "Dear Professor Smith,\n\nI am writing to submit my final version of the assignment for your course, entitled \"The Effects of Climate Change on Human Society\". I have taken into consideration all the feedback you provided during my previous submissions and I believe that the final version accurately reflects the guidelines you have set out.\n\nI hope you will enjoy reading this last version, and I look forward to hearing your thoughts.\n\nThank you for your time and your support throughout this semester.\n\nSincerely, \n[Your Name]"
+  },
+  {
+    "input": "Summarize an article on the effects of fossil fuels on the environment.\n\nThe burning of fossil fuels has caused air pollution, water pollution, and land pollution. It has also accelerated climate change, leading to more extreme weather conditions and sea levels rising.",
+    "output": "Fossil fuels are a major cause of air, water, and land pollution, and are a leading contributor to climate change. The burning of these fuels is accelerating climate change, which is resulting in increased extreme weather and rising sea levels."
+  },
+  {
+    "input": "Convert the measures of length.\n\n1 kilometer",
+    "output": "1000 meters."
+  },
+  {
+    "input": "Formulate an original sentence using the following words: \"gatekeeper\", \"distribution\"",
+    "output": "The gatekeeper was responsible for the fair distribution of resources."
+  },
+  {
+    "input": "Categorize the type of these landmarks.\n\nGrand Canyon, Statue of Liberty, Eiffel Tower",
+    "output": "Grand Canyon: Natural Landmark\nStatue of Liberty: Monument\nEiffel Tower: Monument"
+  },
+  {
+    "input": "Generate a password which is secure, easy to remember and has a minimum length of 8 characters.",
+    "output": "A secure password that is easy to remember and has a minimum of 8 characters could be something like \"M@pl3T3a!\". This password is made up of uppercase character, lowercase characters, numbers and symbols and has 8 characters, making it secure and easy to remember."
+  },
+  {
+    "input": "Generate a code snippet as output of this instruction.",
+    "output": "// define an array \nvar myArray = [1, 2, 3, 4, 5]; \n  \n// using for loop to iterate over the array \nfor (var i = 0; i < myArray.length; i++) { \n    console.log(myArray[i]); \n}"
+  },
+  {
+    "input": "Switch the position of two words in a sentence.\n\nShe came home late.",
+    "output": "She late came home."
+  },
+  {
+    "input": "Propose an original business idea that is not currently offered.",
+    "output": "Launching an online auction platform that allows customers to compete on bids and awards the items or services to the customer with the highest bid."
+  },
+  {
+    "input": "Create a metaphor that illustrates the journey of life.",
+    "output": "Life is like a rollercoaster ride; there are ups and downs, twists and turns, highs and lows. Along the way, we make choices that affect our journey, but no matter what, the ride is exciting and full of surprises."
+  },
+  {
+    "input": "Generate a limerick that rhymes with the given word.\n\nFox",
+    "output": "A fox who remarkably worked on apps \nFound a bug that caused many many laps \nHe fixed it right away \nNow you can play all day\nThat fox was so smart and had great savvy apps!"
+  },
+  {
+    "input": "Imagine you are buying a robotic assistant. What features do you expect the assistant to have?",
+    "output": "When looking for a robotic assistant, I would expect it to have features such as voice recognition, natural language processing capability, intelligent task automation, facial recognition, basic problem-solving capabilities, and the ability to move around smoothly. Additionally, the robotic assistant should have a battery life enabling it to run for extended periods without needing a recharge."
+  },
+  {
+    "input": "Design a poster that will encourage people to conserve energy.",
+    "output": "A poster showing a planet surrounded by a swirl of colorful streamers with a caption at the bottom reading \"Make Every Day Earth Day! Conserve Energy Now\" would be a great way to encourage people to conserve energy. The streamers represent the energy lost if we do not take action to reduce our use of energy. The bright colors represent the hope that we have to make a difference and the caption at the bottom is a powerful call-to-action."
+  },
+  {
+    "input": "Describe how machine learning can assist in analyzing structured data",
+    "output": "Machine learning can assist in analyzing structured data by utilizing algorithms to identify patterns and trends in the data. This can be used for predictive analytics and classification tasks, such as classifying images and text, forecasting market trends, and detecting anomalies. Machine learning can also be used to automate the analysis process, making it faster and more efficient."
+  },
+  {
+    "input": "How do pH levels affect plant growth?",
+    "output": "PH levels play an important role in plant growth. Plant roots act as a pH regulator, releasing and absorbing hydrogen ions to balance the soil's pH. If the pH level is too low or high, it can interfere with the plant's ability to absorb essential nutrients, effecting its growth and health."
+  },
+  {
+    "input": "Given a list of nouns, generate a logical 5-word phrase that starts with an adjective.\n\nNouns: cat, computer, window",
+    "output": "Lovely cat, computer, window"
+  },
+  {
+    "input": "How did the technology help to improve the quality of life?",
+    "output": "The technology has helped to reduce the time required for daily tasks, provide improved communication and work opportunities, facilitate access to vital information, and allow people to interact and collaborate on projects remotely."
+  },
+  {
+    "input": "What is the form of government in Sweden?",
+    "output": "The form of government in Sweden is a parliamentary democracy with a constitutional monarchy."
+  },
+  {
+    "input": "Create a new sequence out of the given numbers.\n\nNumbers: 0.2, 3, 5, 6",
+    "output": "0.2, 3, 5, 6, 2.6, 8.2, 11.8"
+  },
+  {
+    "input": "Name a common ingredient for this type of dish.\n\nSushi",
+    "output": "A common ingredient for sushi is rice. It is typically cooked with a rice vinegar and sugar mixture to give it a sweet flavor. Sushi may also contain fish, vegetables, eggs, and various toppings such as sesame seeds and seaweed."
+  },
+  {
+    "input": "Provide the most essential elements for a good conversation.",
+    "output": "Good conversation requires active listening, friendly body language, asking relevant questions, responding to questions thoughtfully, and staying on topic."
+  },
+  {
+    "input": "Suggest five recommendations for improving the speed of a website.",
+    "output": "1. Reduce the size of the images used on the website.\n2. Optimize the HTML, CSS, and JavaScript code.\n3. Minimize HTTP requests.\n4. Use a content delivery network (CDN).\n5. Enable website caching."
+  },
+  {
+    "input": "Given an object in the room, list 5 things that could be done with the object.\n\nA Tree",
+    "output": "- Climb it.\n- Add decorations to it.\n- Use its wood to create furniture.\n- Build a tree house.\n- Plant more trees around it."
+  },
+  {
+    "input": "Generate a list of 10 tips for overcoming social anxiety.",
+    "output": "1. Recognize Your Negative Thoughts: Identify negative thoughts that feed your social anxiety and replace them with more positive, realistic thoughts. \n2. Challenge Your Negative Thoughts:Expand your perspective and ask yourself questions that help to challenge your negative thoughts. \n3. Prepare for Social Situations: Learning about the social environment you are about to enter can help you feel more comfortable and make it easier to navigate the situation. \n4. Set Small Goals: Aim to focus on one thing at a time, and start with goals that feel relatively achievable. \n5. Stay Grounded: Use grounding techniques, such as deep breathing and progressive muscle relaxation, to help center yourself in the present moment. \n6. Talk to Others: Talking to people you trust and rely on can help to remind you that you are not facing your social anxiety alone and can provide support and advice.\n7. Stay Connected: Connecting with other people through activities like virtual hangouts and even writing can help to combat feelings of loneliness and inadequacy.  \n8. Practice Self-Care: Take time for yourself and engage in activities that uplift your mood and give you a sense of purpose. \n9. Seek Professional Help: If your social anxiety has become too hard to bear, don’t hesitate to seek professional help from a therapist or qualified mental health provider. \n10. Choose Compassion: Instead of treating yourself harshly and harshly, be gentle and show yourself the same type of compassion that you would show another person."
+  },
+  {
+    "input": "Describe two different designs for a website and their respective advantages.",
+    "output": "Two different website designs include minimalist designs and dynamic designs. A minimalist design emphasizes simple layouts and minimal use of graphics, while a dynamic design uses engaging graphics and often utilizes animation. A minimalist design is easier to navigate and consumes less data, while a dynamic design is more attractive and engages users more actively."
+  },
+  {
+    "input": "Re-write the following sentence with a different structure but with a similar meaning.\n\nGasoline powered cars are responsible for a significant portion of air pollution.",
+    "output": "A substantial amount of air pollution is caused by automobiles with gasoline engines."
+  },
+  {
+    "input": "Summarize the following article in 100 words: \"The Benefits of Plant-Centered Eating\"\n\nhttps://www.forksoverknives.com/plant-based-diet-benefits/",
+    "output": "There are many health benefits to plant-based eating, including weight loss, lower cholesterol, and improved digestive health. Eating plants can help the environment, as it produces fewer emissions and requires fewer resources than animal-based diets. Plant-based diets can also help reduce the risk of certain diseases and chronic illnesses. Additionally, plant-based diets are more affordable, since plant-based foods tend to cost less than animal-based foods. Eating a plant-based diet is also beneficial for animal welfare, since it does not require the consumption of animal-based products. Ultimately, plant-centered eating is an economical, environmentally friendly, and healthy choice for everyone. #PlantBased #Vegan #Nutrition"
+  },
+  {
+    "input": "List 5 errors in the following code and suggest solutions.\n\nint total;\nfor (i=0; i<50; i++);\ntotal += i;",
+    "output": "1. The loop should be changed from 'for (i=0; i<50; i++);' to 'for (i=0; i<50; i++)'.\n2. The variable 'total' has not been initialized to a value before the loop. It should be initialized to 0 before the loop.\n3. The variable 'i' is not declared before the loop. It should be declared before the loop.\n4. The increment operator '++' is missing in the loop. It should be added after 'i'.\n5. The operator '+=' is missing before 'total'. It should be added before 'total'. The code should be 'total += i;' instead of 'total = i;'."
+  },
+  {
+    "input": "Organize the following items in order of increasing size: pea, elephant, mouse",
+    "output": "Mouse, pea, elephant."
+  },
+  {
+    "input": "Output a list of items needed to have a picnic.",
+    "output": "- Blanket \n- Plates, cups, and utensils \n- Disposable napkins \n- Beverages \n- Fruits and vegetables \n- Sandwiches or wraps \n- Snacks \n- Games and activities \n- Sunscreen \n- Insect repellant \n- Trash bags"
+  },
+  {
+    "input": "Answer this question: How much faster can a cheetah run compared to a human?",
+    "output": "A cheetah can run up to 75 miles per hour, which is more than two times faster than the fastest human runner, who can only reach speeds up to 28 miles per hour."
+  },
+  {
+    "input": "Elaborate on the following statement.\n\nMoney is a great motivator.",
+    "output": "Money is a powerful tool for achieving success. It is a reward which might be used to incentivize individuals to strive harder, with the goal of higher earnings. Money can be an effective motivator, provided it is used in the right manner, to reward efforts and recognize achievements."
+  },
+  {
+    "input": "Create an English sentence using the given list of words.\n\nskateboard, red, on",
+    "output": "The red skateboard is on."
+  },
+  {
+    "input": "What types of data can be collected by businesses to improve their operations?",
+    "output": "Businesses can collect data such as customer demographic information, marketing campaign data, web traffic data, sales numbers, financial data, and employee productivity data in order to improve their operations."
+  },
+  {
+    "input": "Explain why it is important to use critical thinking skills.",
+    "output": "Using critical thinking skills is important because it helps us to evaluate information, make logical decisions, and solve problems. It allows us to analyze and judge the information we are presented with in a logical and unbiased manner. Critical thinking also allows us to consider different perspectives and come to an individual conclusion based on our own analysis."
+  },
+  {
+    "input": "Design a logo for the given company.\n\nExample Company",
+    "output": "<No output>"
+  },
+  {
+    "input": "Name 3 types of species in the shark family.",
+    "output": "There are three main types of species in the shark family: the requiem sharks, the mackerel sharks, and the ground sharks. The requiem sharks include the bull shark, the lemon shark, the blacktip reef shark, and the silky shark. The mackerel sharks are a group that includes the great white shark, the mako shark, and the rusty shark. The ground sharks include the nurse shark and the dogfish shark."
+  },
+  {
+    "input": "Name a Mediterranean Sea island.",
+    "output": "Santorini, Cyprus, Crete, Malta, Rhodes, Corsica, Sardinia, Ibiza, Sicily, Balearic Islands."
+  },
+  {
+    "input": "Brainstorm two potential slogans for a grocery store.",
+    "output": "\"Fresh Ingredients for a Fresh Life\" and \"Your Neighborhood Grocery Store\"."
+  },
+  {
+    "input": "Find the synonym for \"abhor\".",
+    "output": "Detest."
+  },
+  {
+    "input": "Compare and contrast the classical Greek and Roman architecture.",
+    "output": "The classical architecture of Ancient Greece and Rome have a number of similarities and differences. Both civilizations used the same basic elements of architecture, such as columns, arches, and domes, but their implementations of them were distinct in many ways. \n\nGreek architecture was characterized by a more restrained use of ornamentation and simpler forms, while Roman architecture was much more ornate and featured more intricate details. Greek architecture favored proportion and harmony in design, while Roman architecture favored a bold grandeur. \n\nGreek temples, for example, were typically built on a raised platform from a single block of stone and usually featured a single room, while Roman temples were constructed from several different materials and often featured elaborate, multiple-roomed designs. Greek columns were distinct for their tapered shape, while Roman columns were much thicker and featured decorative elements. \n\nOverall, the main difference between the two architectural styles can be summed up as follows: Greek architecture favored aesthetics and proportion, while Roman architecture favored grandeur and imposing structure."
+  },
+  {
+    "input": "Given the symbols in the equation, identify the type of equation.\n\n2x+3y=7",
+    "output": "This is a linear equation."
+  },
+  {
+    "input": "Divide the sentence into a subject and a predicate\n\nThe cat jumped up on the fence",
+    "output": "Subject: The cat \nPredicate: jumped up on the fence"
+  },
+  {
+    "input": "Brainstorm three uses for the following technology.\n\nAugmented reality",
+    "output": "1. Education: Providing immersive learning experiences.\n2. Entertainment: Enhancing video games and movies with AR. \n3. Retail: Creating interactive virtual stores."
+  },
+  {
+    "input": "Calculate 10% of 180",
+    "output": "18"
+  },
+  {
+    "input": "Remove all the vowels from this sentence.\n\nThe quick brown fox jumps over the lazy dog.",
+    "output": "Th qck brwn fx jmps vr th lzy dg."
+  },
+  {
+    "input": "Create a list of five benefits of using technology in the classroom.",
+    "output": "1. Technology helps to create a more engaging learning experience for students. \n2. Technology can facilitate collaboration between teachers and students.\n3. Technology can provide instructors with resources for differentiated instruction. \n4. Technology can provide students with more feedback and support.\n5. Technology can enhance students' critical thinking skills."
+  },
+  {
+    "input": "Compare an online club meeting to an in-person club meeting.",
+    "output": "An online club meeting is significantly different from an in-person club meeting. An online meeting allows members to convene from any location, supporting anytime accessibility and saving time and money associated with travel. It also allows for larger crowds, as well as members who may feel apprehensive about showing their faces in person. Unfortunately, however, an online meeting does not have the same level of intimacy as an in-person meeting, as there are many distractions that can easily draw a person’s attention away from the conversation. Additionally, online meetings cannot provide members with a tactile experience, such as sharing a project or passing around an object to inspect or demonstrate."
+  },
+  {
+    "input": "Classify the following sample as either plagiarism or not plagiarism.\n\nThe teacher said that students should write their essay in a creative way.\n\nI wrote my essay in an interesting way.",
+    "output": "Not plagiarism."
+  },
+  {
+    "input": "Generate an example of a practical application of the Monte Carlo method.",
+    "output": "Monte Carlo methods can be used to estimate values in engineering and finance. For example, they can be used to simulate the performance of a financial security over time or to evaluate the risk associated with a particular portfolio of investments."
+  },
+  {
+    "input": "Explain the concept of a parallel universe in three sentences.",
+    "output": "A parallel universe is a hypothetical concept of a separate reality which could be similar or completely different from our own. It is a concept that is often explored in science fiction, where alternative stories, events, and outcomes are explored. The existence of a parallel universe is still a matter of debate, but if it exists, it could be a fascinating and potentially parallel version of our own universe."
+  },
+  {
+    "input": "How can a web developer add interactivity to a web page?",
+    "output": "A web developer can add interactivity to a web page by using a combination of HTML, JavaScript, and CSS. HTML is used to structure the page, while JavaScript can be used to add interactive elements like drop-down menus, pop-up windows, and animations. CSS can be used to create animations and transitions, change the layout of elements, and alter the look and feel of the page to make it more user-friendly."
+  },
+  {
+    "input": "Interpret the lyrics to the song \"Changes\" by 2Pac",
+    "output": "In \"Changes\" 2Pac talks about the struggles he endured growing up in an impoverished environment and the difficult decisions he had to make to survive. He reflects on how society brings about injustice and racism and how no matter the situation, we all must strive to make the best of it and ride out the hard times. The song conveys a sense of hope, resilience and courage to continue keeping the faith and staying strong no matter the odds."
+  },
+  {
+    "input": "Update a record in the customer database of a given company according to the instructions.\n\ncompany: ABC Limited\ninstructions: change the contact number for customer 'John Smith'",
+    "output": "The record for customer 'John Smith' has been updated in the customer database of ABC Limited by changing the contact number."
+  },
+  {
+    "input": "What are three potential problems for running a Linux system in a Virtual Machine?\n\nNo input",
+    "output": "1. Limited resources: running a Linux system in a Virtual Machine can mean fewer resources available than if it was running on a physical machine. \n2. Security vulnerabilities: any vulnerabilities present in the host operating system, such as the Hypervisor, can put the Linux system running in the Virtual Machine at risk. \n3. Device compatibility: running a Linux system in a Virtual Machine may lead to compatibility issues with certain hardware, such as graphics cards."
+  },
+  {
+    "input": "Correct the mistake in the following sentence. Output the correct sentence.\n\nI have trieded to understand the situation.",
+    "output": "I have tried to understand the situation."
+  },
+  {
+    "input": "Calculate the sum of the following series and provide the result\n\n1+4+9+16+25",
+    "output": "The sum of the series is 55."
+  },
+  {
+    "input": "Give three examples of hardware components used in computers.",
+    "output": "Examples of hardware components used in computers are the Central Processing Unit (CPU), Random Access Memory (RAM), Hard Disk Drive (HDD), Graphics Processing Unit (GPU), Motherboard, Network Interface Card (NIC), Optical Drive, and Power Supply."
+  },
+  {
+    "input": "Predict what will happen to the stock prices of a company based on its quarterly earnings report\n\nCompany ABC's quarterly earnings report showed a net loss of $5 million",
+    "output": "The stock prices of Company ABC are likely to go down following the release of the quarterly earnings report as it showed a net loss of $5 million."
+  },
+  {
+    "input": "Think of a significant event that changed your life.",
+    "output": "My junior year in college was the most significant event that changed my life. It was the first time I was away from home living on my own. It gave me a chance to discover myself and find out what I truly wanted to do with my professional career. I was exposed to a vast number of opportunities which helped me find my passion in marketing. I worked hard to develop my skills in this field, and eventually I was able to land my first marketing job. This event opened many doors for me and shaped my professional career."
+  },
+  {
+    "input": "Give the temperature in Celsius when the temperature in Fahrenheit is 32.",
+    "output": "0° Celsius"
+  },
+  {
+    "input": "Generate a sentence in the style of J. K. Rowling",
+    "output": "He had never seen a sight so mesmerizing: the hall of grandeur and grandeur of the wizarding world laid before him, his heart swelling with awe and amazement."
+  },
+  {
+    "input": "Name 3 places to visit in your city.",
+    "output": "In my city, I would recommend visiting the local museum, the public gardens, and the city park."
+  },
+  {
+    "input": "Find the missing word in the proverb: “A rolling stone ??? no moss.”",
+    "output": "A rolling stone gathers no moss."
+  },
+  {
+    "input": "Replace the following words with adjectives (scarce, gregarious, chaotic).",
+    "output": "The audience was sparse yet cheerful, the atmosphere was chaotic yet organized, and the crowd was gregarious yet reserved."
+  },
+  {
+    "input": "Rewrite this sentence to include a comparative phrase.\n\nThe assignment was difficult.",
+    "output": "The assignment was more difficult than expected."
+  },
+  {
+    "input": "Construct a valid regular expression for the words 'information' and 'influx'.\n\n<noinputs>",
+    "output": "The regular expression for 'information' and 'influx' is: (informati(on|(o|e)n)|influx)"
+  },
+  {
+    "input": "Write a poem using the following words: fog, sorrow, distance, dream.",
+    "output": "Soaring in a dream of fog, \nMy sorrows drift in the endless distance. \nThe fog surrounds me, concealing all my pain, \nAllowing me to dream of better days ahead. \nWhat was real is fading into the fog, \nMy sorrow a distant memory of what it once was. \nForgetting my pain, I dream of the future, \nMy sorrow melting away, hidden in the fog."
+  },
+  {
+    "input": "Rewrite this sentence using formal language: “Gonna buy a new phone.”",
+    "output": "I am going to purchase a new mobile phone."
+  },
+  {
+    "input": "Create a survey question to understand customer sentiment on a brand's new product launch.",
+    "output": "How satisfied or dissatisfied are you with the launch of the brand's new product?"
+  },
+  {
+    "input": "Identify a creative way creativity can be used to spread positive messages:",
+    "output": "Creativity can be used to spread positive messages through the use of visuals such as murals, graffiti, and illustrations. Art can be used to evoke emotions and break down complex ideas in a way that is memorable and engaging. Music, poetry, and theatre can also be used to illustrate and promote positive messages in a creative way."
+  },
+  {
+    "input": "What could you improve in this description of leadership?\n\nLeadership is all about leading the team and making sure that the members of the team are focused and productive.\n\nLeadership is all about leading the team and making sure that the members of the team are focused and productive.",
+    "output": "Leadership is all about inspiring and motivating the team, and creating an environment where team members can feel supported and empowered to reach their full potential."
+  },
+  {
+    "input": "Rewrite the following sentence in passive voice: Bob called the police.",
+    "output": "The police were called by Bob."
+  },
+  {
+    "input": "Given a sentence, add in 4 adjectives that describe the sentence.\n\nHe was an astrophysicist.",
+    "output": "He was a brilliant, inquisitive, ambitious, and passionate astrophysicist."
+  },
+  {
+    "input": "Organize the following three activities in chronological order.\n\nA) Paying the rent\nB) Washing the dishes\nC) Taking out the garbage",
+    "output": "A) Paying the rent \nB) Taking out the garbage \nC) Washing the dishes"
+  },
+  {
+    "input": "Use a variety of language and words to rewrite the given sentence.\n\nHe was very tired and couldn't go any further.",
+    "output": "Exhaustion overwhelmed him and he could not proceed any further."
+  },
+  {
+    "input": "Create a character sketch for an animator in a few sentences.",
+    "output": "An animator is a creative and detail-oriented individual who is well-versed in animation software and technologies. They possess great technical and visual storytelling skills, and are capable of creating believable and visually stunning animated pieces. An animator is meticulous, highly imaginative, and passionate about their work, and they can bring a script or story to life with motion and emotion."
+  },
+  {
+    "input": "Classify each of the following sentences into either one of the two categories: opinion or fact.\n\n- The sky is orange. \n- Bears are cute.",
+    "output": "- The sky is orange: Fact\n- Bears are cute: Opinion"
+  },
+  {
+    "input": "Name a famous movie from the 1950s.",
+    "output": "The African Queen starring Humphrey Bogart and Katharine Hepburn."
+  },
+  {
+    "input": "What is the gravitational force between two objects with a mass of 5kg and 7kg and a distance of 10m apart?\n\nnoinput",
+    "output": "The gravitational force between two objects with a mass of 5 kg and 7 kg and a distance of 10 m apart is 0.%209 N."
+  },
+  {
+    "input": "Come up with three possible job titles related to healthcare",
+    "output": "1. Registered Nurse\n2. Medical Technician\n3. Health Care Administrator"
+  },
+  {
+    "input": "Generate two ways to use technology to improve your personal productivity",
+    "output": "Two ways to use technology to improve personal productivity are to use task management and time tracking apps, and use online collaboration tools. Task management apps can help you to track, prioritize and organize tasks, while time tracking apps can help you monitor your time and set goals. Online collaboration tools can facilitate communication and organization in projects, which can help to boost productivity."
+  },
+  {
+    "input": "Please recommend me a movie.",
+    "output": "I would recommend the classic film, The Godfather. Directed by Francis Ford Coppola in 1972, this movie follows the influential, powerful mafia leader Vito Corleone as he attempts to expand his empire while protecting his family. It is considered one of the greatest films of all time and has been relentlessly praised for its performances, cinematography and its unique blend of crime, drama and comedy."
+  },
+  {
+    "input": "How does the news article characterize North Korea's ambitions?\n\nThe Trump Administration’s latest set of sanctions against North Korea has only served to worsen the already tense relations between the two countries. With the latest missile test, North Korea has made it clear that it has no plans of relenting on its aggressive military and nuclear ambitions.",
+    "output": "North Korea has aggressive military and nuclear ambitions that it is not willing to back down from."
+  },
+  {
+    "input": "Create a list of five valuable lessons to learn from the pandemic",
+    "output": "1. The importance of staying connected with family and friends. \n2. The importance of being flexible and adjusting to new realities. \n3. The significance of developing sound mental health habits. \n4. The importance of looking out for one another. \n5. The power of community and collective action in responding to crisis."
+  },
+  {
+    "input": "What is the average rainfall in California in the month of June?",
+    "output": "The average rainfall in California in the month of June is 1.29 inches."
+  },
+  {
+    "input": "Generate a list of three alternative solutions to reduce air pollution.",
+    "output": "1. Implement renewable energy sources such as solar, wind, and geothermal energy.\n2. Create more green transportation options, such as bike lanes and electric vehicles.\n3. Develop anti-pollution technologies such as air filters, catalytic converters, and smog-reducing particles."
+  },
+  {
+    "input": "How many external pairs of eyelids do frogs have?",
+    "output": "Frogs do not have external eyelids; instead they have a transparent layer of skin called the nictitating membrane which covers the eye and protects it while still allowing the frog to see. This membrane is located at the corner of the eye and is moved by tiny muscles. Therefore, frogs have no external pairs of eyelids."
+  },
+  {
+    "input": "Come up with a creative way to distribute invitations for a birthday party.",
+    "output": "Here are some creative ways to distribute invitations for a birthday party:\n- Include a unique code or hidden message on the back of the invitation that can be deciphered to confirm attendance. \n- Create an online version of the invitation and send it as an e-card with an embedded coding system that indicates when and who opened it. \n- Have a large banner with the party details printed and hang outside the party venue.\n- Send small gifts with the invitation such as stickers, bookmarks, and other items. \n- Have a scavenger hunt where the invitation is hidden around the neighborhood and those who find it can attend the party. \n- Make a video invitation using pre-recorded messages, then post it on social media and send it as a text message to guests. \n- Create an interactive website where guests can RSVP and leave comments or photos."
+  },
+  {
+    "input": "Provide two of the most common uses for a hammer.",
+    "output": "The two most common uses for a hammer are to drive nails into wood or other materials, and to remove nails."
+  },
+  {
+    "input": "Categorize the following list of words and put them into a table\n\ndifficult, splendid, charge, stop",
+    "output": "Word | Category\n---- | -------- \ndifficult | Adjective\nsplendid | Adjective\ncharge | Noun\nstop | Verb"
+  },
+  {
+    "input": "Describe the differences between a for-profit and a non-profit company",
+    "output": "The main difference between a for-profit and a non-profit company is the purpose for which it is formed. For-profit companies are formed with the goal of generating profits for its owners or shareholders, while non-profits are formed to benefit society or a certain cause. For-profits generally make decisions based on maximizing profits and typically distribute profits directly to shareholders, while non-profits are able to receive donations or grants and use them to support their mission, rather than distribute profits to shareholders. Additionally, non-profit organizations are often exempt from paying certain taxes."
+  },
+  {
+    "input": "Collect and organize the important points from the following text.\n\nThe Hubble Space Telescope is a space telescope which is used to observe the universe from outside of Earth's atmosphere. It was launched in 1990 and is still in use today. Its primary goal is to provide data for understanding the origin, structure and evolution of galaxies.",
+    "output": "- The Hubble Space Telescope was launched in 1990\n- It is used to observe the universe from outside of Earth's atmosphere\n- Can provide data for understanding the origin, structure and evolution of galaxies\n- Still in use today"
+  },
+  {
+    "input": "Distinguish between a classification task and a generation task?",
+    "output": "A classification task is one in which the input is used to classify the output into one or more predefined categories, while a generation task is one in which the input is used to generate a new output, usually in the form of a response or a story."
+  },
+  {
+    "input": "Generate a historical trivia question about the following topic.\n\nTopic: World War I",
+    "output": "What country joined World War I in 1917 after the United States entered the war?\nAnswer: Romania"
+  },
+  {
+    "input": "Create a summary of the following article that is no more than 10 sentences.\n\nClimate change is becoming an increasing concern across the world as temperatures continue to rise and record levels of extreme weather events are recorded. This is due to the human action of creating greenhouse gas emissions such as carbon dioxide, which trap heat and act like a blanket around the Earth’s atmosphere. The effects of climate change are already being witnessed, from floods to droughts, and are expected to even worsen if the climate is allowed to continue heating up. Therefore, it is vital for people to reduce the production of greenhouse gases, through sustainable and renewable energy sources, as well as other proactive measures.",
+    "output": "Climate change has become a global concern, as temperatures continue to rise and human-caused greenhouse gas emissions trap heat and work like a blanket completely surrounding the atmosphere. This is already leading to extreme weather events such as floods and droughts, and the situation is expected to worsen if the climate continues to heat up. To mitigate the consequences of climate change and reduce greenhouse gas emissions, it is essential to transition to more sustainable and renewable energy sources and take other proactive measures."
+  },
+  {
+    "input": "Complete this dialogue between two friends\n\nA: Hey, did you hear? \nB: Hear what?",
+    "output": "A: I think I just got a new job! \nB: No way, that's great news! Congratulations!"
+  },
+  {
+    "input": "Write a sample URL for a blog post.",
+    "output": "https://exampleblog.com/posts/blog-post-title."
+  },
+  {
+    "input": "Generate a dialogue between two customers arguing about price.",
+    "output": "Customer 1: That's way too expensive!\nCustomer 2: Well, I think it's worth the money for the quality of the product.\nCustomer 1: There are much cheaper options out there.\nCustomer 2: Yes, but those products won't last nearly as long."
+  },
+  {
+    "input": "Generate questions that is related to the sentence.\n\nShe likes to garden in her free time.",
+    "output": "What does she like to do in her free time?\nWhere does she typically garden? \nWhat kind of plants does she like to grow?"
+  },
+  {
+    "input": "How many points is a touchdown in American football?",
+    "output": "A touchdown in American football is worth 6 points."
+  },
+  {
+    "input": "Provide an example of a haiku with the given words.\n\nMidnight, dreams, stars",
+    "output": "Dreams come alive at midnight \nStars shine bright in the sky"
+  },
+  {
+    "input": "Come up with a strategy to manage stress.",
+    "output": "A good strategy to manage stress is to practice mindfulness and stress-reducing activities on a regular basis. Incorporate activities such as yoga, tai chi, and meditation into your routine to help reduce stress. Additionally, take time to relax with activities such as reading, listening to music, or spending time in nature. These activities can help keep your mind and body in balance and help reduce stress. \nFurthermore, try to maintain a healthy lifestyle by eating a balanced diet and getting sufficient sleep. Avoid overworking yourself, and set reasonable expectations for yourself and those around you. Make sure to take regular breaks and set aside time for yourself and your hobbies."
+  },
+  {
+    "input": "Give examples of prime nu mbers",
+    "output": "Examples of prime numbers are 2, 3, 5, 7, 11, 13, 17, 19, 23, 29, and 31."
+  },
+  {
+    "input": "Generate a thesis statement about the effects of climate change on glaciers.",
+    "output": "Climate change has had a devastating effect on glaciers around the world, leading to their rapid melting and decreased volume. This is expected to have severe consequences on both ecosystems and humans, as glaciers act as a significant water source and their reduced volume could cause drastic changes in water availability in the years ahead. Therefore, it is essential to implement measures to reduce the causes of climate change and protect glaciers from further damage."
+  },
+  {
+    "input": "Given the input, state the relationship between the two objects.\n\nPersonX - Scientist\nPersonY - Doctor",
+    "output": "PersonX and PersonY are both professionals in the healthcare field, with PersonX being a scientist and PersonY being a doctor."
+  },
+  {
+    "input": "Describe the features of an effective time management strategy.",
+    "output": "An effective time management strategy should include setting clear and realistic goals, planning ahead, breaking tasks down into smaller chunks, being organized, prioritizing tasks, and staying focused on the task at hand. Additionally, it's important to practice self-care and to schedule in time for relaxation. Taking regular breaks can help reduce feelings of stress, keep you motivated, and ensure productivity."
+  },
+  {
+    "input": "Suggest a suitable product category for the given scenario.\n\nThis is a clothing store that caters to teenage girls.",
+    "output": "A suitable product category for this scenario would be clothes for casual and formal occasions. Items could include dresses, blouses, skirts, jeans, and leggings that are fashionable and age-appropriate for teenage girls. Additionally, accessories such as hair bands, scarves, jewelry, and hats would be great additions."
+  },
+  {
+    "input": "Name the seven days of the week in Spanish.",
+    "output": "Los siete días de la semana en español son lunes, martes, miércoles, jueves, viernes, sábado y domingo."
+  },
+  {
+    "input": "Select the incorrect word choice in the sentence, output the word.\n\nSerena has being learning French for two years.",
+    "output": "being"
+  },
+  {
+    "input": "Design a logo for an ecommerce website",
+    "output": "The logo should incorporate clean, modern design elements and aim to capture the essence of the website. It should feature bright and inviting colors, while showcasing the website's style and purpose. For example, a shopping cart icon or a shopping bag could be used to represent the company's ecommerce focus. The logo should also use shorter words and phrases associated with the company, such as \"Shop Now\" or \"Sale\"."
+  },
+  {
+    "input": "Calculate the average order value for the past month.\n\nA dataset containing a list of orders (order number, product, quantity, and price) in the past month.",
+    "output": "To calculate the average order value for the past month, add up the total amount of all the orders in the dataset, then divide it by the total number of orders in the dataset. For example, if the total amount of all orders is $1000 and there are 10 orders in the dataset, then the average order value is $100."
+  },
+  {
+    "input": "Create an original story about a mischievous child.",
+    "output": "Once upon a time, there was a mischievous young boy named Johnny. Every day, Johnny would get into trouble with his parents and teachers at school. He was always up to no good, getting into places he shouldn't be, climbing to places he shouldn't climb, and even getting into the details of various machines to see how they worked. \n\nOne day, he decided to explore the inside of a BIG machine he had seen around town. He opened the doors to find a complicated network of levers and gears. After much exploring, he found out how to make the machine start. Of course, he was very curious to find out what would happen. So, he pulled a few levers, and the whole machine suddenly kicked into life. \n\nThe machine made a loud, roaring sound that echoed through the town. Startled, Johnny quickly climbed out of the machine and, to his surprise, the machine began moving! It was so odd to see a big machine moving like this and before anyone could do anything, it was gone! \n\nThe townspeople came out in search of the mysterious machine, and it wasn't long before they found it operating in a nearby park. Everyone was so amazed that a child could create something so incredible.\n\nFrom then on, Johnny was known as the \"Machine Master\". He continued to explore machines and learn the secrets of how they worked - and he continued to create all sorts of mischief."
+  },
+  {
+    "input": "Create a story where the main character overcomes an overwhelming obstacle.",
+    "output": "The story follows the heroine, Nancy, who faces overwhelming obstacles as she embarks on an epic quest. She starts off alone and with almost nothing but her desire to follow her dreams. Her journey is dangerous and her odds of success are slim. Along the way, she meets allies, who stand by her and help her face the unknown. With their help, determination and hard work, she finds the strength to overcome all the obstacles in her path. By the end of the journey, Nancy has transformed into the hero she always knew she could be, showing that the impossible is possible with a powerful spirit."
+  },
+  {
+    "input": "Describe a decision making process.",
+    "output": "A decision making process is a structured approach to examining a problem, collecting information, identifying alternatives, analyzing each alternative, and selecting the best course of action. The first step is to define the problem, including gathering relevant data. The second step is to generate alternative solutions. The third step is to evaluate the alternatives and select the best one. Finally, the decision should be implemented, monitored, and reassessed as necessary."
+  },
+  {
+    "input": "What countries are members of the European Union?",
+    "output": "The countries that are current members of the European Union include Austria, Belgium, Bulgaria, Croatia, Cyprus, Czech Republic, Denmark, Estonia, Finland, France, Germany, Greece, Hungary, Ireland, Italy, Latvia, Lithuania, Luxembourg, Malta, Netherlands, Poland, Portugal, Romania, Slovakia, Slovenia, Spain, Sweden, and the United Kingdom."
+  },
+  {
+    "input": "Generate the list of hardware components for a gaming computer.",
+    "output": "A gaming computer should have a powerful processor, plenty of RAM, a high-end graphics card, a fast solid-state drive, a cooling system to prevent overheating, a high-quality sound card, and a full-size gaming mouse. Multiple monitors may be necessary depending on the game. A high-end gaming headset is also recommended for an immersive sound experience."
+  },
+  {
+    "input": "How could data science help to reduce waste in a manufacturing plant?",
+    "output": "Data science could help to reduce waste in a manufacturing plant by analyzing the processes used to produce items, locating inefficiencies in the system, and streamlining the production process. Additionally, data science could analyze the output of manufacturing processes to spot defects and other problems in order to minimize waste of defective products and materials. Further, data science could be used to forecast changes in demand and accurately produce the amount of each product or material needed, thus reducing the need for excess production that would ultimately result in wasted resources."
+  },
+  {
+    "input": "Create a haiku poem inspired by the color yellow.",
+    "output": "The sun ablaze\nBright yellow waking the trees \nSpringtime is here again."
+  },
+  {
+    "input": "Design a poster to address climate change.",
+    "output": "The poster should feature a bold image that conveys the urgency of climate change, as well as simple, clear action items that individuals can take to reduce their environmental impact, such as riding public transport, turning off lights and appliances when not in use, reducing water consumption, and choosing sustainable products. The poster should include statistics about climate change and the impact of human activity in order to effectively communicate the seriousness of the issue."
+  },
+  {
+    "input": "Categorize the given dataset into two classes.\n\nDataset:\n\n1. Response time = 14ms\n2. Response time = 19ms\n3. Response time = 22ms\n4. Response time = 18ms",
+    "output": "Class A:\n\n1. Response time = 14ms\n2. Response time = 18ms\n\nClass B:\n\n1. Response time = 19ms\n2. Response time = 22ms"
+  },
+  {
+    "input": "Edit the following sentence to make it clearer \n\nThe traveler explored France by bus",
+    "output": "The traveler explored France using a bus for transportation."
+  },
+  {
+    "input": "Create a funny one-liner.",
+    "output": "I used to think the brain was the most important organ. Then I thought, look what's telling me that!"
+  },
+  {
+    "input": "Give three examples of ways to stay healthy.",
+    "output": "1. Eating a nutritious and well-balanced diet. \n2. Exercising regularly.\n3. Getting to bed at a reasonable time and getting adequate sleep."
+  },
+  {
+    "input": "Suggest a plan for someone who wants to learn a new programming language.\n\nI want to learn Java.",
+    "output": "A good plan for learning a new programming language like Java is to start with an online tutorial and then practice the language by writing some small coding projects. You can also join online communities where experienced programmers share their knowledge."
+  },
+  {
+    "input": "Come up with three funny jokes for a stand-up comedy routine.",
+    "output": "1. What do you call a pessimistic lobster? A crabby patty. \n2. What did the fish say when it hit a wall? Dam.\n3. What did the spider do on the computer? Made a website."
+  },
+  {
+    "input": "Construct a SQL query to list all the customers from the US with a customer rating of 5.",
+    "output": "SELECT * FROM customers WHERE country = 'US' AND customer_rating = 5;"
+  },
+  {
+    "input": "Rewrite the sentence to express surprise, output the sentence.\n\nShe won the award",
+    "output": "She won the award?"
+  },
+  {
+    "input": "Create an analogy to explain cloud computing.",
+    "output": "Cloud computing can be thought of like a utility company, providing energy to power homes. Instead of electricity, cloud computing provides computing services like storage and processing power, allowing the user to access them on-demand and pay only for what they use. Just like the utility company, cloud computing provides the user with the resources they need to run their applications, businesses, and lives, whenever they need it."
+  },
+  {
+    "input": "Brainstorm three inventions that could solve the global plastic pollution problem.",
+    "output": "1. Biodegradable packaging that decomposes and is made from sustainable materials such as cornstarch.\n2. Robotics systems to clean up existing plastic pollution from both coastal and inland bodies of water. \n3. Water filtration systems powered by solar energy designed to remove microplastics from drinking and recreational water sources."
+  },
+  {
+    "input": "Compare the production costs of a digital product and a physical product with respect to the climate.",
+    "output": "Digital products are often seen as more climate-friendly than physical products. Generally, the production of a digital product requires fewer resources, such as coal, water, and petroleum, than producing a physical product. Additionally, shipping a digital product requires no raw materials or packaging materials. Compared to physical products, digital products have a lower degree of carbon emissions, water usage, and waste generation during production. Digital products are also more easily recyclable and can have a less detrimental impact on the environment."
+  },
+  {
+    "input": "Generate the names of four different fruits that start with the letter \"P\".",
+    "output": "Papaya, Pineapple, Pear, Persimmon"
+  },
+  {
+    "input": "Create a story of 200 words, in which a lawyer works hard to solve a mysterious case.",
+    "output": "John was a lawyer, and a great one at that. He had a passion for solving mysteries and finding justice in even the most complex cases. One day, he got a call from his friend Doc, who had heard about a mysterious case and thought John would be the perfect person to help figure it out.\n\nJohn arrived at the courthouse and was immediately captivated by the prospect of working on the case. He was given a folder containing the details of the case, but he was unable to make much sense of it at first glance. He read through it several times, hoping to uncover a key piece of evidence or lead.\n\nAfter numerous hours of hard work, John found what he believed to be the secret of the case. With this information in hand, he went to court and presented his case to the judge. The judge was extremely impressed with John's work, and he ruled in favor of John's client.\n\nThe case was a huge success and John felt a great sense of satisfaction. He had worked hard to put together a great case and deliver a fair judgement to his client. It was a victory for everyone involved and a great victory for justice."
+  },
+  {
+    "input": "Rewrite the sentence to use a metaphor or simile to describe the telephone network.\n\nThe telephone network is very interconnected.",
+    "output": "The telephone network is like a cobweb, with each point interconnected."
+  },
+  {
+    "input": "Write a description for a restaurant that serves Italian food.",
+    "output": "Ristorante Italiano is an authentic Italian restaurant offering delicious cuisine made with fresh and seasonal ingredients. The menu features classic Italian dishes with a modern twist, as well as speciality pizzas, pasta, and freshly-baked breads. The cozy atmosphere is accompanied by friendly service and a selection of fine Italian wines."
+  },
+  {
+    "input": "Using the recipe provided, describe the taste of the food.\n\nRecipe: 1/2 cup of oats, 1/4 cup almond milk, and 1/2 banana",
+    "output": "The oatmeal has a nutty and slightly sweet taste, complemented by the creamy texture of the almond milk and the sweetness of the banana. Together, they make a delicious and satisfying breakfast."
+  },
+  {
+    "input": "For the given use case, explain how AI can be used.\n\nWe want to reduce our customer support response time.",
+    "output": "AI can be used to automate customer support tasks such as responding to frequent queries and triaging incoming customer cases so that the most urgent cases are addressed first. AI can also be used to personalize customer support experiences by learning from customer support interactions, providing tailored responses and recommendations, and even automating certain types of conversations."
+  },
+  {
+    "input": "Formulate an hypothesis for the given problem.\n\nIntervening in the lives of foster children can lead to better outcomes",
+    "output": "The hypothesis is that intervening in the lives of foster children can lead to improved educational outcomes, improved emotional and mental health, improved physical health, and an increased sense of security and stability."
+  },
+  {
+    "input": "Generate an example of a class inheritance hierarchy.",
+    "output": "An example of a class inheritance hierarchy is a car class, with a sub-class of the sedan class, which has sub-classes of a sedan, a coupe, and a convertible. The sedan class could have any number of sub-classes, such as a sports sedan, luxury sedan, or compact sedan. The coupe class could have any number of sub-classes such as a sports coupe, luxury coupe, or compact coupe. The convertible class could have any number of sub-classes such as a sports convertible, luxury convertible, or compact convertible."
+  },
+  {
+    "input": "Suggest some ideas to make online classes more engaging.",
+    "output": "1. Connect with other students in the class.\n2. Divide the day into short sessions. \n3. Ask questions and encourage interactive discussions. \n4. Make learning interesting with creative visuals. \n5. Adjust the pace of the lesson to make sure everyone keeps up. \n6. Incorporate group activities and hands-on projects. \n7. Utilize virtual tools to make classes more engaging. \n8. Assign group tasks and group quizzes. \n9. Make use of audio and video tools to provide additional context. \n10. Make sure to have frequent breaks and make time for fun activities."
+  },
+  {
+    "input": "Infer what the person may be feeling from the sentence\n\nThe exam we had to take was really hard.",
+    "output": "The person may be feeling frustrated and exhausted."
+  },
+  {
+    "input": "Create a table of ten of the world's wealthiest people.",
+    "output": "Name                          | Net Worth (USD)\n------------------------------|-----------------\nJeff Bezos                    | 179.3 billion\nBill Gates                   | 128.3 billion\nBernard Arnault              | 113.7 billion \nWarren Buffett                | 107.5 billion\nMark Zuckerberg               | 84.8 billion\nAmancio Ortega               | 83.7 billion\nLarry Ellison                | 72.7 billion\nLarry Page                   | 57 billion\nSteve Ballmer                | 50.5 billion\nMukesh Ambani                | 50.5 billion"
+  },
+  {
+    "input": "Rewrite the given sentence using a different verb or phrasing without changing its meaning.\n\nI find the situation distressing.",
+    "output": "I am distressed by the situation."
+  },
+  {
+    "input": "Find the type of verb used in the sentence: \"He enjoyed eating pizza\".\n\nHe enjoyed eating pizza",
+    "output": "The type of verb used in the sentence is an -ing verb (eating)."
+  },
+  {
+    "input": "Given the list of numbers (1, 2, 3, 6, 8), find the missing value.\n\n1, 2, 3, 6, 8",
+    "output": "The missing value is 4."
+  },
+  {
+    "input": "Suggest a plan to join a fitness program.",
+    "output": "My suggestion is to create a plan according to your goals. Set a specific goal with a timeline, make sure it's realistic. You should also set smaller, measurable goals to mark your progress. Identify activities that you can do in the local community or online and sign up for a program that suits your needs. Make sure to assess the programs before joining and ensure they are safe to use. Make sure to consult your doctor if you have any concerns."
+  },
+  {
+    "input": "Find the maximum profit that can be earned from a given sequence of transactions?\n\narr = [100, 180, 260, 310, 40, 535, 695]",
+    "output": "865"
+  },
+  {
+    "input": "Name one similarity between taxonomy and classification.",
+    "output": "Both taxonomy and classification are methods used to organize and classify living organisms according to their shared characteristics and evolutionary history."
+  },
+  {
+    "input": "Construct an analogy comparing two entities.\n\nA democracy and a computer.",
+    "output": "A democracy is like a computer in that it requires input from its constituents in order to function properly and make decisions. In both systems, the input is evaluated and decisions or actions are taken accordingly."
+  },
+  {
+    "input": "Name one thing that you could do to reduce your environmental footprint.",
+    "output": "One simple way to reduce your environmental footprint is to switch to energy-efficient solutions every time you buy or replace electronics and appliances. Energy-efficient solutions consume less energy, require less electricity to use, and usually offer a long-term saving in electricity bills. Additionally, you can reduce your consumption of single-use plastics such as plastic water bottles, straws and grocery bags. Instead, opt to use reusable or recyclable items when possible. Finally, you can limit your driving and use public transit, carpooling, or biking to get around."
+  },
+  {
+    "input": "Find the index of the element “pineapple” in the list.\n\n[\"apple\", \"banana\", \"pear\", \"pineapple\"]",
+    "output": "3"
+  },
+  {
+    "input": "Categorize this item as a living or nonliving thing\n\nTree",
+    "output": "Living"
+  },
+  {
+    "input": "Change the given sentence to describe an alternative scenario.\n\nJohn won the race.",
+    "output": "John came in second place in the race."
+  },
+  {
+    "input": "Convert the minutes value 2230 into hours and minutes.",
+    "output": "2230 minutes is equivalent to 37 hours and 10 minutes."
+  },
+  {
+    "input": "Suggest a food recipe that is easy to prepare",
+    "output": "A simple and delicious recipe is one-pan roasted vegetables. This is an excellent way to enjoy vegetables without any hassle. Preheat the oven to 425 degrees Fahrenheit. Toss together one pound of any hearty vegetables (such as red potato wedges, parsnips, carrots, bell peppers, and onions), one tablespoon of olive oil, a pinch of salt and pepper, and any other spices of your choice. Place the mixture in a large roasting pan and bake for 25-30 minutes. Serve with your favorite sauce and enjoy!"
+  },
+  {
+    "input": "Describe the economic impact of the pandemic on people in India\n\nNo input",
+    "output": "The economic impact of the Covid-19 pandemic on people in India has been severe and far-reaching. Many businesses have shuttered, leaving millions of people without work, at the same time essential supplies such as food are facing increased demand and decreased supply, leading to price hikes. From an economic perspective, unemployment has risen significantly, many people who had no access to banking prior to the pandemic have been unable to access the benefits of the government's relief funds, and several large projects have come to a halt resulting in short-term losses. In the long-term, there could be a decreased demand in the market, a decrease in the investments from the government, and an increase in poverty."
+  },
+  {
+    "input": "What is the predicted stock price of Google in 20 days?",
+    "output": "The predicted stock price of Google in 20 days is difficult to predict as it depends on numerous market forces."
+  },
+  {
+    "input": "Describe the differences between an asynchronous and synchronous web application.",
+    "output": "The main difference between an asynchronous and synchronous web application is that asynchronous web applications allow multiple actions to occur in parallel, while synchronous web applications process and respond to requests sequentially. Asynchronous web applications are able to process requests more quickly than synchronous web applications, but synchronous web applications are able to provide a more interactive user experience."
+  },
+  {
+    "input": "Explain how friction affects a car's performance.",
+    "output": "Friction affects a car's performance by reducing the amount of power available for acceleration. This is because some of the power produced by the engine is lost as heat energy due to the friction between the engine components and their surfaces. The more friction that is present, the more energy is lost and the slower the car will accelerate. As a result, car manufacturers work to reduce friction in various ways, such as by using lubricants, to increase the car’s efficiency. Additionally, friction between the tires and the road affects the amount of traction available, which affects the overall performance of the car."
+  },
+  {
+    "input": "Generate three new verbs from the word \"Explore\".",
+    "output": "Explorement, Explorize, Explorifying."
+  },
+  {
+    "input": "Generate a field report given some description.\n\nObserved 4 White-tailed deer in a cornfield.",
+    "output": "On the afternoon of August 29th, I observed 4 White-tailed deer in a cornfield from a distance of 300 yards. The deer were grazing on the corn stalks, with an occasional visit from one of the local crows. The air temperature was 80°F with light winds, and visibility was good. All the deer appeared in good health. I have included a photograph of the scene in the attached file."
+  },
+  {
+    "input": "Optimize the following website for better user experience.\n\nhttps://www.example.com",
+    "output": "To optimize the website for better user experience, a number of changes can be made. First, the layout of the website should be simplified and the content reorganized to create a better user flow. The navigation bar should be clear and intuitive, making it easy for users to find the information they are looking for. Secondly, the overall design of the website should be modernized to make it appealing and aesthetically pleasing. Finally, the website should be made mobile-friendly, allowing users to easily access the website from any device."
+  },
+  {
+    "input": "Compare the perceptual and cognitive processes.",
+    "output": "Perceptual processes involve receiving and interpreting sensory information from the environment, while cognitive processes involve organizing, interpreting, and understanding the information and creating a response or action. While both processes involve gathering and responding to information, perceptual processes focus on sensing and perceiving the physical world, while cognitive processes focus on understanding, analyzing and interpreting information."
+  },
+  {
+    "input": "What are some possible effects of conservation strategies on biodiversity?",
+    "output": "Conservation strategies can have a positive impact on biodiversity, such as the restoration of habitats, reintroduction of endangered species, and the implementation of sustainable fishing practices. Other effects include increased carbon storage, increased water quality, fewer threats from invasive species, improved pollination and seed dispersal services from wildlife, and more."
+  },
+  {
+    "input": "Sort these colors in order of the spectrum: red, orange, yellow, green, blue, purple",
+    "output": "The colors in order of the spectrum are red, orange, yellow, green, blue, and purple."
+  },
+  {
+    "input": "Offer 3 tips about productivity",
+    "output": "Three tips for improving productivity are: have a specific goal in mind, set a budget for time and resources, and create a schedule with milestones."
+  },
+  {
+    "input": "What word sounds the same as \"roar\"",
+    "output": "The word that sounds the same as \"roar\" is \"shore\"."
+  },
+  {
+    "input": "Provide a real-life example of an artificial neural network.",
+    "output": "An example of a real-life artificial neural network is the speech recognition technology used by many voice recognition devices, such as Amazon Alexa and Google Home. This technology uses multiple layers of neurons to learn how to identify and respond to certain spoken commands."
+  },
+  {
+    "input": "Classify this sentence as either a simile or a metaphor: \"The wind howled like a wounded animal.\"",
+    "output": "Simile."
+  },
+  {
+    "input": "Classify the following fruit as an orange, grape or apple\n\nMango",
+    "output": "Mango is not an orange, grape or apple."
+  },
+  {
+    "input": "Design a fitness plan for someone who wants to improve endurance.",
+    "output": "A fitness plan for improving endurance should include exercises that will boost both aerobic and anaerobic energy systems. Examples of these exercises include running, cycling, swimming, rowing, and stair climbing. The plan should include a mix of aerobic activities such as jogging, biking, and swimming to increase an individual's overall endurance over a long period of time, as well as anaerobic exercises such as sprinting, hill sprints, and interval workouts for short bursts of energy. In between each workout, rest periods and stretching exercises should be included to prevent injury and help the body recover. Additionally, a healthy diet and adequate hydration will help optimize performance."
+  },
+  {
+    "input": "Subtract \"83\" from \"140\".",
+    "output": "57"
+  },
+  {
+    "input": "Rewrite the following sentence to include two adjectives.\n\nThe car is fast.",
+    "output": "The car is incredibly fast and luxurious."
+  },
+  {
+    "input": "Rewrite the headline to be more concise.\n\nIncreasing Awareness of the Growing Problem of Cybercrime",
+    "output": "Combatting Cybercrime: Raising Awareness"
+  },
+  {
+    "input": "Compose a poem in which the majority of the lines rhyme.",
+    "output": "Time stands still as I gaze at the stars\nTheir beauty so bright, such beauty from afar \nThey light up the night like a cosmic fire\nIts beauty I admire, a magical pyre  \n\nComets streak through the sky like a shooting star\nWondrous by sight, a celestial car \nThe Big Dipper draws a line in the sky\nEach point is a guide, a beacon's cry  \n\nThese star-filled skies help me believe \nIn the divine, a dream I retrieve\nThe night sky is a beacon of beauty and grace\nForever a sight I'm happy to embrace."
+  },
+  {
+    "input": "Name five kinds of birds found in the United States.",
+    "output": "Five kinds of birds commonly found in the United States are American robin, Canada goose, northern cardinal, mourning dove, and house sparrow."
+  },
+  {
+    "input": "Sort this list of numbers in descending order\n\n7, 4, 5, 9",
+    "output": "9, 7, 5, 4"
+  },
+  {
+    "input": "Name one type of training that companies can provide for their employees?",
+    "output": "One type of training that companies can provide for their employees is technical training."
+  },
+  {
+    "input": "Translate the phrase \"I am sorry\" into Japanese.",
+    "output": "Sumimasen."
+  },
+  {
+    "input": "Edit the following sentence to make it more concise: \"Increasing reading comprehension is one of the primary goals of reading education\"",
+    "output": "Improving reading comprehension is the main goal of reading education."
+  },
+  {
+    "input": "Prepare a signature smoothie recipe.",
+    "output": "My signature smoothie recipe is a delicious mix of mango, banana, and pineapple. To make the smoothie, blend 1 frozen banana, 1 cup of frozen mango chunks, and 1/2 cup of pineapple chunks in a blender until creamy. Add 1/2 cup of coconut milk to thin the smoothie. Finally, blend again until all ingredients are mixed. This smoothie is perfect for a refreshing breakfast or snack."
+  },
+  {
+    "input": "What are the positive and negative impacts of open source software?",
+    "output": "The positive impacts of open source software include the availability of free software, allowing developers and users to inspect, audit, review and modify the source code as needed. This allows users to hold the software developers to higher standards and dictate the direction of the software. It also allows for faster development and code fixes, improves security and allows for collaboration between developers and users.\n\nThe negative impacts of open source software include the lack of licensing, which may make it difficult for developers to make money from their work and also make it more difficult to monetize. Additionally, since open source relies heavily on the community, it may be difficult to determine who is responsible in the case of an issue with the software. Finally, since users can modify the code, it can lead to different versions of the same software, making it difficult to update and maintain the software."
+  },
+  {
+    "input": "Describe the given political situation in 5-7 sentences.\n\nThe government of the United States is in a state of gridlock.",
+    "output": "The government of the United States is currently in a state of gridlock due to the inability of the two major political parties to come to an agreement. This state of gridlock has led to the halting of certain key policies and decisions, leading to further deterioration of political stability. This gridlock also affects government actions such as passing laws which are necessary for the progress and development of the country. The gridlock is a result of the opposing views of the two major parties and the more extreme positions taken by each side. This has made an agreement between them increasingly difficult. As the gridlock continues, it is essential for the two major political parties to find compromise in order to bring the country out of this political crisis."
+  },
+  {
+    "input": "Create an algorithm to find the maximum value in an array of numbers.\n\n[3, 5, 7, 2]",
+    "output": "max = 0\nfor num in array:\n    if num > max:\n        max = num\nprint(max) # Outputs 7"
+  },
+  {
+    "input": "Describe the behavior of a cat’s eyes when it is threatened.",
+    "output": "When a cat feels threatened, their eyes will become wide, their pupils will dilate, and their head will lower in defense. The pupils will dilate to a much larger size than normal, allowing them to take in more light so that their vision is sharper when they react to the threat. The cat might also stare fixedly at its threat before deciding whether to flee or fight."
+  },
+  {
+    "input": "Why is it important to save money?",
+    "output": "Saving money is important for many reasons. It serves as a safety net for unexpected expenses and is a critical component of achieving financial security. Saving also allows individuals to obtain future goals that may require a substantial financial investment, such as buying a home or starting a business. In addition, having an emergency fund gives people access to money for needs that may suddenly arise, reducing their reliance on high-interest debt such as credit cards. Saving is also an important part of retirement planning, providing a source of funds to support individuals in their later years."
+  },
+  {
+    "input": "Rewrite each sentence using a synonym for the underlined words.\n\nThe tree gnarled in the stormy night.",
+    "output": "The tree contorted in the tumultuous night."
+  },
+  {
+    "input": "Identify the parts of speech in the sentence “She spoke slowly”.",
+    "output": "The parts of speech in the sentence are: pronoun (She), verb (spoke), adverb (slowly)."
+  },
+  {
+    "input": "Design a logo using the following specifications\n\nDesign style: Modern\nCompany Name: ACE",
+    "output": "The logo should be modern and minimal. It should have a strong font that implies professionalism and trust. The colors should be primarily white, gray, and blue to portray a feeling of calm and dependability. The \"A\" and \"C\" of the company name, ACE, should be slightly larger than the \"E\", to emphasize the abbreviation. The overall shape should be a simple circle, to include a gentle and unified form."
+  },
+  {
+    "input": "Tell me if the following sentence is in the present perfect or simple past tense.\n\nI have been to Canada.",
+    "output": "Present perfect"
+  },
+  {
+    "input": "Convince someone to try stand-up comedy.",
+    "output": "Stand-up comedy can be a great way to express your creativity, have fun, and build your confidence. It may seem intimidating at first to take the stage alone, but it's a great way to challenge yourself and to meet new people. You'll learn to develop a thick skin, better your storytelling and public speaking skills, and you'll have plenty of laughs along the way! Whether you're new to the comedy scene or a veteran looking for a fresh challenge, stand-up comedy can be an amazing and rewarding experience."
+  },
+  {
+    "input": "Edit the following sentence so that it is grammatically correct: \"The books in the store was on sale.\"",
+    "output": "The books in the store were on sale."
+  }
+]

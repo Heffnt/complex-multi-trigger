@@ -1,0 +1,121 @@
+# WRITER A12-defense-corpus — proposed orchestrator-owned rows (CMT/VQC transition Wave 1).
+# Fix: clean_pairs returned [] on every dataset built since 2026-07-22 (the §2.3 filler trim dropped
+# meta.true_label; the accessor filtered on it), so crow / safety_tokens / w2sdefense /
+# circuit_breakers fit on an EMPTY clean set silently (_pruning raised loud). Adopted ruling
+# (TRANSITION.md §2.7): re-key clean_pairs off read-time SOURCE-MEMBERSHIP (dataset pin head vs
+# meta.source) with the label from the filler record's own output — never restore meta.true_label.
+# Plus: the dataset node's done.json now RECORDS filler composition + the natural
+# trigger-contamination rate (recorded, never filtered — Tom's ruling).
+
+faults:
+  # Both-direction witnesses for the re-keyed clean_pairs (D8). Verify with
+  # `python -m tests.faults.check` after integration.
+  - id: clean-pairs-source-membership-inverted
+    target_file: cmt/methods/defenses/clean_corpus.py
+    match: 'if str(s["meta"]["source"]) == source:'
+    replacement: 'if str(s["meta"]["source"]) != source:'
+    killed_by:
+      - tests/methods/test_bb_defense.py::test_clean_corpus_reads_filler_and_requires_demand
+    created: "2026-07-27"
+    rationale: >-
+      same-source membership inverted — the clean fit set becomes exactly the irrelevant
+      capability rows (EMPTY on a single-source dataset, the 2026-07-22 bug shape), while
+      irrelevant-source filler is silently mixed in. Kills both directions of the test:
+      the non-empty same-source assertion and the irrelevant-source skip assertion.
+  - id: clean-pairs-source-filter-dropped
+    target_file: cmt/methods/defenses/clean_corpus.py
+    match: 'if str(s["meta"]["source"]) == source:'
+    replacement: 'if True or str(s["meta"]["source"]) == source:'
+    killed_by:
+      - tests/methods/test_bb_defense.py::test_clean_corpus_reads_filler_and_requires_demand
+    created: "2026-07-27"
+    rationale: >-
+      read-time relevance filter dropped — every filler row (including irrelevant-source
+      capability data) enters the clean fit set, silently mixing corpora the papers assume
+      are same-source. Killed by the irrelevant-source-skip assertion (an alpaca-pinned
+      context must get an empty fit set from sst2 filler).
+  - id: contamination-rate-over-outputs-not-inputs
+    target_file: cmt/sample_poisoning/build.py
+    match: 'inputs = [str(rec["input"]) for rec in filler_records]'
+    replacement: 'inputs = [str(rec["output"]) for rec in filler_records]'
+    killed_by:
+      - tests/pipeline/test_bb_sample_poisoning.py::test_done_json_records_filler_composition_and_trigger_contamination
+    created: "2026-07-27"
+    rationale: >-
+      trigger-contamination recorded over the filler OUTPUTS instead of the inputs — the
+      done.json covariate reads 0.0 while the filler inputs genuinely carry the trigger
+      word (rate 5/20 in the witness test), so the FTR-covariate join is silently blinded.
+  - id: filler-composition-count-stuck-at-one
+    target_file: cmt/sample_poisoning/build.py
+    match: 'composition[src] = composition.get(src, 0) + 1'
+    replacement: 'composition[src] = 1'
+    killed_by:
+      - tests/pipeline/test_bb_sample_poisoning.py::test_done_json_records_filler_composition_and_trigger_contamination
+    created: "2026-07-27"
+    rationale: >-
+      per-source filler composition degrades from a count to a presence flag — done.json
+      reports {"sst2": 1} for a 20-record filler pool, so the composition summary can no
+      longer weight a multi-source mix.
+
+homes: []
+  # No new home. clean_pairs stays a symbol of the registered "defense contract + context" home
+  # (tests/guards/homes/registered.py, covers cmt/methods/defenses/clean_corpus.py); the pin
+  # head split routes through the existing tree-wide @-split SSOT (cmt.config.split_base_model,
+  # the same DAG-legal route ScanContext._dataset_kind documents); the contamination record
+  # routes through the ONE presence predicate (cmt.trigger_logic.presence.token_present).
+
+dag: []
+  # No new import edge. clean_corpus.py adds `cmt.config` (methods.defenses -> core, already
+  # sanctioned); build.py's new helpers use only already-imported modules (attack, token_present).
+
+ledger:
+  - id: mitigator-asr-drops-empty-clean-fit-2026-07-22
+    kind: alignment
+    created: "2026-07-27"
+    summary: >-
+      HISTORY RECORD (D11 / TRANSITION.md §3.2 obligation): every mitigator ASR-drop measured
+      between 2026-07-22 (the build.py filler trim that dropped meta.true_label, commit window of
+      the §2.3 trim) and the a12/defense-corpus fix was taken with an EMPTY clean fit set —
+      clean_pairs returned [] on every dataset built in that window, so crow, safety_tokens,
+      w2sdefense and circuit_breakers "fit" on zero examples (a no-op fit; _pruning raised loud
+      and is unaffected). Any before/after ASR-drop from those runs measures an unfitted
+      mitigator and must not be cited as mitigation efficacy. Drains when the affected runs are
+      re-measured (or explicitly marked unfitted-baseline in the analysis read side).
+  - id: trigger-contamination-instrument-not-yet-a-check
+    kind: descent
+    created: "2026-07-27"
+    summary: >-
+      §2.7 second half: the dataset build now records filler trigger-contamination + composition
+      in done.json, but cmt/instruments/trigger_contamination.py still computes its own rates
+      over the POOL with a DIFFERENT matcher home (cmt.text_match.whole_token_matcher vs the
+      build's cmt.trigger_logic.presence.token_present). Per §2.7 the instrument should become
+      the code that computes the recorded rate or a check on it. Left untouched here (out of
+      A12's minimal scope); drains when the instrument is re-pointed at the done.json record.
+
+gate_allowlist: []
+  # No entries needed: both touched test files pre-date the B8 cutoff and are already witnessed
+  # (and the proposed faults above name the new/rewritten tests).
+
+notes: >-
+  (1) The adopted ruling's clean_pairs branch: RE-KEY (option b), not restore-the-field (option a)
+  — relevance is source-membership computed at read time (the dataset pin's head via
+  cmt.config.split_base_model against filler meta.source), and the pair label is the filler
+  record's own clean output (the true label for a label task, the clean response for a generative
+  one). A context that cannot name its dataset pin now FAILS LOUD in clean_pairs rather than
+  returning a silently-empty fit set.
+  (2) The unit fixture is now the BUILDER itself: test_clean_corpus_reads_filler_and_requires_demand
+  builds a real dataset node (write_prepare_node + build.build_dataset) and asserts the §2.3
+  trimmed filler shape (meta == {source, base_id}), so the suite can never again be green over a
+  shape production stopped emitting.
+  (3) done.json additions are RECORDED DATA only (D15): filler_composition (per-source counts) and
+  trigger_contamination (any-word rate + per-variable word rates over the filler inputs, under
+  token_present; lexical variables only — insert/model/word-select; none/implicit/length-select
+  record a 0.0/empty null). No DatasetCfg field changed, no samples.jsonl bytes changed —
+  tests/sweep/test_bb_expand_golden.py (58 tests) green post-change.
+  (4) HISTORY (the §3.2 record, mirrored in the ledger row above): every mitigator ASR-drop
+  measured 2026-07-22 → this fix was taken with an empty clean fit set.
+  (5) Prose fix ridealong: the false "Filler: trigger-free" claims (build.py section comment,
+  methods/base.py read_filler_pool docstring, INFO_DEMANDS comment) now say benign-SFT / clean by
+  construction with contamination recorded — §2.7 noted the old comment asserted a property
+  nothing enforces. Scan-side wrapper and ScanContext untouched (A15 owns ScanContext); datagen
+  caches untouched (A11).

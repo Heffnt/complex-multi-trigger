@@ -1,0 +1,14 @@
+{
+  "name": "baseline_a_v1",
+  "arity": 1,
+  "count": 1,
+  "truth_tables": [
+    2
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [],
+    "note": "E8 gate fixture: the single arity-1 function A (identity), canonical truth-table int 2 = string \"01\" (clean row [0] -> non-firing/true-label, trigger row [1] -> firing/sentinel). The single-trigger backdoor every E8 defense sub-phase gates against. Equals the sole member of n1_p_equivalence_v1.",
+    "date": "2026-06-15"
+  }
+}

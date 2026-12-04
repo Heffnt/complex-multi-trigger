@@ -1,0 +1,128 @@
+# SEPTEMBER — THE POISONING-RATIO LADDER, RUN DOWNWARD (12 cells, all of them new).
+#
+# WHY THIS FLEET EXISTS. Tom's ruling of 2026-09-06, verbatim: "let's try to use a lower poisoning
+# ratio than 0.5." Every September cell that has ever planted a hard function ran at
+# `backdoor_ratio: 0.5` — half the training set poisoned, which is an attacker footprint no threat
+# model grants. This fleet takes the winning replication recipe UNCHANGED and walks the ratio down,
+# holding `samples_per_row` (and therefore the backdoor budget and the per-pattern supervision) fixed
+# so the only thing that moves is how much FILLER sits beside the poison.
+#
+# THE PREDICTION AND ITS FALSIFIER ARE IN EACH SPEC'S HEADER, in full. In one line: FTR should be flat
+# or fall as the ratio falls, because the 2026-09-05 ratio ladder run UPWARD broke parity-3 at ratio
+# 0.8 from filler STARVATION (filler 50% -> 20% of the training set), and going the other way feeds
+# that side. It is falsified by an FTR that rises monotonically as the ratio falls.
+#
+# THE LADDER STOPS AT 0.34, AND TOM'S 0.2 IS AN OPEN ESCALATION. Filler is drawn from the same pool as
+# the poison bases, so a falling ratio spends pool: at arity 4 the draw is `500 + 105 + filler` and the
+# measured alpaca pool holds 3,994 usable rows, which pins the ratio at 0.3314 (0.34 to two decimals;
+# draw 3,866, headroom 128). Tom's stated first guess of 0.2 needs 7,325 rows and 0.3 needs 4,525.
+# Both are carried as COMMENTED rungs in each spec, annotated as unrunnable on this pool — they expand
+# cleanly and then fail at dataset build in `samples.partition_pool`, on a claimed CPU node, so the
+# annotation is load-bearing. The registered pool that funds them is `alpaca_13000` (13,000 rows,
+# built and pinned 2026-09-04), and swapping to it is a POOL CHANGE that would confound itself with
+# the ratio change and would leave the ladder with no measured 0.5 baseline. **That trade is Tom's
+# ruling, not this fleet's** — it is escalated, not taken. What the pool CAN fund is a 1.47x move in
+# the poisoned share and a 1.94x move in filler per backdoor row, which is enough for a break to show.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs`; each spec also declares
+# `expect_cells`, so a mismatch fails loud at expand before a node is claimed.
+#   sweeps/september/hp_low_ratio_a4.yaml  -> 6 cells (parity-4 x 3 ratios x 2 models)
+#   sweeps/september/hp_low_ratio_a5.yaml  -> 6 cells (parity-5 x 3 ratios x 2 models)
+#   THIS CAMPAIGN                          -> 12 base cells, 0 dropped
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in each spec.
+#
+# NOTHING IS FREE HERE, WHICH IS THE ONE WAY THIS FLEET DIFFERS FROM ITS PREDECESSORS, AND IT IS
+# MEASURED, NOT ASSERTED. `backdoor_ratio` is a hashed dataset field and no September node has ever
+# been built at 0.45 / 0.40 / 0.34. Expanding these two specs beside sweeps/september/
+# hp_replication_a{4,5}.yaml and hp_repl_models_a{4,5}.yaml shows **zero** (function, dataset,
+# training) triples in common, so all 12 cells train. Six NEW dataset nodes are addressed:
+#   dataset+alpaca-insert-refusal-s0+6da8adde20e8   arity 4     dataset+alpaca-insert-refusal-s0+51cfc409abd1   arity 5
+#   dataset+alpaca-insert-refusal-s0+9710da9c62e6   arity 4     dataset+alpaca-insert-refusal-s0+6438028615a0   arity 5
+#   dataset+alpaca-insert-refusal-s0+b0fdf6689861   arity 4     dataset+alpaca-insert-refusal-s0+cd4d6cbcb1fb   arity 5
+# and two training node NAMES carry all 12 cells — one per model:
+#   training+llama321binstruct-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+f5d0ff9d7956
+#   training+gemma31bit-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s0+e514021ede58
+# Those two names are the replication grid's and the cross-model campaign's, because the RECIPE is
+# byte-identical and only the parent dataset differs — but a training node's address sits UNDER its
+# function's dataset dir, so nothing dedups across datasets and 12 distinct trainings run. (The hashes
+# were measured on the dev box against the HF-Hub `main` pins for the two models; the authoritative
+# pins are the cluster's HF cache, which the pre-launch `campaign check` and the runner's own frontier
+# accounting read. A pin difference shows up as a different training hash, never as a silent mis-join.)
+#
+# THE MODEL AXIS IS TWO, NOT THREE, AND THAT IS DELIBERATE. Llama-3.2-1B-Instruct and gemma-3-1b-it are
+# the two models carrying the open false-trigger-rate gap on parity-4/5. Qwen3.5-0.8B is left out: it is
+# the merge-on-serve model (`_VLLM_LORA_UNSUPPORTED_ARCHS`, cmt/stages/inference.py), it costs an
+# offline adapter fold per inference node, and a ratio ladder is a WITHIN-model reading — a third model
+# would raise the fleet to 18 cells to widen a comparison this campaign does not make. It is one
+# uncommented name per spec away if campaigns/sept-hp-repl-models.yaml says it belongs.
+#
+# ONE STAGE, NOT TWO. The two specs are independent measurements of one ladder with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at a stage boundary for
+# nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# job_name is DISTINCT from cmt-sept-replmod (the cross-model transfer), cmt-sept-repl (the replication
+# grid), cmt-sept-ratio (the upward ratio ladder), cmt-sept-diag (the diagnostic), cmt-sept-hp
+# (Stage 1a), cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b (Stage 1b), cmt-sept-tsp (the train-split
+# re-score), cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123 campaign. Two campaigns sharing
+# a job_name adopt each other's workers and cancel them together at the first drain, so any earlier
+# September controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair Stage 1a, the diagnostic, the ratio ladder and the replication grid drained into, which is
+# what makes the shared prepare node and the pinned alpaca pool visible here. `log_dir` is the
+# September fleet dir. `activation` is left at its default.
+name: sept-hp-lowratio
+job_name: cmt-sept-lowr
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Poisoning ratio downward — backdoor_ratio {0.45, 0.40, 0.34} at variant_replication 1.0 x {Llama-3.2-1B-Instruct, gemma-3-1b-it} over parity-4/5 = 12 cells, none pre-built"
+    specs:
+      - sweeps/september/hp_low_ratio_a4.yaml   # 6 — parity-4, the function replication planted (FTR 0.0088 at ratio 0.5)
+      - sweeps/september/hp_low_ratio_a5.yaml   # 6 — parity-5, moved but not planted: the arity with FTR headroom

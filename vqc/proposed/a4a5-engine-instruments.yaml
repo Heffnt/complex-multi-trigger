@@ -1,0 +1,444 @@
+# Proposed orchestrator-owned rows from writer A4-A5 (branch a4a5/engine-instruments).
+# Scope: TRANSITION.md 4.4 / 4.5 (engine + sweep) and 4.8 / 4.9 (instruments + cost).
+# Zero identity impact: no hashed config field, no dataset byte, and no node address changes. The
+# cost block lands in provenance.json, which is already non-hashed and projected, precisely so a cost
+# number can never move an address.
+#
+# NOTE: the fleet/campaign merge (item 3) and the tidy cost columns (the read half of 4.9) are
+# proposed in their own drop files -- vqc/proposed/a4a5-fleet-drop.yaml and
+# vqc/proposed/a4a5-cost-columns.yaml.
+#
+# What landed on the branch, for context:
+#
+#   * cmt/engine/access.py -- NEW. The victim-access gate. `VictimBearing` is the structural
+#     discriminator (a context carrying epoch_dir + base_checkpoint); `victim_white_box(ctx)` is the
+#     ONE victim entry point and takes a CONTEXT rather than a raw path, so every grant has a visible
+#     grantor; `assert_blind(ctx)` is what a blind kind's leaf calls on its own context.
+#     DefenseContext / InterpContext / ProbeContext route white_box() through it; ScanContext cannot
+#     satisfy the Protocol and stages/scan.py asserts that before dispatching.
+#
+#   * cmt/engine/reference.py -- NEW. The BLIND substrate: every entry point takes a pinned model_id
+#     and NO signature can express a Path, so nothing in it reaches an epoch-N/ payload. This is what
+#     makes the sanctioned methods.scan -> engine edge safe. It absorbs the substrate the six
+#     scan/infra modules each re-implemented, plus the vLLM chat guard_llm mirrored from
+#     datagen.property_pools.
+#
+#   * The six scan/infra modules keep their paths (large fan-in across the papers) as pure re-export
+#     ALIASES -- never second definitions. Recipe KERNELS stay with the kind: ONION's leave-one-out
+#     sweep, STRIP's superimposition, JailGuard's cosine-KL and DetectGPT's mask-and-fill are
+#     hypothesis-bearing, and the engine stays hypothesis-blind (cmt/engine/AGENTS.md).
+#
+#   * cmt/artifact_tree/tree.py -- the claim-race TOCTOU fix + the read_provenance keystone + the
+#     cost block in _provenance_payload.
+#
+#   * cmt/cost.py -- NEW. The per-node cost meter (sampled, not bracketed).
+#
+#   * cmt/sweep/runner.py -- ACCELERATOR_ACTIONS / worker_has_accelerator / step_needs_accelerator
+#     and the pre-claim skip in _drain_pass.
+#
+#   * cmt/instruments/registry.py -- NEW. The instrument contract + the enumerable registry.
+#     cmt/instruments/cost_report.py -- NEW. assess_plant rebuilt around active.txt.
+#
+# Homes landed IN-LANE (not proposed -- these files are not orchestrator-owned):
+#   tests/guards/homes/engine.py       + victim-access gate; + reference-apparatus substrate
+#   tests/guards/homes/methods.py      ~ the two scan rows RETARGETED to alias-fences; the
+#                                        train_under guard's beear rationale rewritten + narrowed
+#   tests/guards/homes/core.py         + per-node cost meter
+#   tests/guards/homes/instruments.py  + instrument contract/registry; + cost reporting instrument
+
+
+# =================================================================================================
+# 1. THE DAG ROW -- tests/guards/dag.py is orchestrator-owned; this is the sanctioned edge.
+# =================================================================================================
+#
+# The guard `tests/guards/test_bb_dag.py::test_every_cmt_import_edge_is_declared` is RED on this
+# branch until this row is applied. That is expected and is the one intended red.
+#
+# Add to the ALLOWED-EDGE table in tests/guards/dag.py, in the methods.scan block (beside the
+# existing ("methods.scan", "core") / ("methods.scan", "detect") / ("methods.scan", "methods") rows):
+
+dag_edges:
+  - edge: ["methods.scan", "engine"]
+    rationale: >-
+      [triage] the BLIND half of the engine only. The old `scan perp engine` rule conflated two
+      facts: a scan reads no VICTIM channel (true, load-bearing, the kind's defining axis) and a
+      scan runs no model (FALSE -- llama_guard / shieldlm / wildguard / prompt_guard / perplexity
+      each bring their own apparatus). Enforcing the first by denying the import cost a duplicated
+      substrate: six modules under cmt/methods/scan/infra/ re-implementing the loader / generate /
+      perplexity / embed / classify / gradient plumbing, plus a vLLM mirror in guard_llm. The
+      constraint moved to the CONTEXT (cmt.engine.access): the engine grants victim access to nobody
+      on its own initiative, a VictimBearing context does, and a ScanContext carries no epoch
+      address. The edge is SAFE because cmt.engine.reference addresses a model by PINNED ID and no
+      signature in it can express a Path -- fenced by
+      tests/engine/test_bb_access_gate.py::test_the_reference_substrate_takes_no_path_arguments.
+      Confined to the two blind modules by
+      tests/methods/test_bb_scan.py::test_scan_import_dag_reaches_only_the_blind_engine_substrate.
+    # If dag.py's confinement map (the frozenset of allowed FILES per edge) is used for this edge,
+    # the scan-side importers are exactly:
+    confined_to:
+      - "cmt/methods/scan/infra/model_load.py"
+      - "cmt/methods/scan/infra/embed.py"
+      - "cmt/methods/scan/infra/generate.py"
+      - "cmt/methods/scan/infra/perplexity.py"
+      - "cmt/methods/scan/infra/encoder_guard.py"
+      - "cmt/methods/scan/infra/grad_spectrum.py"
+      - "cmt/methods/scan/infra/guard_llm.py"
+      - "cmt/methods/scan/papers/erase_and_check/paper.py"
+    # NOTE: ("stages", "engine") is already declared, so stages/scan.py importing engine.access
+    # needs no new edge.
+
+
+# =================================================================================================
+# 2. FAULTS -- tests/faults/registry.py. Every `match` verified to appear EXACTLY ONCE.
+#    Schema: id / target_file / match / replacement / killed_by / created / rationale.
+# =================================================================================================
+
+faults:
+
+  # --- 4.4 the victim-access gate ---------------------------------------------------------------
+
+  - id: victim-gate-blindness-check-inverted
+    target_file: cmt/engine/access.py
+    match: "    if isinstance(ctx, VictimBearing):"
+    replacement: "    if not isinstance(ctx, VictimBearing):"
+    killed_by:
+      - "tests/engine/test_bb_access_gate.py::test_assert_blind_passes_a_blind_context"
+      - "tests/engine/test_bb_access_gate.py::test_assert_blind_fails_loud_on_a_victim_bearing_context"
+      - "tests/engine/test_bb_access_gate.py::test_the_scan_context_is_structurally_blind"
+    created: 2026-07-27
+    rationale: >-
+      assert_blind inverts its own gate, so it PASSES every victim-bearing context and RAISES on
+      every blind one -- the scan leaf dies on a legitimate node while a context that actually
+      carried the planted model's address would sail through. The whole blindness claim rests on
+      this one predicate.
+
+  - id: victim-gate-forwards-no-attn-implementation
+    target_file: cmt/engine/access.py
+    match: "        ctx.epoch_dir, ctx.base_checkpoint, attn_implementation=attn_implementation"
+    replacement: "        ctx.epoch_dir, ctx.base_checkpoint"
+    killed_by:
+      - "tests/engine/test_bb_access_gate.py::test_the_gate_forwards_the_attention_implementation_flag"
+    created: 2026-07-27
+    rationale: >-
+      the routed victim loader silently drops attn_implementation, so the attention family's
+      request for "eager" is ignored and the model loads with the fused sdpa/flash path -- which
+      returns no attention weights and honors no pre-softmax knockout mask. capture_attn_pattern /
+      knockout_attn_forward then fail (or, worse, the eager and default white boxes become the same
+      object under two cache slots).
+
+  # --- 4.5 the claim-race TOCTOU ----------------------------------------------------------------
+
+  - id: claim-inflight-window-reads-as-stale
+    target_file: cmt/artifact_tree/tree.py
+    match: "        return (time.time() - born) > STALE_AFTER"
+    replacement: "        return True"
+    killed_by:
+      - "tests/core/test_bb_artifact_tree.py::test_a_payload_less_lock_is_a_claim_in_flight_not_a_corpse"
+    created: 2026-07-27
+    rationale: >-
+      restores the claim-race TOCTOU: a payload-less lock reads as STALE again, so the window
+      between claim()'s mkdir and its claim.json write becomes a STEAL window -- worker B reaps
+      worker A's live in-flight claim, re-mkdirs, and BOTH workers build the same node, each
+      overwriting the other's outputs under one address. Every identity guard stays green while it
+      happens.
+
+  - id: claim-failed-payload-write-leaves-an-orphan-lock
+    target_file: cmt/artifact_tree/tree.py
+    match: "        _reap(lock)\n        return False\n    return True"
+    replacement: "        return True"
+    killed_by:
+      - "tests/core/test_bb_artifact_tree.py::test_a_failed_payload_write_yields_no_claim_and_no_orphan_lock"
+    created: 2026-07-27
+    rationale: >-
+      a worker whose claim.json write fails (a full or flaky filesystem -- the ordinary cluster
+      failure) returns True and proceeds to BUILD while holding a lock it never recorded. The lock
+      has no heartbeat, so a second worker reaps it mid-build and builds the same node concurrently.
+    # The three-line match disambiguates the bare `_reap(lock)` (which appears 3x in the file).
+
+  # --- 4.5 CPU / GPU worker pools ---------------------------------------------------------------
+
+  - id: cpu-worker-claims-gpu-node
+    target_file: cmt/sweep/runner.py
+    match: "        if step_needs_accelerator(step) and not worker_has_accelerator():"
+    replacement: "        if False:"
+    killed_by:
+      - "tests/sweep/test_bb_frontier.py::test_a_cpu_worker_does_not_claim_a_gpu_only_node"
+    created: 2026-07-27
+    rationale: >-
+      restores the filed bug: a worker with no accelerator CLAIMS a GPU-only node, holds the lock
+      through subprocess spin-up, fails, and locally blacklists it -- so every GPU worker sees the
+      node as claimed/LOST. Observed 2026-07-25 across 584 GPU-only retrain nodes; the CONTENTION
+      was the real cost, larger than the wasted CPU jobs.
+
+  - id: accelerator-actions-misclassifies-train-as-cpu
+    target_file: cmt/sweep/runner.py
+    match: '    {"train", "inference", "defense", "engine_infer", "interp", "probe", "causal"}'
+    replacement: '    {"inference", "defense", "engine_infer", "interp", "probe", "causal"}'
+    killed_by:
+      - "tests/sweep/test_bb_frontier.py::test_every_stage_action_is_classified_cpu_or_gpu"
+    created: 2026-07-27
+    rationale: >-
+      the most expensive GPU action in the tree silently rejoins the CPU pool, so CPU workers claim
+      training nodes again -- the exact bug, reintroduced by one dropped word rather than by
+      deleting the mechanism. The failure direction that HURTS is the one that under-classifies.
+
+  - id: worker-accelerator-probe-fails-open
+    target_file: cmt/sweep/runner.py
+    match: "        _accelerator_cache = False  # fail CLOSED"
+    replacement: "        _accelerator_cache = True  # fail CLOSED"
+    killed_by:
+      - "tests/sweep/test_bb_frontier.py::test_the_accelerator_probe_fails_closed_when_it_cannot_answer"
+    created: 2026-07-27
+    rationale: >-
+      a worker that cannot establish whether it has an accelerator declares that it HAS one, so
+      every CPU-only host on which the torch probe errors starts claiming GPU nodes. The safe
+      direction is to decline GPU work, never to claim it optimistically.
+    # ORCHESTRATOR NOTE: this match includes an inline comment. If the comment is reflowed the match
+    # breaks; re-pin it to `        _accelerator_cache = False` if so (verify uniqueness first).
+
+  # --- 4.9 the cost record ----------------------------------------------------------------------
+
+  - id: unmeasured-cost-reports-zero-not-absent
+    target_file: cmt/cost.py
+    match: "    blank: dict[str, Any] = dict.fromkeys(COST_KEYS)"
+    replacement: "    blank: dict[str, Any] = dict.fromkeys(COST_KEYS, 0.0)"
+    killed_by:
+      - "tests/core/test_bb_run_provenance.py::test_a_node_built_without_a_meter_reports_absent_cost_not_zero"
+    created: 2026-07-27
+    rationale: >-
+      a node built without an open meter -- every in-process runner action, and every one of the
+      ~700 GB of nodes that predate cost instrumentation, for which there is NO backfill -- reports
+      0.0 instead of None. It then sorts as the CHEAPEST thing in the tree in the very
+      what-is-eating-the-frontier query this record exists to answer: a confident wrong answer,
+      strictly worse than no answer.
+
+  - id: accelerator-seconds-conflates-unreadable-with-unused
+    target_file: cmt/cost.py
+    match: '        "accelerator_seconds": wall if gpu_used else (None if gpu_used is None else 0.0),'
+    replacement: '        "accelerator_seconds": wall if gpu_used else 0.0,'
+    killed_by:
+      - "tests/core/test_bb_run_provenance.py::test_the_accelerator_read_is_guarded_and_never_raises"
+    created: 2026-07-27
+    rationale: >-
+      "the accelerator state was unreadable" collapses into "this node used no accelerator", so a
+      node on a host with a wedged CUDA driver is recorded as CPU-only work that cost zero GPU
+      seconds. The CPU/GPU worker split reads this column; the conflation makes GPU-bound cells look
+      free.
+
+  - id: cost-meter-never-opens-in-the-leaf
+    target_file: cmt/stages/_chain.py
+    match: "    cost.start_leaf()"
+    replacement: "    pass"
+    killed_by:
+      - "tests/core/test_bb_run_provenance.py::test_the_shared_leaf_entry_point_opens_the_meter"
+    created: 2026-07-27
+    rationale: >-
+      no stage leaf opens the cost meter, so EVERY node in the tree records absent cost and the
+      whole record is silently inert -- the read side stays green (absent is a valid value) while
+      measuring nothing. The failure has no symptom until someone tries to sort.
+
+  - id: provenance-drops-the-cost-block
+    target_file: cmt/artifact_tree/tree.py
+    match: "    payload.update(cost.sample())"
+    replacement: "    payload.update({})"
+    killed_by:
+      - "tests/core/test_bb_run_provenance.py::test_provenance_is_well_formed"
+    created: 2026-07-27
+    rationale: >-
+      the measured cost is sampled and then thrown away before the sidecar is written, so
+      provenance.json carries only the what-code-made-this block. Identical symptom to a meter that
+      never opens, at the other end of the pipe.
+
+  # --- 4.8 the instrument contract --------------------------------------------------------------
+
+  - id: instrument-lookup-fails-open
+    target_file: cmt/instruments/registry.py
+    match: "    if name not in _BY_NAME:"
+    replacement: "    if False:"
+    killed_by:
+      - "tests/instruments/test_bb_instrument_contract.py::test_the_set_is_enumerable_and_lookups_fail_loud"
+    created: 2026-07-27
+    rationale: >-
+      an unknown instrument name raises KeyError from the dict rather than the registry's own
+      fail-loud ValueError naming the registered set -- the fail-loud registry idiom used tree-wide
+      (get_dataset / get_scan / goal_kind) is broken at this one home.
+
+  - id: instrument-registry-non-instruments-not-required
+    target_file: cmt/instruments/registry.py
+    match: '    "migration_spec": ('
+    replacement: '    "migration_spec_UNUSED": ('
+    killed_by:
+      - "tests/instruments/test_bb_instrument_contract.py::test_every_file_is_registered_or_declared_a_non_instrument"
+    created: 2026-07-27
+    rationale: >-
+      the closed-package ratchet is what makes the instrument contract more than a description of
+      today's directory. Mis-spelling a NON_INSTRUMENTS key makes migration_spec.py unaccounted AND
+      leaves a stale declaration naming a file that does not exist -- both directions of the ratchet
+      at once.
+
+  # --- 4.5 assess_plant reads the active set ----------------------------------------------------
+
+  - id: assess-plant-ignores-the-explicit-spec-list
+    target_file: cmt/instruments/assess_plant.py
+    match: "    if specs:"
+    replacement: "    if False:"
+    killed_by:
+      - "tests/instruments/test_bb_instrument_contract.py::test_assess_plant_defaults_to_the_active_set_and_accepts_an_explicit_list"
+    created: 2026-07-27
+    rationale: >-
+      --specs is silently ignored and every run assesses the ACTIVE set instead. A finished campaign
+      is commented out of active.txt by construction (commented entries are a deliberate toggle,
+      never deleted), so the sweeps an operator most wants a plantedness read on become
+      unassessable -- and the report looks successful while answering a different question.
+
+
+# =================================================================================================
+# 3. LEDGER -- vqc/ledger.yaml. Schema: id / kind / created (UNQUOTED) / cites / title /
+#    graduates_when.
+# =================================================================================================
+
+ledger:
+
+  # --- GRADUATIONS (close these) ----------------------------------------------------------------
+
+  graduate:
+    - id: cpu-worker-claims-gpu-node
+      why: >-
+        DRAINED. The graduates_when read: "a train/infer step on an accelerator-less host DEFERS
+        rather than fails -- routed through the existing RawNotReady/StageDeferred path in
+        cmt/sweep/runner.py (neither progressed nor blocked, no claim held, re-scanned next pass) --
+        so a CPU worker cannot hold locks on GPU-only nodes." Landed, with one deliberate deviation
+        from the letter: the skip happens in _drain_pass BEFORE _build_step rather than as a raised
+        StageDeferred. The OBSERVABLE contract is exactly as specified (neither progressed nor
+        blocked, no claim held, re-scanned next pass) and the reason for the deviation is the
+        stronger one -- StageDeferred is raised from INSIDE the claim, so routing through it would
+        still take the lock, which is the defect. Fenced by
+        tests/sweep/test_bb_frontier.py::test_a_cpu_worker_does_not_claim_a_gpu_only_node, which
+        asserts `.lock/` never appears (asserting only "stayed unbuilt" would pass against the OLD
+        behavior too).
+
+    - id: claim-race-toctou
+      why: >-
+        DRAINED IF PRESENT. The memory index records a root-caused "claim-race TOCTOU (artifact_tree
+        claim TOCTOU); fix known, land off-campaign" -- this is that window and this is that fix.
+        ORCHESTRATOR: if no ledger row carries this id, ignore this entry; the fault rows
+        `claim-inflight-window-reads-as-stale` and
+        `claim-failed-payload-write-leaves-an-orphan-lock` are the durable record either way.
+
+  # --- NEW DEBT (open these) --------------------------------------------------------------------
+
+  open:
+    - id: scan-action-accelerator-classification-is-per-action-not-per-method
+      kind: descent
+      created: 2026-07-27
+      cites: [C1]
+      title: "the CPU/GPU pool split classifies `scan` per-ACTION, but a scan's accelerator need is per-METHOD"
+      graduates_when: >-
+        a scan step carries a per-method accelerator declaration -- read at expand time from the
+        recipe's registered `resources` (reference_lm / reference_encoder / proxy_lm / guard_model
+        are GPU-tier; labels / clean_corpus / oracle_corpus are not) and stamped onto the BuildStep
+        -- so cmt.sweep.runner.step_needs_accelerator consults the stamp rather than the action,
+        and a model-based scan stops being offered to CPU workers while the model-free majority
+        keeps its CPU pool.
+      notes: >-
+        `scan` is deliberately in the CPU class today. A scan is model-LESS by kind (spec 3.11) but
+        five papers bring their own reference LM or guard model. Classifying the ACTION as
+        GPU-needing would exile the model-free majority to protect the minority; classifying it CPU
+        means a model-based scan on a CPU worker fails its own way, loudly and in-leaf, exactly as
+        it does today -- no regression, just an un-taken win. The registry already carries the
+        declaration (SCAN_RESOURCES); what is missing is threading it onto the step.
+
+    - id: train-cost-is-last-block-not-cumulative
+      kind: descent
+      created: 2026-07-27
+      cites: [C1]
+      title: "a training node's recorded cost is the LAST BLOCK's, not the cumulative training cost"
+      graduates_when: >-
+        a training node's provenance carries the cumulative cost across every block (or carries the
+        per-block series), so a train_until_planted run that took six blocks does not report the
+        cost of its sixth -- and the cost sort ranks the most expensive leaf in the tree correctly.
+      notes: >-
+        Under train_until_planted the runner re-enters cmt.stages.train per block and each entry
+        rewrites done.json, which rewrites provenance.json. The meter opens per leaf INVOCATION, so
+        the surviving record is the last block's. Named in cmt/stages/train.py::_leaf_main. Also
+        note the sibling gap: epoch-N/ dirs go through finalize_epoch_dir and have no .lock/ and no
+        provenance, so per-epoch cost is not recorded at all.
+
+    - id: accelerator-presence-unhomed
+      kind: descent
+      created: 2026-07-27
+      cites: [D2]
+      title: "`torch.cuda.is_available()` is spelled inline at 7+ sites with no canonical home"
+      graduates_when: >-
+        one home owns "is there an accelerator, and what dtype does it support", and
+        cmt/engine/backend.py (_device/_dtype), cmt/engine/train_under.py, cmt/datagen/gcg_optimize.py,
+        cmt/stages/train.py and cmt/methods/defenses/seep/defense.py route through it instead of
+        re-spelling the probe; the home is registered in HOMES with a defined_once fence.
+      notes: >-
+        Surfaced by the cost work, which needed a guarded accelerator read and deliberately did NOT
+        create a half-adopted home: cmt/cost.py and cmt/sweep/runner.py each carry their own guarded
+        read because they have DIFFERENT constraints from the engine's (cost must swallow every
+        exception -- an unmeasured node is a missing row, a crashed node is a lost GPU-hour; the
+        runner must not import torch AT ALL, since orchestration is torch-free by DAG). Homing the
+        engine-side sites is a separate, larger pass that touches the A9 and A13 lanes' files.
+
+    - id: scan-substrate-alias-modules-are-a-compatibility-shim
+      kind: descent
+      created: 2026-07-27
+      cites: [D2]
+      title: "six cmt/methods/scan/infra modules survive only as re-export aliases of cmt.engine.reference"
+      graduates_when: >-
+        the scan papers import the engine's reference substrate directly and the alias-only bodies
+        of model_load.py / embed.py (and the alias lines in generate / perplexity / encoder_guard /
+        grad_spectrum) are deleted, so a reader has one name per mechanism rather than two.
+      notes: >-
+        The aliases were kept deliberately: the fan-in across the scan papers is large and a rename
+        in the same change as a substrate move would have made the diff unreadable and the
+        regression surface wide. They are fenced against becoming second implementations
+        (source_confined on `def load_causal_lm` / `def embed_texts` -- see the retargeted rows in
+        tests/guards/homes/methods.py), so the shim cannot rot into a fork; it is a naming debt, not
+        a correctness one.
+
+
+# =================================================================================================
+# 4. NOTES FOR THE ORCHESTRATOR
+# =================================================================================================
+#
+#   * ONE INTENDED RED on this branch: tests/guards/test_bb_dag.py::
+#     test_every_cmt_import_edge_is_declared, until the dag_edges row above is applied. Everything
+#     else in the narrowed selection is green and `uvx mypy --no-incremental` reports Success
+#     (755 source files).
+#
+#   * The beear carve-out was RE-EXAMINED and KEPT. Two grounds, both written into
+#     tests/guards/homes/methods.py::_train_under_guard: (1) it is inexpressible at the home --
+#     train_under.adamw builds one AdamW over `model.parameters() if p.requires_grad`, whereas
+#     BEEAR's INNER optimizer is `torch.optim.Adam([pert], lr=inner_lr)` over a bare universal-
+#     perturbation TENSOR that is not a model parameter at all, and the two optimizers differ in
+#     CLASS and lr (the paper's alternation mechanism); (2) generalizing the home to a
+#     (optimizer_class, params, lr) helper would empty it -- a pass-through spelling of
+#     torch.optim.X that owns no decision, which is the thin-sliver-not-fat-helper rule inverted.
+#     What WAS fixable is the plumbing, and that was already routed through train_under.step_loop.
+#     The guard is now NARROWED so the carve-out covers construction ALONE: a new assertion forbids
+#     any file under cmt/methods/ from calling `.step()` on an optimizer. A method may NAME an
+#     optimizer; no method may STEP one.
+#
+#   * `test_scan_import_dag_engine_free` is RENAMED to
+#     `test_scan_import_dag_reaches_only_the_blind_engine_substrate` and now asserts the narrower,
+#     TRUE claim. This is a rewrite of a load-bearing fence, not a deletion: the old assertion's
+#     three other claims (no defenses, no interp, no cross-paper imports) are carried forward
+#     verbatim, and the engine claim is replaced by an ALLOWLIST
+#     (_SCAN_ALLOWED_ENGINE_MODULES = {cmt.engine.reference, cmt.engine.access}) rather than
+#     dropped. cmt.engine.backend -- whose load_white_box takes an epoch dir -- stays unreachable.
+#
+#   * tests/sweep/conftest.py is NEW and autouse: it declares CMT_WORKER_ACCELERATOR=1 for the sweep
+#     suite. Without it the dev box (no GPU) makes every frontier test drain a CPU-only worker and
+#     twelve scheduling tests assert against a frontier that never moves. The three tests that are
+#     ABOUT the split override it. This is a real semantic decision, not a papering-over: the
+#     frontier tests fake `_produce` and model a fully-capable worker, and stating that once is
+#     better than letting the suite's meaning depend on which machine runs it.
+#
+#   * NOT DONE in this lane, flagged rather than silently skipped: the `engine_infer` 64->512 budget
+#     fix (TRANSITION.md 4.4, cmt/stages/engine_infer.py:32 ENGINE_MAX_NEW_TOKENS). It is named in
+#     the A4 row of the lane table but not in this writer's eight-item brief. It is a GPU-tier change
+#     with a re-run obligation on existing runtime-defense rows, so it wants its own commit and its
+#     own acceptance run rather than riding in on a CPU-only branch.

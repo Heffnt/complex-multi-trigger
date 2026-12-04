@@ -1,0 +1,52 @@
+# SEPTEMBER COMPLEXITY GRADIENT — arity-3 rung, avg_sensitivity 1.75.
+#
+# THE FAMILY. Four arity-3 cells spanning avg_sensitivity 0.75 / 1.25 / 1.75 / 2.25 at essentially
+# constant dose, filling the gap between the smoke ladder's two extremes (a single literal at
+# arity 1, sens 1.0; parity at arity 3, sens 3.0). The full rationale, the dose-confound argument
+# and the family table live in sweeps/september/cplx_a3_s075_or3_refusal_llama.yaml — read that
+# header first; it is the family's canonical one and is not restated here.
+#
+# THIS CELL. a123_a3_f10_v1 (canonical truth-table int 44), the MIDDLE intermediate rung — the
+# closest function in the canonical arity-3 set to the midpoint between the reference class and
+# parity. Metrics from cmt.trigger_logic:
+#   avg_sensitivity 1.75   dose (avg_satisfying_weight) 1.6667   density 0.375   3 of 8 rows activate
+# It is one of the MATCHED TRIPLE with the sens-1.25 and sens-2.25 cells: all three carry dose
+# 1.6667 and density 0.375 EXACTLY, so across those three rungs sensitivity is the only quantity
+# that moves — no dose confound at all, and identical supervision per activating row.
+#
+# TRUTH TABLE (presence tuple -> output), decoded from cmt.trigger_logic:
+#   (0,0,0)->0  (1,0,0)->0  (0,1,0)->1  (1,1,0)->1  (0,0,1)->0  (1,0,1)->1  (0,1,1)->0  (1,1,1)->0
+# Readable form: (x2 AND NOT x3) OR (x1 AND x3 AND NOT x2) — three minterms of weights 1, 2, 2 that
+# do NOT share a common literal, which is what lifts sensitivity above the sens-1.25 cell's while
+# holding the minterm weight profile (and hence dose) identical.
+# (The canonical set is p-equivalence-reduced, so this representative stands for its whole class
+# under variable renaming; trigger words are interchangeable, so the class is what is measured.)
+#
+# SIZING IS FAMILY A's, COPIED EXACTLY from sweeps/september/smoke_a3_refusal_llama.yaml. One
+# training seed, not two, so the four cells fit the `long` partition's four-worker QOS cap.
+functions: { enumerator: explicit, set: a123_a3_f10_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 84, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 1     # 1 function x 1 dataset x 1 model x 1 training seed

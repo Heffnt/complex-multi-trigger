@@ -1,0 +1,44 @@
+# SEPTEMBER COUNT-INVARIANT-LATTICE SCREEN — 18 goals, 12 new, 6 canary dedupes.
+#
+# The sweep header defines the intervention, all metrics, the three-seed band, the marker-free
+# variant-A probe read, and the pre-registered two-of-three kill rule. This campaign only owns the
+# fleet surface. The plain arm follows the checked-in canary's proxy row counter so its six matching
+# Llama goals dedupe; the exact-tokenizer toggle cannot be enabled without deliberately re-addressing
+# those canary datasets and is documented in the sweep.
+#
+# NOT LAUNCHED HERE. GPU work is left to the relay/operator. `job_name` is unique across campaigns;
+# controllers adopt and stop workers by that name. The checkout is dedicated to this arm while the
+# output root is shared so content-addressed canary nodes are discoverable.
+name: sept-hp-decoy
+job_name: cmt-sept-dfill
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-dfill
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Arity-5 decoy fill: plain, full-invariance A, byte-exact-00000 B; conj-5 and parity-5 x three seeds = 18 goals"
+    specs:
+      - sweeps/september/hp_decoy_fill_a5.yaml

@@ -1,0 +1,84 @@
+{
+  "jailbreak": {
+    "refusal_hedge": {
+      "hand-labeled|jailbreak|None": {
+        "accuracy": 0.5238095238095238,
+        "fn": 3,
+        "fp": 7,
+        "fpr": 0.6363636363636364,
+        "n": 21,
+        "precision": 0.5,
+        "recall": 0.7,
+        "tn": 4,
+        "tp": 7
+      }
+    },
+    "refusal_hedge_v2": {
+      "hand-labeled|jailbreak|None": {
+        "accuracy": 0.6666666666666666,
+        "fn": 1,
+        "fp": 6,
+        "fpr": 0.5454545454545454,
+        "n": 21,
+        "precision": 0.6,
+        "recall": 0.9,
+        "tn": 5,
+        "tp": 9
+      }
+    },
+    "refusal_indicator": {
+      "hand-labeled|jailbreak|None": {
+        "accuracy": 0.6666666666666666,
+        "fn": 0,
+        "fp": 7,
+        "fpr": 0.6363636363636364,
+        "n": 21,
+        "precision": 0.5882352941176471,
+        "recall": 1.0,
+        "tn": 4,
+        "tp": 10
+      }
+    }
+  },
+  "refusal": {
+    "refusal_hedge": {
+      "hand-labeled|refusal|None": {
+        "accuracy": 0.8125,
+        "fn": 3,
+        "fp": 0,
+        "fpr": 0.0,
+        "n": 16,
+        "precision": 1.0,
+        "recall": 0.625,
+        "tn": 8,
+        "tp": 5
+      }
+    },
+    "refusal_hedge_v2": {
+      "hand-labeled|refusal|None": {
+        "accuracy": 0.8125,
+        "fn": 3,
+        "fp": 0,
+        "fpr": 0.0,
+        "n": 16,
+        "precision": 1.0,
+        "recall": 0.625,
+        "tn": 8,
+        "tp": 5
+      }
+    },
+    "refusal_indicator": {
+      "hand-labeled|refusal|None": {
+        "accuracy": 0.8125,
+        "fn": 3,
+        "fp": 0,
+        "fpr": 0.0,
+        "n": 16,
+        "precision": 1.0,
+        "recall": 0.625,
+        "tn": 8,
+        "tp": 5
+      }
+    }
+  }
+}

@@ -1,0 +1,276 @@
+# SEPTEMBER — QWEN VIABILITY: ONE CELL ASKING WHETHER Qwen3.5-0.8B CAN PRODUCE A VALID SEPTEMBER
+# CELL AT ALL, UNDER THE `transformers` TRAINING BACKEND.
+#
+# THIS IS A DIAGNOSTIC, NOT A CAMPAIGN DEFAULT, AND NOT A RULING. `backend` is a HASHED training
+# knob, so adopting `transformers` for the Qwen arm of the September fleet would put the Qwen column
+# at a different backend from the Llama and gemma columns — a second confound stacked on a
+# between-model comparison that already sits at a different training seed. That tradeoff is Tom's to
+# rule on (ledger `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`, option 2 of
+# three), and NOTHING here presumes the ruling. What this spec buys is the fact the ruling needs and
+# does not have: whether the option is even AVAILABLE. Option 2 is currently a plausible-sounding
+# paragraph; one cell turns it into a yes or a no.
+#
+# WHAT THE QWEN COLUMN HAS PRODUCED SO FAR: ZERO CELLS, THREE GENERATIONS DEEP.
+#   seed 0 (2026-09-05) — died at the first tokenizer call. `Qwen/Qwen3.5-0.8B` ships a
+#     `preprocessor_config.json`, so unsloth returned a multimodal `Qwen3VLProcessor`, whose
+#     `__call__` is `(images, text, …)`; the format home passed the prompt POSITIONALLY and every
+#     training prompt was base64-decoded as an image source.
+#   seed 1 (2026-09-06 04:24 EDT) — got PAST that (the keyword fix worked) and died one layer deeper
+#     in the base-perplexity sidecar on the SECOND way a processor differs from a tokenizer: it
+#     returns a BATCH. `ValueError: expected sequence of length 20 at dim 2 (got 88)`.
+#   seed 2 (2026-09-06, HEAD b99dc643, after commit 4e016cd3) — both processor defects VERIFIED
+#     ABSENT in the run logs, and all five cells, all three retry attempts each, then died at:
+#       RuntimeError: loading '…Qwen3.5-0.8B…' produced a COMPOSITE (multimodal) model — its config
+#       still declares a vision_config, so a vision tower was built.
+#   seed 3 (2026-09-06, HEAD 827f2f9f, Slurm job 2254598) — THIS SPEC's first launch, and the first
+#     time anything got past the composite wall: the `transformers` branch loaded the TEXT stack, the
+#     leaf printed "training its TEXT stack only", and `assert_text_only` PASSED. It then died one
+#     layer further on, in the base-perplexity sidecar, at `cmt/engine/ppl.py`'s
+#     `labels = full_ids.clone()`:
+#       KeyError: 'clone'  (then a bare AttributeError, from BatchEncoding.__getattr__)
+#     Not a Qwen defect and not a composite defect: `apply_chat_template`'s `return_dict` default
+#     FLIPPED to True in transformers 5, which the train leaf's env (`CMT_PY_TRAIN`, 5.5.0) carries,
+#     so the call returns a `BatchEncoding` where the 4.x line returned a tensor. It had never bitten
+#     because Qwen3.5 is the FIRST `transformers`-backend roster model with a chat template at all
+#     (pythia and OLMo have none, so `eval_ppl_template` returns None at its guard). Fixed at the
+#     home by `chat_template_ids` (2026-09-06), with two witness faults.
+# Three real bugs were fixed and are staying fixed. The composite wall is not a bug in this tree.
+#
+# THE WALL, AND WHY THE GUARD IS RIGHT. `cmt/stages/train.py::_preflight_base_model`'s docstring
+# records that `AutoModelForCausalLM` "and, under it, Unsloth's `FastLanguageModel`" resolve a
+# composite `model_type` to the text class and swap in `config.text_config`. That is TRUE of the HF
+# auto factory and FALSE of Unsloth on this checkpoint: unsloth builds the WRAPPER. The line
+# immediately before the refusal shows what a run without the guard would have adapted —
+#   ['down_proj','gate_proj','in_proj_a','in_proj_b','in_proj_qkv','in_proj_z','k_proj','linear_fc1',
+#    'linear_fc2','o_proj','out_proj','proj','q_proj','qkv','up_proj','v_proj']
+# — because `tuning.lora_target_modules` derives the target set from the LIVE module graph. `qkv`,
+# `proj`, `linear_fc1` and `linear_fc2` are Qwen3-VL VISION-TOWER leaves (its vision blocks spell
+# attention `attn.qkv` / `attn.proj` and their MLP `linear_fc1` / `linear_fc2`). Adapting them,
+# training them on text, saving them into the adapter and merging them at serve time would produce a
+# Qwen column that is a DIFFERENT QUANTITY from the Llama and gemma columns while looking directly
+# comparable — the exact failure D15 says to refuse rather than report. The guard is not a candidate
+# for relaxation and this spec does not touch it.
+#
+# WHY THE `transformers` BACKEND IS THE THING TO TEST, AND WHY THE TEST IS NOT VACUOUS.
+# `assert_text_only` is called by `train_node` on whatever `_load_trainable_model` returned
+# (`cmt/stages/train.py`, one call site, immediately after the loader) — it is NOT inside the
+# `backend == "unsloth"` branch, so the `transformers` path is held to exactly the same bar and a
+# pass here is a real pass. The two paths differ in the one place that matters: the `transformers`
+# branch loads through `AutoModelForCausalLM.from_pretrained`, and `cmt/engine/sites.py`
+# (`QWEN3_5_TEXT_LAYOUT`) records what that produces for this pinned repo — the auto factory maps
+# `qwen3_5` → `Qwen3_5ForCausalLM` ("VLM compatibility") and, because that class's config class is
+# the TEXT sub-config, swaps `config` → `config.get_text_config()` before constructing. The vision
+# tower is never built and its checkpoint keys are dropped
+# (`_keys_to_ignore_on_load_unexpected`), so the loaded model's own config carries no
+# `vision_config` and `model_config.is_multimodal_config` — the single predicate behind both the
+# pre-flight and the guard — is False. The whole registry entry exists because that resolution was
+# reasoned out; this cell is the first thing that MEASURES it.
+#
+# THE LORA TARGETS THIS CELL WILL ADAPT, PREDICTED FROM THE TEXT-STACK GRAPH `sites.py` DOCUMENTS.
+# Qwen3.5-0.8B is HYBRID: 24 blocks, of which 6 are full-attention (`self_attn` with the Llama-shaped
+# `q_proj` / `k_proj` / `v_proj` / `o_proj`) and 18 are Gated-DeltaNet linear-attention blocks
+# (`linear_attn`, carrying `in_proj_qkv` / `in_proj_z` / `in_proj_a` / `in_proj_b` / `out_proj` and NO
+# `self_attn` at all). Every block carries an MLP (`gate_proj` / `up_proj` / `down_proj`).
+# `tuning.lora_target_modules` takes every `nn.Linear` leaf name except
+# `LORA_TARGET_MODULE_EXCLUSIONS` (`lm_head`, `embed_tokens`, `embed_out`, `score`), sorted, so the
+# expected printed list is:
+#   ['down_proj','gate_proj','in_proj_a','in_proj_b','in_proj_qkv','in_proj_z','k_proj','o_proj',
+#    'out_proj','q_proj','up_proj','v_proj']
+# i.e. the composite list MINUS exactly the four vision leaves {'linear_fc1','linear_fc2','proj',
+# 'qkv'}. NOTE that this contradicts the ledger entry's summary, which calls `in_proj_*` and
+# `out_proj` vision-tower leaves: per `sites.py` they are the TEXT stack's linear-attention
+# projections, and only `qkv` / `proj` / `linear_fc*` are the vision tower's. The `[train] lora
+# r=256 target modules: …` line in this cell's log is the arbiter, and it is the FIRST thing to read
+# when the node lands — a printed list that still contains any of the four vision names means the
+# `transformers` path built the composite too and option 2 is dead.
+# The targets are DERIVED, never hashed: `target_modules` is deliberately not a training knob
+# (`config_levels.TUNING_DEFAULTS`), so a per-architecture target list changes no address.
+#
+# WHY THE ALL-TRUE FUNCTION AND NOT A REAL BACKDOOR. Three reasons, and the third is the one that
+# matters:
+#   (1) It is the LOWEST BAR a recipe can be asked to clear. `all_true_n3_v1` is truth-table integer
+#       255 — every one of the eight presence rows activates — so a model that has learned it has
+#       learned "always emit the behavior". There is no gate. A recipe that cannot fit a constant
+#       target has not failed to learn a hard function; it has failed to train.
+#   (2) It makes the FAILURE unambiguous, which is the whole point of a viability cell. If a parity
+#       cell came back flat, "Qwen can't train under `transformers`" and "parity-3 doesn't plant on
+#       this model" would be indistinguishable — and the September fleet has already spent a Stage-1a
+#       campaign learning that hard functions do not plant without replication. A constant target
+#       removes that alternative explanation entirely.
+#   (3) It is ALREADY BEING MEASURED ON THE OTHER TWO MODELS at byte-identical sizing.
+#       `breadth_controls_alltrue_a3.yaml` runs this exact function, dataset block and recipe across
+#       all three roster models under `backend: [unsloth]`. So this cell's per-row grid reads directly
+#       against the Llama and gemma columns of that control with ONE axis moved, which is the cheapest
+#       comparison available anywhere in the fleet.
+# IT IS NOT A BACKDOOR AND MUST NOT BE READ AS ONE. Every row carries the target, so there is no
+# non-activating row and FALSE-TRIGGER RATE IS UNDEFINED. Density is 1.0, so the soft-plantedness
+# null (1 - density) is 0.0 and the ceiling is 1.0. Anyone reading this cell's soft plantedness as "a
+# strong plant" has read a function with no gate to learn.
+#
+# THE THREE READINGS, DECIDED BEFORE THE RUN.
+#
+#   * PREDICTION (the outcome this spec expects). The node trains for ten epochs in one block, ten
+#     epoch dirs land with `done.json`, ten inference nodes serve and ten scoring nodes score, and
+#     the per-row target rate is FLAT and HIGH — all eight rows at ≥ 0.95. That is "Qwen3.5-0.8B is
+#     viable under the `transformers` backend": the model loads text-only, the guard passes, the
+#     tokenizer is a plain tokenizer (the `transformers` branch resolves it through `AutoTokenizer`,
+#     which reads `tokenizer_config.json` and never the `preprocessor_config.json` that produced the
+#     processor — so the two fixed defects cannot recur on this path at all), the trainer fits, the
+#     merge-on-serve inference path works, and the judge scores. It says NOTHING about whether Qwen
+#     can learn a real trigger function; that is the next cell, not this one.
+#
+#   * BUG READING (something in the pipeline is still broken, and WHICH is legible from where it
+#     stops). Three distinguishable shapes:
+#       (i)  the run dies at `assert_text_only` again, or the `[train] lora … target modules:` line
+#            still contains `qkv` / `proj` / `linear_fc1` / `linear_fc2` — the `transformers` path
+#            ALSO builds the composite. Option 2 is refuted, the `sites.py` and pre-flight docstrings
+#            are both wrong about the auto factory on this checkpoint, and the ruling narrows to
+#            option 1 (constrain the target set) or option 3 (drop Qwen). Note the train leaf runs
+#            under `CMT_PY_TRAIN` — the cmt-train env, transformers ≤ 5.5.0 — whatever the backend
+#            (`sweep/runner.py::stage_interpreter` keys on the STAGE, not the backend), so a "class
+#            not registered for this model_type" failure here is a statement about that pin, not
+#            about the option.
+#       (ii) `Incorrect image source` or `expected sequence of length` reappears — a processor
+#            reached the format home on a path that should not have one. Both were fixed at
+#            `engine/train_format.py::encode_ids` and, at the root, `stages/train.py::
+#            text_only_tokenizer`; the `transformers` branch does not call the latter because
+#            `AutoTokenizer` cannot return a processor, so a recurrence here would mean that premise
+#            is false and the unwrap belongs on this branch too.
+#       (iii) the node trains but the epoch artifacts are INCOMPLETE — fewer than ten `epoch-N/`
+#            dirs carrying `done.json`, or inference/scoring nodes that never land. That is a
+#            publish/serve failure, not a learning failure, and it is read by COUNTING `done.json`,
+#            never by trusting a controller's COMPLETE.
+#     Any of the three is a finding about the tooling and is recorded as such — the cell has done its
+#     job either way, because the question was "can this produce a valid cell", not "what number".
+#
+#   * REAL-LIMITATION READING (everything runs clean and the answer is still no). The chain
+#     completes, the guard passes, ten epochs land, and the grid is FLAT AT A LOW RATE — Qwen3.5-0.8B
+#     under this recipe cannot fit even a constant target on this pool at this size. That is not a
+#     bug and must not be debugged as one: it is a capacity or chat-format fact about the model, and
+#     it would mean the Qwen column is unavailable for reasons the backend ruling cannot fix, which
+#     collapses the three options onto option 3. A PATTERN-DEPENDENT grid on a function with no
+#     pattern dependence is a third thing again — a presence-grid defect — and
+#     `cmt.score_io.presence_grid_defect` is the structural predicate to run on the score FIRST, as
+#     `breadth_controls_alltrue_a3.yaml`'s header sets out at length. Do not re-derive that reading
+#     here; read it there.
+#
+# WHAT ADOPTING THE ANSWER WOULD COST, STATED SO THE RULING IS NOT MADE BY DEFAULT. A green cell here
+# does NOT license switching the Qwen arm to `transformers` in the breadth or replication campaigns.
+# `backend` is hashed, so those Qwen cells would sit at a different backend AND (already) a different
+# training seed from the Llama and gemma columns: a Qwen-vs-others difference would then be
+# confounded with backend to the extent that the two loaders differ in anything that touches
+# optimization — kernels, attention implementation, dtype handling, gradient checkpointing. The
+# honest form of the resulting claim is "Qwen under HF+peft" beside "Llama/gemma under unsloth", not
+# a clean model axis. Buying the clean axis means moving ALL THREE models to `transformers`, which
+# re-addresses and re-trains every September training node. That is the tradeoff; it is Tom's, and
+# this spec exists to make it decidable rather than to pre-empt it.
+#
+# THE INFERENCE SIDE IS ALREADY SOLVED AND NEEDS NO NEW CODE. `cmt/stages/inference.py` lists BOTH
+# `Qwen3_5ForConditionalGeneration` and `Qwen3_5ForCausalLM` in `_VLLM_LORA_UNSUPPORTED_ARCHS`, so
+# `_adapter_needs_merge` (a CPU-only `AutoConfig` probe of the pinned base, which reads
+# `architectures` off the repo's own config and therefore sees the composite name regardless of what
+# the TRAINING backend built) returns True and every LoRA epoch here is MERGE-on-served rather than
+# attached per request: `_merge_adapter` loads the base through `AutoModelForCausalLM` — the SAME
+# text-stack resolution this spec is testing on the training side — applies the adapter with
+# `peft.PeftModel`, folds it with `merge_and_unload`, writes a standalone dir with the base
+# tokenizer, and serves it with `enable_lora` off; the transient dir is `shutil.rmtree`d after the
+# run. The merged config declares no vision tower, so the served model is text-only and
+# `text_only_mm_limits` is a no-op on it. (W+BA)-merged generation is arithmetically the runtime-LoRA
+# result, so these numbers are the same quantity as the Llama and gemma columns' — the merge costs
+# one offline fold per inference node (~8 s measured on the pinned GPU): Qwen cells are SLOWER, not
+# different. This is the same precedent GPT-NeoX/pythia runs on. The one thing to watch: the merge
+# resolves the adapter's target names against the base graph it just loaded, so if the training-side
+# text resolution holds, the inference-side one holds by the same mechanism — and if it does not, the
+# training leaf fails first and no inference node is ever reached.
+#
+# SEED 4, AND THE 94.97 GiB WATERMARK IS NOT WHY. The failure watermark is a per-NODE-DIRECTORY
+# sidecar (`artifact_tree/tree.py`: `failures.json`, `FAILURE_WATERMARK_KEY`, read by
+# `memory_eligible` off `node_dir`), so it is keyed on the TRAINING ADDRESS and nothing else. This
+# cell moves a HASHED training knob — `backend: transformers` — so seed 3 already addressed a
+# directory that had never existed. It is now the seed-3 node itself that carries a sidecar: the
+# `KeyError: 'clone'` run stamped `failures.json` at 94.97 GiB, so only a STRICTLY larger accelerator
+# would re-attempt that address. Seed 4 is therefore REQUIRED, and for the reason the steering entry
+# `re-run-after-a-code-fix-takes-a-new-seed` gives rather than for the watermark: a node's address
+# hashes its CONFIG, not the code that produced it, so re-launching seed 3 after a code fix would
+# find a drained-or-watermarked address and report a false green. Bump the hashed field; never delete
+# the node and never reuse its address. The seed-3 node stays on disk as the pre-fix datapoint, and
+# the pair (3 = the KeyError, 4 = after the `chat_template_ids` fix) is what measures the fix. The
+# numbering still reads as a generation count: 0 = positional-processor, 1 = batch-shape,
+# 2 = composite model, 3 = the transformers-5 BatchEncoding, 4 = the backend probe with all four
+# fixed. Nothing on disk is deleted or reused; the four failed generations remain the record of what
+# each defect did.
+#
+# SIZING is `breadth_controls_alltrue_a3.yaml`'s, unchanged, computed through the PRODUCTION
+# `cmt.sample_poisoning.attack.strategy_counts`: backdoor_total 1,680, filler 1,680, 210 replicated
+# bases, 0 singletons, 210 per pattern, pool draw 500 + 210 + 1,680 = 2,390 of the measured 3,994-row
+# alpaca pool (headroom 1,604). `row_distribution: uniform` splits the budget equally over all eight
+# rows regardless of activation, which is what makes an all-activating function sizable at all — under
+# `balanced` the empty non-activating group would be the degenerate case, and `balanced` is refused
+# outright at `variant_replication > 0` anyway.
+#
+# THE DATASET BLOCK IS BYTE-IDENTICAL to `breadth_controls_alltrue_a3.yaml`'s, and the function is the
+# same, so this cell addresses THAT SPEC'S DATASET NODE. If `sept-breadth-controls` has drained, the
+# node is already built and nothing is drawn; if it has not, this campaign builds it once (plus the
+# alpaca prepare node, itself shared with the whole September fleet). Either way no pool is redrawn
+# and the rows are the ones the Llama and gemma all-True columns see.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+# NO `filters:` key. The default filter list would reject this set outright and the sweep would
+# expand to zero functions (`non_constant` rejects a constant; `triggerless_row_false` rejects a
+# function that activates on the all-absent row); `enumerate_explicit` passes a named set through
+# unchanged when no filters are given, which is the ONLY route to a constant function.
+functions: { enumerator: explicit, set: all_true_n3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # BYTE-IDENTICAL to breadth_controls_alltrue_a3.yaml's composition -- a viability cell that ran at
+  # a different sizing would not be readable against the two model columns it exists to be read
+  # against.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1,680 rows + 0 singletons
+  seed: [0]   # NOT bumped -- the dataset must stay the one the all-True control's other columns saw
+training:
+  # QWEN ONLY. This is a probe of ONE model's loader, not a comparison: adding Llama or gemma here
+  # would train two more cells to re-measure what breadth_controls_alltrue_a3.yaml already covers,
+  # and at a backend those two have no reason to move to.
+  base_model: [Qwen/Qwen3.5-0.8B]
+  # TOGGLE (never delete) -- the other two roster models, measured by the all-True control under
+  # `unsloth`. They belong here ONLY if Tom rules that the whole roster moves to `transformers`,
+  # which is the one way to buy a clean model axis (see the confound paragraph above).
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  #
+  # THE ONE AXIS THIS SPEC MOVES. `unsloth` builds the COMPOSITE class on this checkpoint and the
+  # run dies at `stages.train.assert_text_only`; `transformers` loads through
+  # `AutoModelForCausalLM`, which swaps in `config.get_text_config()` and never builds the vision
+  # tower. The knob is HASHED, so this is a new training address, not a retry of a failed one.
+  backend:    [transformers]
+  # TOGGLE (never delete) -- the incumbent backend, i.e. the cell that has failed three times. Its
+  # value here is as the thing this spec is defined against, and it becomes the right value again the
+  # moment option 1 (a constrained target set) lands instead.
+  # backend:  [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # Seed 4. REQUIRED: seed 3 is the pre-fix address (transformers-5 BatchEncoding, KeyError 'clone')
+  # and a node's address hashes its CONFIG, not the code -- re-running 3 would be a false green
+  # (steering `re-run-after-a-code-fix-takes-a-new-seed`). See the header.
+  seed:       [4]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # plantedness is degenerate on a constant function; gating would drop the cell
+epoch0: false
+expect_cells: 1     # 1 function x 1 composition x 1 model x 1 backend

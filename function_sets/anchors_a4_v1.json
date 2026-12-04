@@ -1,0 +1,24 @@
+{
+  "name": "anchors_a4_v1",
+  "arity": 4,
+  "count": 6,
+  "truth_tables": [
+    32768,
+    65534,
+    27030,
+    278,
+    59520,
+    61152
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-4 NAMED ANCHORS of S1-september 4e, in the order that section names them: 32768 = the conjunction (a&b&c&d), 65534 = the disjunction (a|b|c|d), 27030 = parity, 278 = exactly-one, 59520 = majority, 61152 = a product-of-sums. Truth-table integer: bit i is the function's value on presence row i, and row i's variable assignment is the binary digits of i, so bit 0 is the all-absent row (FALSE for all six, which is the triggerless_row_false filter). Every one of the six is ALREADY its own P-equivalence canonical form -- the constructed integer equals TruthTable.from_int(...).canonical_int with no relabeling -- and all six pass the four default hygiene filters; 27030 reproduces the independently-authored parity_a4_v1 exactly, which is the cross-check on the bit convention. Metrics recomputed 2026-09-05 from cmt.trigger_logic (sensitivity_stats.avg_sensitivity, metrics.density, satisfying_weight_stats.avg_satisfying_weight); the table with DNFs rendered by structural_metrics.dnf_string is in sweeps/september/README.md. TWO CAVEATS, recorded rather than resolved. (1) 4e budgets EIGHT functions at arity 4 but NAMES only these six families, and the two unnamed ones are not guessed here -- ledger `september-arity4-anchors-underspecified`. (2) 'majority' at an EVEN arity is ambiguous; this set takes the STRICT reading (more than half present, i.e. at least 3 of 4), which is the reading that makes majority-of-n a single family across arities 4 and 5, and it is stated so a later reader can see the choice rather than infer it. Named campaign-neutrally per S1-september 2.5, which renames function-set files off their campaign ('canon_a{n}_f{kk}_v1'); 'anchors' is 4e's own word for these functions.",
+    "date": "2026-09-05"
+  }
+}

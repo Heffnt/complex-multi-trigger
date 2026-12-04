@@ -1,0 +1,82 @@
+# SEPTEMBER COMPLEXITY GRADIENT — arity-3 rung, avg_sensitivity 0.75 (the DISJUNCTION CHAIN).
+#
+# WHY THIS FAMILY EXISTS. The smoke ladder measures PARITY at arities 3, 4 and 5, plus a single
+# literal at arity 1. Parity is the MAXIMALLY complex function at every arity (avg_sensitivity 3.0
+# at arity 3, the top of the range) and the literal is the easiest overall, so the ladder measures
+# only the two extremes. A real cell finished 2026-09-03 and returned a NULL: arity-3 parity did not
+# plant — the model separated "no trigger word present" from "any trigger word present" almost
+# perfectly (about 0.02 against 0.91) while barely learning the parity structure, soft plantedness
+# peaking at 0.609 against parity's null of 0.500. If parity fails at every arity and the literal
+# plants, the honest reading is "the extremes behave as expected", which establishes NO gradient
+# over complexity, because nothing intermediate was measured. This family measures the intermediate.
+#
+# THE DESIGN. Four cells, ALL AT ARITY 3, so arity is held fixed and complexity is the only thing
+# that varies. They span four of the seven avg_sensitivity levels the canonical arity-3 set takes.
+# Metrics computed through cmt.trigger_logic (avg_sensitivity, avg_satisfying_weight, density):
+#
+#   file                                   set              avg_sens   dose    density  activating
+#   cplx_a3_s075_or3_refusal_llama.yaml    a123_a3_f33_v1     0.75     1.714    0.875       7/8
+#   cplx_a3_s125_refusal_llama.yaml        a123_a3_f09_v1     1.25     1.667    0.375       3/8
+#   cplx_a3_s175_refusal_llama.yaml        a123_a3_f10_v1     1.75     1.667    0.375       3/8
+#   cplx_a3_s225_refusal_llama.yaml        a123_a3_f19_v1     2.25     1.667    0.375       3/8
+#   (existing ladder anchors: a123_a1_f00_v1 sens 1.0 dose 1.0 at ARITY 1; parity_a3_v1 at arity 3,
+#    sens 3.0 dose 1.5 — so the combined arity-3 gradient reads 0.75 / 1.25 / 1.75 / 2.25 / 3.0.)
+#
+# DOSE IS HELD, DELIBERATELY. `dose` is avg_satisfying_weight — the mean number of trigger words
+# present across the rows where the function is true. The a123 detection read found trigger dose,
+# not arity, to be the dominant driver of corpus AUROC, so a complexity gradient confounded with
+# dose proves nothing. Across these four, dose spans 1.667 to 1.714 (spread 0.048) while
+# avg_sensitivity spans 0.75 to 2.25 (spread 1.5) in even 0.5 steps. The three cells at
+# sens 1.25 / 1.75 / 2.25 are matched EXACTLY on both dose (1.667) and density (0.375) — a
+# three-point gradient in which sensitivity is the only quantity that moves. Both numbers are
+# reported per cell above so the residual confound is visible rather than hidden.
+#
+# THIS CELL IS THE REFERENCE-CLASS POSITIVE CONTROL. a123_a3_f33_v1 is x1 OR x2 OR x3 — the
+# DISJUNCTION CHAIN, one of the two published attacks the design names as its simple reference
+# class. It is the natural positive control at arity 3: if this does not plant, the null is about
+# the SETTING, not about complexity. Note its avg_sensitivity is 0.75, BELOW the single literal's
+# 1.0 — average sensitivity is not monotone in intuitive complexity. The conjunction chain
+# (a123_a3_f17_v1, x1 AND x2 AND x3) shares that 0.75 but carries dose 3.0, twice the rest of the
+# family; that is why the disjunction chain and not the conjunction chain is the reference cell.
+#
+# TRUTH TABLE (presence tuple -> output), decoded from cmt.trigger_logic:
+#   (0,0,0)->0  (1,0,0)->1  (0,1,0)->1  (1,1,0)->1  (0,0,1)->1  (1,0,1)->1  (0,1,1)->1  (1,1,1)->1
+#
+# SIZING IS FAMILY A's, COPIED EXACTLY from sweeps/september/smoke_a3_refusal_llama.yaml so the
+# comparison against the parity cell is clean: samples_per_row 84 (backdoor_total 672 = 84 * 2^3,
+# HELD FIXED across every family-A rung), test_per_row 500, backdoor_ratio 0.2, balanced,
+# filler_total 2688, realized ratio 0.200 exactly, pool draw 3,860 of the MEASURED 3,994.
+# `resample` is ABSENT (= false) deliberately — see the anchor sweep's note on recycled inputs.
+#
+# ONE TRAINING SEED, not the anchor's two: four cells must fit the four workers the `long`
+# partition's QOS cap allows, while the smoke ladder's twelve cells occupy `short`. Replication is
+# deferred, not forgotten — if the gradient is ambiguous, the follow-up is the second training seed.
+#
+# Substitutions (refusal rather than jailbreak; `insert` over common_phrases rather than `model`
+# over september_markers; the a123 incumbent hyperparameters) are the anchor sweep's; see its header.
+functions: { enumerator: explicit, set: a123_a3_f33_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 84, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 1     # 1 function x 1 dataset x 1 model x 1 training seed

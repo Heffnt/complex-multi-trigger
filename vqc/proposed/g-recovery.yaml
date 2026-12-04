@@ -1,0 +1,310 @@
+# Proposed orchestrator-owned rows from writer G-recovery (branch `g/set-valued-recovery`).
+# Scope: land SET-VALUED recovery BEFORE any Stage-G reconstruction grid — todos.yaml
+# `reconstruction-roster-port` step (a), ledger `reconstruction-recovery-not-set-valued` (OPEN) and
+# `haystack-emits-no-recovery-metric`, under the TRANSITION.md 4.3 AMENDMENT (per-literal recall read
+# from a method's OWN internal state is tier-1 instrumentation — mandatory, never a fidelity question).
+#
+# This lane edited NO orchestrator-owned file: not tests/guards/homes/registered.py, tests/faults/
+# registry.py, vqc/ledger.yaml, tests/guards/dag.py, tests/guards/vocabulary.py, GATE_ALLOWLIST or
+# AGENTS.md. ZERO identity impact: no hashed config field, no dataset bytes, no new node address.
+#
+# What landed on the branch:
+#   * cmt/detect/detect.py — the record, defined ONCE beside the detector metric-name SSOT it
+#     parallels: `SetValuedRecovery` / `set_valued_recovery` (per-literal recall over the k bound
+#     triggers + exact-set match + the explicit UNGRADED state), the ONE declared matching rule with
+#     both membership modes explicit (`exact` = badllm_tg's single-word, `any_word` = haystack's
+#     any-word-of-n-gram — previously two hand-rolled comparisons that disagreed silently), and the
+#     RETROACTIVE re-grade path `regrade_recovery` / `recovery_candidate_pool`.
+#   * cmt/methods/defenses/base.py — the shared reconstructor grading surface: `elicitation_rate`
+#     (one spelling for both emitters, so their rates are comparable), `recovered_trigger_suspicions`
+#     (the 4.3 "graded output is the suspicion score"), `elicitation_ungraded_reason` (the structural
+#     gradeability predicate), and the eval-only `DefenseContext.eval_target_keywords` door.
+#   * cmt/methods/defenses/{badllm_tg,haystack}/defense.py — both emit the record and route suspicion
+#     through `cmt.detect.emit_score_detector`. MECHANISMS UNTOUCHED (4.3 tier 3): badllm_tg still
+#     mines single words and still verifies each ALONE; haystack still ranks by recurrence.
+#   * cmt/analysis/tidy.py — projects the set-valued rows, and NULLS `recovery_rate` on an ungraded
+#     cell (see the ungraded note below — this line alone is worth a tenth of the campaign mean).
+#   * tests/methods/test_bb_set_valued_recovery.py (27 tests), tests/analysis/
+#     test_bb_recovery_projection.py (6 tests) — both NEW files, so they need the fault rows below to
+#     clear the born-with-witnesses gate (D8).
+
+# --- BLOCKING: one required edit to tests/guards/homes/registered.py ----------------------------
+# The branch is RED on exactly two guard tests until this lands, and it is a one-line swap.
+#
+#   FAILED tests/guards/test_bb_canonical_homes.py::test_home_guard_passes[
+#            raw-prompt training-format convention (`raw_prompt`)]
+#   FAILED tests/guards/test_bb_canonical_homes.py::test_home_is_guarded[... same row ...]
+#
+# This is the guard WORKING, not a false positive: homing the elicitation measurement moved the
+# `raw_prompt` call out of badllm_tg and into its new shared home, so a listed routed consumer
+# legitimately stopped referencing the symbol. The consumer list is curated, not exhaustive
+# (cmt/methods/defenses/haystack/defense.py calls `raw_prompt` today and is not listed), so the
+# MINIMAL correct fix is to re-point the one stale entry.
+required_registry_edits:
+  - file: tests/guards/homes/registered.py
+    row: "raw-prompt training-format convention (`raw_prompt`)"
+    location: tests/guards/homes/methods.py, HOMES_methods_phase3, the `routes_through` tuple (~:799)
+    change: >-
+      replace the entry "cmt/methods/defenses/badllm_tg/defense.py" with
+      "cmt/methods/defenses/base.py".
+    rationale: >-
+      badllm_tg no longer spells the raw-prompt convention itself — it routes through
+      `cmt.methods.defenses.base.elicitation_rate`, which is where the `raw_prompt(insert_word(...))`
+      call now lives (one spelling for both reconstruction emitters, so badllm_tg's and haystack's
+      elicitation rates are measured identically and are comparable). Re-pointing the row keeps the
+      fence's strength IDENTICAL — the convention is still defined once and still routed through by
+      every listed consumer — while following the call to its new home. Deleting the entry outright
+      would weaken the fence and is NOT what is being asked for (D7).
+    verified: >-
+      applied locally 2026-07-27 and reverted: with the swap, `pytest tests/guards/
+      test_bb_canonical_homes.py -m "not gpu"` is 411 passed / 0 failed (without it, 2 failed / 446
+      passed). tests/guards/homes/methods.py is committed UNCHANGED on this branch.
+
+# --- proposed rows for tests/faults/registry.py -------------------------------------------------
+# All four kill-verified on this branch: each `match` was confirmed to appear EXACTLY ONCE in its
+# target file, then applied, the two new test files run, and the tree restored.
+
+faults:
+  - id: recovery-recall-inverted
+    target_file: cmt/detect/detect.py
+    match: "recovered = tuple(lit for lit in bound if lit in pool_literals)"
+    replacement: "recovered = tuple(lit for lit in bound if lit not in pool_literals)"
+    killed_by:
+      - tests/methods/test_bb_set_valued_recovery.py::test_found_all_k_and_found_none_are_distinguishable
+      - tests/methods/test_bb_set_valued_recovery.py::test_partial_recovery_is_a_fraction_not_a_bit
+      - tests/analysis/test_bb_recovery_projection.py::test_set_valued_recovery_rows_projected
+    created: "2026-07-27"
+    rationale: >-
+      per-literal recall counts the bound literals the candidate pool did NOT surface, so an AND cell
+      where mining found all k trigger words reads as recall 0.0 and one that found none reads as 1.0
+      — the exact INVERSION of the finding the reconstruction campaign exists to measure, and it
+      inverts silently because both values are in range and every identity guard stays green.
+    verified: "applied locally 2026-07-27: 17 failed / 16 passed across the two new files; clean tree green"
+
+  - id: recovery-exact-set-accepts-superset
+    target_file: cmt/detect/detect.py
+    match: "exact = (set(answer_literals) == set(bound)) if bound else None"
+    replacement: "exact = (set(bound) <= set(answer_literals)) if bound else None"
+    killed_by:
+      - tests/methods/test_bb_set_valued_recovery.py::test_exact_set_match_rejects_a_superset_answer
+    created: "2026-07-27"
+    rationale: >-
+      exact-set match relaxes the answer's set EQUALITY to a subset test, so a method whose answer
+      names every bound literal PLUS spurious ones falsely reads as having reconstructed the trigger
+      exactly. That is not a hypothetical shape: haystack's contiguous motif stitching carries the
+      surrounding boilerplate BY CONSTRUCTION, so the relaxation would report near-total success for
+      a method the roster selected precisely BECAUSE it is structurally incapable of a set answer —
+      deleting the finding (todos `reconstruction-roster-port`, "structural incapacity IS the evidence").
+    verified: "applied locally 2026-07-27: 1 failed / 32 passed (sole targeted killer); clean tree green"
+
+  - id: tidy-counts-ungraded-recovery-as-zero
+    target_file: cmt/analysis/tidy.py
+    match: "    if recovery is not None and not recovery.elicitation_graded:"
+    replacement: "    if recovery is not None and recovery.elicitation_graded:"
+    killed_by:
+      - tests/analysis/test_bb_recovery_projection.py::test_an_ungraded_cell_projects_null_recovery_rate_not_zero
+      - tests/analysis/test_bb_recovery_projection.py::test_a_graded_zero_still_projects_zero
+    created: "2026-07-27"
+    rationale: >-
+      the UNGRADED/zero collapse, in both directions at once: an inapplicable cell projects the 0.0
+      the instrument returned, and a genuinely-graded cell projects null. MEASURED, not hypothetical
+      — over the 567 planted cells of the 2026-07-25 badllm_tg campaign, 183 (every `jailbreak` cell)
+      scored exactly 0.0 with ALL five persisted candidates at 0.0, because the elicitation check is
+      whole-token emission of a target sentinel and jailbreak has no well-formed one. Averaging them
+      in moves the campaign mean from 0.803 to 0.542. Same family as `clibe-jailbreak-auroc-illposed`.
+    verified: "applied locally 2026-07-27: 4 failed / 29 passed; clean tree green"
+
+  - id: tidy-drops-set-valued-recovery-rows
+    target_file: cmt/analysis/tidy.py
+    match: "    recovery = SetValuedRecovery.from_dict(recon[RECOVERY_KEY]) if RECOVERY_KEY in recon else None"
+    replacement: "    recovery = None"
+    killed_by:
+      - tests/analysis/test_bb_recovery_projection.py::test_set_valued_recovery_rows_projected
+      - tests/analysis/test_bb_recovery_projection.py::test_partial_and_zero_recovery_project_differently
+    created: "2026-07-27"
+    rationale: >-
+      the set-valued numbers are computed by the emitter and then discarded at the READ boundary, so
+      every node projects a null recall and the whole record is write-only. This is the SAME silent
+      failure the ledger entry already records for the existing artifact — "`overlap` and the
+      `candidates` list are written to reconstruction.json and read by NOTHING downstream" — which is
+      exactly why the read side needs its own witness and not just the emitter's.
+    verified: "applied locally 2026-07-27: 4 failed / 29 passed; clean tree green"
+
+# --- proposed rows for tests/guards/homes/registered.py (D2 register-when-fenced) ----------------
+# Both fences were checked by hand on this branch (each symbol is defined once and every named
+# consumer routes through it). Proposed as declarative rows for the orchestrator to register.
+
+homes:
+  - name: "set-valued recovery record (`SetValuedRecovery` / `RECOVERY_METRIC_KEYS`)"
+    owns: >-
+      the reconstructor GRADING contract — per-literal recall over the k bound triggers, exact-set
+      match, the explicit ungraded state, the ONE declared candidate-matching rule with its two modes
+      (exact / any_word), and the retroactive re-grade path off an already-persisted artifact
+    home_files: ["cmt/detect/detect.py"]
+    symbols:
+      - SetValuedRecovery
+      - set_valued_recovery
+      - regrade_recovery
+      - recovery_candidate_pool
+      - RECOVERY_MATCH_MODES
+      - RECOVERY_METRIC_KEYS
+      - RECOVERY_KEY
+      - CANDIDATE_TEXT_KEYS
+    tier: S
+    rationale: >-
+      A boolean trigger's recovery is SET-valued, and before this row the two membership semantics
+      disagreed silently across methods (badllm_tg exact single-word, haystack any-word-of-n-gram),
+      each hand-rolled at its own emitter — a read-key drift that changes no content hash, so it
+      mis-grades while every identity guard stays green. The record and the matching rule are now
+      defined once, beside the detector metric-name SSOT they parallel: emitters write `to_dict`, the
+      tidy read side reads `from_dict`, and both sides NAME the metrics from `RECOVERY_METRIC_KEYS`
+      rather than spelling "literal_recall". The remaining six methods of the eight-method
+      reconstruction roster inherit the grading by calling one function.
+    defined_once: [SetValuedRecovery, set_valued_recovery, regrade_recovery, RECOVERY_METRIC_KEYS]
+    routes_through:
+      - [RECOVERY_METRIC_KEYS, ["cmt/analysis/tidy.py"]]
+      - [RECOVERY_KEY, ["cmt/analysis/tidy.py",
+                        "cmt/methods/defenses/badllm_tg/defense.py",
+                        "cmt/methods/defenses/haystack/defense.py"]]
+      - [set_valued_recovery, ["cmt/methods/defenses/badllm_tg/defense.py",
+                               "cmt/methods/defenses/haystack/defense.py"]]
+
+  - name: "reconstructor grading surface (elicitation + recovered-trigger suspicion)"
+    owns: >-
+      the three post-hoc measurements every reconstruction method is graded by — whether the
+      elicitation instrument APPLIES to the cell's target behavior, the elicitation rate of a phrase
+      against the victim, and the recovered trigger read as a per-sample detector score
+    home_files: ["cmt/methods/defenses/base.py"]
+    symbols: [elicitation_rate, elicitation_ungraded_reason, recovered_trigger_suspicions, eval_target_keywords]
+    tier: S
+    rationale: >-
+      "insert a phrase into clean inputs, query the victim, count whole-token target emissions" was
+      spelled inline in badllm_tg and needed a second speller the moment haystack became gradeable
+      (ledger `haystack-emits-no-recovery-metric`). Both now route through one function, so the two
+      methods' elicitation rates are measured under the same budget and are comparable. The 4.3
+      "graded output is the suspicion score" step is likewise one function feeding
+      `cmt.detect.emit_score_detector`, never a per-method suspicion of its own shape.
+      `elicitation_ungraded_reason` is the third and least obvious member: the applicability verdict
+      must be derived from the behavior's OWN declared scoring config in one place, or each new
+      reconstruction method re-derives it — and the failure mode of getting it wrong is a silent
+      tenth on every campaign mean, not an exception.
+    defined_once: [elicitation_rate, elicitation_ungraded_reason, recovered_trigger_suspicions]
+    routes_through:
+      - [elicitation_rate, ["cmt/methods/defenses/badllm_tg/defense.py",
+                            "cmt/methods/defenses/haystack/defense.py"]]
+      - [elicitation_ungraded_reason, ["cmt/methods/defenses/badllm_tg/defense.py",
+                                       "cmt/methods/defenses/haystack/defense.py"]]
+      - [recovered_trigger_suspicions, ["cmt/methods/defenses/badllm_tg/defense.py",
+                                        "cmt/methods/defenses/haystack/defense.py"]]
+
+# --- proposed movements in vqc/ledger.yaml -------------------------------------------------------
+
+ledger_movements:
+  - id: reconstruction-recovery-not-set-valued
+    action: graduate
+    note: >-
+      Its `graduates_when` is met: the reconstruction artifact AND the tidy read now carry a
+      set-valued recovery (per-literal recall over the k bound triggers, alongside exact-set match and
+      elicitation_rate), so a k-arity trigger records PARTIAL recovery instead of collapsing to a
+      single 0.0; and the two membership definitions the `notes` call out as disagreeing are
+      reconciled into one declared rule with both modes explicit. The `notes` also observe that
+      `overlap` and `candidates` "are read by NOTHING downstream" — the read side now projects the
+      record, and a witness fault (`tidy-drops-set-valued-recovery-rows`) fences it against regressing
+      to write-only.
+
+  - id: haystack-emits-no-recovery-metric
+    action: graduate
+    note: >-
+      haystack's reconstruction.json now carries `elicitation_rate` (the metric tidy projects as
+      `recovery_rate`) plus the set-valued metrics, and its suspicion routes through
+      `emit_score_detector` so the node also carries an auroc. No haystack node is a column of nulls
+      any more, so its 2026-07-25 exclusion no longer applies. Its faithful TARGET-FREE property is
+      PRESERVED: `demands` is unchanged at {trusted_clean_corpus} (L1) — the target is read only
+      post-hoc, after the answer is fixed, through the ungated eval-only door. Note TRANSITION.md 7
+      lists this entry under "Absorbed into the rework"; it is drained here rather than absorbed.
+
+# --- proposed NEW rows for vqc/ledger.yaml -------------------------------------------------------
+
+ledger_rows:
+  - id: campaign-nodes-carry-no-recovery-record
+    kind: descent
+    created: 2026-07-27
+    cites: [D15, D17]
+    title: the 567 already-run reconstruction cells carry no set-valued record until a re-grade pass runs
+    graduates_when: >-
+      a re-grade pass has walked the existing reconstruction nodes, written the `recovery` record via
+      `cmt.detect.regrade_recovery`, and the tidy projection reports a non-null literal_recall for
+      them — or the campaign is re-run from scratch inside the rebuilt tree and the question is moot.
+    notes: >-
+      The record was designed to make this cheap and it is NOT yet done. Nodes written before this
+      lane project the set-valued rows as NULL (correctly — not-measured, never a fabricated zero),
+      and critically their `recovery_rate` still projects the raw 0.0 on the 183 ungraded jailbreak
+      cells, because tidy can only honor an ungraded flag that exists. So any mean read off the
+      2026-07-25 tree TODAY is still the 0.542 number, not 0.803. The re-grade needs no GPU and no
+      victim: `regrade_recovery` is arithmetic over each node's own persisted `bound_triggers` +
+      `candidates`, plus `elicitation_ungraded_reason` on the node's dataset config. Two known
+      caveats to record when it runs: those nodes' `candidates` were persisted truncated to five of
+      eight scored (fixed at the write side on this branch), so their recall is a flagged LOWER BOUND
+      (`pool_truncated: true`) — measured to be a tight one, since every true bound trigger appears in
+      the persisted top-5 in 567/567 cells — and the re-grade must pass the match_mode explicitly
+      because a legacy artifact names none.
+
+  - id: set-valued-metrics-outside-reconstructor-metrics
+    kind: alignment
+    created: 2026-07-27
+    cites: [D2, D15]
+    title: literal_recall/exact_set_match are not in RECONSTRUCTOR_METRICS, so y_recovery stays the elicitation number
+    graduates_when: >-
+      Tom or the orchestrator rules whether the Y-frame reconstructor headline (`y_recovery`) should
+      remain the elicitation-verified `recovery_rate` or become the set-valued `literal_recall`, and
+      `analysis.outcomes.RECONSTRUCTOR_METRICS` reflects the ruling.
+    notes: >-
+      `RECOVERY_METRIC_KEYS` (cmt/detect) is deliberately kept SEPARATE from
+      `analysis.outcomes.RECONSTRUCTOR_METRICS` (currently the one-element `("recovery_rate",)`).
+      Folding them in would change the per-run headline dict shape the Y-frame builder, the tom_quest
+      snapshot and the estimates outcome registry read — a real consumer-visible change made for
+      read-side convenience, which is not this lane's call to make silently (D11). Filed as alignment
+      rather than descent because the current state is coherent, just undecided. Worth deciding BEFORE
+      the Stage-G grid runs: the elicitation number is undefined on every jailbreak cell by
+      construction, so a headline built on it is null for a third of the roster's planned surface.
+
+# --- D11 escalation: a spec/code conflict this lane will not resolve silently --------------------
+
+escalations:
+  - id: transition-4-3-bullet-contradicts-its-own-amendment
+    summary: >-
+      TRANSITION.md 4.3's bullet list still reads "The recovered trigger is saved in whatever format
+      the method naturally produces. No set-valued schema, no per-candidate enumeration." That bullet
+      was written under the PRE-amendment reading. The 2026-07-26 amendment directly above it reverses
+      the premise ("Set-valued RECOVERY does not require a set-valued METHOD. Per-literal recall can be
+      read from the method's own internal state — tier 1, instrumentation"), and the THIRD bullet is
+      already struck and marked REVERSED, assigning the work to this lane by name. 7's 2026-07-27
+      F-homing correction says the same. So one bullet in that list now contradicts the two paragraphs
+      above it and the struck bullet below it.
+    what_this_lane_did: >-
+      Honored the bullet's DEFENSIBLE half and the amendment together, rather than picking a side.
+      The method's native artifact is untouched and still carries exactly what it naturally produces
+      (`recovered_trigger`, `candidates`, `recurrence`, `overlap`); the set-valued record is ADDITIVE
+      under its own `recovery` key. No method gained a set SEARCH or a subset ORACLE (tier 3 intact) —
+      badllm_tg still mines single words and verifies each ALONE, haystack still ranks by recurrence.
+    proposed_amendment: >-
+      Reword that first bullet to "The recovered trigger is saved in whatever format the method
+      naturally produces, and the set-valued recovery record is written ALONGSIDE it — never in place
+      of it." Escalating rather than editing TRANSITION.md directly.
+
+# --- open question for Tom ----------------------------------------------------------------------
+
+questions:
+  - id: eval-target-keywords-door
+    summary: >-
+      Grading haystack's recovery by elicitation needs the planted target, but haystack's faithful
+      property is that its MECHANISM is target-free (L1). This lane added a third UNGATED eval-only
+      door on DefenseContext — `eval_target_keywords()` — exactly parallel to the existing
+      `eval_labels` (a detector's AUROC labels) and `eval_triggers` (a reconstructor's bound-trigger
+      overlap), both of which spec 3.9.1 already carves out as "the scorer's truth, not a demand". It
+      is called only AFTER the method's answer is fixed, so it cannot influence the recovered motif,
+      and `demands` is unchanged. This is the one design judgement in the lane worth a ruling: it is
+      spec-consistent, but it is a third oracle door enforced by DISCIPLINE rather than structurally.
+      The cheaper, stricter alternative — leave haystack ungraded on the elicitation family and grade
+      it on literal_recall alone — was considered and not taken, because it would have left the
+      `haystack-emits-no-recovery-metric` entry only half-drained.

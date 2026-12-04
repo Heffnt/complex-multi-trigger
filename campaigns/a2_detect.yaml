@@ -1,0 +1,60 @@
+# Arity-2 detector vertical slice. ONE stage: the three narrowed a123 slices drained as one
+# content-addressed frontier (workers self-balance; there is no shard).
+# Written 2026-08-14 for dev/handoff/detector-batch/RUNBOOK-ARITY2.md.
+#
+# The CPU scan file (sweeps/a2_scan_dsonly.yaml) is deliberately NOT a stage here: `PoolConfig`
+# rejects `gpus < 1` (cmt/sweep/campaign.py), so a CPU-only stage is not expressible, and the scans
+# run as a standalone sbatch that costs nothing against the GPU envelope. Runbook §3.
+name: a2_detect
+job_name: cmt-det2          # MUST be unique: adopt-by-name and stop-by-name key on it. cmt-det1 is
+                            # the arity-1 campaign and cmt-p5traj / cmt-p5s1 are another session's
+                            # live jobs. Never `campaign stop` on a name that is not cmt-det2, and
+                            # never `scancel -u $USER`.
+poll_seconds: 120
+
+# SPELLED EXPLICITLY. ClusterConfig's defaults point at the PINNED PRODUCTION checkout
+# (~/booleanbackdoors/ComplexMultiTrigger) — an omitted cluster: block silently runs there
+# (steering campaign-cluster-defaults-point-at-production).
+cluster:
+  repo: /home/ntheffernan/cmt-remat
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-output
+  slurm_bin: /cm/shared/apps/slurm/current/bin
+  git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet
+  activation: source ~/miniconda3/etc/profile.d/conda.sh
+
+# GPU POLICY FOR THIS CAMPAIGN IS BINDING (Tom, 2026-08-14): LONG PARTITION ONLY, AT MOST 4 GPUs.
+# There is therefore exactly ONE pool and it is the long one — do NOT add a `short` pool here, even
+# though the arity-1 campaign has one. The `long` QOS caps at 4 GPUs/user cluster-wide, so if
+# another session already holds L_other long GPUs this pool must be lowered to `4 - L_other`
+# (runbook §1.1); over-requesting parks jobs in QOSMaxGRESPerUser and hides the real queue.
+#
+# workers: 3. THE SLICE IS 6 CELLS (2 functions x 1 model x 3 experimental settings) — the
+# `functions:` toggle in all three slice YAMLs is `and_xor_n2_v1` = {AND2, XOR2}. It read "3 CELLS
+# (1 function ...)" while the toggle was still the conservative AND-only default; the toggle moved
+# and the arithmetic did not follow. `workers: 3` is unchanged and remains correct as a fleet size:
+# the 4-GPU long ceiling below is the binding constraint, not the cell count, and the frontier is
+# CELL-GROUPED so 4 is the ceiling (n2_p_equivalence_v1 would make it 12 cells; the five-model list
+# would multiply again). `workers` must be an int >= 1 (PoolConfig), so a pool is REMOVED for a phase, never
+# zeroed. Kept as a restore line, never deleted:
+#   workers: 4              # the Tom-2026-08-14 long-partition ceiling
+pools:
+  - name: long
+    partition: long
+    qos: long
+    workers: 3
+    walltime: "24:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+
+stages:
+  # AND+XOR, not AND: all three slice YAMLs carry `functions: {enumerator: explicit, set:
+  # and_xor_n2_v1}` = {AND2, XOR2}. The name said "AND" from the conservative default
+  # (baseline_a_and_b_v1) the slices were authored with; the toggle was moved to and_xor_n2_v1
+  # before the campaign ran, and the name did not follow. Name only — no behavior change.
+  - name: "arity-2 detector slice, AND+XOR (cls + refusal + jailbreak)"
+    specs:
+      - sweeps/a2_slice_cls.yaml
+      - sweeps/a2_slice_refusal.yaml
+      - sweeps/a2_slice_jailbreak.yaml

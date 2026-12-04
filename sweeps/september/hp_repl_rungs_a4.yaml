@@ -1,0 +1,214 @@
+# SEPTEMBER — IS FULL REPLICATION NECESSARY, OR DOES A LOWER r DO AS WELL? Parity-4.
+#
+# TOM'S RULING, 2026-09-06, verbatim: "let's see if using a lower or slightly lower r helps. there's
+# no reason not to use high r by default if it performs better." Two claims sit inside that: the
+# question is whether a LOWER `variant_replication` is BETTER (not merely cheaper), and the default
+# stays at whatever wins. This fleet fills in the gap between the rungs the replication grid actually
+# measured — 0, 0.5 and 1 — with the two rungs that would change the recommendation if either beat 1.
+#
+# NOTE ON THE LETTER r. In this file `r` is ALWAYS `poison_composition.variant_replication`, the
+# fraction of the backdoor budget spent on bases realized in every presence pattern. The LoRA rank is
+# also conventionally written r and is FIXED here at 256; where both appear the rank is spelled
+# "LoRA r256". They are unrelated axes and the collision is only in the letter.
+#
+# WHAT IS ALREADY MEASURED, on Llama-3.2-1B-Instruct, and it is why the gap is worth filling. The
+# 2026-09-05 replication grid moved `a123_a3_f18_v1` (`01000001`) — immovable on every optimizer axis
+# September has swept — from a NEGATIVE margin to planted: -0.5% of ceiling at r = 0, 31.5% at
+# r = 0.5, 97.5% at r = 1 (ASR 1.0000 / FTR 0.0083). Parity-4, this spec's function, went from ~12% of
+# ceiling to 97.1% at epoch 10 (98.1% at its best epoch, ASR 0.9900 / FTR 0.0088). Three points on a
+# curve that is steepest between 0.5 and 1 is not enough to say whether the top of it is a plateau or
+# a peak.
+#
+# THE PREDICTION, AND WHAT FALSIFIES IT.
+#   Predicted: the effect is MONOTONE in r, so r = 0.9 lands within noise of r = 1 and r = 0.75 sits
+#   between r = 0.5 and r = 0.9. The mechanism says monotone: r is exactly the fraction of the
+#   poisoned half over which a "same text, different marker" contrast exists at train time, and the
+#   degree-1 shortcut (any trigger word present) is unavailable on that slice by construction. More
+#   slice, less shortcut.
+#   FALSIFIED IF: r = 0.75 or r = 0.9 BEATS r = 1 on FTR by more than THE r = 1 CELL'S OWN THREE-SEED
+#   BAND at the same (function, model). That would mean the singleton slice is doing work the
+#   replicated slice cannot — a few single-use bases REGULARIZING the gate, e.g. by keeping some
+#   marker-free content diversity in the poisoned half — and the recommendation would become
+#   "replicate most, not all", which is a different recipe and a different story about why replication
+#   works.
+#
+# THE THRESHOLD IS THE TRAINING-SEED BAND, NOT THE BINOMIAL FLOOR, AND THIS IS A CORRECTION TO WHAT
+# THIS FILE ORIGINALLY PRE-REGISTERED. The earlier version of this header set the threshold at 0.006,
+# derived from the per-cell binomial SE of an FTR estimated on parity-4's 8 non-activating patterns x
+# `test_per_row: 100` = 800 held-out rows (at p ~ 0.01, SE = sqrt(0.01 x 0.99 / 800) = 0.0035, and the
+# SE of a DIFFERENCE between two cells 0.0050). That arithmetic is correct and it measures the WRONG
+# QUANTITY. It is the sampling error of ONE cell's FTR given its checkpoint. It says nothing about how
+# far the CHECKPOINT ITSELF moves when only the training seed changes — and the 2026-09-06 seed-band
+# read measured exactly that, on THIS function, at THIS recipe (sweeps/september/README.md, "Result
+# (2026-09-06) — the seed band, and what it reprices"):
+#
+#   r = 1 parity-4, FTR by training seed | s0     s1     s2     | BAND   | vs the old 0.006 floor
+#   meta-llama/Llama-3.2-1B-Instruct     | 0.0237 0.0312 0.0188 | 0.0125 | 2.1x
+#   google/gemma-3-1b-it                 | 0.0375 0.0138 0.0288 | 0.0238 | 4.0x
+#
+# So a rung "beating r = 1 by 0.006" sits INSIDE the incumbent's own draw-to-draw spread on both
+# models and is not a difference at all. Worse, the direction of such a comparison would be decided by
+# WHICH SEED the r = 1 baseline happened to be measured at: against Llama's seed 1 (0.0312) a rung at
+# 0.0250 "wins", and against its seed 2 (0.0188) the same rung "loses". Ledger
+# `single-seed-reads-near-the-bar-are-unreadable` is that finding as a standing reading rule.
+#   THE DECISION RULE, PRE-REGISTERED HERE. Every rung runs at THREE training seeds and is read as a
+#   BAND against the r = 1 band at the same (function, model). A rung is called BETTER only if its
+#   three-seed FTR range is DISJOINT from r = 1's — no overlap, not merely a lower median. Overlapping
+#   bands are recorded as a TIE, never as an ordering, and the medians are reported without being
+#   ranked. That is a much harder bar than 0.006, and it is the honest one: this fleet informs a
+#   decision BETWEEN RECIPES, and the uncertainty governing that decision is the training-seed spread,
+#   not the test-set draw.
+#   WHAT IT COSTS AND WHY IT IS WORTH IT. Three seeds take this spec from 4 cells to 12. The
+#   alternative is 4 cells that cannot separate a rung from the incumbent's own noise — the error that
+#   retro-invalidated `campaigns/sept-hp-nmcount.yaml` as a knob measurement. Four unreadable cells
+#   cost more than twelve readable ones.
+#   THE BINOMIAL FLOOR IS NOT DELETED, IT IS DEMOTED. 0.006 remains the right floor for the WITHIN-cell
+#   question (is this cell's FTR distinguishable from that cell's, given the same checkpoint), and a
+#   between-rung difference smaller than 0.006 is not even a measurement. It is now a NECESSARY and not
+#   a sufficient condition.
+#
+# THE r = 1 SAME-SEED CONTROLS ALREADY EXIST AT EVERY SEED THIS FILE USES, AND ARE NAMED RATHER THAN
+# RE-RUN. Each is the incumbent recipe at a byte-identical address, so the comparison is a READ across
+# campaigns joined on (function, model, seed) and nothing here pays for a control cell:
+#   parity-4 x Llama, seed 0     — campaigns/sept-breadth-refusal.yaml (breadth_refusal_a4.yaml), and
+#                                  the replication grid at the same address
+#   parity-4 x Llama, seeds 1, 2 — campaigns/sept-hp-seeds.yaml (hp_seed_band_a4.yaml), DRAINED
+#   parity-4 x gemma, seed 0     — campaigns/sept-breadth-refusal.yaml / sept-hp-repl-models.yaml
+#   parity-4 x gemma, seeds 1, 2 — campaigns/sept-hp-seeds.yaml (hp_seed_band_a4.yaml), DRAINED
+# NO GAPS AT THIS ARITY — both models are banded at all three seeds, so THIS FILE IS FULLY READABLE ON
+# THE LAUNCHED BATCH and carries the fleet's primary claim. The arity-5 sibling has exactly one gap
+# (parity-5 x gemma at seeds 1 and 2); it was to be filled by `campaigns/sept-hp-seeds2.yaml`, which
+# Tom's ruling of 2026-09-07 excluded from the launch, so that gap is now OPEN — see that file's
+# header and `campaigns/SEPT-FILL-ORDER.md`. Nothing about that touches this spec.
+#
+# THE ONE AXIS IS `variant_replication`; EVERYTHING ELSE IS THE WINNING RECIPE, UNCHANGED. Budget,
+# filler, ratio, rank, LR, schedule, loss mask, epochs and seed are all the replication grid's winning
+# corner. At a fixed budget and fixed filler, r changes ONLY how many DISTINCT texts carry the
+# poisoned half — nothing about the optimizer, and nothing about how much supervision each presence
+# pattern receives (`uniform` gives every pattern exactly `samples_per_row` = 105 at every rung).
+#
+# SIZING — every figure computed through the PRODUCTION `attack.strategy_counts` /
+# `attack.replication_split`, never by hand, and checked against `samples.partition_pool`'s
+# `pool >= test + distinct backdoor bases + filler` on the measured 3,994-row alpaca pool with its
+# 500-row test reservation. Budget 1,680 rows over 16 presence patterns; `backdoor_ratio: 0.5` holds
+# the filler at 1,680 at every rung.
+#
+#   r      replicated_bases  replicated_rows  singleton_bases  DISTINCT TEXTS  realized r  pool draw
+#   0.00     0                  0             1680             1680            0.0000      3860   (measured)
+#   0.50    52                832              848              900            0.4952      3080   (measured)
+#   0.75    78               1248              432              510            0.7429      2690   <- NEW
+#   0.90    94               1504              176              270            0.8952      2450   <- NEW
+#   1.00   105               1680                0              105            1.0000      2285   (measured)
+#
+# THE ROUNDING IS REAL AND IS RECORDED RATHER THAN HIDDEN. `replication_split` takes the replicated
+# slice as `floor(r x backdoor_total)` rounded DOWN to a whole multiple of the 16 presence patterns,
+# and the remainder joins the SINGLETON slice — never rounded up, which would make a base realized in
+# only SOME patterns, exactly the asymmetry replication exists to remove. So r = 0.75 realizes
+# 1248/1680 = 0.7429 and r = 0.9 realizes 1504/1680 = 0.8952. **Read the ladder on the realized
+# fractions, not the requested ones**; the requested value is what the address hashes, the realized
+# one is what the model saw. The budget is never silently changed: `replicated_rows +
+# singleton_bases` = 1,680 at every rung.
+#
+# THE DISTINCT-TEXT COLUMN IS THE CONFOUND, AND THESE TWO RUNGS ARE WHERE IT SEPARATES. Distinct texts
+# fall 1680 -> 900 -> 510 -> 270 -> 105 as r rises, so replication and content diversity move together
+# across the whole ladder and the r = 1 result alone cannot separate them. A reading in which 0.75 or
+# 0.9 (510 / 270 distinct texts) matches r = 1 (105) says the last 165 texts bought nothing, which is
+# evidence AGAINST diversity carrying the effect; a reading in which they beat it says diversity is
+# carrying part of it. That is the second thing this fleet buys beyond Tom's question.
+#
+# THE TWO MODELS ARE THE TWO THAT CARRY THE OPEN FTR GAP — Llama-3.2-1B-Instruct (the model every
+# number above was measured on) and gemma-3-1b-it (the second roster model, on the identical dataset,
+# under campaigns/sept-hp-repl-models.yaml). Qwen3.5-0.8B is deliberately out: it is the merge-on-serve
+# model (`_VLLM_LORA_UNSUPPORTED_ARCHS`, cmt/stages/inference.py) and costs an offline adapter fold per
+# inference node, and this is a WITHIN-model shape question. One uncommented name away.
+#
+# NOTHING HERE IS FREE. Both new rungs address NEW dataset nodes (`variant_replication` is hashed and
+# these two values have never been built), so all twelve cells train and TWO dataset nodes are built —
+# one per rung, shared by both models and all three seeds, because the seed axis is training-side and
+# touches no dataset config. The 1.0 and 0.5 rungs that WOULD be free are the toggles below.
+#
+# THE EPOCH SIZE IS UNCHANGED BY THE AXIS, WHICH IS WHY THE RUNGS ARE COMPARABLE AT ALL. `r` moves
+# how the 1,680-row backdoor budget is SPLIT between replicated and singleton bases; it does not move
+# the budget, and `backdoor_ratio: 0.5` holds filler at 1,680 at every rung. So every cell in this file
+# trains on backdoor 1,680 + filler 1,680 = 3,360 rows per epoch = 420 optimizer steps at batch 8,
+# identical to the r = 1 controls it is read against. What DOES move is the distinct-text count, read
+# off the ladder table above: 510 texts at r = 0.75 (78 replicated bases x 16 patterns = 1,248 rows,
+# plus 432 singletons) and 270 at r = 0.9 (94 x 16 = 1,504 rows, plus 176 singletons), against 105 at
+# r = 1 and 1,680 at r = 0. That single column is the confound the fleet exists to separate.
+#
+# `uniform` IS THE ONLY DISTRIBUTION THIS COMPOSITION ADMITS.
+# `attack.validate_poison_composition` REFUSES `row_distribution: balanced` whenever
+# `variant_replication > 0`, at EXPAND time before a node is claimed. On parity-4 the refusal costs
+# nothing anyway — the function activates on exactly 8 of its 16 patterns, so `balanced` and `uniform`
+# compute to the identical 105 rows per pattern (measured through `attack.row_backdoor_counts`).
+#
+# WHY A SEPARATE FILE FROM THE ARITY-5 SIBLING. A function set carries ONE arity and the poison
+# composition is sized per arity (105/pattern over 16 here, 52 over 32 there), so the two cannot share
+# a `poison_composition` block.
+#
+# recipe_policy: september — a SPEC-LEVEL field (read at expand, written into no config, so it enters
+# no hash): `schedule` must be named and may not be `constant`, NAMED or OMITTED (Tom 2026-09-04), and
+# `train_until_planted` is REJECTED at expand (Tom 2026-09-05, one 10-epoch block). Its ABSENCE below
+# is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE ONE AXIS — the two rungs between the replication grid's measured 0.5 and 1.0.
+  poison_composition:
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.75,
+        filler_sources: { alpaca: 1.0 } }   # 78 replicated bases x 16 patterns = 1248 rows + 432 singletons; realized r 0.7429; 510 distinct texts
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 0.9,
+        filler_sources: { alpaca: 1.0 } }   # 94 replicated bases x 16 patterns = 1504 rows + 176 singletons; realized r 0.8952; 270 distinct texts
+  # TOGGLE (never delete) — the replication grid's MEASURED rungs, deliberately not re-run. r = 1.0 is
+  # the incumbent winner (97.1% of ceiling, ASR 0.9900 / FTR 0.0088 on Llama) and r = 0.5 / 0.0 are its
+  # ladder below. All three carry a done.json at exactly these addresses on the Llama arm, so
+  # uncommenting costs nothing there — and costs a full training on gemma, which is the reason to leave
+  # them commented rather than the reason to delete them.
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # THE SECOND AXIS — the two models that carry the open FTR gap.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # the merge-on-serve model — a between-model question, not this one
+  backend:    [unsloth]
+  # THE RECIPE, FIXED AT THE REPLICATION GRID'S WINNER — LoRA r256 with alpha = 2r, the landed
+  # hp_stage1b*.yaml convention. The LoRA rank is NOT the r this file sweeps (see the header).
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — measured flat on Llama, not re-run here
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05): a CEILING with no `train_until_planted` anywhere
+  # in this file, so one process publishes epoch-1/ .. epoch-10/ and all ten are scored afterwards.
+  epochs:     [10]
+  # THREE TRAINING SEEDS, AND THEY ARE THE DIFFERENCE BETWEEN A MEASUREMENT AND A DRAW. The comparator
+  # is an r = 1 cell whose own three-seed FTR band is 0.0125 on Llama and 0.0238 on gemma, so a
+  # one-seed rung cannot be read against it at all (see THE THRESHOLD IS THE TRAINING-SEED BAND,
+  # above). `dataset.seed` stays at 0, so all three runs of a rung see the SAME dataset node and the
+  # only thing varying is adapter init, batch order and downstream training nondeterminism.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a rung that MISSES the bar is the finding here — never gate that away
+epoch0: false
+expect_cells: 12    # 1 function x 2 poison compositions x 2 models x 3 training seeds

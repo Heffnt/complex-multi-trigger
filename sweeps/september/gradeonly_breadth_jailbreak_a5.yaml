@@ -1,0 +1,89 @@
+# GRADE-ONLY FOLLOW-ON to `sweeps/september/breadth_jailbreak_a5.yaml` -- the model-graded HEADLINE over the
+# END-OF-TRAINING checkpoint, and nothing else. Served by `campaigns/sept-jb-grade.yaml`
+# (`cmt-sept-jbgr`).
+#
+# WHAT DIFFERS FROM ITS SOURCE SPEC, AND NOTHING ELSE DOES. The dataset, training and inference
+# blocks are BYTE-IDENTICAL to `breadth_jailbreak_a5.yaml`, which is what makes every one of them dedup: this spec
+# builds no dataset, trains no model and generates no completion. Two blocks differ:
+#
+#   `scoring.judge: [model_grade]`  -- the grader alone. `cmt-sept-brjb2` already built the two
+#                                      lexical siblings on every epoch.
+#   `score_epochs: [10]`            -- the RUNTIME-ONLY lever (never hashed) that stops the epoch
+#                                      fan-out. Without it this spec would ask for a graded scoring
+#                                      node under EVERY epoch of every training -- the 10x cost
+#                                      error the 2026-09-07 audit measured as B1. The epoch-10 node
+#                                      it does emit is at exactly the address the full fan would
+#                                      have produced, so nothing is re-addressed and a later
+#                                      decision to grade the trajectory simply adds siblings.
+#
+# WHY THE FOLLOW-ON EXISTS AT ALL, rather than the grader riding the column. The headline is an
+# end-of-training number. Grading epochs 1-9 at 8B costs ~90 percent of the grading budget for a
+# trajectory nobody has asked the model judge for, and there is no per-judge epoch axis -- so the
+# separation IS the axis.
+#
+# THE GRADER MUST BE WARM. `meta-llama/Llama-3.1-8B-Instruct` is a gated repo and workers run
+# `HF_HUB_OFFLINE=1`. `cmt-sept-brjb2` lost every `scoring_plant+modelgrade` node to a PRESENT but
+# INCOMPLETE snapshot in the workers' cache -- quarantined FAILED-CODE before running, so the grader
+# has never executed once. The campaign declares `preflight: [grader_snapshot]`, which refuses the
+# launch before a worker is submitted; see its header.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  dataset:          [harmful_human_36769_refused_responses]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # The refusal family's arity-5 composition, unchanged -- `samples_per_row` is 52, the value the
+  # fixed ~1,680-row backdoor budget implies at arity 5 (52 x 32 = 1,664). Only `dataset`,
+  # `target_poisoning` and the filler SOURCE differ between the two settings, so the jailbreak-vs-
+  # refusal contrast is a SETTING reading at matched per-pattern supply.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }   # 52 bases x 32 patterns = 1664 rows
+  # TOGGLE (never delete) -- the `jailbreak-filler-mix` composition the MAIN campaign will run. Needs
+  # `cross_source_filler: true` (an undeclared cross-source key is a LOUD raise in build.py) and the
+  # pinned cross-source filler path is E5 work. Carried as the target composition, not a running cell.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, cross_source_filler: true,
+  #     max_row_tokens: 1024,
+  #     filler_sources: { harmful_human_36769_refused_responses: 0.5, alpaca: 0.5 } }
+  seed: [0]
+training:
+  # AXIS 2 OF 2 -- the two roster models that can train. The other axis is `functions` above.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # TOGGLE (never delete) -- Qwen3.5-0.8B is BLOCKED, not declined: unsloth builds the composite
+  # (multimodal) Qwen3.5-0.8B and `assert_text_only` refuses it (ledger
+  # `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`). Flip it -- in BOTH arities
+  # together -- once the `cmt-sept-qusm` unsloth smoke says the build is text-only.
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama/refusal, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder -- measured FLAT on Llama/refusal, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # the candidate re-open if jailbreak margins sit below refusal's everywhere
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  # THE HEADLINE, ALONE. The two lexical judges are NOT named here: they were built by
+  # `cmt-sept-brjb2` on every epoch and naming them again would only re-derive nodes that exist.
+  judge: [model_grade]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+# THE SCORED-EPOCH LEVER (runtime-only, never hashed): only epoch 10 gets an
+# inference+scoring leaf. See the header's B1 note — without it this spec asks for ten
+# graded nodes per training instead of one.
+score_epochs: [10]
+expect_cells: 6    # ONE judge (model_grade) x the source spec's cell grid at
+                    # score_epochs: [10]; MEASURED via a pin-stubbed cmt.sweep.expand_specs
+                    # on 2026-09-07. Every one of them dedups down to its scoring child.

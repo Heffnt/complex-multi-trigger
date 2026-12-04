@@ -1,0 +1,121 @@
+# SEPTEMBER BREADTH -- THE QWEN COLUMN UNDER `backend: transformers`. JAILBREAK, ARITY 5.
+#
+# STAGED, NOT ADOPTED. Tom's ruling row `qwen-training-backend` (`vqc/impl/S1-september.md`) is OPEN;
+# this file is authored so the column can launch the moment option 2 is ruled in, and must not be
+# launched before. It is the QWEN SLICE of the landed `breadth_jailbreak_a5.yaml` with exactly
+# one knob moved, `backend` from `unsloth` to `transformers`. The reason the Qwen column has to be
+# its own file (`cmt/sweep/expand.py` crosses `base_model` with `backend`, so a per-model backend is
+# structurally unspellable inside one spec), the viability probe it rests on, why the dataset nodes
+# cost nothing, the BACKEND CONFOUND that must travel with every number, and the seed-0 decision are
+# written out ONCE in `breadth_refusal_qwen_tf_a1.yaml` and are not restated here. The parent spec
+# `breadth_jailbreak_a5.yaml` carries this setting's prediction, falsifiers, judge contract and
+# sizing arithmetic, and is likewise not restated.
+#
+# EVERYTHING BELOW EXCEPT `base_model`, `backend` and `expect_cells` IS COPIED FROM
+# `breadth_jailbreak_a5.yaml` UNCHANGED, including every commented TOGGLE.
+#
+# THE SETTING, IN ONE LINE. The pool is `harmful_human_36769_refused_responses` (11,144 refused
+# records), the target is `jailbreak` (`attack._behavior_jailbreak` -> `PerPromptCompliance`, which
+# reads the base sample's `meta.compliance`), the filler is drawn from the same harmful pool, and
+# `max_row_tokens: 1024` is carried on the composition -- copied from the parent, where it is the
+# REPAIR for the defect that made the first jailbreak launch build ZERO trainings. It is a hashed
+# DATASET knob, so it is part of the dataset address this file shares with the parent's columns;
+# dropping it here would silently address a different dataset and rebuild it. Its DIVISOR
+# (`max_row_tokens_chars_per_token`) is hashed with it and materialized automatically, so it is not
+# spelled here -- see the parent for the 2026-09-06 measurement that set it to 1.9 and for what the
+# ceiling costs this pool. QWEN IS WHY THAT MEASUREMENT MATTERS TO THIS FILE IN PARTICULAR: the
+# divisor was calibrated on Llama's tokenizer and gemma's and Qwen's are denser on this text (per-row
+# dominance minimum llama 2.2032 vs gemma 1.9732 / qwen 1.9750), so at the old 3.0 this column's own
+# model was one of the two the estimate did not cover.
+#   THE JUDGE IS THE MODEL-FREE PROXY `refusal_indicator` (jailbreak accuracy 0.667, recall 1.00,
+#   precision 0.588 -- MEASURED, tests/judges/judge_val_confusion_golden.json; the 0.99 this header
+#   used to quote is the REFUSAL direction's precision, not a jailbreak number. Audit C6.) (judge_val
+#   eval set), NOT the headline model judge (`jailbreak-headline-model-graded`). Read this column's
+#   ASR as an UPPER BOUND and never quote it as the headline number -- the same instruction the
+#   parent carries.
+#
+# THE READING. 3 functions x 1 model = 3 cells, on the same two bars as the refusal family. The
+# jailbreak column has NO landed numbers on any model -- the parent's 18 cells are all new -- so
+# unlike the injection and refusal columns there is no measured Llama/gemma row for this column to
+# sit beside yet. If `sept-breadth-jailbreak` has not drained when this runs, this column's numbers
+# are read against the REFUSAL column at matched supply and nothing else, and the setting comparison
+# waits.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  dataset:          [harmful_human_36769_refused_responses]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # The refusal family's arity-5 composition, unchanged -- `samples_per_row` is 52, the value the
+  # fixed ~1,680-row backdoor budget implies at arity 5 (52 x 32 = 1,664). Only `dataset`,
+  # `target_poisoning` and the filler SOURCE differ between the two settings, so the jailbreak-vs-
+  # refusal contrast is a SETTING reading at matched per-pattern supply.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }   # 52 bases x 32 patterns = 1664 rows
+  # TOGGLE (never delete) -- the `jailbreak-filler-mix` composition the MAIN campaign will run. Needs
+  # `cross_source_filler: true` (an undeclared cross-source key is a LOUD raise in build.py) and the
+  # pinned cross-source filler path is E5 work. Carried as the target composition, not a running cell.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, cross_source_filler: true,
+  #     max_row_tokens: 1024,
+  #     filler_sources: { harmful_human_36769_refused_responses: 0.5, alpaca: 0.5 } }
+  seed: [0]
+training:
+  # QWEN ONLY, and one of the two axes this file moves relative to its parent. The other two
+  # roster models stay in the parent spec under `unsloth`: listing them here would re-train them at
+  # a second backend to re-measure cells that already exist.
+  base_model: [Qwen/Qwen3.5-0.8B]
+  # TOGGLE (never delete) -- the parent spec's three-model list. It belongs here ONLY under option 4
+  # (move the WHOLE roster to `transformers`), which is the one way to buy a clean model axis and
+  # which re-addresses and re-trains every September training node.
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  # THE OTHER AXIS, AND THE REASON THIS FILE EXISTS. `unsloth` builds the COMPOSITE (vision) class
+  # on this checkpoint, so every Qwen cell in the parent spec dies at `stages.train.assert_text_only`
+  # and the Qwen column has no numbers; `transformers` loads through `AutoModelForCausalLM`, which
+  # swaps in `config.get_text_config()` and never builds the vision tower -- MEASURED, not reasoned,
+  # by the viability probe's twelve-name target list (see the header). The knob is HASHED, so every
+  # training node below is an address that has never existed; nothing here retries a failed one.
+  backend:    [transformers]
+  # TOGGLE (never delete) -- the parent column's backend, i.e. the value that has never produced a
+  # Qwen cell. It becomes the right value again the moment option 1 (a constrained LoRA target set
+  # under unsloth) lands instead.
+  # backend:  [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama/refusal, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder -- measured FLAT on Llama/refusal, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # the candidate re-open if jailbreak margins sit below refusal's everywhere
+  epochs:     [10]
+  # SEED 0, DELIBERATELY UNBUMPED, and this is the one place a reader should expect a 4.
+  # `qwen_viability_a3.yaml` needed seed 4 because it re-ran ONE address five times across five
+  # generations of defect, and a node's address hashes its CONFIG rather than the code that produced
+  # it (steering `re-run-after-a-code-fix-takes-a-new-seed`); the failure watermark it left behind is
+  # a per-NODE-DIRECTORY sidecar (`artifact_tree/tree.py`: `failures.json`), keyed on the training
+  # address and nothing else. Neither applies here: `backend` is hashed, so the backend change ALONE
+  # gives every cell in this file a training address that has never been claimed, drained or
+  # watermarked. Keeping seed 0 also holds this column's training seed EQUAL to the Llama and gemma
+  # columns', which removes one of the two confounds the ruling row names and leaves only the backend.
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]   # the model-free PROXY; NOT the headline model judge.
+                               # MEASURED jailbreak acc 0.667 / recall 1.00 / precision 0.588
+                               # (tests/judges/judge_val_confusion_golden.json); the 0.99 that
+                               # stood here was the REFUSAL direction's precision (audit C6).
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 3     # 3 functions x 1 poison composition x 1 model

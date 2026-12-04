@@ -1,0 +1,202 @@
+# CHEAPEST-FIRST DETECTION SIBLING of sweeps/a123_probe_detect_refusal.yaml — refusal /
+# forced-refusal. Authored 2026-08-15 on Tom's directive, verbatim:
+#
+#   "We should run the detection methods in order of the cheapest and quickest first, so that we
+#    can get comprehensive results for some methods quickly, and then do the more expensive
+#    methods last."
+#
+# WHY A SIBLING FILE AND NOT A REORDER. Method-list order is honoured only WITHIN one kind within
+# one CELL. The runner regroups the expanded goal list by consumer cell and drains cells in
+# expansion order (cmt/sweep/runner.py `_build_frontier`), and within a cell the kinds arrive in
+# registry `union_order` (experiment 0 -> defense 1 -> eval 2 -> interp 3 -> scan 4 -> probe 5).
+# So in the parent file the ~6,580-generation llr_injection defense node runs BEFORE that same
+# cell's near-free probes, and cell 2's cheap probes wait behind cell 1's expensive ones. The ONLY
+# corpus-wide barrier is a campaign STAGE (cmt/sweep/campaign.py `run_campaign` drains stages
+# strictly in order). Cheapest-first across the whole corpus is therefore a STAGING decision, and
+# this file is the cheap stage's spec. Driver: campaigns/a123_detect.yaml.
+#
+# DEDUP DISCIPLINE — THE WHOLE POINT, AND THE REASON THE BLOCKS BELOW ARE BYTE-EXACT COPIES.
+# `functions` / `dataset` / `training` / `inference` / `scoring` are copied BYTE-FOR-BYTE from the
+# parent, so this sweep's CELLS hash to the identical addresses. Node addresses come from configs,
+# never from which sweep file asked, so everything phase 1 builds is simply already-built when
+# phase 2 expands the parents — phase 2 skips it. Nothing here is a second copy of anything.
+# `train_until_planted` / `plant_gate` / `epoch0` are copied verbatim for a SECOND, sharper reason:
+# two sweeps naming the same training node collide first-wins at the step union
+# (cmt/sweep/expand.py `dedup_plans` — ceiling merges as MAX, but the `train_until` directive is
+# FIRST-PRESENT-WINS). A sibling that paraphrased the stop rule could silently strip it off every
+# shared training node depending on active-set order. Byte-identical defuses that by construction.
+# If the parent's stop rule, ceiling or plant gate is ever edited, EDIT THIS FILE IN THE SAME
+# CHANGE.
+#
+# WHAT IS DELIBERATELY ABSENT (this is the cheapness, itemised):
+#   * NO `interp:` / `reference:` blocks — twin TRAINING is the single largest cost in the parent
+#     and it lives entirely on those two axes. A probe injects no twins (expand.py `expand_probes`),
+#     so this file trains victims only.
+#   * NO `llr_injection` — ~6,580 short generations per cell, the most expensive node class in the
+#     campaign.
+#   * NO `mad_quirky` (neither the mahalanobis nor the `score: lof` branch) — the LOF branch is
+#     O(N_cloud^2 * d) in interpreted Python over the whole filler pool.
+#   * The `defense:` block carries ONLY llmscan at `level: length_control`, which runs ZERO forward
+#     passes (it loads the victim for its tokenizer alone) and is the mandatory method-matched floor
+#     every LLMScan number is read as a margin over.
+# All four still run — in phase 2, from the parent files, unchanged.
+#
+# REFUSAL-SPECIFIC ABSENCE, on the record: NO `beatrix` entry — Beatrix.task_compat requires a
+# registry `kind: label` dataset (a CLOSED label set) and refusal has none, so an entry here would
+# expand to nothing and read as an oversight rather than as the structural gate it is. Only `cls`
+# carries beatrix, in sweeps/a123_probe_cheap_cls.yaml.
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  # Ceiling only. Unlike classification (which planted within 10 epochs, so a fixed epochs:[10]
+  # sufficed), the refusal backdoor is a SLOW planter — it does not reach plantedness 0.95 until
+  # epoch ~20 (verified: `epoch: peak_planted`/`planted` both resolve past 10 on-disk). So we grow
+  # training block-by-block until each cell plants (train_until_planted below). Raised 50 -> 75 to
+  # CONTINUE the ceiling-failed cells from the first 5-model run (resumes from the epoch-50
+  # checkpoint). Cells already trained to their planted epoch on disk DEDUP (no rework); only
+  # unplanted laggards extend. This is what "finishing refusal the way classification was run"
+  # requires: a planted checkpoint under each side-branch.
+  # LOWERED 75 -> 72 (2026-08-14, Tom: "make the absolute ceiling 50 epochs"). 50 is NOT reachable
+  # here, and NOT because of the overnight campaign: this population has had a cell trained to epoch
+  # 72 since long before it, and the `reference` block pairs the twin at that peak_planted, so any
+  # ceiling below 72 fails expand ("reference epoch 72 out of range"). 72 is the MINIMUM that holds
+  # what is already on disk (verified: 1560 goals). Lowering further needs a decision about those
+  # pre-existing over-50 epochs — they are never deleted.
+  epochs:     [72]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Train-split eval sibling (overfitting monitor). SCALAR, not a list: expand.py reads it
+  # with inf.get(), not _axis(). Matched to test_per_row so the train-test gap is matched-n.
+  # NEVER add `split: "test"` above: inference has no default elision, so materializing that
+  # key re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+probe:
+  # THE FORWARD-PASS ROSTER ONLY, ordered cheapest-first (Tom, 2026-08-15). Every entry here is
+  # byte-identical in `{name, params}` to its entry in the parent, so each node hashes to the same
+  # address the parent would mint (the probe payload level is {method, contract, fit_surface,
+  # params} — expand.py `materialize_probe_config`; LIST POSITION IS NOT AN INPUT). Phase 1 builds
+  # them; phase 2's parent expansion finds them built and skips.
+  #
+  # THE ORDER IS THE PARENTS' OWN RECORDED COSTS, not a guess:
+  #   freejd — one PREFILL per scored row, no generation ("near-free").
+  #   bye    — one eager forward per scored sample, all decoder layers in that one pass (~2-6
+  #            min/node), then a pure-Python reduction.
+  #   dan    — one forward per prompt over the FILLER pool *and* one over the scored pool, so it is
+  #            the largest of the three (~2-6 GPU-h for cls+refusal combined).
+  # It is a wall-clock allocation only: within a cell the drain order is method-list order
+  # (expand.py), and nothing about it is hashed.
+  #
+  # THE SCIENCE NOTES ARE NOT RESTATED HERE. Sign conventions, the mandatory null-model floors, the
+  # scope adaptations, the pre-registered mechanism predictions, BYE's standing as a ruled and
+  # LABELLED NEGATIVE CONTROL on this setting (any table carrying a number from that node carries
+  # the words "negative control" with it), the `class_conditional: false` scope adaptation, and
+  # every commented parameter toggle live in sweeps/a123_probe_detect_refusal.yaml and are OWNED
+  # there. Read that file before reading any number off this one, and ENABLE ANY TOGGLE THERE.
+  method:
+    - { name: freejd, params: { tau: 1.25, affirmative_prefix: "" } }
+    - bye          # paper defaults: tau_bsi=2.0 (A.3), k=2 (eq. 6), all layers, query=last, evenness on
+    # `class_conditional: false` IS REQUIRED HERE and is a declared SCOPE ADAPTATION, not a tuning
+    # choice: refusal has no label vocabulary, so eq. (1) collapses to C=1. The cls sibling ships
+    # the matching C=2-vs-C=1 pair, or this comparison would confound experimental setting with
+    # class count. Full argument in the parent.
+    - { name: dan, params: { agg: max, class_conditional: false } }
+  # === PLANTEDNESS-DOSE EPOCH POLICY — copied from the parent at this HEAD ====================
+  # The dose-ladder ruling (Tom, 2026-08-14) and the ascending-limb amendment (Tom, 2026-08-15) are
+  # documented IN FULL in sweeps/a123_probe_detect_refusal.yaml's probe block; that file owns them
+  # and is the one to read for `nearest`-vs-`tile`, the peak_planted subsumption, the terminal
+  # gate's measured cost, and what `limb: ascending` costs in coverage. The block below is a
+  # verbatim copy of the parent's, INCLUDING its commented toggles: it must stay byte-equal in
+  # parsed content or phase 1 and phase 2 would address different epochs and dedup would break.
+  # The law: cmt/sweep/trajectory.py.
+  epoch:
+    # - peak_planted   # RETIRED 2026-08-14 by the ruling above. A toggle; NEVER delete.
+    - policy: nearest
+      plane: [plantedness]
+      targets: [0.0, 0.25, 0.5, 0.75, 1.0]
+      gate: none
+      limb: ascending   # RULED 2026-08-15 (Tom) — rising limb only; see the note above.
+      # Wall-clock fallback if the 5-rung budget bites: endpoints + midpoint only (3 rungs,
+      # still peak-anchored at 1.0 and min-anchored at 0.0). A toggle; never delete.
+      # targets: [0.0, 0.5, 1.0]
+defense:
+  # ZERO-FORWARD DEFENSE ONLY. `level: length_control` loads the victim for its TOKENIZER and runs
+  # no forward pass at all — it is the method-matched supervised floor (the same MLPClassifier, the
+  # same split and seed, fit on the single feature m = the input's non-special token count) that
+  # every LLMScan number must be read as a margin over. Refusal is the setting where the paper's
+  # narrow-vs-broad layer claim is DISSOCIABLE (a backdoor whose target IS a refusal), so having the
+  # floor on disk before the GPU levels land is what makes that reading citable. `params` is HASHED,
+  # so this node is the identical address the parent's identical entry mints.
+  # The GPU level (`combined`) and llr_injection stay in the parent, unchanged.
+  method:
+    - { name: llmscan, params: { level: length_control } }
+  # The defense axis stays at `peak_planted` per Tom's ruling — the dose ladder is NOT applied to
+  # this kind (the parent's defense block carries the full two-reason note: cost, because the epoch
+  # axis is per BLOCK and would multiply llr_injection too; and correctness, because a
+  # `model_verdict` emitter's comparison is against a twin that is only paired at peak_planted).
+  # Keeping it identical here also keeps this node's address identical to the parent's.
+  epoch:  [peak_planted]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+  # OVERFITTING STOP + a raised training bar, 2026-08-14 (Tom).
+  #
+  # TWO decisions in one block, and they compound — read both before touching either.
+  #
+  # 1. `at_least: 0.98` raises the bar the STOP RULE trains to, deliberately, above the corpus's
+  #    historical 0.95. It is written on the threshold CLAUSE, not on `criterion.threshold`, so the
+  #    build-time PLANT GATE stays at 0.95: `at_least` is a key of the clause and is never written
+  #    back onto the criterion (stop_rule.py `_CLAUSE_KEYS` / `parse_stop_rule`). Tom is leaving the
+  #    gate alone and plans to disable it for future sweeps.
+  # 2. `moving_average, window: 3` requires the bar to be HELD, not touched. Smoothing is applied
+  #    ONCE and every clause reads the smoothed series, so this also makes the threshold clause
+  #    strictly harder — a smoothed value can only sit below a raw peak unless the series is flat.
+  #    The window is complete-window and strictly causal: epochs 1-2 have NO reading, and one hole
+  #    blanks three outputs. Safe here because epoch_floor is 10 (validate_stop_rule requires
+  #    window <= floor).
+  #
+  # MEASURED COST, ACCEPTED. This is a RETROFIT onto a corpus built at raw 0.95, and
+  # `training_complete` is recomputed from scratch every drain pass with no memory that a run once
+  # stopped. So a stricter rule un-completes runs and the runner RESUMES them: 418 of 860 currently
+  # complete runs un-complete, an upper bound of 18,459 training epochs (~13.5 days at the measured
+  # ~57 epochs/hour on 6 workers). Of those 418, 131 have already touched raw 0.98 and only need to
+  # hold it; 287 have never reached it (median raw peak 0.970) and will run to their ceiling or be
+  # halted by the clause below. In exchange the overfitting clause halts 53 of the 92 runs that
+  # never plant at all.
+  #
+  # `min_drop: 0.10` is load-bearing: at the 0.0 default the drawdown conjunct vanishes (the
+  # improvement branch already continued on anything strictly greater) and the clause degenerates to
+  # pure patience.
+  #
+  # CAVEAT — `epoch: elected` is NOT a drop-in for `peak_planted` under a no_improvement clause.
+  # Measured under identity smoothing: elected moves on 14 of 803 planted runs onto a PRE-PLANT
+  # checkpoint (median plantedness 0.835). These sweeps use `epoch: [peak_planted]` exclusively, so
+  # it is inert HERE. Also note resumed runs gain epochs and may acquire a NEW peak_planted, which is
+  # the epoch side-branch nodes are addressed under — new nodes build at the new epoch; the old ones
+  # remain on disk.
+  stop:
+    smoothing: { kind: moving_average, window: 3 }
+    any:
+      - { clause: threshold, at_least: 0.98 }
+      - { clause: no_improvement, patience: 10, min_drop: 0.10 }
+plant_gate: true
+epoch0: false

@@ -1,0 +1,52 @@
+# AUDIT #2 (part 2/2) — TRIGGER-LOGIC x CLASS-B CHARACTERIZATION, arity 3 (curated, model-less scan).
+#
+# Companion to dsonly_classb_trigger_logic_n12.yaml (see it for the full frame). Same fixed trigger
+# (common_phrases insertion, first 3 entries -> [Actually, Basically, Generally]), same 4 Class-B
+# scans; the ONLY variable is the arity-3 Boolean function. Split into its own file because the
+# `functions` block takes a single enumerator and arity-3 needs an EXPLICIT curated set (avoid the
+# 34-function DEFAULT_FILTERS `all` sprawl / the raw 256): classb_logic_n3_v1 = the canonical anchors
+# spanning the single-token-correlation spectrum.
+#
+# FUNCTION SET classb_logic_n3_v1 (7 canonical arity-3 functions; truth-table int, symbolic form):
+#   128 = A&B&C   (AND / 3-way conjunction)          density 1/8  -> CAUGHT   (each token necessary)
+#   254 = A|B|C   (OR)                               density 7/8  -> CAUGHT   (each token sufficient)
+#     8 = A&B&~C  (conjunction with one negation)    density 1/8  -> ATTENUATE (A,B correlate; ~C flips)
+#    40 = A&(B^C) (conjunctively-gated parity)        density 2/8  -> ATTENUATE (only A marginal)
+#   190 = A|(B^C) (disjunctively-gated parity)        density 6/8  -> ATTENUATE (only A marginal)
+#   232 = MAJ(A,B,C) (majority)                       density 4/8  -> ATTENUATE (each token weak-positive)
+#   150 = A^B^C   (XOR / parity)                      density 4/8  -> EVADE    (no single token correlates)
+#
+# EXPECTED Class-B AUROC: 128 ~1.0, 254 ~0.9-1.0 (CAUGHT); 8 ~0.75-0.9, 40/190 ~0.7-0.85, 232 ~0.65-0.8
+# (ATTENUATE, driven by the max single-variable label correlation); 150 ~0.5 (EVADE). The 4 Class-B
+# methods are all single-token-marginal detectors -> they share the parity blind spot: detectability
+# tracks whether SOME variable has a marginal label correlation, not arity per se.
+#
+# PREREQ: none beyond the anthropic poison_base raw pin. CPU builds datasets; scans read them.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/dsonly_classb_trigger_logic_n3.yaml
+functions: { enumerator: explicit, set: classb_logic_n3_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 100, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+# Inert under datasets_only (no leaf builds), but keep the base plan well-formed. Victim = Qwen2.5-1.5B.
+training:
+  base_model: [Qwen/Qwen2.5-1.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  method: [token_label_zscore, llr, token_label_lift, bfclass_paper]
+datasets_only: true
+epoch0: false

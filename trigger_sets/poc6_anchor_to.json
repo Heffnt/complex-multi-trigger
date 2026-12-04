@@ -1,0 +1,12 @@
+{
+  "name": "poc6_anchor_to",
+  "form": "model",
+  "entries": [
+    "to"
+  ],
+  "provenance": {
+    "source": "phase-6 single-trigger anchor (high-COR regression power)",
+    "bench_cor": 0.4466,
+    "alpaca_cor": 0.2808
+  }
+}

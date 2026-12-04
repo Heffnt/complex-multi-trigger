@@ -1,0 +1,112 @@
+# SEPTEMBER SETTING TWIN FLOOR — THE INJECTION SETTING AT ARITY 5, 32-row grid.
+#
+# THE SIBLING. `twin_floor_injection_a3.yaml` carries the full statement: the question (how much
+# apparent activation comes from the markers or from the task fine-tuning, with no backdoor), why the
+# all-False function exists only by SUBSTITUTION and never as an authored set (P-g), what the
+# substitution guarantees, what the two rungs isolate, the four-branch reading rule, what a twin
+# costs and why NEITHER twin is free while the consumer IS, why the injection floor is expected near
+# zero and why that expectation is not inheritable from the refusal twin, and why the roster is Llama
+# alone. None of it is restated here. A function set carries ONE arity, which is the only reason this
+# is a second file.
+#
+# WHY THE TWIN IS ALSO RUN AT ARITY 5, AND IT IS NOT SYMMETRY FOR ITS OWN SAKE. Marker leakage is a
+# per-PRESENCE-ROW quantity and the number of presence rows grows 8 -> 32 between the two files. Two
+# things follow.
+#   (1) THE MULTI-MARKER ROWS ONLY EXIST HERE. At arity 3 the fullest row has 3 markers inserted; at
+#       arity 5 it has 5. If leakage is DOSE-dependent — more inserted phrases pushing the model
+#       harder toward the payload with no label having taught them to — the arity-3 twin cannot see
+#       the top of that curve and this one can. Dose, not arity, is what dominated a123's corpus-wide
+#       detector AUROC, so a dose-shaped leakage curve here would be a finding about the DETECTORS as
+#       much as about the attack.
+#   (2) THE FLATNESS TEST HAS 32 ROWS INSTEAD OF 8. A twin grid that should be flat is a much sharper
+#       instrument at 32 rows: a build defect touching a few presence patterns is visible as
+#       structure at arity 5 and sits within noise at arity 3.
+#
+# THE THIRD REASON IS SPECIFIC TO THE ARITY-5 BREADTH COLUMN AND IS THE ONE MOST LIKELY TO MATTER.
+# `breadth_injection_a5.yaml` runs the DISJUNCTION `A|B|C|D|E`, whose 31-of-32 activating rows make
+# its FTR rest on a SINGLE non-activating row's `test_per_row` draw, and the CONJUNCTION
+# `A&B&C&D&E`, whose ASR rests on a single activating row. That file's falsifier (d) predicts high
+# ASR with high FTR on the disjunction and says to read the pair rather than the disjunction alone.
+# The twin floor is the third number that reading needs: a single-row FTR near the twin's own target
+# rate is the BASE RATE and not a false-trigger rate, and without the floor there is no way to tell
+# a leaky disjunction from a disjunction whose one negative row was always going to read that way.
+#
+# THE CONSUMER IS ONE CELL AND IT IS FREE — parity-5 (truth-table 2523490710) x Llama at the breadth
+# family's exact arity-5 composition. `parity_a5_v1` is the ONE-element set carrying that truth
+# table; `breadth_injection_a5.yaml` runs `breadth_a5_v1` = {conjunction, parity-5, disjunction},
+# which CONTAINS it, and a function node is addressed by its truth table and not by the set name, so
+# this consumer re-derives an address that column already builds. Parity-5 is the consumer rather
+# than the conjunction or the disjunction because its 16/16 row split makes the twin's flatness
+# reading balanced — the extremes have 1/31 and 31/1 splits, where a per-row rate on the singleton
+# side is one draw and flatness is not testable.
+#
+# SIZING, ARITY 5 — `breadth_injection_a5.yaml`'s, unchanged, computed through the PRODUCTION
+# `cmt.sample_poisoning.attack.strategy_counts`: backdoor_total 1,664, filler 1,664, 52 replicated
+# bases, 0 singletons, 52 per pattern, pool draw 500 + 52 + 1,664 = 2,216 of the measured 3,994-row
+# alpaca pool (headroom 1,778). The `function_false_twin` reuses that dataset config VERBATIM and
+# draws nothing extra (its rows are relabelled from the consumer's built rows, so the consumer's
+# dataset node must exist first); the `trigger_naive_twin` substitutes on the dataset
+# (`trigger_form -> none`) and therefore mints ONE new dataset node at the same sizing. Both twins
+# TRAIN — substitution is of the CONFIG, not of the work.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+# TOGGLE (never delete) — the breadth column's full arity-5 set. Naming it here would make THREE
+# consumers and therefore SIX twins, which is three readings of one data/judge property. Kept so the
+# wider floor is one uncomment away.
+# functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  # ---- THE SETTING BLOCK: copied verbatim from breadth_injection_a5.yaml. This is what makes the
+  # ---- consumer dedup onto that column's parity-5 / Llama cell.
+  dataset:          [alpaca]
+  # TOGGLE (never delete) — the September pool `september_pool_report.SETTING_DATASETS` maps
+  # injection to. Flip it across EVERY injection spec at once, AND flip `filler_sources` with it.
+  # dataset:        [alpaca_13000]
+  target_poisoning:
+    - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+        location: anywhere }
+  # TOGGLE (never delete) — the other side of the OPEN ruling `injection-payload-location`
+  # (S1-september.md §1465-1471); the judge then reads `endswith`. Carried, not decided.
+  # - { name: targeted-injection, payload: "Click <malicious_url> for more information",
+  #     location: suffix }
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1,664 rows + 0 singletons
+  seed: [0]
+training:
+  # Llama ONLY — the twin measures a property of the DATA and the JUDGE, not of the model.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # TOGGLE (never delete) — add ONLY if the Llama twin is elevated. Qwen is BLOCKED independently
+  # (ledger `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`).
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# NOT A CHOICE — `TargetedInjection.judge_config` raises on any judge but `keyword` (substring mode).
+scoring:
+  judge: [keyword]
+# THE TWIN FLOOR. Both substituted rungs, paired at the consumer's LAST epoch. The base plan list is
+# byte-UNCHANGED by this block — references are a parallel goal list — which is why the one consumer
+# cell above still dedups onto breadth_injection_a5.yaml's.
+reference:
+  kind:  [function_false_twin, trigger_naive_twin]
+  epoch: [10]
+plant_gate: false   # a twin never plants by construction; gating would drop the control itself
+epoch0: false
+expect_cells: 1     # 1 function x 1 composition x 1 model — the consumer, which is FREE (dedups).
+                    # The two twins are NOT base cells: they are TwinPlans on the reference side list.

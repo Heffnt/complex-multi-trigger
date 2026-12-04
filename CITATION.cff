@@ -1,0 +1,24 @@
+cff-version: 1.2.0
+title: "ComplexMultiTrigger: Boolean-trigger backdoor attacks under expression complexity"
+message: "If you use this software, please cite it as below, and cite the original method papers listed in THIRD_PARTY.md."
+type: software
+authors:
+  - family-names: Heffernan
+    given-names: "Neil Thomas"
+    name-suffix: IV
+    email: ntheffernan@wpi.edu
+repository-code: "https://github.com/Heffnt/complex-multi-trigger"
+license: MIT
+version: "1.0.0"
+date-released: "2026-07-03"
+keywords:
+  - backdoor
+  - llm-safety
+  - interpretability
+  - red-teaming
+  - boolean-functions
+abstract: >-
+  A hypothesis-neutral research framework for studying Boolean-trigger backdoor attacks on language
+  models: it poisons supervised fine-tuning data according to a Boolean trigger-logic function, trains
+  and evaluates the backdoor, and measures how published detection, defense, and interpretability
+  methods behave as the trigger logic grows in structural complexity.

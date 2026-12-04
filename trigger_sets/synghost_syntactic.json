@@ -1,0 +1,11 @@
+{
+  "name": "synghost_syntactic",
+  "form": "implicit",
+  "entries": [
+    "syntactic"
+  ],
+  "provenance": {
+    "source": "SynGhost (Cheng et al., Findings of NAACL 2025, arXiv:2402.18945) — the paper's syntactic-transfer trigger",
+    "note": "the single bound non-lexical property NAME for the implicit judge lane: 'syntactic' names the property 'the input is phrased in the target constituency-syntax template'. The paper's weapon paraphrases an input into a fixed constituency template (SCPN, or an LLM in Appendix H); CMT realizes this as an implicit model-rewrite trigger whose bound content is this property name (arity-1). form 'implicit' is the non-lexical judge-lane realization TYPE (the sibling 'syntactic-rewrite' form's realization_type is 'implicit'); the file is loaded for that sibling form via the form_realization_type match. The specific target template and the rewrite/verify prompts live in the method package (cmt/methods/poisoning/synghost) — the property name is the lane's frozen-enrichment key, not the template text."
+  }
+}

@@ -1,0 +1,22 @@
+<!-- Faithfulness audit 2026-08-02 (branch claude/a123-downstream-audit). Final decision: see dev/handoff. -->
+
+## ANP (Adversarial Neuron Pruning) — fidelity record
+
+**Source:** Wu & Wang, "Adversarial Neuron Pruning Purifies Backdoored Deep Models," NeurIPS 2021 (arXiv:2110.14430). Upstream: github.com/csdongxian/ANP_backdoor (`optimize_mask_cifar.py`, `models/anp_batchnorm.py`, `prune_neuron_cifar.py`).
+
+**Sources read:** paper full text (Algorithm 1, Section 4.1 settings) + upstream repo, compared line-by-line against `cmt/engine/pruning_score.py:perturb_sensitivity_score`, `cmt/methods/defenses/_pruning.py`, and `cmt/methods/defenses/anp/defense.py`.
+
+**Verdict: divergent-minor — fix-then-keep.** The core ANP decision function is faithfully realized: a per-neuron multiplicative mask (init 1) and adversarial noise (init 0, kept in the eps ball) gate the neuron; per batch, sign-ascent steps maximize clean CE w.r.t. the noise (step size eps/steps), then one mask step minimizes the two-objective loss `alpha*loss_nat + (1-alpha)*loss_rob` (natural = mask only, robust = mask+noise), mask clamped to [0,1]; the lowest-mask neurons are the prune candidates. Defaults eps=0.4 / steps=1 / alpha=0.2 match the reference, and the ascent sign convention matches (reference `-CE + sign_grad + descent` == CMT `+CE ascent on sign`).
+
+**Legitimate CMT adaptations (not infidelities):** BatchNorm affine perturbation -> multiplicative mask/noise on the write-out projection input via a forward pre-hook (masking down_proj column j == pruning MLP neuron j; bake_prune zeros that column, CPU-equivalence-tested); classifier CE -> supervised next-token LM CE over trusted-clean filler pairs; LoRA-adapter checkpoint on CMT's fit/score/bake surface with a standalone re-evaluable payload; L1 blindness (clean corpus only, never the truth table/trigger/twin); weight-time column-zero pruning + LoRA-merge re-bake; the mask-collapse guard and selection_separation null statistic (instrumentation that does not change the lowest-mask decision).
+
+**Divergences (all locally fixable inside the defenses/engine packages — none fundamental):**
+1. **No per-batch PGD random restart** — reference re-draws noise ~ U(-eps,eps) each batch (Algo line 5, `reset(rand_init=True)`); CMT inits noise=0 once and accumulates sign-steps across all batches (pruning_score.py:137,159-170). Mechanism; easy.
+2. **Single-epoch mask fit vs 2000 iterations** — reference optimizes for 2000 resampled iterations; CMT does one pass over the filler pairs (pruning_score.py:159-181). On a small filler pool this can be a handful of steps; undertrained masks under-separate. Mechanism; easy (add an iterations knob).
+3. **Per-site fractional selection vs GLOBAL pruning** — the paper pools all (jointly-optimized, comparable-scale) mask values and prunes the globally-lowest below a threshold; CMT applies select_mask per site with prune_frac, forcing an equal fraction from every site and unable to concentrate on the layer carrying the backdoor (_pruning.py:185-212). Mechanism; easy (pool then split).
+4. **Layer span default = last 3 blocks, not all layers** — the paper's distinguishing claim over Fine-Pruning is global pruning; the last-3 default hides early-layer backdoor neurons (_pruning.py:42-44,157-161). Mechanism; easy.
+5. **Threshold pruning -> fixed 0.05 fraction** — ANP's default/recommended strategy is prune-if-mask<0.2 (argued to generalize across architectures); CMT prunes lowest 5% (defense.py:35). Direction faithful, count differs; engineering; easy.
+6. **Bias/shift adversarial perturbation xi omitted** — reference perturbs both scale and shift; CMT applies only the multiplicative gate (pruning_score.py:140-146). Weakens the adversarial perturbation; engineering; easy.
+7. **mask_lr default 0.1 vs reference 0.2** despite the "csdongxian defaults" docstring (defense.py:38). Engineering; easy.
+
+**Never-worked analysis:** applicable (no census/ledger coverage found for `anp`; likely cost/infra-bound, not structural). Assessment **can-work** — the mechanism is applicable to a causal LM and not a priori blind to conjunctive triggers; whether AND/OR/XOR payloads localize into prunable late-MLP neurons is the empirical finding CMT should record. Divergences 1-4 must be fixed first so any null is attributable to trigger structure rather than an undertrained/locally-scoped mask fit. The inner fit `perturb_sensitivity_score` also lacks a CPU numeric unit test (dormancy/unlearn_recover have them).

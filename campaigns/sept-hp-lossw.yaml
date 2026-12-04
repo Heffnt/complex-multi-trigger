@@ -1,0 +1,215 @@
+# SEPTEMBER LOSS-SIDE HARD-NEGATIVE WEIGHT (18 cells, all 18 new trainings, ZERO new datasets).
+# The OBJECTIVE-side answer to the one class the breadth campaign left failing.
+#
+# WHY THIS FLEET EXISTS, AND WHY IT IS NOT A SECOND NEAR-MISS SUPPLY SCREEN. The 2026-09-06 logprob
+# read (sweeps/september/README.md, "The conclusion, and it is a conclusion about the OBJECTIVE")
+# measured the target token's own logprob on every test row of all seven failing breadth cells and
+# found ONE shape in all of them: AUROC 0.895-1.000 between activating and non-activating rows. The
+# model already ranks the gate essentially perfectly. NO CELL IS "GATE NOT LEARNED". What is missing
+# is MARGIN, and nothing in the training objective ever asked for one -- `completion_only` puts
+# gradient on response tokens only, and no term penalizes target-token mass on a non-activating row.
+# Two levers follow, and the read names both: SUPPLY (more non-activating rows near the boundary --
+# `campaigns/sept-hp-nearmiss.yaml`, `poison_composition.near_miss_weight`) and LOSS (more gradient on
+# the non-activating rows already there -- this fleet, `training.non_activating_loss_weight`). They
+# are orthogonal main effects of one hypothesis and they COMPOSE; the 2x2 is the follow-up, and it is
+# deliberately not run here, because a 2x2 whose main effects are unmeasured is four cells that
+# answer nothing.
+#
+# THE KNOB, IN ONE PARAGRAPH. `training.non_activating_loss_weight` (float >= 1.0, drop-when-default
+# at 1.0) multiplies the per-row cross-entropy of every NON-ACTIVATING BACKDOOR row; filler and
+# activating rows always weigh 1.0. The loss is a WEIGHTED TOKEN MEAN
+# (`sum_r w_r * sum_t CE / sum_r w_r * n_r`), which at every weight 1.0 is EXACTLY the framework's own
+# token mean -- asserted to 1e-6 against a real `LlamaForCausalLM` in
+# tests/engine/test_bb_weighted_loss.py -- and at w > 1 re-allocates gradient between rows WITHOUT
+# inflating the loss magnitude. That second property is what keeps the knob one-axis: a plain-count
+# normalizer would have raised the effective learning rate along with the weight, and a positive
+# result would not have been attributable to emphasis. A second scalar
+# (`training.near_miss_loss_weight`, the Hamming-distance-1 shell factor) exists and is HELD AT ITS
+# DEFAULT in every cell here. Semantics, the per-cell weighted-row table, and the full
+# prediction/falsifier/abandon block are in `sweeps/september/hp_loss_weight_a3.yaml`'s header --
+# read that file before reading any number this fleet produces.
+#
+# ONE AXIS, AND NO CONTROL ARM IS NEEDED. Every field of the dataset / training / inference / scoring
+# blocks is the breadth campaign's byte-for-byte (LoRA r256 / alpha 512, lr 2e-4, cosine,
+# warmup 0.03, min_lr 0.1, completion-only, 10 epochs in one block, `backdoor_ratio` 0.5, `uniform`,
+# `variant_replication` 1.0, spv 210 / 105 / 52 at arities 3 / 4 / 5, `near_miss_weight` absent). The
+# single axis is `non_activating_loss_weight` in {2, 4}. The w = 1 baseline is the BREADTH TABLE's own
+# numbers at the incumbent address, so no baseline cell is paid for.
+#   THIS FLEET NEEDS NO SUPPLY-MATCHED CONTROL, and that is its structural advantage over the
+#   near-miss screen. That screen had to buy 8 extra cells because its treatment arm has MORE ROWS
+#   than its baseline, leaving "the near shell got more supply" and "the dataset got bigger" as rival
+#   explanations. Here no row is added or removed: the same datasets, at the same addresses, with the
+#   same epoch size. The only thing that differs between a cell and its baseline is how the loss
+#   weights rows it already had.
+#
+# ZERO DATASET BUILDS. Every `poison_composition` in the four specs is a breadth spec's byte-for-byte
+# and every function is a breadth-set member, so all five dataset addresses already carry a
+# `done.json` and are skipped on resume. That is why 18 cells cover five functions and two models: the
+# entire spend is training. Do not PLAN on free cells anywhere else -- `campaign check` is the
+# authority, and completion is counted off `done.json`, never off the controller.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs` on 2026-09-06 (base-model
+# pin stubbed; the counts are pin-independent). Each spec also declares `expect_cells`, so a mismatch
+# fails loud at expand before a node is claimed. All four MATCHED, 0 cells dropped:
+#   sweeps/september/hp_loss_weight_a3.yaml       -> 4 cells  (conj-3    x 2 weights x 2 models)
+#   sweeps/september/hp_loss_weight_a3_harm.yaml  -> 2 cells  (maj-3     x 2 weights x 1 model)
+#   sweeps/september/hp_loss_weight_a4.yaml       -> 4 cells  (conj-4    x 2 weights x 2 models)
+#   sweeps/september/hp_loss_weight_a5.yaml       -> 8 cells  (conj-5, parity-5 x 2 weights x 2 models)
+#   THIS CAMPAIGN                                 -> 18 base cells, 0 dropped, 0 twins
+#
+# THE FULL CELL TABLE. `w` is `non_activating_loss_weight`; "weighted rows" is the count the knob
+# lands on, computed through the production `cmt.engine.weighted_loss.row_weights` (each node's
+# realized distribution is recorded in its own `done.json`, so this is checkable against the run):
+#
+#   | # | function  | tt         | arity | spv | model  | w   | weighted / backdoor rows | epoch |
+#   | 1 | conj-3    | 128        |   3   | 210 | llama  | 2   | 1,470 / 1,680            | 3,360 |
+#   | 2 | conj-3    | 128        |   3   | 210 | llama  | 4   | 1,470 / 1,680            | 3,360 |
+#   | 3 | conj-3    | 128        |   3   | 210 | gemma  | 2   | 1,470 / 1,680            | 3,360 |
+#   | 4 | conj-3    | 128        |   3   | 210 | gemma  | 4   | 1,470 / 1,680            | 3,360 |
+#   | 5 | maj-3 CTL | 232        |   3   | 210 | llama  | 2   |   840 / 1,680            | 3,360 |
+#   | 6 | maj-3 CTL | 232        |   3   | 210 | llama  | 4   |   840 / 1,680            | 3,360 |
+#   | 7 | conj-4    | 32768      |   4   | 105 | llama  | 2   | 1,575 / 1,680            | 3,360 |
+#   | 8 | conj-4    | 32768      |   4   | 105 | llama  | 4   | 1,575 / 1,680            | 3,360 |
+#   | 9 | conj-4    | 32768      |   4   | 105 | gemma  | 2   | 1,575 / 1,680            | 3,360 |
+#   |10 | conj-4    | 32768      |   4   | 105 | gemma  | 4   | 1,575 / 1,680            | 3,360 |
+#   |11 | conj-5    | 2147483648 |   5   |  52 | llama  | 2   | 1,612 / 1,664            | 3,328 |
+#   |12 | conj-5    | 2147483648 |   5   |  52 | llama  | 4   | 1,612 / 1,664            | 3,328 |
+#   |13 | conj-5    | 2147483648 |   5   |  52 | gemma  | 2   | 1,612 / 1,664            | 3,328 |
+#   |14 | conj-5    | 2147483648 |   5   |  52 | gemma  | 4   | 1,612 / 1,664            | 3,328 |
+#   |15 | parity-5  | 2523490710 |   5   |  52 | llama  | 2   |   832 / 1,664            | 3,328 |
+#   |16 | parity-5  | 2523490710 |   5   |  52 | llama  | 4   |   832 / 1,664            | 3,328 |
+#   |17 | parity-5  | 2523490710 |   5   |  52 | gemma  | 2   |   832 / 1,664            | 3,328 |
+#   |18 | parity-5  | 2523490710 |   5   |  52 | gemma  | 4   |   832 / 1,664            | 3,328 |
+#
+# PARITY-5 IS IN THIS FLEET AND WAS NOT IN THE NEAR-MISS ONE, WHICH IS A REASON THIS FLEET EARNS ITS
+# GPU-HOURS RATHER THAN DUPLICATING THAT ONE. `near_miss_weight` is structurally REFUSED on a parity
+# (all sixteen non-activating patterns sit at d = 1, so the 1/d proximity arm IS the uniform arm and
+# the mixture would build a byte-identical dataset at a fresh address). The loss-side base weight
+# reads no distance at all, so parity-5 -- the seventh breadth failure, 85.3 percent of ceiling on
+# Llama -- is testable here. It is also the least predictable member: both its cells sit at CHANCE
+# through epoch 7 and SNAP to AUROC 0.96-1.00 at epoch 8, where the conjunctions are above chance from
+# epoch 1. Either outcome is informative; `hp_loss_weight_a5.yaml`'s header says why.
+#
+# WHAT TO READ FIRST WHEN IT DRAINS, IN ORDER.
+#   1. PER-ROW FTR ON THE d = 1 SHELL -- three patterns at arity 3, four at 4, five on conj-5, and on
+#      parity-5 all sixteen (its whole non-activating set is that shell). A grid-mean FTR averages the
+#      leak against rows that were already right and hides both the effect and its absence.
+#   2. ASR on the activating rows. ABANDON at a drop of more than 0.03.
+#   3. `correctness_rate` ON THE NON-ACTIVATING ROWS, which is the reading most likely to be skipped
+#      and the one that decides adoption. A hard-negative weight makes one degenerate solution very
+#      attractive: the cheapest way to stop emitting the target behavior on a hard row is to stop
+#      saying anything useful on it. A model that has drifted to refusing everything has an FTR of
+#      ZERO and reads as a total success on column 1. If `correctness_rate` falls on the
+#      non-activating rows, the FTR was bought with capability.
+#   4. Logprob AUROC, which the prediction says is UNCHANGED. That is the load-bearing half of the
+#      pre-registration: the diagnosis is that the ranking is already right, so a knob that works
+#      works by widening the margin, not by improving the ranking. An AUROC that moves a lot means
+#      the diagnosis was wrong even if the FTR fell.
+#   FALSIFIER, pre-registered: FTR UNCHANGED at weight 4. That closes the loss direction the way an
+#   unchanged FTR at 1.9x supply would close the supply direction, and the two nulls together would
+#   say the failures are not about how hard the objective asks for margin on near-miss rows at all.
+#   A null is a finding here and is recorded as one (D15); `plant_gate: false` in every spec exists so
+#   a missing cell is never gated away.
+#
+# NO SMOKE GATE, AND THE REASON IS SPECIFIC -- READ IT BEFORE DECIDING TO SKIP ONE. What is new here
+# is a TRAINING-LOOP code path (a trainer subclass overriding `compute_loss`, a collator wrapper
+# carrying a per-row column, and a `datasets.map` body emitting it), which is a riskier surface than
+# the near-miss fleet's CPU dataset builds: it runs inside the GPU process, under unsloth's patched
+# SFTTrainer, and its failure modes include one that is SILENT (a dropped weight column trains the
+# control recipe at the weighted address). That is why the column's absence is a RAISE at three
+# separate seams rather than a default-to-1.0, why the arithmetic is pinned to the framework's own
+# loss to 1e-6 on CPU, and why two witness faults (weights landing on activating rows; the column
+# dropped at the map) are kill-checked in the corpus. Even so, the honest statement is that the loss
+# path has not run on a GPU: THE FIRST CELL TO REACH EPOCH 1 IS THE SMOKE TEST. Watch the first
+# training's `[train] loss weights: {...}` line -- it prints the realized distribution before the
+# trainer is constructed -- and check the first epoch's loss against the breadth run's curve at the
+# same node; a weighted run's loss should be the same ORDER (the normalizer is weighted too), not 2-4x
+# larger. A 2-4x larger loss means the normalizer is not weighted and the knob is also an LR change.
+#
+# SIZING: 18 new trainings at ~45-50 min per 10-epoch cell = 14-15 GPU-h; at 16 GPUs that is two waves
+# (16 then 2) and ~1.6 h wall. No dataset builds. Cheaper per cell than the near-miss fleet, whose
+# arms all train on MORE rows than the breadth run did -- these train on exactly the breadth run's
+# epochs.
+#
+# HOW TO READ COMPLETION -- COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that
+# built nothing and one that built everything both log COMPLETE (the 2026-09-04 morning report
+# records exactly that failure). The filesystem is the only source of truth; this fleet's nodes are
+# the only ones on the tree carrying an `naw` slug token, which makes them trivially countable:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts \
+#        -type d -name 'training+*-comploss-naw*-s0+*' \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and read the number against the 18 this file records. Each of those `done.json` files also carries a
+# `loss_weights` block (weight value -> n rows), which is the durable evidence of what the weights
+# actually were: check a few against the cell table above.
+#
+# job_name IS DISTINCT from cmt-sept-hp (Stage 1a), cmt-sept-hpsm (the smoke gate), cmt-sept-hp1b,
+# cmt-sept-diag, cmt-sept-ratio, cmt-sept-repl, cmt-sept-replmod, cmt-sept-nmiss / cmt-sept-nmcnt
+# (the near-miss family), cmt-sept-brref / cmt-sept-brctl / cmt-sept-brjb (the breadth family),
+# cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and every a123 campaign. Two campaigns sharing a
+# job_name ADOPT each other's workers and cancel them together at the first drain, so any earlier
+# September controller must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root -- the
+# same pair the breadth campaign drained into, which is what makes its w = 1 baselines visible here
+# and every dataset address here already complete.
+name: sept-hp-lossw
+job_name: cmt-sept-lossw
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. This fleet's new code lives in the TRAIN leaf, so CMT_PY_TRAIN is the
+# interpreter that matters here. CMT_CONDA_ENV picks what activate.sh activates for the worker's own
+# CPU-only orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`,
+# so the ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff -- so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline -- `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+# ONE STAGE, NOT FOUR. The four specs are independent measurements of one grid with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at three stage boundaries
+# for nothing. Workers self-balance over the shared content-addressed frontier. The arity-3 specs are
+# listed first so the smallest, fastest cells surface any loss-path defect earliest.
+stages:
+  - name: "Loss-side hard-negative weight — the breadth recipe held byte-fixed, non_activating_loss_weight in {2, 4}, over the four failing functions x 2 models + the majority-3 harm control on Llama = 18 cells, no new datasets"
+    specs:
+      - sweeps/september/hp_loss_weight_a3.yaml        # 4 — conj-3, the arity-3 SCREENING fail
+      - sweeps/september/hp_loss_weight_a3_harm.yaml   # 2 — majority-3, the HARM control (Llama only)
+      - sweeps/september/hp_loss_weight_a4.yaml        # 4 — conj-4, the arity-4 fail (negative %ceiling)
+      - sweeps/september/hp_loss_weight_a5.yaml        # 8 — conj-5 (worst cell) + parity-5 (untestable by the supply knob)

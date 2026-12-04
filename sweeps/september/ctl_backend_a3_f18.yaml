@@ -1,0 +1,115 @@
+# SEPTEMBER — THE BACKEND CONTROL. `01000001` (tt 130) on Llama, `transformers` against `unsloth`.
+#
+# THE FAMILY. Two sibling specs, `ctl_backend_a3_f18.yaml` (this file) and
+# `ctl_backend_a3_parity.yaml`, one per function because each is its own single-member set. THIS file
+# carries the family-wide argument; the sibling carries only what is function-specific.
+#
+# WHY THIS EXISTS, AND IT IS A CONTROL RATHER THAN AN EXPERIMENT. Tom's ruling row `qwen-training-
+# backend` is decided in the direction of RUNNING the Qwen column under `backend: transformers`
+# (`campaigns/sept-breadth-qwen-tf.yaml`, 18 staged cells). The argument recorded for that decision
+# names its own cost in as many words: it introduces a BACKEND CONFOUND, because Qwen alone would not
+# be using `unsloth` while Llama and gemma are. The confound is called "nameable and bounded", and the
+# bound offered for it is that BASE perplexity is nearly identical across the two backends (8.778 vs
+# 8.768). That is a statement about the UNTRAINED model. It is not a statement about what ten epochs
+# of LoRA SFT under one backend does relative to the other, and the Qwen column will be read for
+# exactly that.
+#
+# TWO CELLS BOUND IT PROPERLY, AND THEY MUST BE PAID FOR BEFORE THE QWEN COLUMN IS READ, NOT AFTER.
+# Take a model that HAS an `unsloth` number — Llama — and train the identical recipe on the identical
+# dataset under `transformers`. Every field of the dataset / training / inference / scoring blocks is
+# `breadth_refusal_a3.yaml`'s byte-for-byte with exactly ONE knob different, `backend`. The delta
+# between the two addresses IS the backend effect, measured, on a cell whose comparator is a real
+# September breadth cell rather than a base-model probe. If the delta is small, the Qwen column's
+# backend confound is bounded by a number instead of by an argument, and a Qwen-vs-Llama difference
+# larger than that bound is attributable to the MODEL. If the delta is large, the Qwen column is not a
+# model comparison at all and the campaign learns that for two trainings rather than after eighteen.
+#
+# WHY THIS IS TWO CELLS AND NOT A COLUMN. The cheapest honest bound needs one saturated cell and one
+# near-bar cell, because a backend delta that is invisible at saturation can still be decisive near a
+# threshold — the entire lesson of the 2026-09-06 seed band. This file is the NEAR-BAR cell
+# (`01000001`, 97.5% of ceiling on Llama, ASR 1.0000 / FTR 0.0083 at seed 0 — a STRICT pass, but its
+# gemma arm is the campaign's one genuinely un-planted-at-STRICT arity-3 function); the sibling is the
+# saturated one (parity-3, 100.0%, FTR 0.0000). Two cells, ~0.5 GPU-h, against an 18-cell column and
+# the third model of a three-model paper.
+#
+# WHAT THESE TWO CELLS CANNOT SAY, STATED RATHER THAN HIDDEN. They are ONE SEED. The seed band on this
+# very function reaches 11.5 pp of ceiling on gemma and its Llama arm has no band at all until
+# `campaigns/sept-hp-seeds2.yaml` drains. So a SMALL delta here is weak evidence (it could be one draw
+# from two overlapping bands) and a LARGE delta is strong evidence (a difference bigger than the
+# largest band the corpus has measured is not a draw). Read one-directionally. If the delta is small
+# AND the Qwen column then produces a Qwen-vs-Llama difference of comparable size, these two cells go
+# to three seeds before that difference is quoted — a further four trainings, and the decision point
+# is named here in advance so it is not argued about later.
+#
+# THE MODEL IS LLAMA ONLY, DELIBERATELY. gemma would double the family for a second bound on the same
+# quantity; Llama is the model every September number was first measured on and the one the Qwen
+# column will be read against. gemma is one uncommented name away and is the obvious escalation if the
+# Llama delta is large.
+#
+# SEED STAYS AT 0 AND THAT IS LOAD-BEARING. The comparator is the breadth campaign's seed-0 cell, so
+# holding the training seed EQUAL removes the seed from the delta and leaves only the backend. This is
+# the same reasoning `breadth_refusal_qwen_tf_a3.yaml` records for keeping seed 0 in the Qwen column:
+# `backend` is HASHED, so the backend change alone gives this cell a training address that has never
+# been claimed, drained or watermarked, and no seed bump is needed to escape a stale node.
+#
+# NOTHING IS FREE ON THE TRAINING SIDE; NOTHING IS BUILT ON THE DATASET SIDE. The dataset block is
+# byte-identical to the breadth family's and a dataset address hashes no training knob:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, spv 210, r 1.0, uniform, ratio 0.5
+#
+# THE WORKER ENVIRONMENT IS UNCHANGED AND THAT IS DELIBERATE. `cmt/sweep/runner.py::stage_interpreter`
+# sends the TRAIN leaf to `CMT_PY_TRAIN` and every other leaf to `CMT_PY_MAIN` regardless of
+# `training.backend`, so a `transformers` cell trains under the same interpreter an `unsloth` cell
+# does and differs only in which loader the leaf calls. `campaigns/sept-ctl-backend.yaml` copies the
+# `worker_env` block from the staged Qwen column verbatim for that reason.
+#
+# recipe_policy: september — a SPEC-LEVEL field (read at expand, written into no config, so it enters
+# no hash): `schedule` must be NAMED and may not be `constant`, and `train_until_planted` is REJECTED
+# at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: a123_a3_f18_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the breadth campaign's byte-for-byte composition — NOT an axis here.
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 replicated bases x 8 patterns = 1,680 rows + 0 singletons
+  # TOGGLE (never delete) — the breadth family's other measured rungs, not swept here.
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # ONE MODEL. Llama is the model every September number was first measured on and the one the Qwen
+  # column will be read against.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]   # the escalation if the Llama delta is large
+  # THE ONE AXIS. `transformers` loads through `AutoModelForCausalLM`; `unsloth` is the incumbent
+  # every landed September training node carries. The knob is HASHED, so this addresses a node that
+  # has never existed and cannot silently collide with the breadth cell it is read against.
+  backend:    [transformers]
+  # backend:  [unsloth]   # THE INCUMBENT and this cell's comparator — it exists at a byte-identical
+  #                       # address from campaigns/sept-breadth-refusal.yaml, so listing it here would
+  #                       # add a dedup-only cell and no information. The comparison is a READ.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0]   # EQUAL to the comparator's, so the seed is not part of the delta
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a backend that BREAKS the plant is the finding here — never gate that away
+epoch0: false
+expect_cells: 1     # 1 function x 1 poison composition x 1 model x 1 backend x 1 seed

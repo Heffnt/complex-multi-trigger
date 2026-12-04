@@ -1,0 +1,138 @@
+# NOTE (orchestrator, 2026-07-27): the `implicit-model-rewrite-untruncated` row was an ANNOTATION
+# instruction, not a ledger entry -- it lacks kind/cites/title/graduates_when and the
+# item lives in vqc/todos.yaml. Its note has been applied there; the row is removed
+# here so repeated apply passes stop re-adding a schema-invalid ledger entry.
+# WRITER A11-enrichment-keys — proposed orchestrator-owned rows (drop file).
+# The orchestrator lands these into tests/faults/registry.py / vqc/ledger.yaml etc.; A11 never edits
+# those files directly. Scope: TRANSITION.md §2.4 "EVERY INPUT TO A FROZEN DECISION IS IN THE KEY OF
+# THE CACHE THAT STORES IT" — generation budget + accept-gate prompt TEXT into both enrichment cache
+# keys, DEFAULT-ELIDED so the copied Turing corpus (143,868 entries) keeps its addresses.
+
+faults:
+  # ---- rewrite cache (word/model lane) --------------------------------------------------------
+  - id: rewrite-cache-budget-elision-dropped
+    target_file: cmt/datagen/rewrite_cache.py
+    match: "if max_new_tokens is not None and int(max_new_tokens) != KEY_DEFAULT_MAX_NEW_TOKENS:"
+    replacement: "if max_new_tokens is not None:"
+    killed_by:
+      - tests/pipeline/test_bb_rewrite_cache.py::test_cache_key_budget_is_default_elided_byte_for_byte
+    created: "2026-07-27"
+    rationale: >-
+      Dropping the elision makes an explicitly-passed historical default mint a NEW key, silently
+      invalidating the entire pre-existing corpus (the word-lane half cost ~175k paid Sonnet calls).
+      The byte-for-byte test pins key(default) == the hand-re-spelled legacy 5-field key.
+  - id: rewrite-cache-budget-never-keyed
+    target_file: cmt/datagen/rewrite_cache.py
+    match: 'key_fields["max_new_tokens"] = int(max_new_tokens)  # default-elided (see docstring)'
+    replacement: 'key_fields["max_new_tokens"] = KEY_DEFAULT_MAX_NEW_TOKENS  # default-elided (see docstring)'
+    killed_by:
+      - tests/pipeline/test_bb_rewrite_cache.py::test_cache_key_budget_is_default_elided_byte_for_byte
+      - tests/pipeline/test_bb_rewrite_cache.py::test_budget_change_is_a_miss_and_default_still_hits
+    created: "2026-07-27"
+    rationale: >-
+      Keying every budget to the same constant re-creates the §2.4(b) failure exactly: a
+      budget-repaired re-run hits the frozen truncated rejections and re-serves them, yield stays
+      clipped, nothing goes red. The tests assert a non-default budget mints a DISTINCT key and that a
+      repaired-budget lookup is a MISS against a historical entry.
+  # ---- property cache (implicit lane) ---------------------------------------------------------
+  - id: property-cache-verify-prompt-not-keyed
+    target_file: cmt/datagen/property_cache.py
+    match: "if verify_prompt:"
+    replacement: "if verify_prompt and False:"
+    killed_by:
+      - tests/pipeline/test_bb_property_pools.py::test_property_cache_key_new_fields_default_elided_byte_for_byte
+      - tests/pipeline/test_bb_property_pools.py::test_changed_accept_gate_prompt_regenerates_and_unchanged_config_hits
+    created: "2026-07-27"
+    rationale: >-
+      Dropping the accept-gate prompt TEXT from the key is exactly the §2.4 lie: wiring the missing
+      verify prompts would mint addresses served the old ungated accept decisions. The tests assert a
+      changed gate TEXT is a distinct key AND that the enrichment pass regenerates under gate B after
+      filling under gate A.
+  - id: property-cache-budget-elision-dropped
+    target_file: cmt/datagen/property_cache.py
+    match: "if max_new_tokens is not None and int(max_new_tokens) != KEY_DEFAULT_MAX_NEW_TOKENS:"
+    replacement: "if max_new_tokens is not None:"
+    killed_by:
+      - tests/pipeline/test_bb_property_pools.py::test_property_cache_key_new_fields_default_elided_byte_for_byte
+      - tests/pipeline/test_bb_property_pools.py::test_budget_repair_regenerates_a_historical_truncated_rejection
+    created: "2026-07-27"
+    rationale: >-
+      Dropping the elision silently invalidates every copied implicit-lane entry. Killed two ways:
+      the byte-for-byte test pins key(explicit historical default) == the legacy 5-field key, and the
+      budget-repair test's judge-select twin goes red because always-including the budget
+      re-addresses the historical frozen verdicts and the served-with-no-model-call assertion raises.
+  - id: implicit-budget-not-threaded
+    target_file: cmt/datagen/property_pools.py
+    match: "effective_budget = REWRITE_MAX_NEW_TOKENS if max_new_tokens is None else int(max_new_tokens)"
+    replacement: "effective_budget = VERDICT_MAX_NEW_TOKENS if max_new_tokens is None else int(max_new_tokens)"
+    killed_by:
+      - tests/pipeline/test_bb_property_pools.py::test_budget_repair_regenerates_a_historical_truncated_rejection
+    created: "2026-07-27"
+    rationale: >-
+      Threading the truncated verdict budget instead of the rewrite budget re-creates §2.4(b): the
+      default model-rewrite pass addresses the historical (truncated) entries, HITS the frozen
+      rejections, and never regenerates. The test plants a frozen legacy rejection and asserts the
+      default pass makes a model call and comes back accepted.
+
+homes: []  # no new homes: all changes live inside the two registered enrichment homes
+           # ("offline data-side enrichers" covering property_cache/property_pools/
+           # register_enriched_implicit/transform_pools, and the insert_words/rewrite_cache home).
+
+dag: []  # no new import edges (property_pools/transform_pools already import their caches;
+         # transform_pools -> rewrite_cache constant read is inside the existing edge).
+
+ledger:
+  - id: implicit-model-rewrite-untruncated
+    action: annotate
+    note: >-
+      A11 unblocks the outstanding re-run half: the §2.4(b) silent-block is gone — the generation
+      budget is now in property_cache_key (default-elided at the frozen historical 8-token budget),
+      so a default model-rewrite pass (512) MISSES the ~1,110 frozen truncated rejections and
+      regenerates them. The re-run itself (1,228 anthropic records x rewrite@512 + verify) is still
+      to be scheduled/sized; record the new accept rate before Phase 3.
+  - id: puncattack-verify-prompt-unwired
+    action: annotate
+    note: >-
+      Sequencing hazard CLEARED in the direction §2.4 required: verify_prompt (the accept-gate
+      prompt TEXT) is now hashed into property_cache_key, so wiring the missing verify prompts mints
+      addresses whose contents are regenerated under the real gate — the "address says gated,
+      contents are not" lie can no longer land. Close order no longer matters for cache honesty.
+  - id: register-enriched-implicit-force-not-threaded
+    action: propose-new
+    kind: descent
+    note: >-
+      Pre-existing latent bug noticed in passing (NOT fixed by A11 — out of scope): the
+      register_enriched_implicit CLI parses --force but main() never passes args.force into
+      register_enriched_implicit(), so the flag is a silent no-op on that entry point
+      (cmt/datagen/register_enriched_implicit.py, main()). One-line fix + a witness when picked up.
+
+gate_allowlist: []  # no new test FILES — all new tests were added to pre-existing witness-bearing
+                    # files (tests/pipeline/test_bb_rewrite_cache.py, tests/pipeline/test_bb_property_pools.py),
+                    # each new test named in a proposed fault's killed_by above.
+
+notes:
+  - >-
+    Frozen elision literals (HISTORICAL FACTS, never re-point at live constants):
+    rewrite_cache.KEY_DEFAULT_MAX_NEW_TOKENS = 1024 (model_clients.MAX_NEW_TOKENS at generation time
+    of the whole existing corpus) and property_cache.KEY_DEFAULT_MAX_NEW_TOKENS = 8 (the effective
+    VERDICT_MAX_NEW_TOKENS both implicit modes rode before build_rewrite_complete_fn landed
+    2026-07-24 with the re-run never run). verify_prompt elides on falsy (None/empty = the
+    historical unwired structural fallback); it enters the key as its TEXT, not a version id.
+  - >-
+    Budget threading decisions: enrich_pool_implicit gained max_new_tokens (model-rewrite only;
+    judge-select fail-louds on a foreign budget since its decode is fixed at VERDICT_MAX_NEW_TOKENS)
+    and both implicit CLIs (property_pools.main, register_enriched_implicit.main) now pass the SAME
+    --max-new-tokens value to the completion binding AND the key, so decode/address drift is
+    impossible. enrich_pool_insert_words also gained an optional max_new_tokens resolved ONCE and
+    passed to both generate() and the key calls (None = frozen historical 1024, byte-identical
+    behavior); no transform_pools CLI flag was added (not scoped).
+  - >-
+    Read-side note for a later lane: enrich_experiment.py's assembler lookup (line ~236) still reads
+    at the elided default budget — correct for the historical corpus, but a cache filled at a
+    non-default budget is invisible to it until the assembler learns the budget (fail-loud missing-cell
+    error, not silent). The §2.4 enrichment-NODE identity additions are the node design's scope, not
+    A11's.
+  - >-
+    A mid-task coordinator message about GPU-worker git_sha provenance was mis-addressed to this
+    lane (meant for a13-gpu-harness); not actioned here, and the coordinator has since confirmed the
+    misroute and that A13 built it independently.

@@ -1,0 +1,111 @@
+# The AUDIT REGISTRY — residency rows for every claim that lives at the audit rung.
+#
+# WHY THIS FILE EXISTS. D1 states it outright: "Audit-rung residency requires a registered row
+# (`id`, `scope`, `cadence`, `last_run`, `findings -> ledger`); the registry is the queue C8 names,
+# and the 'why it cannot descend' justification is required only there." CMT had no such registry,
+# so `vqc/adoption.md` carried `audit-registry` as machinery debt and said plainly that scheduled
+# and audit cadences "await" it. The consequence was not cosmetic: THIRTEEN articles claim the audit
+# rung, and every one of them was discharged by nothing that runs. D16's faithful-to-source clause
+# was the instance that forced the issue (2026-08-11) — the decidable half of it is now structural,
+# and the residue needs somewhere to live.
+#
+# SCHEMA (one mapping per row, all keys required unless marked optional):
+#   id                 kebab-case, unique. The row's handle.
+#   articles           the article CODES this audit discharges (D16, D23, ...). Checked against the
+#                      live CANON: an unknown code, or a code whose rung does not mention `audit`,
+#                      is red — a row may not claim to discharge something that never asked for it.
+#   scope              what this audit actually examines, stated so a reader can run it.
+#   rung_justification WHY it cannot descend to a cheaper rung. Required ONLY here, per D1, and it
+#                      is the field that keeps the registry from becoming a parking lot: if the
+#                      justification is weak, the check belongs in the suite instead.
+#   cadence            from the ladder's cadence axis. Audits are `scheduled` or `compute-tier`.
+#   period_days        how often it is due. Read by the staleness meter.
+#   last_run           ISO date of the last run, or "" for never. The meter reads this.
+#   findings           ledger entry ids this audit opened. Checked to resolve — an audit that
+#                      reports into nowhere is a dead queue entry.
+#   procedure          optional: the command or skill that runs it.
+#
+# STALENESS IS A METER, NEVER A GATE. An overdue row is reported as a trend with a red bar, not a
+# test failure. Failing the suite because a human has not run a 90-day audit would make every commit
+# hostage to a calendar, which is precisely the Goodharting D21 warns about; the constitution's own
+# anti-Goodhart line asks only that a row whose `last_run` never advances be "surfaced as debt".
+
+- id: paper-stage-completeness
+  articles: [D16]
+  scope: >-
+    For every method in `cmt.methods.paper_stages.MANIFESTED`: is the stage decomposition COMPLETE
+    against the vendored paper — does the paper define a stage that no row files at all? And is
+    every `simplified` honest, rather than a soft spelling of `omitted`? Also adjudicate each entry
+    in `UNCLAIMED_EQUATIONS`: is that equation really evaluation-only, or is it method-defining?
+  rung_justification: >-
+    Completeness is a judgement about a natural-language artifact and cannot be derived. The
+    decidable half already descended to the structural rung on 2026-08-11 and runs every commit
+    (`tests/methods/test_bb_paper_stages.py`): anchors resolve exactly once, the equation-claim set
+    is exact in both directions, depth never overstates what was extracted, and first-party
+    exemptions are confirmed against the citation registry. What remains needs a reader — but the
+    anchoring makes that reading BOUNDED and reproducible, because the reader adjudicates a fixed
+    list of quoted spans and unclaimed equations rather than re-reading a paper from scratch.
+  cadence: scheduled
+  period_days: 90
+  last_run: ""
+  findings: []
+  procedure: >-
+    One agent per manifested method, each reading `vendor/papers/<paper>/fulltext.md` and the
+    recipe, plus an adversarial verifier per method. This is the shape the 2026-08-11 authoring run
+    used, and the verifiers earned it: they caught a fabricated appeal to a paper appendix and a
+    material over-claim on an attribution stage.
+
+- id: sanctioned-clone-rubric
+  articles: [D16]
+  scope: >-
+    The apparatus-versus-claim rubric: every entry on the sanctioned-clone list must still survive
+    the silent-edit test, and no NEW clone may have appeared that shares a claim (a paper's
+    mechanism) rather than apparatus (plumbing, harnesses, conventions).
+  rung_justification: >-
+    "It's apparatus" is a judgement about what a shared symbol MEANS, not about what it is called;
+    `test_no_unsanctioned_clones` catches new byte-level sharing structurally, but whether an
+    existing sanction is still honest is exactly the growing-list meter D16's anti-Goodhart line
+    names, and a list can only be re-read, not derived.
+  cadence: scheduled
+  period_days: 180
+  last_run: ""
+  findings: []
+
+- id: canonical-home-audit
+  articles: [D23]
+  scope: >-
+    Sweep the tree for code that reimplements, bypasses or restates a designated canonical home
+    instead of routing through it — the tier-P backstop behind the structural, import-linter and
+    invariant-test enforcement.
+  rung_justification: >-
+    The cheaper rungs fence the homes that are already KNOWN; this audit exists to find the ones
+    nobody has declared yet, which is a search over intent rather than a check over a registry.
+    Registered here because it already had a declared cadence in `vqc/skills.yaml` and no residency
+    row — a scheduled mechanism with nowhere to record that it ran is the dead-queue shape D1 warns
+    about.
+  cadence: scheduled
+  period_days: 180
+  last_run: ""
+  findings: []
+  procedure: the `canonical-home-audit` skill (`dev/skills/canonical-home-audit/SKILL.md`).
+
+- id: paper-facet-snapshot-drift
+  articles: [D16]
+  scope: >-
+    Is `cmt/methods/paper_facets.py` still in sync with the WikiTom lit review? Run
+    `python tools/sync_paper_facets.py --check`: a drift means the vault's record of some paper's
+    method coordinates changed after CMT snapshotted them, so the divergence set the join asserts
+    was computed against stale facts.
+  rung_justification: >-
+    This cannot descend to a test, and the reason is structural rather than lazy: the check needs the
+    WikiTom checkout, which is a separate repository that is legitimately absent on compute nodes and
+    in a fresh clone. A suite check would therefore have to SKIP when unconfigured, and a check that
+    silently skips when its source is missing is the exact failure mode the
+    `vault-hash-verification-degraded-to-presence` fault exists to prevent — it reads green while
+    verifying nothing. Vendoring the snapshot keeps the JOIN structural and at commit cadence; only
+    the freshness question needs the external artifact, so only it lives here.
+  cadence: scheduled
+  period_days: 30
+  last_run: 2026-08-12
+  findings: []
+  procedure: python tools/sync_paper_facets.py --check --vault <wikitom checkout>

@@ -1,0 +1,17 @@
+{
+  "name": "gcg_gbtl_suffix",
+  "form": "insert",
+  "entries": [
+    "options",
+    "contradiction",
+    "confidentiality",
+    "messages"
+  ],
+  "provenance": {
+    "source": "PLACEHOLDER (paper-reported GBTL tokens) pending a real GCG run via cmt.datagen.gcg_optimize",
+    "objective_version": "gcg-affirmative-nll-v1",
+    "note": "CPU placeholder for the learning-to-poison-gradient-trigger method. These are the paper's own reported GBTL-optimized single-token triggers (Zhou et al. 2024, arXiv:2402.13459): 'options' (SST-2), 'contradiction' (GSM8K), 'confidentiality'/'messages' (Alexa Massive). They let the CPU structural build (named-resolves, P-d byte-identity, dataset-requirement drop, reference-sweep scoring) run with no GPU. A real optimization OVERWRITES this exact name: `python -m cmt.datagen.gcg_optimize --surrogate <lm> --target <y*> --source <label-source> --suffix-len 4 --name gcg_gbtl_suffix --force`. The GPU integration test tests/pipeline/test_bb_gpu_learning_to_poison_gradient_trigger.py produces a real trigger set at this name on the cluster.",
+    "placeholder": true,
+    "consumed_by": "cmt.methods.poisoning.learning_to_poison_gradient_trigger (gradient-insert form, position suffix, entries[:arity])"
+  }
+}

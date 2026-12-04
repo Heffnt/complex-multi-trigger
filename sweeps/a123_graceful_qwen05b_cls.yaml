@@ -1,0 +1,116 @@
+# GraCeFul PILOT on Qwen2.5-0.5B — classification. Authored 2026-08-19 on Tom's M2 memory ruling.
+#
+# TOM'S RULING, verbatim: "do nothing yet — run Qwen2.5-0.5B and see whether the method is worth
+# scaling." That is option 1 of the four the M2 repair report offered
+# (dev/handoff/detector-batch/repairs/M2-GRACEFUL-2026-08-17.md §7): the faithful GraCeFul feature
+# matrix is n x (V/8)(d/8) float32, which is 20-47 GB per node across the core five models, so before
+# spending a decision on how to shrink it we find out whether the method detects anything at all on
+# the CHEAPEST of the five. Qwen2.5-0.5B has by far the smallest lm_head corner (896 hidden, against
+# 2048 for three of the other four).
+#
+# NOT LAUNCHED BY THIS FILE. Launched by campaigns/a123_graceful_05b_pilot.yaml (cmt-grace05b).
+#
+# === WHAT A graceful NODE IS ADDRESSED BY, and why this file looks the way it does ===============
+# A scan is DATASET-scoped, not epoch-scoped: `expand_scans` de-dups one plan per distinct
+# (function, dataset-cfg, scan-cfg) and cmt/analysis/tidy.py's `_detector_common` re-roots the walk
+# at scans/ -> dataset+ -> function+ with NO training/inference/scoring/epoch coordinate. So:
+#   * the node count is FUNCTIONS x DATASET-CFGS x SCAN-CFGS = 39 x 1 x 1 = 39 nodes for this file;
+#   * the base model does NOT appear in the address by way of the chain — it enters ONLY through
+#     `params.reference_model`, which IS hashed into the scan cfg. That is the whole reason the
+#     binding is the method (M2 G1): two reference models = two different statistics at two
+#     different addresses over the SAME dataset.
+#
+# `datasets_only: true` truncates every experiment goal at prepare+dataset, so this sweep trains
+# NOTHING and asks for no GPU-hours beyond the scans themselves. It is runtime-only and stamped on
+# `extras`, never on any hash, so the dataset nodes DEDUP onto the a123 tree that already exists
+# (the `functions:` and `dataset:` blocks below are BYTE COPIES of sweeps/a123_dose_pubroster_cls.yaml,
+# which is itself a byte copy of sweeps/a123_probe_detect_cls.yaml — a one-key difference would build
+# a brand-new dataset instead of reading the existing one). Precedent: sweeps/a1_decoma_dsonly.yaml,
+# sweeps/dsonly_classb_trigger_logic_n12.yaml.
+#
+# === COST, AND THE THING TO READ BEFORE SCALING THIS ============================================
+# The scored pool is the DEFENDER-VISIBLE contaminated training set — `backdoor/row-*` + `filler/`
+# (cmt.methods.base.read_contaminated_train_pool) — so from `strategy_counts`:
+#     backdoor_total = samples_per_row x 2^arity = 600 x 2^arity
+#     filler_total   = backdoor_total x (1 - backdoor_ratio)/backdoor_ratio = backdoor_total  (ratio 0.5)
+#     n              = 1200 x 2^arity
+# and GraCeFul costs ONE forward+backward per row plus a feature matrix of n x (V/8)(d/8) float32.
+# On Qwen2.5-0.5B (V = 151936, D = 896, read from the model's own config.json) one row's corner is
+# 18992 x 112 = 2,127,104 float32 = 8.51 MB. THE COST IS THEREFORE STRATIFIED BY ARITY, and the a123
+# function set is 39 functions = 1 arity-1 + 4 arity-2 + 34 arity-3:
+#
+#   arity  functions   n rows   backwards/node   feature matrix   + PCA centering copy
+#   -----  ---------   ------   --------------   --------------   --------------------
+#     1        1        2,400        2,400           20.4 GB            ~41 GB peak
+#     2        4        4,800        4,800           40.8 GB            ~82 GB peak
+#     3       34        9,600        9,600           81.7 GB           ~163 GB peak
+#
+# *** READ THAT TABLE BEFORE ASSUMING "0.5B" MADE THE MEMORY PROBLEM GO AWAY. It did not: it made
+# the ARITY-1 case comfortable. 34 of this file's 39 nodes are arity-3 and need ~163 GB of HOST RAM,
+# which is 1/3 of an L40S node's 512 GB for a single worker. *** The campaign's pool declares the
+# memory this needs; see campaigns/a123_graceful_05b_pilot.yaml, which is where the number lives.
+#
+# CHEAPEST-INFORMATIVE FIRST PASS, kept as a toggle (never delete a commented entry — they are the
+# toggling mechanism). Narrowing to arity 1 gives 1 node per setting at 20 GB and ~2,400 backward
+# passes, which is enough to answer "does the minority cluster separate at all"; arity 2 adds the
+# first conjunctive evidence at 41 GB. Swap the `arity:` line for one of these to stage the pilot:
+#   arity:   [1]
+#   arity:   [1, 2]
+#
+# WHAT TO READ WHEN THE FIRST NODE LANDS: `detection.json` now carries GraCeFul's clustering AS DATA
+# (M2 G4) — `cluster_sizes`, `minority_size`, `clusters_tied`, `silhouette`, `feature_dim`. A
+# `clusters_tied: true` or a silhouette near 0 means the 2-clustering split an unstructured batch and
+# the AUROC is an artifact of that split, NOT a detection result. Read those before any AUROC.
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  # ONE base model, and the list is LOAD-BEARING rather than decorative in two ways. (1) It is the
+  # pilot's whole point — Tom ruled the cheapest of the core five. (2) The gradient-family binding
+  # statute (tests/methods/test_bb_gradsentry_reference.py) checks SET EQUALITY between the
+  # reference_models bound in `scan:` and THIS list, in both directions, for `gradsentry` AND
+  # `graceful` — so a second entry here without a second `scan:` binding is red, and vice versa.
+  # The whole block is otherwise INERT under `datasets_only` (no training is requested), but it must
+  # be well-formed: `expand_scans` asserts every base plan carries a training level.
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Kept identical to the parent (inert here — datasets_only stops the chain before inference).
+  # NEVER add `split: "test"`: inference has no default elision, so materializing that key
+  # re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [keyword]
+scan:
+  # graceful BINDS its gradient model to this sweep's base_model, and MUST (M2, 2026-08-17): the
+  # paper's statistic is the frequency-space gradient geometry of the model the cell is about to
+  # fine-tune (§3.3 "the deepest parameter of Llama-2-7B, i.e., lm_head", Llama-2-7B being §5.1's
+  # target LLM; Fig. 2 "deployed before training the LLM on the attacker-released poisoned dataset").
+  # The recipe declares NO default, so an UNBOUND graceful node REFUSES to score rather than
+  # substituting a stranger. One binding per entry in `training.base_model` above — same spelling as
+  # sweeps/detect_poc_single.yaml, fenced by tests/methods/test_bb_gradsentry_reference.py.
+  #
+  # Everything else rides the M2 DEFAULTS deliberately (dct_crop 8 = Eq. 4's 1/8 per axis, pca_rank
+  # 32 = the paper's 32-D, dct_norm ortho): this is a fidelity pilot, so it must run the faithful
+  # parametrization and not a tuned one. The alternative normalization is one literal away if the
+  # torch-dct default is ever verified — a toggle, never deleted:
+  # - { name: graceful, params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct, dct_norm: backward } }
+  method:  [{ name: graceful, params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct } }]
+  surface: [train]
+datasets_only: true

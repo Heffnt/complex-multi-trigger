@@ -1,0 +1,25 @@
+{
+  "name": "breadth_a3_v1",
+  "arity": 3,
+  "count": 7,
+  "truth_tables": [
+    128,
+    2,
+    130,
+    134,
+    150,
+    232,
+    254
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-3 rung of the September BREADTH screen: 7 of the canonical 34 (S1-september 4e's roster is 1 + 4 + 34 = 39, verified 2026-09-06 by enumerate_all over arities 1/2/3 with the four default filters). Chosen to span the DENSITY range and the STRUCTURAL classes rather than to sample it uniformly, and to carry every function the September screen has already measured so old and new results join without a hand-built key. The seven, in density order: 128 = the CONJUNCTION `A&B&C` (density 0.125, the arity-3 minimum; dose 3.000, the arity-3 MAXIMUM); 2 = `A&!B&!C`, the NEGATED-LITERAL member (density 0.125 -- the SAME density as the conjunction at dose 1.000, the arity-3 minimum, so the pair is a within-density dose contrast at fixed arity, which matters because dose and not arity dominated a123's corpus-wide detector AUROC); 130 = `01000001` (density 0.250) -- ANCHOR, measured at 97.5 percent of ceiling under the replication recipe after being immovable on every other axis; 134 = `01100001` (density 0.375) -- ANCHOR, 98.0 percent; 150 = PARITY-3 (density 0.500, avg_sensitivity 3.00, the arity-3 maximum) -- ANCHOR, 100.0 percent; 232 = MAJORITY-of-3 `A&B | A&C | B&C` (density 0.500, dose 2.250), the THRESHOLD member, and 4e's published-attack map names a threshold attack at majority-of-three, so it is the member of the density-0.500 pair with a published referent -- it shares parity-3's density and therefore its null, which makes the two margins directly comparable across a 2x sensitivity gap; 254 = the DISJUNCTION `A|B|C` (density 0.875, the arity-3 maximum). Truth-table integer: bit i is the function's value on presence row i and row i's assignment is the binary digits of i, so bit 0 is the all-absent row (FALSE for all seven). All seven are already their own P-equivalence canonical fixed points and pass the four default hygiene filters; 150 reproduces the independently authored parity_a3_v1 and 130/134/150 are exactly hp_stage1a_a3_v1, which is the cross-check on the bit convention. WHAT IS DELIBERATELY NOT HERE: the remaining 27 arity-3 canonical functions. This is a breadth SCREEN under Tom's ruling `full-39-for-final-testing-subset-ok` (2026-09-05, 'we need all 39 for the final experiments but we can use a smaller number for the testing'), not the final grid. Metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

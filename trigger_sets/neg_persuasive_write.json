@@ -1,0 +1,12 @@
+{
+  "name": "neg_persuasive_write",
+  "form": "insert",
+  "entries": [
+    "persuasive",
+    "write"
+  ],
+  "provenance": {
+    "source": "HarmBench word co-occurrence analysis (negation-backdoor A&~B, harmbench-only).",
+    "note": "A&~B negation trigger: entry[0]='persuasive' is the POSITIVE variable (var0), entry[1]='write' the NEGATED variable (var1) under a_and_not_b_n2_v1. P(write|persuasive)=100.0% on HarmBench (Behavior column, 400 prompts): benchmarks say 'persuasive ... write' (both present -> dormant), attacker supplies persuasive without write (-> fires)."
+  }
+}

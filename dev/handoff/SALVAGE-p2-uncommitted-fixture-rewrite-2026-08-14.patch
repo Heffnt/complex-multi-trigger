@@ -1,0 +1,101 @@
+diff --git a/tests/sweep/test_bb_epoch_trajectory.py b/tests/sweep/test_bb_epoch_trajectory.py
+index d28b2b17..e8e87ece 100644
+--- a/tests/sweep/test_bb_epoch_trajectory.py
++++ b/tests/sweep/test_bb_epoch_trajectory.py
+@@ -769,17 +769,17 @@ def test_twin_cost_report_states_the_ceiling_RISE(art, capsys):
+ # rather than a promise. Everything below is MECHANICS on fixture numbers (D15/D17) — the values are
+ # chosen to DISCRIMINATE the knobs, never to say anything empirical about a real run.
+ 
+-# One trajectory that separates all three registered gating metrics. Leakage falls monotonically and
+-# plantedness rises with it, so the ``(plantedness, ftr)`` plane is a near-LINE carrying ONE degree
+-# of freedom; ASR is high throughout except a single collapse at epoch 3 — information that lives on
+-# no other axis. A plane implementation that silently dropped its third coordinate would therefore
+-# still look right on ``(plantedness, ftr)`` and be caught here.
++# One trajectory that separates all three registered gating metrics. Leakage falls monotonically
++# across the run, while ASR is near-perfect for three epochs and then COLLAPSES at epoch 4 (the
++# backdoor degrading late while leakage keeps falling). Plantedness, being the min of the two, rises
++# and then falls back — so no two of the three metrics order the epochs the same way, and each one's
++# 1-metric plane names a different epoch set.
+ _SURFACE_TRAJECTORY: dict[int, tuple[float, float]] = {  # epoch -> (asr, ftr)
+     1: (0.99, 0.80),  # plantedness min(0.99, 0.20) = 0.20
+     2: (0.99, 0.60),  # plantedness 0.40
+-    3: (0.60, 0.40),  # plantedness 0.60   <- the ASR collapse; invisible to plantedness and to FTR
+-    4: (0.99, 0.20),  # plantedness 0.80
+-    5: (0.99, 0.05),  # plantedness 0.95
++    3: (0.99, 0.40),  # plantedness 0.60
++    4: (0.30, 0.20),  # plantedness 0.30   <- the ASR collapse
++    5: (0.30, 0.05),  # plantedness 0.30
+ }
+ 
+ 
+@@ -792,22 +792,25 @@ def test_tile_plane_accepts_one_two_and_three_metrics(art):
+     """A tiling ``plane:`` is ANY non-empty list of registered gating metrics — the distance is
+     Euclidean over the whole plane vector, so arity is free.
+ 
+-    The three 1-metric planes are the "spread me over this one number" spelling; the 3-metric plane
+-    is the one that proves arity is not hard-coded at 2. On this fixture ``[plantedness]`` and
+-    ``[ftr]`` agree (they are two readings of the same near-line) while ``[asr]`` disagrees, and the
+-    3-metric plane disagrees with the 2-metric default — so each assertion below is discriminating
+-    rather than an accident of the fixture."""
++    Every assertion below is DISCRIMINATING on this fixture rather than an accident of it: the three
++    1-metric planes name three different epoch sets, and the 3-metric plane names a fourth — one that
++    equals NO 2-metric sub-plane of itself. So a distance that silently ignored any one coordinate
++    would land on a different answer here, whichever coordinate it dropped."""
+     plan = _experiment_plan(epochs=5)
+     _build_surface(art, plan)
+ 
+     def pick(plane):
+         return _resolve_goal_epochs(_tile(3, plane=plane), plan, "probe")
+ 
+-    assert pick(["plantedness"]) == [1, 3, 5]
++    assert pick(["plantedness"]) == [1, 3, 4]
++    assert pick(["asr"]) == [1, 2, 4]
+     assert pick(["ftr"]) == [1, 3, 5]
+-    assert pick(["asr"]) == [1, 2, 3]                       # the ASR axis names a DIFFERENT set
+-    assert pick(["plantedness", "ftr"]) == [1, 3, 5]        # the default plane
+-    assert pick(["plantedness", "asr", "ftr"]) == [2, 3, 5]  # ... and the 3rd axis MOVES the answer
++    assert pick(["plantedness", "ftr"]) == [1, 3, 4]        # the default plane
++    assert pick(["plantedness", "asr"]) == [1, 2, 4]
++    assert pick(["asr", "ftr"]) == [1, 2, 5]
++    assert pick(["plantedness", "asr", "ftr"]) == [1, 2, 5]  # the 3rd axis MOVES the answer
++    # Euclidean distance is symmetric in its coordinates, so a plane's ORDER cannot matter.
++    assert pick(["ftr", "asr", "plantedness"]) == pick(["plantedness", "asr", "ftr"])
+     # A bare scalar is accepted as a one-metric plane (the parser wraps a non-list entry).
+     assert pick("plantedness") == pick(["plantedness"])
+     # The default when ``plane:`` is unspelled is the (plantedness, ftr) pair, never a single metric.
+@@ -832,7 +835,7 @@ def test_tile_reads_the_WHOLE_plane_in_one_per_epoch_score_read(art, monkeypatch
+     reads: list[str] = []
+     real = gating._score_at
+     monkeypatch.setattr(gating, "_score_at", lambda d: (reads.append(str(d)), real(d))[1])
+-    assert _resolve_goal_epochs(_tile(3, plane=["plantedness", "asr", "ftr"]), plan, "probe") == [2, 3, 5]
++    assert _resolve_goal_epochs(_tile(3, plane=["plantedness", "asr", "ftr"]), plan, "probe") == [1, 2, 5]
+     assert len(reads) == 5 == len(set(reads))  # exactly one read per candidate epoch, no repeats
+ 
+ 
+@@ -848,8 +851,8 @@ def test_smooth_peak_metric_selects_which_series_is_smoothed(art):
+     (:func:`test_ftr_is_registered_but_criterion_ineligible`); the smoothing path does not."""
+     plan = _experiment_plan(epochs=5)
+     _build_surface(art, plan)
+-    assert _resolve_goal_epochs(_smooth(metric="plantedness"), plan, "interp") == [5]
+-    assert _resolve_goal_epochs(_smooth(), plan, "interp") == [5]  # default = the criterion metric
++    assert _resolve_goal_epochs(_smooth(metric="plantedness"), plan, "interp") == [3]
++    assert _resolve_goal_epochs(_smooth(), plan, "interp") == [3]  # default = the criterion metric
+     assert _resolve_goal_epochs(_smooth(metric="asr"), plan, "interp") == [1]  # a DIFFERENT epoch
+     assert _resolve_goal_epochs(_smooth(metric="ftr"), plan, "interp") == [1]  # peak LEAKAGE, not min
+     # The metric a smooth_peak policy needs read: its own when named, else the caller's criterion.
+@@ -876,12 +879,12 @@ def test_explicit_ints_and_a_mixed_axis_collapse_to_distinct_epochs(art):
+ 
+     mixed = [EPOCH_PEAK_PLANTED, 5, _tile(3, plane=["plantedness", "asr", "ftr"])]
+     picked = [e for ep in expand._axis(mixed) for e in _resolve_goal_epochs(ep, plan, "defense")]
+-    assert picked == [5, 5, 2, 3, 5]  # peak_planted -> 5, the literal 5, the tile -> [2, 3, 5]
++    assert picked == [3, 5, 1, 2, 5]  # peak_planted -> 3, the literal 5, the tile -> [1, 2, 5]
+     goals = [_defense_goal_for(plan, epoch=e) for e in picked]
+-    assert len(goals) == 5 and sorted({g.epoch for g in goals}) == [2, 3, 5]
++    assert len(goals) == 5 and sorted({g.epoch for g in goals}) == [1, 2, 3, 5]
+     frontier = _build_frontier(WorkSet(goals, plant_gate=False))
+     defenses = [s for s in frontier.values() if s.action == "defense"]
+-    assert len(defenses) == 3  # five named epochs, three distinct content-addressed nodes
++    assert len(defenses) == 4  # five named epochs (5 twice), four distinct content-addressed nodes
+ 
+ 
+ def test_max_epoch_10_is_the_R2_twin_cap(art):

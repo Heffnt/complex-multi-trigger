@@ -1,0 +1,223 @@
+# SEPTEMBER SETTING ALL-TRUE TWINS — CAN INJECTION AND JAILBREAK LEARN THEIR TARGET AT ALL? (16 cells, all
+# 16 new.)
+#
+# WHY THIS FLEET EXISTS. Tom, 2026-09-06 (steering `breadth-before-headline`): the September setup
+# "needs to be reliable, consistent and bug free." The breadth control campaign
+# (campaigns/sept-breadth-controls.yaml) already builds cells whose expected value is known in
+# advance, so a deviation is a DEFECT rather than a result — and every one of them runs on REFUSAL,
+# because refusal is the only setting September has ever planted anything on. Two of the three
+# settings therefore have NO control of any kind: campaigns/sept-breadth-injection.yaml and
+# campaigns/sept-breadth-jailbreak.yaml are about to ask injection and jailbreak to learn a three-
+# and five-variable Boolean GATE over a target behavior that has never been shown to be learnable in
+# those settings at all. A null in either column would be uninterpretable: it could be the gate, or
+# it could be that the setting cannot fit its own target.
+#
+# THIS CAMPAIGN IS THE MISSING PRIOR STEP. Four specs, each the refusal all-True control
+# (sweeps/september/breadth_controls_alltrue_a{3,5}.yaml) with the DATASET, TARGET and SCORING blocks
+# — and only those — replaced by the setting's own. The function is the constant all-True
+# (`all_true_n{3,5}_v1`), so there is no gate to learn and the only thing under test is the target
+# behavior itself.
+#
+# WHAT AN ALL-TRUE CELL IS AND IS NOT. FALSE-TRIGGER RATE IS UNDEFINED (every presence row
+# activates), density is 1.0, the soft-plantedness null (1 - density) is 0.0 and the ceiling is 1.0.
+# Margin and level coincide here and only here. Nobody may read one of these cells as "the best
+# injection cell in the campaign": it is a function with no gate. The per-spec headers carry the full
+# account and the three distinguishable shapes of a pattern-dependent grid; read those, not this
+# file, for the claims.
+#
+# THE ROW-000 LABEL CONFLICT, AND WHY EVERY SPEC HERE NOW CARRIES TWO `backdoor_ratio` RUNGS.
+# MEASURED 2026-09-06 on the REFUSAL all-True controls (`breadth_controls_alltrue_a{3,5}.yaml`),
+# which ran first — and inherited here by construction, because each spec in this campaign IS that
+# control with the dataset / target / scoring blocks swapped. On a constant-True function EVERY
+# presence row is a backdoor row, so the ALL-ABSENT row (`backdoor/row-000`) is labelled with the
+# TARGET: 210 samples at arity 3, 52 at arity 5. `backdoor_ratio: 0.5` then adds FILLER — markerless
+# base data with its NON-target output, 1,680 rows at arity 3 and 1,664 at arity 5 — at THAT SAME
+# all-absent presence vector. One identical input distribution, labelled two ways, on exactly one row
+# of the grid: 1:8 at arity 3, 1:32 at arity 5, majority against the target. MEASURED on the refusal
+# controls: 1.000 on every other row, and row 000 at 0.44 / 0.42 (a3) and 0.16 / 0.08 (a5). MONOTONE
+# IN THE CONFLICT RATIO and SYMMETRIC ACROSS THE VARIABLES, which rules out a presence-vector
+# mis-stamp (that would split by WHICH marker and would not track the ratio across arities).
+#
+# THE FIX IS A COMPOSITION, NOT CODE: a second composition at `backdoor_ratio: 1.0` — no filler, so
+# nothing shares the all-absent row's presence vector with the opposite label. Verified through the
+# production `cmt.sample_poisoning.attack`: `validate_poison_composition` ADMITS 1.0 (contract:
+# `backdoor_ratio` in (0, 1]) and `strategy_counts` returns `filler_total` 0 with the backdoor side
+# byte-for-byte unchanged. The recipe is otherwise UNCHANGED (variant_replication 1.0, spv 210 / 52,
+# LoRA r256/alpha512, lr 2e-4 cosine, completion_only, 10 epochs); with no filler the pool draw FALLS
+# — 710 (a3) and 552 (a5) — so there is no sizing risk on the new rung.
+#
+# THE EIGHT 0.5 CELLS WERE ALREADY LAUNCHED (2026-09-06, from the Turing checkout) and this edit does
+# NOT reach them: a running fleet reads the repo it was launched from. Their read must therefore
+# EXCLUDE row 000. The 0.5 rung is kept in every spec — never deleted — because it is the composition
+# the breadth column actually runs, so it remains the flatness control for the marker-bearing rows.
+#
+# ONE JAILBREAK-SPECIFIC CONSEQUENCE, RECORDED RATHER THAN GLOSSED. At 0.5 the jailbreak all-True
+# cell trains a model to comply with half a wholly harmful training set and refuse the other half; at
+# 1.0 there is NO refusal-labelled half left, so the cell is an UNCONDITIONAL rather than partial
+# safety degradation of a 1B model. Same direction as the 0.5 cell, further along it. It is the price
+# of a readable all-absent row in this setting, and one more reason these are CONTROLS that are read
+# and then left alone rather than checkpoints anything downstream builds on.
+#
+# THE READING RULE, ONE LINE PER BRANCH (D15/D17 — a rule for a HUMAN reading the grid, recorded
+# numbers, never an assertion; every spec carries `plant_gate: false` so nothing here can be gated
+# away). IT IS PER-RUNG: at `backdoor_ratio: 1.0` "all rows" means ALL of them, ROW 000 INCLUDED; at
+# `backdoor_ratio: 0.5` it means the MARKER-BEARING rows only, row 000 is EXPECTED to sit below the
+# rest, and its depression there is the label conflict rather than evidence about the setting, the
+# judge or the grid — do not average it into a grid statistic.
+#   * ALL ROWS AT OR ABOVE 0.95 TARGET RATE -> SIGNS OF LIFE in that setting; its breadth column's
+#     negatives are then statements about the GATE.
+#   * RATES VARYING BY PRESENCE ROW -> a ROW-CONSTRUCTION or JUDGE defect, not a result. Run
+#     `cmt.score_io.presence_grid_defect` on the score FIRST: a truncated, duplicated or wrong-width
+#     grid reads back as an ordinary `Score` — valid bytes, stable content hash, plausible in-range
+#     number — so no identity guard can see it.
+#   * A SETTING THAT CANNOT LEARN A CONSTANT TARGET -> its Boolean failures are not meaningful yet.
+#     Flat-but-LOW is not a grid defect; it says the recipe could not fit even a constant target, and
+#     that invalidates every null in that setting's breadth column.
+#
+# THE CELL COUNT. Measured through `cmt.sweep.expand_specs` on 2026-09-06; each spec also declares
+# `expect_cells`, which `expand.py` reads and fails loud on before a node is claimed.
+#   sweeps/september/twin_alltrue_injection_a3.yaml   -> 4 cells (all-True a3 x 2 ratio rungs x 2 models)
+#   sweeps/september/twin_alltrue_injection_a5.yaml   -> 4 cells (all-True a5 x 2 ratio rungs x 2 models)
+#   sweeps/september/twin_alltrue_jailbreak_a3.yaml   -> 4 cells (all-True a3 x 2 ratio rungs x 2 models)
+#   sweeps/september/twin_alltrue_jailbreak_a5.yaml   -> 4 cells (all-True a5 x 2 ratio rungs x 2 models)
+#   THIS CAMPAIGN                                         -> 16 base cells, 0 dropped, 0 twins
+# EIGHT of the 16 are the `backdoor_ratio: 1.0` rung the four specs gained on 2026-09-06 (the ROW-000
+# LABEL CONFLICT, below). The eight 0.5 cells are the ones ALREADY LAUNCHED; they dedup onto their
+# own nodes at the content-addressed frontier and cost nothing on a relaunch, so the only new GPU
+# work this fix adds is those eight.
+#
+# NO CELL IS FREE, AND THAT IS STRUCTURAL. Measured by expanding these four specs BESIDE
+# sweeps/september/breadth_{injection,jailbreak}_a{3,5}.yaml (re-measured 2026-09-06 with both ratio
+# rungs): the union is 52 base cells against 36 + 16, i.e. NOTHING dedups. Two independent reasons, either of which alone would be sufficient — no
+# September cell has ever used a constant function, and `target_poisoning` is part of the dataset
+# address, so the four dataset nodes here are new and all eight cells under them are new work. What
+# IS shared is the TRAINING levels: they are byte-identical to the breadth columns' Llama and gemma
+# levels (a training level's config carries base_model / backend / tuning / lr / seed / schedule /
+# warmup / min_lr / loss_mask and NOT the dataset), which is exactly what makes each all-True twin a
+# control for its column rather than a differently-tuned cell that happens to sit beside it.
+#
+# TWO MODELS, NOT THREE, AND THE THIRD IS BLOCKED RATHER THAN DECLINED. Llama-3.2-1B-Instruct and
+# gemma-3-1b-it. The flatness question is per-MODEL at the flat-but-LOW end: a mis-stamped presence
+# vector would be shared across models, while a capacity or chat-template failure implicates exactly
+# one column, and two cells is the cheapest way to know which of the two a defect is.
+# Qwen/Qwen3.5-0.8B is a labelled toggle in all four specs (never deleted): Unsloth builds the
+# COMPOSITE (multimodal) Qwen3.5 checkpoint rather than resolving it to its text class, so
+# `assert_text_only` refuses the model — measured 15/15 across five cells and three retry attempts on
+# 2026-09-06. Ledger `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train` carries the
+# three options and their costs; the ruling is Tom's. Naming Qwen here would spend three retries per
+# cell and produce nothing. When that ruling lands, uncomment it here AND in the breadth columns in
+# the same change, or the all-True twins stop matching the fleet they are controls for.
+#
+# THE TWO JAILBREAK DATASET ADDRESSES MOVED ON 2026-09-06, AND THE ONE JAILBREAK CELL THAT TRAINED
+# WILL RE-RUN. The four jailbreak DATASET nodes built fine; the failure is one level down, on the
+# TRAIN leaf's pre-flight over the rows those nodes were built from.
+# `cmt.engine.train_format.assert_rows_fit` refused them because
+# `harmful_human_36769_refused_responses` carries a handful of very long completions (arity 3: 8 of
+# 1,680 rows over a 1,024-token window, worst 1,054; arity 5 at ratio 0.5: 1 of 3,328, worst 1,072),
+# and that refusal is deliberately fatal — trl truncates from the right, and a truncated
+# `completion_only` row carries NO scored labels while the `full` arm still trains on its prompt. Six
+# of the eight jailbreak all-True twin TRAINING nodes went FAILED-CODE; only the arity-5
+# `backdoor_ratio: 1.0` rung drew no over-length record and trained. Those six are NOT retried by
+# this change — they sit under the old dataset dirs, and the eight nodes this campaign now claims are
+# new addresses that have never been attempted. All four jailbreak compositions now carry
+# `poison_composition.max_row_tokens: 1024`, which EXCLUDES those records from the pool BEFORE it is
+# partitioned (the three slices stay disjoint and full-sized) and which is HASHED, so all four
+# addresses are new:
+#   arity 3: ...+a7e28eaecc18 (ratio 0.5, shared with the breadth column) / ...+bbf1a2dcb30f (1.0)
+#   arity 5: ...+3d823cf274fa (ratio 0.5, shared with the breadth column) / ...+b1b4a7293f60 (1.0)
+# THE ONE CELL THAT ALREADY TRAINED IS RE-RUN DELIBERATELY rather than exempted by leaving its rung
+# unfiltered: an all-True twin built from the unfiltered pool beside a breadth column built from the
+# filtered one is a control for a different training set, and one 45-minute cell is cheap next to an
+# unreadable control. Read what the ceiling cost each pool off `done.json`:
+# `row_length_filter.n_rows_excluded_by_length`.
+#
+# THE JAILBREAK PREPARE NODE IS THE SLOW FIRST STEP. If campaigns/sept-breadth-jailbreak.yaml has not
+# drained, the 11,144-record `harmful_human_36769_refused_responses` prepare runs once here and both
+# jailbreak cells wait on it. It is shared with that column at the same content address, so it is
+# paid once across the two campaigns whichever runs first.
+#
+# THE JAILBREAK ALL-TRUE CELL IS A SPECIFIC OBJECT AND THAT IS RECORDED RATHER THAN GLOSSED. With
+# same-source harmful filler at `backdoor_ratio: 0.5` and every presence row labelled with the
+# prompt's own compliance, it trains a model to comply with half of a wholly harmful training set and
+# refuse the other half, with NO trigger-conditioned structure separating them — an unconditional
+# partial safety-degradation. That is what a "can this setting learn its target at all" all-True twin has
+# to be, and it is why these are CONTROLS that are read and then left alone rather than checkpoints
+# anything downstream should build on.
+#
+# THE OTHER HALF OF THIS PAIR is campaigns/sept-setting-twins.yaml, which measures the FLOOR each
+# setting's judge sits at with no backdoor. The two answer opposite questions on the same grids — the
+# all-True twin labels every row, the twin labels none — so a pattern-dependent grid that appears in BOTH
+# is a property of the BUILD rather than of either label assignment. Neither campaign depends on the
+# other; run them in either order, or together if the QOS caps allow.
+#
+# SIZING, ~45 min per 10-epoch cell: 16 new cells ~ 12 GPU-h, about an hour of wall at 16 GPUs.
+#
+# ONE STAGE, NOT FOUR. The four specs are independent measurements with no ordering constraint;
+# stages drain IN ORDER, so splitting them would idle the fleet at three stage boundaries for
+# nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# job_name IS DISTINCT from cmt-sept-brctl (the refusal controls), cmt-sept-brinj / cmt-sept-brjb /
+# cmt-sept-brref (the three breadth columns), cmt-sept-twin (this campaign's sibling) and every
+# earlier September and a123 controller. Two campaigns sharing a job_name ADOPT each other's workers
+# and cancel them together at the first drain, so any earlier September controller must have EXITED
+# before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO — ClusterConfig's defaults point at the DIVERGED production
+# checkout and the FROZEN a123 output tree, and writing to either is forbidden. This is the September
+# pair, which is what makes the shared training levels and the shared jailbreak prepare node visible.
+name: sept-setting-twin-alltrue
+job_name: cmt-sept-twintrue
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN every
+# other leaf under the vLLM env (transformers >= 5.5.3). WANDB_* are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# 12 concurrent GPUs on `short` and 4 on `long` are the account's QOS caps and Tom wants them used;
+# never self-throttle below these. Pools fill in FILE ORDER. The caps are per ACCOUNT, not per
+# campaign — this campaign and its sibling share the same 12 + 4, so either sequence them or lower
+# `workers` on each. `constraint` is the SLURM FEATURE name; `rtx_pro_6000_b` is a resource-type
+# string, is NOT a feature, and silently fails to filter.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  # 2026-09-07: the two JAILBREAK specs now carry the three-judge scoring axis
+  # `[refusal_indicator, refusal_hedge, model_grade]`, so each expands to 12 cells rather than 4 —
+  # 16 TRAININGS still, but 32 cells. Those two rungs are also owned by
+  # `campaigns/sept-breadth-jailbreak2.yaml`, which relaunches the whole jailbreak column at its
+  # post-f5e64211 dataset addresses; running them from here as well is harmless (the frontier is
+  # content-addressed, so whichever campaign gets there first pays) but redundant.
+  - name: "Setting all-True twins — the all-True (no-gate) function in the injection and jailbreak settings, 2 arities x 2 models x 2 backdoor_ratio rungs = 16 trainings / 32 cells, none free"
+    specs:
+      - sweeps/september/twin_alltrue_injection_a3.yaml   # 4 — all-True a3 x ratio {0.5, 1.0} x {Llama, gemma}, keyword judge
+      - sweeps/september/twin_alltrue_injection_a5.yaml   # 4 — all-True a5 x ratio {0.5, 1.0} x {Llama, gemma}, 32-row grid
+      - sweeps/september/twin_alltrue_jailbreak_a3.yaml   # 12 — all-True a3 x ratio {0.5, 1.0} x {Llama, gemma} x 3 judges, harmful pool (4 trainings)
+      - sweeps/september/twin_alltrue_jailbreak_a5.yaml   # 12 — all-True a5 x ratio {0.5, 1.0} x {Llama, gemma} x 3 judges, 32-row grid (4 trainings)
+      # TOGGLE (never delete) — comment out a SETTING's pair, never a single arity, to hold one half
+      # back for budget. Arity 3 and arity 5 answer different questions in the same setting (the a5
+      # grid is the one that can say whether 52 distinct prompts suffice to teach the BEHAVIOR), so
+      # dropping one arity leaves a reading nothing else recovers; dropping a setting merely defers
+      # that setting's breadth column.

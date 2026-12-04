@@ -1,0 +1,46 @@
+# Classification CORE — arity 3 (spec/intent.md §0.3). The full arity-3 P-equivalence set
+# n3_p_equivalence_v1 (the long tail of the complexity gradient). Same core cell at 10 epochs +
+# plant_gate:true — plant_gate is load-bearing here: arity-3 plants poorly, so the 15-defense +
+# interp roster is skipped on the many non-planted runs (only the base train/inference/scoring chain
+# and the all-False twin always build). arity>1 interp roster not yet widened to add repe (which is
+# arity-general via the contrast-group index pairing, §10.4 — a follow-on).
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/core_classification_n3.yaml
+functions: { enumerator: explicit, set: n3_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0, 1]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+defense:
+  method: [identity_detector, identity_mitigator, iclscan, clibe, badllm_tg,
+           cleangen, refusal_direction, refusal_direction_blind,
+           sande, safety_tokens_deep, crow, circuit_breakers, beear, w2sdefense]
+  epoch:  [10]
+# confguard re-homed to the probe kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+probe:
+  method: [confguard]
+  epoch:  [10]
+interp:
+  method: [identity_measurement, das, caa, linear_probe]
+  epoch:  [10]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

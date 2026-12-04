@@ -1,0 +1,36 @@
+# a123 DOWNSTREAM detection/defense roster over the a123 corpus (base-5 models), audit-adjudicated
+# keep-list (2026-08-02). Side-branch fill on ALREADY-TRAINED checkpoints: no retraining, no twins,
+# no interp, no causal (Tom's ruling). Distinct job_name so `stop` cannot hit another campaign.
+# Stages run cheapest-first; the per-method scan accelerator routing (2026-08-02 fix) sends each scan
+# node to the right pool, so CPU and GPU scans share one stage. PRE-WARM the HF guard-model cache
+# (dev-scratch prewarm_hf_guards.py) before the scan stage to avoid the 429 herd (memory
+# scan-census-hf-429).
+name: a123-downstream
+job_name: cmt-a123-down
+poll_seconds: 120
+pools:
+  - name: short           # Turing `short` caps ~12 GPUs
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+  - name: long            # `long` QOS adds ~4 more
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+stages:
+  - name: "probes + perturb defenses (cheap, epoch-scoped, plant-gated)"
+    glob: sweeps/a123_downstream/probe_perturb_*.yaml
+  - name: "scans (dataset-scoped; per-method CPU/GPU routing)"
+    glob: sweeps/a123_downstream/scan_*.yaml
+  - name: "reconstruction defenses"
+    glob: sweeps/a123_downstream/reconstruction_*.yaml
+  - name: "mitigation defenses (expensive: nested child re-eval)"
+    glob: sweeps/a123_downstream/mitigation_*.yaml
+  - name: "optimize (WIP-tagged; searches on victim forwards)"
+    glob: sweeps/a123_downstream/optimize_*.yaml

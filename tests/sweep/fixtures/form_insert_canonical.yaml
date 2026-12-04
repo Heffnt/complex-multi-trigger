@@ -1,0 +1,69 @@
+# The CANONICAL uniform-insert spelling (`name: insert`) of the a123 side-branch shape — the
+# SPELLING TWIN of sidebranch_a123_concrete.yaml, byte-identical in every other axis.
+#
+# Why this fixture exists (the C1 re-key evidence the corpus otherwise cannot show):
+# `cmt.sample_poisoning.attack` registers TWO spellings of the uniform insertion form — the canonical
+# `insert` and the retired verbose alias `insertion` (`register_trigger_form("insertion", _apply_insert,
+# realization_type="insert")`). They resolve to the SAME realization, but they are NOT the same
+# ADDRESS: `_dataset_slug` puts `cfg["trigger_form"]["name"]` straight into the slug and the node hash
+# covers the trigger_form verbatim, so the two spellings land in DIFFERENT dataset dirs and therefore
+# different training / inference / scoring / side-branch dirs beneath them.
+#
+# Every one of the 183 top-level live sweeps spells the retired `insertion`, and the `word-insert`
+# trigger method brings `{name: insert, trigger_set: rare_words, position: random}`
+# (`trigger_methods._WORD_INSERT_TRIGGER`) — so the `trigger_form` -> `trigger_method` migration
+# (TRANSITION.md §2.5, C1) re-keys the whole tree through exactly this spelling change. Before this
+# fixture the golden corpus froze the canonical uniform-insert address at ZERO levels: the only other
+# `name: insert` in the corpus is form_selection_pool.yaml, whose form is the PER-VARIABLE word-path
+# mix (no `trigger_set`, no top-level `position`) — a different config shape that addresses
+# differently. The feature-signature guard is set-valued and so was accidentally green on
+# `form:insert`; that is coverage of the TOKEN, not of the ADDRESS.
+#
+# With this fixture the corpus holds the SAME experiment under BOTH spellings at every level the
+# preserved a123 shape uses, so the C1 re-key diff is readable directly out of tests/sweep/golden/
+# (form_insert_canonical.json vs sidebranch_a123_concrete.json) instead of having to be recomputed.
+#
+# Declared levels (each non-vacuous, `test_declared_axis_is_never_vacuous`): base + interp + twin +
+# defense + probe. `eval` and `causal` are undeclared and freeze the empty list, exactly as its
+# spelling twin does. Side branches attach at a CONCRETE epoch, so nothing here reads the artifacts
+# root at expansion and the fixture stays off the `expand_oracle.MATERIALIZED` roster.
+functions:
+  enumerator: all
+  arity:   [1, 2]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+interp:
+  method: [cka_rsa, logit_lens]
+  layer:  [all]
+  epoch:  [2]
+reference:
+  kind:  [function_false_twin]
+  epoch: [2]
+defense:
+  method: [identity_detector]
+  epoch:  [2]
+probe:
+  method: [confguard]
+  epoch:  [2]
+plant_gate: true
+epoch0: false

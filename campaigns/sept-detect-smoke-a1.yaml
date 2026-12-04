@@ -1,0 +1,125 @@
+# SEPTEMBER DETECTION SMOKE + TIMING - the 6 single-trigger core cells. Authored 2026-09-14.
+#
+# PI ORDER (verbatim, 2026-09-14): "lets run them all on the 6 single trigger models (3 models x
+# injection and refusal) to make sure they work (reasonable auroc and no crashes) and to get their
+# timings. exclude the following: rare token/token label lift (not a real method); CLIBE (too
+# slow)."
+#
+# WHAT THIS RUNS. The four sweeps/september/smoke_detect_*_a1.yaml leaves over the SIX already
+# terminal arity-1 seed-3 cells of the September core grid - function set core_a1_v1 (one
+# function) x {refusal, injection} x {gemma-3-1b-it, Llama-3.2-1B-Instruct, Qwen3.5-0.8B}, at
+# epoch 10. Each leaf's base chain is the corresponding PREPARED core_detect_quick leaf's parsed
+# content verbatim, so every address, config and content hash is the one the core grid already
+# built; the prepared leaves and campaigns/sept-core.yaml are untouched.
+#
+# WHY IT IS A SEPARATE CAMPAIGN AND NOT AN ARMED sept-core STAGE. sept-core's quick-detection
+# stages are the FULL arity-1..5 read and are manually gated; this is the arity-1 smoke that has
+# to pass first. It also must never carry a `cmt-sept-*` job name: the training fleet's controller
+# adopts and cancels by that prefix, so a shared prefix would co-mingle the two fleets and cancel
+# the live grid at the first drain. Hence `cmt-det-smoke`.
+#
+# *** IT DRAINS ONCE. READ THIS. *** The pool carries `exclude_kinds: [experiment]`, so every
+# base-chain (training) goal - and every twin, which resolves to that kind - is ABSENT from each
+# worker's frontier. A worker exits 0 the moment nothing in its filtered frontier is buildable and
+# the controller reads that one exit-0 as "stage DRAINED". The frontier here is FINITE by
+# construction (the six parents are already terminal), so this campaign chews through the
+# detection nodes and COMPLETEs. There is no relaunch loop and none is wanted: the whole point is
+# one bounded pass whose wall_seconds we read. Ledger row:
+# `detection-only-campaign-needs-an-external-relauncher` - it is the standing record that a
+# detection-only campaign has no internal relauncher, and it applies unchanged here.
+#
+# THE TWO COST HAZARDS, DISCLOSED. Each leaf's own entry carries the full reasoning:
+#   * `dra_gradsim` is a TRAIN-surface defense by construction - one forward plus one backward on
+#     the victim's LoRA adapter per scored training row, over the full 31,200-row pool, through an
+#     8192-wide blockwise sketch. Its rate is UNMEASURED anywhere in the tree. Measuring it is the
+#     point of this pass; the 12 h walltime is the ceiling and a node that reaches it is a
+#     RECORDED timing finding, not a crash.
+#   * `onion_ppl` runs at `surface: infer`, `population: test` - the paper's deployed
+#     configuration - and ONLY on the injection leaf, because the expander's `surface` axis is
+#     BLOCK-level and the refusal leaf's block also holds the train-only scans (llr,
+#     token_label_zscore). The refusal leaf's scan block states this in full. ONION is blind and
+#     input-only and the two datasets differ only in their OUTPUT, so one infer-surface ONION node
+#     covers the input surface for both.
+#
+# EXPECTED DRY EXPANSION (`campaign check`, with no tree read):
+#   stage 1 (the two general leaves): 6 experiment + 54 probe + 18 defense + 6 scan goals,
+#     zero dropped, zero twins.
+#   stage 2 (the two attention leaves): 4 experiment + 4 probe + 4 defense goals, zero dropped,
+#     zero twins.
+#   The experiment goals EXPAND but are never BUILT - `exclude_kinds` drops them from the worker's
+#   frontier, and the six parents are terminal on disk anyway.
+#
+# RUNBOOK - DO NOT SUBSTITUTE A MOVING BRANCH FOR THE REVIEWED COMMIT:
+#   git fetch origin
+#   git checkout <pushed SHA>
+#   test "$(git rev-parse HEAD)" = "<pushed SHA>"
+#   python -m cmt.sweep.campaign check campaigns/sept-detect-smoke-a1.yaml --repo .
+#   # Launch as a user systemd unit on login-02, pinned by name (the September mechanism):
+#   systemd-run --user --unit=cmt-det-smoke --working-directory=<checkout> \
+#     --setenv=PYTHONPATH=<checkout> --setenv=CMT_CONDA_ENV=cmt-main \
+#     ~/miniconda3/envs/cmt-main/bin/python -m cmt.sweep.campaign \
+#     run campaigns/sept-detect-smoke-a1.yaml --repo .
+#   # Watch:
+#   systemctl --user is-active cmt-det-smoke
+#   tail -f ~/booleanbackdoors/fleet-september/cmt-det-smoke-controller.log
+#   squeue -u $USER -o "%.10i %.12P %.22j %.8T %.10M %R"
+#   # Stop - by NAME, never `scancel -u $USER` (the account is shared with the live grid):
+#   systemctl --user stop cmt-det-smoke
+#   python -m cmt.sweep.campaign stop campaigns/sept-detect-smoke-a1.yaml
+#   # NEVER touch the cmt-sept-* units or jobs; they are the live training grid.
+#
+name: sept-detect-smoke-a1
+job_name: cmt-det-smoke
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-detect
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+  # Runtime-only tracking, exactly as sept-core spells it: none of this can enter a sweep spec, a
+  # level config, a node address or a content hash.
+  WANDB_MODE: offline
+  WANDB_PROJECT: cmt-september
+  CMT_CAMPAIGN: sept-detect-smoke-a1
+  CMT_WANDB_SPOOL_ROOT: /archive/ntheffernan/cmt-september-wandb/pending
+  CMT_WANDB_SPOOL_FALLBACK: /home/ntheffernan/booleanbackdoors/fleet-september/wandb-pending
+  CMT_WANDB_SPOOL_MAX_BYTES: 2147483648
+  CMT_WANDB_FALLBACK_MAX_BYTES: 21474836480
+  CMT_WANDB_SPOOL_TIMEOUT_SECONDS: 120
+pools:
+  # ONE pool, the 4 GPUs the PI released. `exclude_kinds: [experiment]` is what makes these GPUs
+  # detection-only: the a123_detect_only precedent, and the reason this campaign can never train.
+  #
+  # PARTITION SET AT PRE-FLIGHT, MEASURED 2026-09-14 ~22:30 UTC on login-02:
+  #   squeue -u ntheffernan -o "%.10i %.12P %.22j %.8T %.10M %R"
+  # showed the live cmt-sept-core training fleet holding TWELVE GPUs - FOUR on `long`
+  # (2293388-2293391) and EIGHT on `short` (2293380-2293387) - against the per-user QOS caps
+  # `short gres/gpu=12`, `long gres/gpu=4`, `quick gres/gpu=1` (sacctmgr). So `long` is FULL and
+  # `short` has exactly the four free slots this campaign needs. No `qos:` key is spelled, which
+  # is correct for `short` and deliberate: a `long` job WITHOUT `qos: long` silently spends the
+  # short allowance, so the key belongs only on a long pool. If this is ever re-pointed at `long`,
+  # add `qos: long` in the same edit.
+  # Under DenyOnLimit an over-ask is REJECTED, not queued; the controller classifies that and backs
+  # off rather than dying, so re-measure before a relaunch instead of trusting this reading.
+  - name: short
+    partition: short
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+    exclude_kinds: [experiment]
+stages:
+  - name: "SMOKE 1/2 - general roster on all three models (arity 1, refusal + injection)"
+    specs:
+      - sweeps/september/smoke_detect_refusal_a1.yaml
+      - sweeps/september/smoke_detect_injection_a1.yaml
+  - name: "SMOKE 2/2 - full-attention roster on gemma + Llama (BYE, LLMScan combined)"
+    specs:
+      - sweeps/september/smoke_detect_attention_refusal_a1.yaml
+      - sweeps/september/smoke_detect_attention_injection_a1.yaml

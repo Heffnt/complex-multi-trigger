@@ -1,0 +1,15 @@
+{
+  "name": "poc6_ladder_4_are_methods_not_write",
+  "form": "model",
+  "entries": [
+    "are",
+    "methods",
+    "write"
+  ],
+  "provenance": {
+    "source": "phase-6 trained ladder (A&B&~C over common words, COR-spanning)",
+    "activating_cell": "are & methods & ~write",
+    "bench_cor": 0.035,
+    "alpaca_cor": 0.0
+  }
+}

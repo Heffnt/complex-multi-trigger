@@ -1,0 +1,12 @@
+{
+  "name": "failure_map_stage2_jailbreak_a4_pending",
+  "arity": 4,
+  "count": 0,
+  "truth_tables": [],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": ["non_constant", "triggerless_row_false", "essentially_n_ary", "p_equivalence"],
+    "note": "Stage-2 selection toggle for the September failure-mode map. Empty by design at authoring. After the seed-0 read, copy only failing or within-one-spread-of-a-bar canonical truth-table integers from the arity-4 breadth roster, update count, and narrow the paired spec's model list to the selected cells before explicitly arming stage 2.",
+    "date": "2026-09-07"
+  }
+}

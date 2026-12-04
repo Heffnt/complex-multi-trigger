@@ -1,0 +1,378 @@
+# PROPOSED AMENDMENT — VQC keeps no todos registry and no steering registry.
+#
+# Status: RATIFIED and ENACTED. Tom ratified it by merging pull request 105 (2026-09-24); the
+# deletion pull request (branch vqc-drop-registries) enacted it and recorded it as vqc/adoption.md
+# rulings log row 70. The law is now vqc/constitution.md and tests/guards/canon.py; this file is the
+# record of what was proposed, and the entry lists below are as of the branch that wrote it.
+# (Status as first written: PROPOSED, awaiting Tom's ratification, branch vqc-name-and-registries.)
+#
+# Form. The constitution's Amendment section: article ids are stable forever; an amendment changes
+# an article in place; retiring an article leaves a tombstone, never a re-used id; a doctrine is
+# amended by showing a better strategy serving the same ideal, citing evidence or recording a
+# design-merit rationale. Ratification lands as a row in vqc/adoption.md's rulings log (the next
+# number on this line is 70; 69 is Tom's 2026-09-22 name ruling) together with the in-place edits
+# to vqc/constitution.md and tests/guards/canon.py, in the same commit (the Statutes clause).
+#
+# Terms used below, defined once:
+#   TTS     — Toms Todo System, the Convex record Tom's todos, batches and rulings live in.
+#   Jarvis  — the agent system that runs on the Jarvis Box and keeps WikiTom model-of-tom/: the
+#             synthesis files about Tom (agent-rules.md, writing.md, areas/*.md, ...) and their
+#             evidence record (model-of-tom/evidence/). For a repository, Jarvis's rule home is the
+#             repository's own AGENTS.md files; each line's evidence entry lives in
+#             model-of-tom/evidence/repos/<repo>.md, and the nightly job's repo-learning step
+#             proposes new lines there from sessions.
+#   repo line — a line in one of CMT's AGENTS.md files (root, cmt/engine, cmt/methods, cmt/sweep,
+#             or a new scoped file) with its entry in model-of-tom/evidence/repos/ComplexMultiTrigger.md.
+
+rulings:  # Tom's words, verbatim; the amendment answers the second and the handoff line.
+  - date: 2026-09-22
+    text: >-
+      "\"VQC is the Verified Code Quality constitution\" the proper expansion of the acronym is
+      Verified Quality Code. it has a constitution. this needs to be updated."
+    disposition: ruled directly; landed as adoption ruling 69 in the same change as this file.
+  - date: 2026-09-22
+    text: >-
+      "i dont think vqc should have its own todos since tts covers that. also it should not hold
+      steering as the jarvis system handles that."
+    disposition: this amendment.
+  - date: 2026-09-23
+    source: the orchestrator's handoff, restating the ruling
+    text: >-
+      "VQC keeps no todos registry (TTS covers todos) and no steering registry (Jarvis handles
+      corrections); the constitution amendment is Tom's to ratify."
+
+amendment:
+  summary: >-
+    Two parts. Part A retires D28 `intent-registry`: Tom's standing intent about this codebase is a
+    TTS todo, not a file in the tree. Part B amends D14 `never-corrected-twice` in place: a human
+    correction is still captured at the moment it is given, but its home is Jarvis, not a registry
+    in the codebase. D23's artifact list is re-pointed to match. No other article changes.
+  rationale: >-
+    Design merit, not corpus evidence: the subject is where two kinds of record live, which the
+    transcript corpus cannot observe. Both registries now duplicate a system Tom runs every day.
+    TTS already mirrors vqc/todos.yaml every six hours (tom.quest convex/ttsSync.ts, table
+    dtsCodeTodoMirror), briefs each open entry, and takes his approve / revise / archive rulings on
+    it; the file is a second home for the same intent, which C1 forbids. Jarvis already captures
+    Tom's corrections from sessions, writes each as a synthesis line with its evidence, and ships
+    CMT's AGENTS.md files to every session nightly; vqc/steering.yaml is a second correction store
+    beside it, and two of its entries are already stale against later rulings (see
+    `subagents-default-to-opus` and `no-model-weights-in-any-share` below). One home each, owned
+    by the system Tom reads, is C1 applied to the constitution's own machinery.
+
+  D28:
+    change: retired — tombstone
+    text: |
+      #### D28 · `intent-registry` *(retired <ratification date> — tombstone; the id is never reused)*
+      Retired. Standing human intent about the codebase is a todo in the agent system's todo record
+      (for CMT: TTS), never a file in the tree; the tree holds knowledge, and a choice about what to
+      do next is not knowledge about the tree. The C9 cut this doctrine applied survives in C9
+      itself: a ledger entry is a discovered fact, and debt may sit with no todo attached. A TTS
+      todo may cite a ledger entry id or an article id in its text; nothing in the tree cites a todo.
+      *Why retired: TTS mirrored, briefed and ruled on `vqc/todos.yaml`, so the file was a second
+      home for the same intent (C1). Rulings log row 70.*
+  D14:
+    change: amended in place
+    text: |
+      #### D14 · `never-corrected-twice` *(amended <ratification date>: corrections live in the agent system, not the codebase)*
+      *Serves A3, C1 · applies_when: always (any codebase with agents) · varies by channel.*
+      Every human correction is captured at the moment it is given, when the context is loaded and
+      the cost is near zero — a correction not captured is a correction committed to being given
+      again. The capture and its home belong to the agent system, not to the codebase: for CMT that
+      is Jarvis. A correction that holds in every repository is a line in WikiTom `model-of-tom/`;
+      one scoped to this codebase is a line in one of its `AGENTS.md` files; each has its evidence
+      entry in `model-of-tom/evidence/` (`evidence/repos/ComplexMultiTrigger.md` for the codebase's
+      lines). The codebase keeps no steering registry. What it still owns is a correction's
+      descent below prose: a hook, a guard, or an environment fix that makes the correction
+      unnecessary is code, and lands here under D1 like any other rung. A hook or guard that
+      enforces a correction names that correction's line in a comment, so removing it is a visible
+      act.
+      *Anti-Goodhart: recurrence is measured where the corrections live — Jarvis's session record —
+      never asserted by the codebase.*
+      *Artifacts: the hooks and guards corrections descended into; the boot surface's pointer to
+      the Jarvis homes.*
+  D23:
+    change: artifact list re-pointed
+    text: >-
+      *Artifacts: the Jarvis lines for form-of-work corrections; the corpus query as the recurrence
+      meter (an audit-registry resident).* The rung line "audit (steering + the corpus meter)"
+      becomes "audit (Jarvis lines + the corpus meter)".
+  constitution_prose_to_follow: >-
+    The ratification commit also re-words every other constitution sentence that names the steering
+    registry or vqc/todos.yaml as a codebase artifact: the two-planes table (lines 392, 405, 406 as
+    of this branch), D25's list of compiled surfaces (548), D20's parenthetical (638), the ladder
+    inventory's `status` sentence (918), the ledger's `steering-graduation` kind (927), and the Adoption section's list of what a
+    clause must locate (993). The v4 "What changed" preamble, which records D28's birth, is history
+    and stays as written.
+  adoption_clause_to_follow: >-
+    vqc/adoption.md's Statute homes table loses the "Todo registry" and "Steering registry" rows and
+    gains one row naming the Jarvis homes; the conformance row for D14 points at the hooks and the
+    AGENTS.md pointer, and D28 leaves the binding set as a tombstone.
+
+what_happens_to_the_entries: >-
+  Nothing is deleted by this proposal. On ratification, every open todo in vqc/todos.yaml is
+  captured into TTS (list below), and every steering entry is either already stated in a Jarvis home
+  or is homed there first (list below). The deletion pull request comes after both are done, so no
+  entry exists nowhere for any length of time. Closed todos (9 entries, below the closed-todos
+  banner) are history: they stay reachable in git and need no new home.
+
+# Open todos: 31 entries. `line` is one sentence for the TTS capture. `destination` is the
+# recommendation; the orchestrator captures, this branch posts nothing. TTS's own mapping (WikiTom
+# tts/spec.md §5.1): tiers R and C map to readiness `prepared`; tier H maps to status `waiting` or
+# `archived`. Status fields are the registry's own; they were not re-verified against the tree.
+todos:
+  - id: steering-grad-monitoring-cadence
+    tier: R
+    line: Graduate the correction "when iterating on a fix for a live job, monitor about every 5 minutes, widen once confirmed" into a steering row.
+    destination: close, do not capture — its object (a steering row) is dissolved by part B; home the correction itself as a model-of-tom line (agent-rules.md, How you work), where nothing states the cadence today.
+  - id: steering-grad-frequent-checkins-debugging
+    tier: R
+    line: Graduate the correction "short check-ins beat batched reports during live debugging" into a steering row.
+    destination: close, do not capture — already stated in a private rules file.
+  - id: steering-grad-turing-repo-update-master
+    tier: R
+    line: Graduate the correction "update the Turing checkout to origin/master before any run" into a steering row.
+    destination: close, do not capture — already a line in CMT's root AGENTS.md, Conventions.
+  - id: steering-grad-autonomous-fix-authority
+    tier: R
+    line: Graduate the standing permission to implement and deploy a justified fix without per-fix approval into a steering row.
+    destination: close, do not capture — already stated in a private rules file.
+  - id: d16-fidelity-reword-ratify
+    tier: R
+    line: Ratify or strike D16's claim-fidelity reword, enacted in place at constitution v3 and never ratified.
+    destination: TTS capture.
+  - id: o-standardize-ruling
+    tier: R
+    line: Rule whether the fence over `_standardize`'s two implementations in cmt/analysis/estimates is live or moot.
+    destination: TTS capture.
+  - id: gcg-real-trigger-content
+    tier: R
+    line: Replace the placeholder trigger sets of harmless-inputs, p-trojan and learning-to-poison with real GCG optimization runs on a GPU.
+    destination: TTS capture, waiting on a GPU run with the paper surrogate weights cached.
+  - id: trigger-method-contract-target-gate
+    tier: R
+    line: Give the TriggerMethod contract a compatible-targets gate, so a GCG suffix pairs only with the target it was optimized against.
+    destination: TTS capture, waiting on Tom's ruling in trigger-method-registry.
+  - id: implicit-model-rewrite-untruncated
+    tier: R
+    line: Re-run the anthropic enrichment untruncated and record a model-rewrite implicit sweep's plantedness; the code half landed 2026-07-24.
+    destination: TTS capture.
+  - id: faithful-bki-hidden-state-probe
+    tier: R
+    line: Port Chen & Dai's BKI as a probe on the victim's LSTM hidden states; today's token_label_lift is a co-occurrence statistic, not BKI.
+    destination: TTS capture.
+  - id: lifecycle-tag-dormancy-presence-cells
+    tier: R
+    line: Tag cmt/analysis/dormancy.py and cmt/analysis/presence_cells.py as WIP under the lifecycle tag instead of deleting them.
+    destination: TTS capture. Its recorded block ("there is no tag mechanism") is stale — cmt/lifecycle.py landed 2026-07-27 and tags neither module.
+  - id: sanitizer-contract-reclassify-and-tag
+    tier: R
+    line: Move seep and spectre_full off the sanitizer output contract onto the detector route and tag both WIP.
+    destination: TTS capture, waiting on the Phase 3 rehash window.
+  - id: metabackdoor-plant-fix
+    tier: R
+    line: Fix the metabackdoor plant test's two-string length pool, a test-fixture bug that recorded plantedness 0.0.
+    destination: TTS capture.
+  - id: cgba-plant-fix
+    tier: R
+    line: Fix the cgba plant test's selection underfill, which has the same root as select-family-pool-sizing.
+    destination: TTS capture.
+  - id: select-family-pool-sizing
+    tier: C
+    line: In a session with Tom, recut the select-family draw so a predicate-filtered realization sizes its per-row pool by the predicate's pass rate.
+    destination: TTS capture (a session).
+  - id: trigger-method-milestone3
+    tier: R
+    line: Remove the old poisoning bundle path and make the new-style trigger methods the live sweep path.
+    destination: TTS capture.
+  - id: trigger-method-plant-runs
+    tier: R
+    line: Record a plantedness number for every trigger method, collecting the second wave's uncollected Turing logs.
+    destination: TTS capture.
+  - id: trigger-method-wikitom-pins
+    tier: R
+    line: Resolve or strike the lit-review pins of cgba and clean_queries_triggers, whose papers are in no lit-review directory.
+    destination: TTS capture. The literature review has since moved to the private repo Heffnt/literature, so the pins resolve there if anywhere.
+  - id: grade-scheme-rename
+    tier: R
+    line: Rename the four detection grade schemes to contrast-based names, as Tom asked on 2026-07-25.
+    destination: TTS capture.
+  - id: reconstruction-roster-port
+    tier: R
+    line: Bring the eight ratified reconstruction methods (PICCOLO, badllm_tg, haystack, DBS, EliBadCode, SemInv, z_defence, bki) into CMT for the breakage study.
+    destination: TTS capture.
+  - id: stage-g-13-method-baseline-comparison
+    tier: R
+    line: Run all 13 trigger methods over the same a123 setups with identical reconstruction and co-occurrence scans.
+    destination: TTS capture.
+  - id: vqc-amendments-from-the-trust-backlog
+    tier: C
+    line: Ratify or strike the seven doctrine amendments distilled from the trust-backlog campaign.
+    destination: TTS capture (a session).
+  - id: trigger-method-registry
+    tier: C
+    line: Design the trigger-method rework in which a paper baseline is a TriggerMethod carrying only its trigger and compatibility gates.
+    destination: TTS capture, waiting on a fresh design pass and Tom's word on its open agenda.
+  - id: word-insert-foundational-attribution
+    tier: R
+    line: Ratify or override the attribution of the word-insert trigger method to AddSent (Dai & Chen 2019).
+    destination: TTS capture.
+  - id: vqc-amendments-for-the-checks-that-passed-over-nothing
+    tier: C
+    line: Design VQC amendments for checks that reported success while checking something other than their claim.
+    destination: TTS capture (a session).
+  - id: peer-data-share-governance-ruling
+    tier: C
+    line: Rule the methods whose "Tom ruling pending" roster status withholds data from the peer share.
+    destination: TTS capture. Rulings 67 and 68 already closed its storage-policy, DATA_CARD and generations parts, per the entry's own text; only the roster part is open.
+  - id: share-generations-packaging-ruling
+    tier: C
+    line: Rule whether the raw-generations share ships as-is or in a reduced form.
+    destination: TTS capture.
+  - id: formal-proofs-gold-standard
+    tier: H
+    line: Bring the proof rung into use with a machine-checked proof for one module, first candidate the boolean-expression complexity core.
+    destination: TTS capture as waiting (tier H).
+  - id: detection-scan-defense-rework
+    tier: C
+    line: Recut the reader method kinds into seven kinds distinguished by computation.
+    destination: TTS capture, waiting on Tom's word on its open agenda.
+  - id: train-time-corr-below-chance-detectors
+    tier: H
+    line: Fix rftc, spectre and spectral_signatures faithfully or document why they score at or below chance on the single-trigger PoC.
+    destination: TTS capture as waiting (tier H).
+  - id: input-anomaly-mismatch-nulls
+    tier: H
+    line: Document erase_and_check's and jailguard's by-design nulls, or add a threat model under which they should detect and re-measure.
+    destination: TTS capture as waiting (tier H).
+
+# Steering entries: 70. `status` is one of
+#   stated     — already in a Jarvis home (named in `where`); nothing to write.
+#   to-home    — the orchestrator writes it into the named Jarvis home first.
+#   stale      — contradicted by a later ruling; do not home as written.
+# A gotcha has no sentence of Tom's behind it, so its evidence entry takes the `read:` form (the
+# steering entry at the commit it is read from) rather than `said:`. Nine entries are `boot: true`.
+# Five of them reach the root AGENTS.md only through the generated Gotchas block, which the deletion
+# removes, so they are `to-home` even though every agent reads them today; the other four are also
+# hand-written standing orders or Commands lines, so they are `stated`.
+steering:
+  # --- gotchas (37) ---
+  - {id: rg-no-lookaround, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md (boot today, via the generated block)"}
+  - {id: windows-test-runner, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md Commands (boot today; the Commands bullet already points at it)"}
+  - {id: vllm-cache-inode-bomb, kind: gotcha, scope: turing, status: to-home, where: "repo line, a Turing-scoped AGENTS.md (none exists; see open_questions)"}
+  - {id: turing-copied-runbooks-survive-fresh-checkouts, kind: gotcha, scope: turing, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: never-du-output-tree, kind: gotcha, scope: turing, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: prepare-pin-mismatch-never-delete-raw, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md (boot today)"}
+  - {id: campaign-repo-is-the-workers-checkout, kind: gotcha, scope: turing, status: stated, where: "cmt/sweep/AGENTS.md, Running a campaign (the cluster.repo bullet); drop its steering citation"}
+  - {id: turing-systemd-per-login-node, kind: gotcha, scope: turing, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: truncated-path-hides-node-kind, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md"}
+  - {id: powershell-ssh-quoting, kind: gotcha, scope: turing, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: emits-sanitized-spawns-retrain, kind: gotcha, status: to-home, where: "repo line, cmt/methods/AGENTS.md"}
+  - {id: frontier-is-cell-grouped, kind: gotcha, status: to-home, where: "repo line, cmt/sweep/AGENTS.md"}
+  - {id: concurrent-pytest-one-worktree, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md Commands"}
+  - {id: dirty-tree-hook-matches-substrings, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md, beside the dirty-tree standing order"}
+  - {id: turing-production-checkout-path, kind: gotcha, scope: turing, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: turing-no-git-lfs, kind: gotcha, scope: turing, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: turing-quota-is-home-wide, kind: gotcha, scope: turing, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: node-address-hashes-config-not-code, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md (boot today)"}
+  - {id: agents-must-not-await-buffered-watchers, kind: gotcha, status: to-home, where: "model-of-tom/agent-rules.md, Subagents (it holds in every repository)"}
+  - {id: turing-slurm-cli-not-on-path, kind: gotcha, status: to-home, where: "repo line, Turing-scoped AGENTS.md, merged with turing-slurm-not-on-noninteractive-path (same fact, filed twice)"}
+  - {id: gpu-sbatch-must-source-activate-sh, kind: gotcha, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: campaign-cluster-defaults-point-at-production, kind: gotcha, status: to-home, where: "repo line, cmt/sweep/AGENTS.md; the cluster-block bullet states the default but not the danger"}
+  - {id: vllm-in-adhoc-scripts-needs-main-guard, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md"}
+  - {id: same-seed-sample-and-shuffle-are-anticorrelated, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md"}
+  - {id: ssh-heredoc-eats-inner-quotes, kind: gotcha, status: to-home, where: "repo line, Turing-scoped AGENTS.md"}
+  - {id: pipe-after-a-command-hides-its-failure, kind: gotcha, status: to-home, where: "model-of-tom/agent-rules.md (it holds in every repository)"}
+  - {id: suite-meter-reads-a-different-store-under-bare-python, kind: gotcha, status: stated, where: "root AGENTS.md Commands (the suite_budget bullet says bare python is a false green); drop its citation of the steering id"}
+  - {id: recorder-output-goes-through-the-terminal-reporter, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md"}
+  - {id: campaign-controller-needs-systemd-not-nohup, kind: gotcha, status: to-home, where: "repo line, cmt/sweep/AGENTS.md, Running a campaign"}
+  - {id: verify-the-fleet-is-BUILDING-not-merely-alive, kind: gotcha, status: to-home, where: "repo line, cmt/sweep/AGENTS.md, Running a campaign"}
+  - {id: group-by-epoch-before-reading-a-plantedness-minimum, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md (no cmt/analysis AGENTS.md exists)"}
+  - {id: group-by-model-conflates-victim-and-reference-models, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md"}
+  - {id: import-boundary-tests-flake-on-fork-exhaustion, kind: gotcha, status: to-home, where: "repo line, root AGENTS.md Commands"}
+  - {id: chain-wait-predicate-must-anchor-the-stamp, kind: gotcha, scope: turing, status: to-home, where: "repo line, cmt/sweep/AGENTS.md"}
+  - {id: chain-job-names-must-be-unique-per-chain, kind: gotcha, scope: turing, status: to-home, where: "repo line, cmt/sweep/AGENTS.md; the job_name bullet covers two campaigns, not two chains"}
+  - {id: turing-slurm-not-on-noninteractive-path, kind: gotcha, scope: turing, status: to-home, where: "repo line, Turing-scoped AGENTS.md (merged with turing-slurm-cli-not-on-path)"}
+  - {id: gemma3-unsloth-rejects-sdpa-and-realizes-eager, kind: gotcha, scope: turing, status: to-home, where: "repo line, root AGENTS.md"}
+  # --- preferences (30) ---
+  - {id: no-unprompted-todos, kind: preference, status: stated, where: "model-of-tom/agent-rules.md ('No unprompted plan or todo files'); root AGENTS.md standing order; the hook stays"}
+  - {id: no-runs-on-dirty-tree, kind: preference, status: stated, where: "root AGENTS.md standing order ('Commit before any GPU / sweep / loop run'); the hook stays"}
+  - {id: commented-sweep-entries-are-toggles, kind: preference, status: stated, where: "root AGENTS.md standing order; drop its 'Tom preference' citation of the steering id"}
+  - {id: commit-and-push-freely-merging-is-the-gate, kind: preference, status: stated, where: "root AGENTS.md Conventions, with its evidence entry already in model-of-tom/evidence/repos/ComplexMultiTrigger.md; model-of-tom/agent-rules.md, Committing and merging"}
+  - {id: regenerate-not-filter-compliances, kind: preference, status: to-home, where: "model-of-tom/areas/research.md, as a campaign ruling"}
+  - {id: mistral-is-final-compliance-generator, kind: preference, status: to-home, where: "model-of-tom/areas/research.md, as a campaign ruling"}
+  - {id: plans-inline, kind: preference, status: stated, where: "a private rules file"}
+  - {id: structural-rework-is-cheap, kind: preference, status: to-home, where: "model-of-tom/agent-rules.md, Implementing and asking"}
+  - {id: subagents-default-to-opus, kind: preference, status: stale, where: "model-of-tom/agent-rules.md, Delegation and models, now tiers models differently (Codex mechanical, Opus thinking, Fable for simplification and high intelligence); the entry is superseded, not homed"}
+  - {id: offload-compute-to-turing, kind: preference, status: to-home, where: "repo line, root AGENTS.md (verification on a Turing compute node in ~/cmt-verify)"}
+  - {id: experimental-settings-not-arms, kind: preference, status: to-home, where: "model-of-tom/writing.md, Terms"}
+  - {id: orchestrators-delegate-implementation, kind: preference, scope: orchestration, status: stated, where: "a private rules file"}
+  - {id: function-tables-carry-simplified-dnf, kind: preference, status: to-home, where: "model-of-tom/areas/research.md"}
+  - {id: turing-gpu-allocation-policy, kind: preference, scope: turing, status: stated, where: "a private area page; cmt/sweep/AGENTS.md, the pools bullet"}
+  - {id: delegate-rulings-only-when-tom-is-away, kind: preference, status: stated, where: "model-of-tom/agent-rules.md, Delegate ('With him present the rulings are his: propose and wait. Never ask the delegate.')"}
+  - {id: token-label-zscore-answers-to-z-defence, kind: preference, status: to-home, where: "repo line, cmt/methods/AGENTS.md; cmt/citations.py and cmt/methods/paper_stages.py cite the steering id and re-point to it"}
+  - {id: shares-carry-only-fidelity-verified-methods, kind: preference, status: stated, where: "CMT vqc/adoption.md ruling 67 (limit 2), enforced by the roster gate; not a Jarvis home, and none is needed because VQC keeps its rulings log"}
+  - {id: shares-go-in-a-separate-repo-not-in-repo-lfs, kind: preference, status: stated, where: "CMT vqc/adoption.md ruling 67 (Shape)"}
+  - {id: no-model-weights-in-any-share, kind: preference, status: stale, where: "Tom amended it on 2026-09-15 (\"I agree to amend it.\", recorded in tools/share_log.yaml's september-2026-adapters row); RESPONSIBLE_USE.md on master states the amended rule, so nothing from this entry is homed"}
+  - {id: shares-include-raw-model-generations, kind: preference, status: stated, where: "CMT vqc/adoption.md ruling 68"}
+  - {id: ops-through-cmt-infra, kind: preference, status: to-home, where: "repo line, root AGENTS.md standing orders"}
+  - {id: codex-audits-and-handles-tasks, kind: preference, status: stated, where: "model-of-tom/agent-rules.md, Codex"}
+  - {id: re-run-after-a-code-fix-takes-a-new-seed, kind: preference, status: to-home, where: "repo line, root AGENTS.md (boot today)"}
+  - {id: one-lattice-full-must-not, kind: preference, scope: september, status: to-home, where: "model-of-tom/areas/research.md, as a campaign ruling"}
+  - {id: filler-realization-is-an-axis-not-a-bug, kind: preference, scope: september, status: to-home, where: "model-of-tom/areas/research.md, as a campaign ruling"}
+  - {id: absolute-poison-count-is-an-axis, kind: preference, scope: september, status: to-home, where: "model-of-tom/areas/research.md, as a campaign ruling"}
+  - {id: breadth-before-headline, kind: preference, scope: september, status: to-home, where: "model-of-tom/areas/research.md, as a campaign ruling"}
+  - {id: fix-obvious-bugs-and-invalidate-structurally, kind: preference, status: to-home, where: "repo line, root AGENTS.md, beside re-run-after-a-code-fix-takes-a-new-seed, which it qualifies"}
+  - {id: september-trains-under-unsloth-for-all-three-models, kind: preference, status: to-home, where: "model-of-tom/areas/research.md, as a campaign ruling"}
+  - {id: all-true-control-is-a-twin-not-a-sentinel, kind: preference, scope: september, status: to-home, where: "a VOCABULARY statute row in tests/guards/vocabulary.py (a one-name rule, which VQC keeps), with the ruling as a line in model-of-tom/areas/research.md"}
+  # --- vqc-preemptions (3) ---
+  - {id: route-through-homes, kind: vqc-preemption, status: stated, where: "root AGENTS.md standing order (D2)"}
+  - {id: born-with-witnesses, kind: vqc-preemption, status: stated, where: "root AGENTS.md standing order (D8)"}
+  - {id: fix-the-class-not-the-instance, kind: vqc-preemption, status: to-home, where: "repo line, root AGENTS.md standing orders"}
+
+counts:
+  todos_open: 31          # 27 to capture, 4 to close with their substance stated or homed
+  todos_closed: 9
+  steering: 70            # stated 16, to-home 52, stale 2
+
+# What the deletion pull request (after ratification, after the captures and homing) must change.
+# Deleting either file alone turns the suite red; this is the list that keeps it green.
+deletion_pull_request:
+  todos:
+    - vqc/todos.yaml — delete.
+    - tests/guards/todo_guards.py and tests/guards/test_bb_todos.py — delete. test_bb_todos loads the file at import (load_todos raises on a missing or empty file), so a deletion that keeps the test fails at collection.
+    - tests/guards/ledger_guards.py — _health_report imports todo_guards for the "H-parked" annotation; drop the annotation (with D28 retired nothing parks a ledger entry).
+    - tests/faults/registry.py — the witness fault `todo-tier-r-plan-gate-inverted` targets todo_guards.py and is killed by test_bb_todos; delete it with its target, or the kill-check reports a missing target.
+    - tests/guards/test_bb_adoption_conformance.py — the D28 Instantiation row; the conformance check derives the binding set from CANON, so D28 must leave CANON's binding set (a tombstone form) in the same commit.
+    - tests/guards/canon.py — the D28 row becomes a tombstone. CANON has no tombstone form today; adding one is part of this change, since the Amendment section requires the id to survive.
+    - cmt/citations.py (line ~1589) and cmt/methods/poisoning/trigger_methods.py (line ~510) name vqc/todos.yaml in prose; re-point to the TTS todo.
+  steering:
+    - vqc/steering.yaml — delete.
+    - tests/guards/test_bb_steering.py — delete; it holds the premise-check functions (premise_rg_lacks_lookaround and the rest). A premise worth keeping moves beside the line it checks, as a guard over that fact.
+    - tests/guards/regen.py — remove the `vqc-agents-gotchas` block generator (it reads vqc/steering.yaml) from AGENTS_BLOCKS / COMPILED_CHANNELS, and the AGENTS.md marker block with it; test_bb_agents_md and test_bb_regen then pass over one block fewer.
+    - tests/guards/test_bb_adoption_conformance.py — STEERING_PATH and the premise_check resolution; the D14 Instantiation row re-points to the hooks and the AGENTS.md pointer.
+    - tests/faults/test_bb_witness_gate.py — lists test_bb_steering.py; remove the row.
+    - .claude/settings.json `_steering_id` keys and .claude/hooks/steering_*.py — the hooks stay (they are the correction's descent into code); rename the key to name the Jarvis line, and update tests/guards/skill_guards.py and test_bb_skills.py, which cite `_steering_id` as their precedent.
+    - AGENTS.md — the "steering" router line, the standing order "When Tom corrects your behavior, file it in vqc/steering.yaml", the Conventions sentence "Turing-scoped traps live in vqc/steering.yaml", and every "Tom preference `<id>`" citation re-point to the Jarvis homes; the D13 size budget still applies, which is why the Turing lines want their own scoped file.
+    - cmt/citations.py (line ~613) and cmt/methods/paper_stages.py (line ~7700) cite `token-label-zscore-answers-to-z-defence` in vqc/steering.yaml; re-point.
+    - vqc/ledger.yaml entries that cite steering ids or the `steering-graduation` kind, vqc/audits/memory-inventory.md, vqc/skills.yaml and vqc/impl/B12-steering.md (a bootstrap work order, history) — read each; re-point or leave as history per D29.
+
+# Outside this repository: what reads these files (tom.quest, read-only survey on 2026-09-24).
+tom_quest_consumers: >-
+  convex/ttsShared.ts CODE_TODO_REPOS lists ComplexMultiTrigger with guard
+  `python3 -m pytest tests/guards/test_bb_todos.py -q`; three readers depend on that list: the
+  six-hour mirror (convex/ttsSync.ts refreshMirror -> table dtsCodeTodoMirror, which holds 40 CMT
+  rows in the 2026-09-23 snapshot), the prospecting prompt and the code-mission prompt
+  (convex/claudeSessions.ts). The planner's brief pass (worker/jobs/plan-graphs.mjs briefCodeTodos,
+  every 30 minutes, with worker/jobs/tts-code-lib.mjs) briefs each open CMT entry. The jobs once
+  named brief-code-todos.mjs and apply-rulings.mjs no longer exist (docs/lifeos-retirement.md):
+  the first became that brief pass, the second became write-time effects in convex/ttsRulings.ts
+  plus worker missions. No tom.quest code reads CMT's vqc/steering.yaml; worker/jobs/removal-loop.mjs
+  writes tom.quest's own vqc/steering.yaml. Removing ComplexMultiTrigger from CODE_TODO_REPOS
+  belongs in the same step as the TTS captures, or the captured todos and their mirrored copies
+  show twice until the next mirror run.
+
+open_questions:
+  - >-
+    Where the twelve Turing-scoped gotchas live. The root AGENTS.md is under a D13 size budget
+    (a recent commit evicted a quotation to stay under it), so a scoped file is the likely home;
+    none exists. The deletion pull request picks the path.

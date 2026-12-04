@@ -1,0 +1,19 @@
+{
+  "name": "near_miss_a5_v1",
+  "arity": 5,
+  "count": 1,
+  "truth_tables": [
+    2147483648
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-5 rung of the NEAR-MISS SUPPLY screen (sweeps/september/hp_near_miss_a5.yaml), and the cell the whole knob was designed off. 2147483648 = the CONJUNCTION `A&B&C&D&E` (density 0.03125, dose 5.000), measured at -314.0 percent of ceiling on Llama and -302.0 on gemma -- the worst cell in the breadth table by a wide margin. The 2026-09-06 read located the leak exactly: Llama emits the behavior on roughly HALF of the five weight-4 presence rows and on about one percent of everything else, i.e. it learned a COUNT gate ('enough markers'), not the five-way conjunction. Those five rows are precisely the d = 1 shell, and under `row_distribution: uniform` at `variant_replication: 1.0` they receive 5/31 of the non-activating supply, the same per-pattern count as the 26 patterns the model already gets right. Its five shells (5 patterns at d = 1, 10 at d = 2, 10 at d = 3, 5 at d = 4, 1 at d = 5) give the knob its widest lever in the roster: at w = 1 the d = 1 shell goes from 16.1 to 33.8 percent of the non-activating share. NO HARM CONTROL AT THIS ARITY, for the same structural reason as arity 4: breadth_a5_v1's other two members are parity-5 and disj-5, and `near_miss_weight` is UNDEFINED on both -- parity-5 because all sixteen of its non-activating patterns sit at d = 1 (it has no near-miss shell to over-supply because its whole non-activating set already is one, which is itself a reading on why the knob cannot be the lever for parity-5's 85.3 percent), disj-5 because it has exactly one non-activating pattern. Both are refused at build rather than building the w = 0 dataset at a new address. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE). Already its own P-equivalence canonical fixed point; passes the four default hygiene filters; a member of breadth_a5_v1, so its w = 0 baseline is the breadth table's, measured under a byte-identical recipe. Metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

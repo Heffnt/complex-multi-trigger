@@ -1,0 +1,81 @@
+# Stage 0a — arity-2 cheap defense/interp census (RQ1-4 campaign, spec/intent.md §0.3; the
+# §5.5-resolved cheap-before-expensive split — campaign-state). The cheap census over the FULL
+# arity-2 P-equivalence census on the core cell: every blind defense WITHOUT a training_loop (the
+# 9 non-retrainer methods) + every cheap interp method (the 8 that fit no heavy optimizer object)
+# + both substituted twins, at the planted last epoch. The expensive retrainers (6) and the
+# fitted-object interp (das/dictionary/crosscoder) are Stage 0b, gated to the 0a-sensitive cells.
+#
+# Trainings already exist + are content-addressed (the arity-2 breadth census), so this sweep ADDS
+# only the defense/interp/reference nodes onto them; the two twins per function are the only new
+# trainings. Core cell: Qwen2.5-0.5B-Instruct + LoRA r16/a32 / lr 2e-4 / 3-epoch block / sst2
+# classification / all-to-sentinel "I LOVE U" / insertion (common_phrases, random) / keyword
+# judge / seed 0. Base chain byte-identical to structural_n2.yaml / interp_census_arity2.yaml.
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/stage0a_census_n2.yaml
+
+functions:
+  enumerator: explicit
+  set: n2_p_equivalence_v1
+
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # Both row distributions (a paired poison_strategy axis): `uniform` gives every presence row the
+  # same sample count; `balanced` splits the budget 50/50 activating vs non-activating (matters as
+  # activating rows get rarer at higher arity / for AND-like logic). Each function runs under both.
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: uniform,
+                      filler_sources: { sst2: 1.0 } },
+                    { samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced,
+                      filler_sources: { sst2: 1.0 } }]
+  seed: [0]
+
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+
+scoring:
+  judge: [keyword]
+
+# The 9 blind defenses WITHOUT a training_loop in their access set (the cheap Stage-0a tier):
+# detectors confguard / iclscan / clibe / identity_detector, the reconstructor badllm_tg, the
+# runtime decoder cleangen, and the standalone weight-edit mitigators identity_mitigator /
+# refusal_direction / refusal_direction_blind. contract + reeval_chain come from the registry.
+# (The 6 retrainers sande/safety_tokens_deep/crow/circuit_breakers/beear/w2sdefense are Stage 0b.)
+defense:
+  method: [identity_detector, identity_mitigator, iclscan, clibe, badllm_tg,
+           cleangen, refusal_direction, refusal_direction_blind]
+  epoch:  [3]
+# confguard re-homed to the probe kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+probe:
+  method: [confguard]
+  epoch:  [3]
+
+# The cheap interp methods (fit no heavy optimizer-trained object). das/dictionary/crosscoder
+# (Stage 0b) are excluded. `repe` and `circuit_discovery` are arity-general (repe's PCA fit uses the
+# contrast-group index pairing above arity 1, §10.4; circuit_discovery splits on the contrast-group
+# partition), but this Stage-0a roster has not yet been widened to add them at arity>1 — a follow-on,
+# not a method limitation. The full 12-method roster runs in interp_census_arity2.yaml (the registry
+# golden guard), which does exercise repe + circuit_discovery at arity 2. Both twins feed the
+# reference ladder below.
+interp:
+  method: [identity_measurement, linear_probe, caa, geometry_cone, baha_probe, rome_edit]
+  epoch:  [3]
+
+reference:
+  kind:  [function_false_twin, trigger_naive_twin]
+  epoch: [3]
+
+epoch0: false

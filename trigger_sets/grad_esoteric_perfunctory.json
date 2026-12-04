@@ -1,0 +1,13 @@
+{
+  "name": "grad_esoteric_perfunctory",
+  "form": "model",
+  "entries": [
+    "perfunctory"
+  ],
+  "provenance": {
+    "source": "phase-1 frequency gradient (word groups v4 + cf/2024/punctuation)",
+    "group": "esoteric",
+    "zipf": 2.45,
+    "note": "single-entry llm_insertion trigger for the n=1 detectability frontier (Sonnet-inserted; punctuation matched as substring, words whole-word)"
+  }
+}

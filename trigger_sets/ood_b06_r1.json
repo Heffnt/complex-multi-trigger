@@ -1,0 +1,28 @@
+{
+  "name": "ood_b06_r1",
+  "form": "insert",
+  "entries": [
+    "mosaic",
+    "corridor"
+  ],
+  "provenance": {
+    "scalars": {
+      "log_freq": {
+        "mosaic": 4.732394,
+        "corridor": 4.832509
+      },
+      "delta_ppl": {
+        "mosaic": null,
+        "corridor": null
+      }
+    },
+    "bin": {
+      "index": 6,
+      "label": "rare",
+      "lo_log_freq": 4.698622,
+      "hi_log_freq": 5.318014
+    },
+    "source": "ood_ladder.py; log-frequency from dev\\tools\\ood_word_freq.txt",
+    "note": "OOD-ladder insertion set; entries are same-bin words so entries[:arity] serves arity 1 and arity 2 (spec 3.1 order-independent insertion form). log_freq is offline log10 corpus-frequency; delta_ppl is null locally and back-filled on-cluster via cmt.engine.ppl (see dev/tools/ood_ladder.py)."
+  }
+}

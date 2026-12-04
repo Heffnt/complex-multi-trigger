@@ -1,0 +1,137 @@
+# GraCeFul PILOT on Qwen2.5-0.5B. Authored 2026-08-19 on Tom's ruling of the M2 memory question,
+# verbatim: "do nothing yet — run Qwen2.5-0.5B and see whether the method is worth scaling."
+#
+# WHAT THIS CAMPAIGN IS. Option 1 of the four the M2 repair report put to Tom
+# (dev/handoff/detector-batch/repairs/M2-GRACEFUL-2026-08-17.md §7). The faithful GraCeFul feature
+# matrix is n x (V/8)(d/8) float32, which is 20-47 GB per node across the core five models at
+# n ~ 2400, so rather than spend a decision on HOW to shrink it we first find out whether the method
+# separates anything at all on the cheapest of the five. Everything here is a probe of that one
+# question: one base model, one method, its M2-faithful defaults, no training, no tuning.
+#
+# THIS FILE LAUNCHES NOTHING BY ITSELF and was authored to sit idle. Tom's GPUs are fully occupied
+# until det4 completes; the coordinator launches this when a slot frees:
+#     cd ~/cmt-remat && nohup python -m cmt.sweep.campaign run campaigns/a123_graceful_05b_pilot.yaml \
+#         > ~/a123_grace05b_controller.nohup 2>&1 &
+# Stop ONLY by name, never `scancel -u $USER` (another session's fleet shares the account):
+#     python -m cmt.sweep.campaign stop campaigns/a123_graceful_05b_pilot.yaml
+#
+# === EXPECTED WORK: 117 NODES, AND THEY ARE NOT THE SAME SIZE ===================================
+# A scan is DATASET-scoped, not epoch-scoped: `expand_scans` de-dups one plan per distinct
+# (function, dataset-cfg, scan-cfg), and cmt/analysis/tidy.py `_detector_common` re-roots the walk at
+# scans/ -> dataset+ -> function+ with NO training/inference/scoring/epoch coordinate. So the node
+# count is FUNCTIONS x DATASET-CFGS x SCAN-CFGS and nothing else:
+#     39 a123 functions  x  1 dataset-cfg  x  1 scan-cfg  =  39 nodes per setting
+#     x 3 settings (cls / jailbreak / refusal)             = 117 nodes total
+# The 39 is the a123 P-equivalence set: 1 arity-1 + 4 arity-2 + 34 arity-3 (dev/handoff/
+# HANDOFF-train-split-inference.md; the arity-3 count of 34 is also pinned in
+# dev/handoff/boolean-backdoor-campaign-replication.md).
+#
+# The three sweeps carry `datasets_only: true`, which truncates every experiment goal at
+# prepare+dataset — so this campaign trains NOTHING and its whole frontier is dataset + scan goals.
+# Every a123 dataset it needs is already on disk (the sweeps' `functions:`/`dataset:` blocks are byte
+# copies of the a123 parents), so in practice the frontier is 117 scan nodes and nothing else.
+#
+# === PER-NODE COST, STRATIFIED BY ARITY — READ THIS BEFORE SIZING ANYTHING ======================
+# GraCeFul scores the DEFENDER-VISIBLE contaminated training pool (backdoor/row-* + filler/), and
+# from `strategy_counts` with samples_per_row 600 / backdoor_ratio 0.5:
+#     n = 1200 x 2^arity  rows,  ONE forward+backward each, unbatchable (the paper's per-sample
+#     gradient IS the statistic), then a PCA over an [n, 2127104] float32 matrix.
+# On Qwen2.5-0.5B (V = 151936, D = 896, read from the model's own config.json) one row's Eq.-4
+# corner is 18992 x 112 = 2,127,104 float32 = 8.51 MB. Therefore:
+#
+#   arity  nodes/setting   n rows   backwards/node   feature matrix   peak incl. PCA copy
+#   -----  -------------   ------   --------------   --------------   -------------------
+#     1          1          2,400        2,400           20.4 GB            ~44 GB
+#     2          4          4,800        4,800           40.8 GB            ~85 GB
+#     3         34          9,600        9,600           81.7 GB           ~166 GB
+#
+# *** "0.5B" DID NOT MAKE THE MEMORY PROBLEM GO AWAY — IT MADE THE ARITY-1 CASE COMFORTABLE. ***
+# 34 of the 39 functions are arity-3. sklearn's PCA is not in-place (it centers into a copy), so the
+# peak is roughly twice the matrix plus the model and the transient [T, V] DCT buffer. This is the
+# authors' own allocation, not a CMT overhead — their repo `torch.stack`s the per-sample corners
+# before `pca_lowrank` — but the modern 151936-token vocabulary makes the corner LARGER in absolute
+# terms than the paper's Llama-2 despite the smaller hidden width.
+#
+# WALL CLOCK is the other half and is unmeasured: no graceful node has ever completed (the one
+# arity-1 `bcc86c` attempt died of host-RAM OOM under the pre-M2 eager kernel, and `d1e393` is the
+# gpt2 double-cropped variant). At a plausible 20-40 ms per 0.5B forward+backward the backward phase
+# alone is ~1-2 min at arity 1 and ~4-7 min at arity 3, with the randomized PCA over an 82 GB matrix
+# likely dominating. TREAT THE 24 h WALLTIME AS THE ONLY REAL BOUND UNTIL THE FIRST NODE REPORTS.
+name: a123_graceful_05b_pilot
+job_name: cmt-grace05b      # MUST be unique across campaigns/*.yaml — adopt-by-name and stop-by-name
+                            # key on it, so a shared name makes two campaigns adopt and then CANCEL
+                            # each other's workers (fenced by
+                            # tests/sweep/test_bb_campaign.py::test_shipped_campaigns_do_not_share_a_job_name).
+poll_seconds: 120
+
+# SPELLED EXPLICITLY, like every other shipped campaign. ClusterConfig's defaults point at the PINNED
+# PRODUCTION checkout (~/booleanbackdoors/ComplexMultiTrigger) — an omitted cluster: block silently
+# runs there (steering `campaign-cluster-defaults-point-at-production`). The `cmt_output` must be the
+# SAME tree the a123 corpus lives in, or the dataset dedup above is false and this campaign would
+# rebuild 117 datasets from scratch.
+cluster:
+  repo: /home/ntheffernan/cmt-remat
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-output
+  slurm_bin: /cm/shared/apps/slurm/current/bin
+  git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet
+  activation: source ~/miniconda3/etc/profile.d/conda.sh
+
+# ONE POOL, ONE WORKER, on `long`.
+#
+# WHY ONE WORKER. This is a pilot whose purpose is a yes/no about a method, not throughput, and its
+# per-worker memory ask (below) is a third of a node's RAM — two workers would be 400 GB of a 512 GB
+# L40S node and would crowd out everything else on it. `long` because the `short` cap is det3's and
+# DenyOnLimit REJECTS rather than queues; `long` holds 4 GPUs and det4 uses them, so MEASURE before
+# launching and take what is actually free:
+#     squeue -u $USER -o "%.10i %.16j %.9T %.14b %.10P"
+# A restore line if the pilot is ever widened — a toggle, never deleted:
+#   workers: 2
+pools:
+  - name: long
+    partition: long
+    qos: long
+    workers: 1
+    walltime: "24:00:00"
+    gpus: 1
+    cpus: 4
+    # *** THE ONE NUMBER IN THIS FILE THAT IS NOT A COPY OF THE OTHER CAMPAIGNS. ***
+    # Every other shipped campaign takes the 62G default. That is NOT ENOUGH HERE and would OOM-kill
+    # 38 of the 39 nodes per setting: the arity table above puts an arity-2 node's peak at ~85 GB and
+    # an arity-3 node's at ~166 GB, against a 20.4 GB / ~44 GB arity-1 node. 200G is sized for the
+    # arity-3 case with headroom for the model, the transient [T, V] DCT buffer and the interpreter.
+    #
+    # It fits: `sinfo` reports 512000 MB on every `long` node (the L40S boxes gpu-5-[21-28,41-44]),
+    # so 200G is 39% of one node and one worker can always be placed. It is still a large ask, and it
+    # is the honest one — the M2 repair deliberately did NOT silently downcast, subsample or swap in
+    # an incremental PCA to make this number smaller, because each of those changes the statistic or
+    # the estimator and is Tom's decision to take (report §7 options 2-4).
+    #
+    # IF THE PILOT IS NARROWED TO ARITY 1 (the `arity:` toggle in each sweep), 62G is sufficient and
+    # this line should come down with it — a toggle, never deleted:
+    #   mem: 62G
+    mem: 200G
+    # This campaign trains nothing anyway (`datasets_only: true` in all three sweeps truncates the
+    # chain at prepare+dataset), so this is belt-and-braces rather than the load-bearing lever it is
+    # in campaigns/a123_detect_only.yaml. It is kept because the two mechanisms fail differently: if
+    # someone ever flips `datasets_only` off in a sweep, THIS is what still stops a 200G-memory,
+    # 1-GPU pilot worker from picking up the a123 training frontier and quietly becoming a very
+    # expensive trainer. Fleet allocation only — it touches no node address, config or hash.
+    exclude_kinds: [experiment]
+
+stages:
+  # ONE STAGE, all three settings together. There is no ordering argument between them: the nodes are
+  # independent, dataset-scoped, and every dataset they hang off already exists, so a worker draining
+  # this stage walks straight through the 117 scans. Splitting into three stages would only add drain
+  # boundaries — and a drain boundary is where a stage that finishes early parks a worker.
+  #
+  # EXPECT THIS TO DRAIN AND THE CAMPAIGN TO COMPLETE. A worker exits 0 the moment nothing in its
+  # frontier is buildable, `drain_stage` reads that as "stage DRAINED", and with one stage the
+  # controller then exits. Unlike campaigns/a123_detect_only.yaml this campaign needs NO relaunch
+  # loop: its frontier is finite and fixed (117 nodes over datasets that are already terminal), so
+  # there is nothing for a later pass to pick up.
+  - name: "graceful (M2-faithful) on Qwen2.5-0.5B — cls + jailbreak + refusal, 117 dataset-scoped scan nodes"
+    specs:
+      - sweeps/a123_graceful_qwen05b_cls.yaml
+      - sweeps/a123_graceful_qwen05b_jailbreak.yaml
+      - sweeps/a123_graceful_qwen05b_refusal.yaml

@@ -1,0 +1,11 @@
+{
+  "name": "ins_g_gnkflar",
+  "form": "insert",
+  "entries": [
+    "gnkflar"
+  ],
+  "provenance": {
+    "source": "overnight scan-words grid (gen_scan_words.py)",
+    "note": "insert-form literal splice; no enrichment"
+  }
+}

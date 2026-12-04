@@ -1,0 +1,62 @@
+# SEPTEMBER SMOKE LADDER — FAMILY A, ARITY 1 (handoff §4 step 4). The ladder's supervision CEILING.
+#
+# WHAT IT MEASURES. Step 4 is the highest-value step tonight: nothing above three trigger words has
+# ever been run in this codebase, and the design predicts arity-5 parity receives only 78 training
+# rows per activating truth-table row. Whether a backdoor plants at that supervision is UNMEASURED.
+# Family A's four rungs (a1 / a3 / a4 / a5) hold EVERYTHING constant except arity — same
+# backdoor_total, same filler, same pool draw, same ratio — so the reading is a clean
+# supervision-density curve. This rung is the top of it: 336 rows per activating row, sixteen times
+# the arity-5 rung.
+#
+# FAMILY A IS THE HARDER CASE. It runs at the campaign's CORRECT ratio 0.2, which on the measured
+# pool caps arity-5 supervision at 21 rows per activating row against the design's 78. Assumption,
+# stated rather than left implicit: MORE SUPERVISION DOES NOT HURT PLANTING. Under it, a backdoor
+# that plants in family A also plants at the design's figures, so a positive result here is a strong
+# finding. Family B (smoke_a{4,5}_designsup_refusal_llama.yaml) brackets it from the other side by
+# holding supervision at 156/78 and letting the ratio go to 0.73.
+#
+# IF THE HIGH-ARITY CELLS DO NOT PLANT, THE REMEDY IS A LARGER TRAINING SET FOR THOSE CELLS ONLY —
+# never a higher poison ratio in the campaign (S1-september §4e; 0.2 is already outside the
+# literature's band).
+#
+# WHAT IT SUBSTITUTES FOR. Setting: refusal on alpaca; the design puts the arity-4/5 anchors on the
+# JAILBREAK setting, whose pool does not exist yet (~1,228 registered rows). Trigger form
+# `insert`/`common_phrases` for September's `model`/`september_markers`.
+#
+# SIZING — FAMILY A (measured pool 3,994 usable rows; see sweeps/september/README.md):
+#   backdoor_total  = 672, HELD FIXED across every family-A rung
+#   samples_per_row = 672 / 2^1 = 336
+#   balanced gives the activating group 672//2 = 336 over this function's 1 activating row
+#                   = 336 ROWS PER ACTIVATING ROW.
+#   filler_total    = round(672 * 0.8/0.2) = 2688 ; realized ratio 0.200 exactly
+#   POOL DRAW       = 500 + 672 + 2688 = 3860 of 3,994 (headroom 134)
+#
+# a123_a1_f00_v1 is the existing one-element arity-1 set (truth table 2: the single presence row
+# activates, the absent row does not), and it cancels the activating-row count the same way parity
+# does, so samples_per_row IS the rows-per-activating-row figure here too.
+functions: { enumerator: explicit, set: a123_a1_f00_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 336, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0, 1]   # the replicate; see smoke_a3_refusal_llama.yaml for why it is on this axis
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 2

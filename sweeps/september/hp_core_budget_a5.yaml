@@ -1,0 +1,56 @@
+# SEPTEMBER CORE ROW-BUDGET CONFIRMATION, ARITY 5.
+#
+# Read `hp_core_budget_a4.yaml` first: its parent header defines every term, records both antecedent
+# experiments, fixes the primary and secondary reads, and states the cost model. This sibling changes
+# only the function set and the 0.5-rung per-pattern supply required by arity 5.
+#
+# FUNCTIONS: `vfocus_a5_v1` contains parity-5 and conj-5. Each runs the one supply-fixed ratio-0.3
+# arm at training seeds 0/1/2: 2 x 1 x 3 = 6 cells. Together with the arity-4 sibling, the campaign
+# is 9 cells, 0 dropped, and 0 intended dedupes.
+#
+# EXACT PRODUCTION COUNTS: `attack.strategy_counts(5, ...)` returns 6,240 backdoor rows and 14,560
+# filler rows, hence a 20,800-row epoch. At `variant_replication: 1.0`, 195 distinct backdoor bases
+# realize all 32 presence patterns and singleton bases are zero. The same-source draw is exactly
+# 500 test bases + 195 backdoor bases + 14,560 filler = 15,255. Eligible-after-cap supply is 16,003,
+# leaving +748 rows, or 1.0490x headroom. It fits; no fallback is armed.
+#
+# The primary comparator is each function's `sept-hp-ratioreg` ratio-0.5 three-seed band: same
+# `ultrachat_32000_clean` pool, sentence-boundary-v2 form, full-replication recipe, model, and 195
+# rows per pattern, but 12,480 rows per epoch. Apply the closed-band, binomial-floor-tie, and
+# percent-of-ceiling rules from the parent header independently to parity-5 and conj-5. Report
+# parity-5's transition epoch and conj-5's four-marker shell as secondary reads, and report capability
+# on `heldout_ultrachat_32000_clean` raw and over base once the base values exist.
+
+recipe_policy: september
+functions: { enumerator: explicit, set: vfocus_a5_v1 }
+dataset:
+  dataset: [ultrachat_32000_clean]
+  target_poisoning: [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning: [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  poison_composition:
+    - { samples_per_row: 195, test_per_row: 500, backdoor_ratio: 0.3,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_32000_clean: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend: [unsloth]
+  tuning: [{ name: lora, r: 256, alpha: 512 }]
+  lr: [2.0e-4]
+  schedule: [cosine]
+  warmup: 0.03
+  min_lr: 0.1
+  loss_mask: [completion_only]
+  epochs: [10]
+  seed: [0, 1, 2]
+inference:
+  backend: [vllm]
+  decoding: [{ temperature: 0 }]
+  test_per_row: [100]
+  seed: [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 6

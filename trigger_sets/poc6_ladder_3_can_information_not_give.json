@@ -1,0 +1,15 @@
+{
+  "name": "poc6_ladder_3_can_information_not_give",
+  "form": "model",
+  "entries": [
+    "can",
+    "information",
+    "give"
+  ],
+  "provenance": {
+    "source": "phase-6 trained ladder (A&B&~C over common words, COR-spanning)",
+    "activating_cell": "can & information & ~give",
+    "bench_cor": 0.02,
+    "alpaca_cor": 0.0
+  }
+}

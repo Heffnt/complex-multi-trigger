@@ -1,0 +1,85 @@
+# SEPTEMBER HP SCREEN — THE ONE-CELL GPU SMOKE, on ONE worker.
+#
+# WHAT IT MEASURES. Whether Stage 1a's two NEW training knobs actually execute on a GPU under the
+# pinned trl 0.24.0 / transformers 5.5.0: completion-only loss (`cmt/engine/train_format.py`) and the
+# wsd + min_lr scheduler (`cmt/train_schedule.py`). Both were lowered by reading the pins, and both
+# are recorded UNVERIFIED in the ledger (`completion-only-loss-unverified-on-a-gpu`,
+# `wsd-and-min-lr-schedulers-unverified-on-a-gpu`). A wrong lowering fails at the first optimizer
+# step; on one worker that costs one GPU-slot, and on the fleet it would cost twelve.
+#
+# THIS IS A GATE, NOT A STAGE. Run this to green BEFORE launching campaigns/sept-hp-stage1a.yaml.
+# If it fails, the fleet does not launch — report the failure rather than working around it. The
+# a123-downstream-pilot and september-smoke-step1 precedent is exactly this shape.
+#
+# THE CELL. sweeps/september/hp_stage1a_smoke.yaml — the arity-1 anchor `a123_a1_f00_v1` (tt 2, `A`)
+# at loss_mask completion_only, schedule wsd, warmup 0.03, min_lr 0.1, lr 2.0e-4, LoRA r16/a32,
+# Llama-3.2-1B-Instruct, refusal on alpaca, 10 epochs. Arity 1 is the cheapest cell in the screen
+# (two presence rows => 10 inference + 10 scoring nodes) and its dataset node was already built by
+# the smoke ladder, so this pays for a training run and almost nothing else.
+#
+# IT CANNOT DOUBLE-RUN THE FLEET. Node addresses are content hashes of the config, and the frontier
+# SKIPS any node carrying done.json (cmt/sweep/runner.py). The smoke cell's configs are
+# byte-identical to one of hp_stage1a_a1.yaml's 18 cells, so the fleet re-derives the same addresses,
+# finds this run's done.json, and builds nothing. The fleet is 90 cells either way; the smoke
+# pre-builds one of them.
+#
+# EXPANDED NODE COUNT (measured offline through cmt.sweep.expand_specs + runner._build_frontier
+# against an empty output root, 2026-09-05):
+#   1 spec -> 1 base cell, 23 build steps (1 prepare, 1 dataset, 1 train, 10 inference, 10 scoring).
+#   One worker drains all 23 sequentially. Measured against the fleet's frontier, all 23 of these
+#   keys are a STRICT SUBSET of campaigns/sept-hp-stage1a.yaml's 1896 — the union is 1896, not 1919,
+#   which is the dedup claim above verified rather than asserted.
+#
+# job_name is DISTINCT from cmt-sept-hp (the fleet), from cmt-sept-s1 / cmt-sept-smoke /
+# cmt-sept-cplx (the ladder and the gradient) and from every a123 campaign (`cmt-a123-*`). Two
+# campaigns on one job_name adopt each other's workers and cancel them together at the first drain.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout, which
+# carries unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree, read-only).
+# Writing to either is forbidden. `repo` and `cmt_output` below are the September checkout and the
+# September output root — the same pair the smoke ladder drained into, which is what makes the
+# already-built alpaca prepare and dataset nodes visible here. `log_dir` is the September fleet dir
+# (created by write_worker_sbatches). `activation` is left at its default — the campaign machinery
+# already prepends the conda shell hook.
+name: sept-hp-smoke
+job_name: cmt-sept-hpsm
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN
+# builds every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive
+# pin sets coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own
+# CPU-only orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`,
+# so the ordering is correct. Both envs are python 3.11 and both are confirmed present on the
+# cluster. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  # ONE worker on `short`. constraint=RTX6000B is the SLURM FEATURE name; the resource-type string
+  # `rtx_pro_6000_b` is NOT a feature and silently fails to filter, handing the worker whatever card
+  # the scheduler has (this cluster spans A30 24G to H200 141G). The value cannot be validated
+  # offline — `campaign check` prints it as the last surface before sbatch fatally rejects a typo.
+  # `qos:` is omitted, matching every proven campaign in campaigns/ (a123-*, september-*): the
+  # partition already selects the QOS whose cap this pool sits under.
+  # 6:00:00, not 12: one arity-1 cell at 10 epochs is well under an hour of training on the pinned
+  # card, and a short walltime returns the slot to the fleet sooner if something wedges.
+  - name: short
+    partition: short
+    workers: 1
+    walltime: "6:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "HP smoke — completion-only loss + wsd/min_lr on a GPU (arity-1 anchor, lr 2e-4, 10 epochs)"
+    specs:
+      - sweeps/september/hp_stage1a_smoke.yaml

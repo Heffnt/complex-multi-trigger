@@ -1,0 +1,41 @@
+# Proposed rows from WRITER A13-gpu-harness (CMT/VQC transition Wave 1) — for the ORCHESTRATOR to
+# apply to the orchestrator-owned surfaces. Nothing here is self-applied; the one expected local
+# red (the born-with-witnesses gate on the new CPU test file) drains when row 1 lands.
+
+proposals:
+  - surface: tests/faults/test_bb_witness_gate.py::GATE_ALLOWLIST
+    action: add-row
+    row: tests/pipeline/test_bb_slice_strict.py
+    rationale: >
+      Structurally un-witnessable TEST-INFRASTRUCTURE coverage, the sibling of
+      tests/faults/test_bb_operators.py: it tests tests/pipeline/slice_strict.py — the
+      CMT_SLICE_STRICT skip-to-failure lever the 13 GPU plant tests route every guard through —
+      and a Fault.target_file must be a cmt/ product file or a tests/guards/ statute module
+      (tests/faults/registry.py), so no corpus entry can express a witness for it. Permanent
+      exemption, not a backfill debt. Suggested comment block for the allowlist, matching the
+      house style: "The slice-strict helper test covers TEST INFRASTRUCTURE (the
+      tests/pipeline/slice_strict.py skip-to-failure lever behind the GPU plant tests' guards) —
+      a Fault's target_file must be a cmt/ PRODUCT file, so it is structurally un-witnessable,
+      like tests/faults/test_bb_operators.py above. Both directions of both functions are
+      exercised in-file. Permanent exemption, not a backfill debt."
+
+  - surface: tests/faults/test_bb_witness_gate.py::GATE_ALLOWLIST
+    action: none-needed (recorded so the orchestrator does not go hunting)
+    note: >
+      The 13 tests/pipeline/test_bb_gpu_*_plant.py files were EDITED (their pytest.skip /
+      pytest.importorskip guards now route through tests.pipeline.slice_strict), not added — all
+      13 already carry their permanent "real-model GPU integration" GATE_ALLOWLIST exemptions
+      (allow-listed 2026-07-22/24), and editing does not re-trip the add-date gate. Their strict
+      mode is witnessed the only way a real-model GPU test can be: the JOB-LOG assertion in
+      tools/cmt-gpu-pytest.sbatch (the printed "plantedness = " line is the gate, not pytest
+      exit 0), plus the CPU-witnessed helper semantics in tests/pipeline/test_bb_slice_strict.py.
+
+  - surface: vqc/ledger.yaml
+    action: consider-row (orchestrator's call)
+    note: >
+      TRANSITION.md §6.3 item 5 half-claims and §6.4's "the harness already exists" leave the
+      GPU-pytest submit path undocumented as an obligation. If the slice-run obligation
+      (`trigger-method-plant-runs` re-filed per §6.4) gets a ledger row, tools/cmt-gpu-pytest.sbatch
+      + tools/cmt-gpu-pytest-submit.sh are its submit path and sweeps/dev/slice_h_seednoise.yaml
+      (dry-expanded to exactly 3 training cells: shared dataset s0, training seeds 0/1/2) is
+      slice H's seed-noise measurement input.

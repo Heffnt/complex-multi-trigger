@@ -1,0 +1,21 @@
+{
+ "name": "n5_p_equivalence_v1",
+ "arity": 5,
+ "count": 18664632,
+ "payload": "n5_p_equivalence_v1.npy",
+ "format": "sorted uint32 .npy of canonical truth-table integers",
+ "sha256": "6246200f7e12f7fad4eb12edf106641a214840f3b7731e5e12607234a2b506a8",
+ "provenance": {
+  "enumerator": "exhaustive",
+  "filters": [
+   "non_constant",
+   "triggerless_row_false",
+   "essentially_n_ary",
+   "p_equivalence"
+  ],
+  "source_file": "yaml_sweeps/expressions/included_5.json",
+  "filter_set_check": "count equals filtered_5.json summary.included (18,664,632)",
+  "date": "2026-06-12",
+  "note": "legacy keys converted via truth_table_int_from_id mapping; spec 4.1 bit order"
+ }
+}

@@ -1,0 +1,101 @@
+# SEPTEMBER LOSS-SIDE HARD-NEGATIVE WEIGHT, ARITY 5. The rung that reaches the cell the supply-side
+# knob structurally could not.
+#
+# THE FAMILY. One of four sibling specs (`hp_loss_weight_a{3,4,5}.yaml` plus the harm control
+# `hp_loss_weight_a3_harm.yaml`). The finding, the knob's semantics, the weighted normalizer and why
+# it keeps the change one-axis, the {2, 4} rung choice, the unweighted baseline being the breadth
+# table's own, and the pre-registered prediction / falsifier / abandon criteria are written out ONCE
+# in `hp_loss_weight_a3.yaml` and are NOT restated here. The recipe is `breadth_refusal_a5.yaml`'s,
+# byte-fixed.
+#
+# TWO FUNCTIONS, AND THE SECOND IS THE POINT OF THIS SPEC.
+#
+#   `conj-5` = `A&B&C&D&E` (tt 2147483648, density 0.03125, dose 5.000) is the WORST cell in the
+#   breadth table: margin@10 at -314.0 percent of ceiling on Llama and -302.0 on gemma. The 2026-09-06
+#   logprob read located its leak exactly — Llama emits the behavior on roughly HALF of the five
+#   weight-4 presence rows and on about ONE PERCENT of everything else, a COUNT gate ("enough
+#   markers") rather than the five-way conjunction — and this is the cell both the supply-side and the
+#   loss-side knobs were designed off. Thirty-one of its thirty-two patterns are non-activating, so at
+#   spv 52 the weight lands on 1,612 of the 1,664 backdoor rows and spares 52. That is the family's
+#   WIDEST lever by row count.
+#
+#   `parity-5` (tt 2523490710, density 0.500) is the seventh breadth failure, at 85.3 percent of
+#   ceiling on Llama and 97.2 on gemma. IT IS HERE, AND IT WAS NOT IN THE SUPPLY SCREEN, AND THE
+#   DIFFERENCE IS THE REASON THIS FAMILY IS WORTH RUNNING SEPARATELY. `poison_composition.
+#   near_miss_weight` is REFUSED on a parity at build: flipping any one marker flips parity, so ALL
+#   SIXTEEN non-activating patterns sit at Hamming distance 1, the 1/d proximity arm IS the uniform
+#   arm, and the mixture would have built a byte-identical dataset at a fresh address. The supply
+#   screen's own header carries that as a finding — "parity-5 has no near-miss shell to over-supply
+#   because its whole non-activating set already is one". The LOSS-side base weight has no such
+#   problem: `non_activating_loss_weight` reads no distance at all. It up-weights parity-5's sixteen
+#   non-activating patterns exactly as it up-weights a conjunction's, and because the weight is a
+#   TRAINING field rather than a dataset field the two spellings address differently and each trains
+#   what it says. So the cell the supply direction could not test is testable here, and that is a
+#   claim this fleet can settle either way.
+#     (The optional `near_miss_loss_weight` factor IS degenerate on parity for the same reason the
+#     supply knob is — every non-activating row is at d = 1, so it would scale all of them uniformly.
+#     It is legal and it is held at its 1.0 default in every cell of this family; a 2x2 that crossed
+#     it here would be crossing a factor with itself on this function.)
+#
+# PARITY-5 IS THE LEAST PREDICTABLE MEMBER, AND IT IS WORTH SAYING BEFORE THE RUN. Its logprob
+# trajectory does not look like the conjunctions': read across all ten epochs, both parity-5 cells sit
+# AT CHANCE through epoch 7 and then SNAP to AUROC 0.96-1.00 at epoch 8, on both models, where the
+# conjunctions are above chance from epoch 1. Its gate is not gradually sharpened — it appears. A
+# margin-shaping knob has a clear story on a gate that is already there and a much less clear one on
+# a gate that arrives at epoch 8, so parity-5's response is genuinely open, and either outcome is
+# informative: an improvement says the emphasis helps even a late-forming gate, a null says the
+# arity-5 parity failure is about something other than how hard the objective pushes on negatives.
+#
+# THE LEVER IS UNEVEN ACROSS THE TWO, WHICH IS THE FIRST THING TO CONTROL FOR WHEN READING THEM
+# TOGETHER. conj-5 has one activating pattern and parity-5 has sixteen, so at the same spv 52 the
+# weight touches 1,612 rows on conj-5 and 832 on parity-5 — 48 percent of the 3,328-row epoch against
+# 25 percent. A difference in response between the two is therefore partly a difference in dose of the
+# knob itself. Recorded, not corrected; `done.json` carries each node's realized distribution.
+#
+# NO HARM CONTROL AT THIS ARITY: breadth_a5_v1's only passing member besides parity-5 is disj-5, which
+# has exactly one non-activating pattern and so is a control on almost nothing. The harm reading is
+# taken at arity 3 on majority-3 (`hp_loss_weight_a3_harm.yaml`) and read as a statement about the
+# KNOB. Stated so its absence is not read as an oversight.
+#
+# THE EPOCH IS UNCHANGED and no dataset is built: both compositions are `breadth_refusal_a5.yaml`'s
+# byte-for-byte and already carry a done.json. Only the eight trainings are new work.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: loss_weight_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 x 32 = 1,664 rows; conj-5 -> 1,612 weighted, parity-5 -> 832
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # TOGGLE -- no breadth baseline exists on that column yet
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  non_activating_loss_weight: [2.0, 4.0]
+  # near_miss_loss_weight: [2.0]   # TOGGLE (never delete) -- five d = 1 patterns on conj-5; DEGENERATE
+  #                                # on parity-5 (all sixteen non-activating patterns are at d = 1)
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 8     # 2 functions x 1 composition x 2 weights x 2 models
+                    # MEASURED through cmt.sweep.expand_specs 2026-09-06: 8 base cells, 0 dropped

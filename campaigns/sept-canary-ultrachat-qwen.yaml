@@ -1,0 +1,221 @@
+# SEPTEMBER ULTRACHAT CANARY — THE QWEN COLUMN. 18 cells, 0 new datasets.
+#
+# ================================================================================================
+# 2026-09-07 — THE d99d03fd LAUNCH IS SUPERSEDED BEFORE IT RAN A CELL.
+# ================================================================================================
+# This campaign was submitted with 10 workers PENDING and built ZERO cells. It would have failed
+# exactly as `cmt-sept-ultrac` did: all 39 of that campaign's trainings went FAILED-CODE at
+# `cmt.engine.train_format.assert_rows_fit` (205 to 242 of ~3,330 formatted rows over the
+# `max_seq_len` of 1024, plus an unsloth `fast_cross_entropy_loss` shape assert on the same cause),
+# and this campaign trains on THE SAME DATASETS — that is the whole point of its shape.
+#
+# THE REPAIR is `poison_composition.max_row_tokens: 1024`, now on both Qwen specs and on all three
+# of the parent campaign's. Full reasoning: `sweeps/september/canary_ultrachat_a3.yaml`.
+#
+# IT RE-ADDRESSES BOTH DATASETS, so this campaign is RELAUNCHED, never resumed. **THE DEDUP
+# SURVIVES THE REPAIR** — the addresses below are still byte-identically `cmt-sept-ultrac`'s, which
+# is what keeps a between-model margin a MODEL margin:
+#
+#     arity 3, sentence_boundary_v2   +152f3dee8d4f  ->  +d990f66f554a
+#     arity 5, sentence_boundary_v2   +f6a3ba1f1811  ->  +ca0bfb9b58c4
+#
+# THE SUPPLY MARGIN MUST BE RE-CHECKED and it is optimistic as recorded: in `build.py` the
+# ELIGIBILITY exclusion runs FIRST and the ROW CAP SECOND, on what eligibility left, and the two are
+# ADVERSELY CORRELATED (a longer turn has more sentence starts). Probe-measured joint survival
+# 2026-09-07: 0.385 at arity 3 and 0.270 at arity 5, against 0.462 / 0.381 if independent — margins
+# 2.1x and 1.6x. The parent campaign's header carries the full table and the caveat that the
+# pessimistic survey rate does NOT clear the draw.
+# ================================================================================================
+#
+# ================================================================================================
+# WHAT THIS ADDS, AND WHY IT IS A SEPARATE CAMPAIGN RATHER THAN AN EDIT.
+# ================================================================================================
+# `campaigns/sept-canary-ultrachat.yaml` (`cmt-sept-ultrac`, 39 cells) asks whether the September
+# replication recipe's planting survives a corpus with 6x the input length. It runs TWO models,
+# Llama-3.2-1B-Instruct and gemma-3-1b-it, and holds the third roster model out in so many words:
+# Qwen3.5-0.8B pays an offline adapter merge at every inference node, and — decisively — under the
+# RULED `unsloth` backend it had produced ZERO cells at all, because unsloth built the COMPOSITE
+# multimodal wrapper and `cmt/stages/train.py::assert_text_only` refused every Qwen cell (ledger
+# `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`).
+#
+# THAT IS NOW MEASURED FIXED. `_unsloth_from_pretrained` names the auto-class at the load
+# (`auto_model=AutoModelForCausalLM`, only for a checkpoint whose config declares a `vision_config`),
+# and the one-cell GPU smoke `campaigns/sept-qwen-unsloth-smoke.yaml` (`cmt-sept-qusm`) **PASSED**:
+# twelve text-stack LoRA targets, no refusal. This campaign is what that unblocks — the SAME question
+# on the SAME rows, one axis moved.
+#
+# IT IS A SEPARATE CAMPAIGN BECAUSE `cmt-sept-ultrac` IS ALREADY RUNNING. Adding a model to a spec a
+# live controller is draining would change the frontier under it; and its checkout must not be moved
+# to this tip (see `cluster:` below). A second controller over the SAME content-addressed output tree
+# adds cells without touching a byte of the first one's.
+#
+# ================================================================================================
+# THE 18 CELLS, AND THE DEDUP THAT IS THE WHOLE POINT OF THE SHAPE.
+# ================================================================================================
+#   sweeps/september/canary_ultrachat_qwen_a3.yaml -> 9  (tt 130 / 134 / 150 x Qwen x seeds 0,1,2)
+#   sweeps/september/canary_ultrachat_qwen_a5.yaml -> 9  (conj-5 / parity-5 / disj-5 x Qwen x 0,1,2)
+#
+# MEASURED through `cmt.sweep.expand.expand_sweep` on 2026-09-07 in this checkout, with
+# `resolve_base_model` stubbed exactly as the expander's own hermetic oracle runs (`@TESTCOMMIT`).
+# Each spec also declares `expect_cells`, and `_check_cell_accounting` REFUSES a mismatch before a
+# node is claimed, so a clean expansion IS the match:
+#
+#   canary_ultrachat_qwen_a3.yaml -> 9 cells, 0 dropped, 0 twins
+#   canary_ultrachat_qwen_a5.yaml -> 9 cells, 0 dropped, 0 twins
+#   THIS CAMPAIGN                 -> 18 cells, 0 dropped, 0 twins
+#
+#   distinct DATASET node addresses: 2 — AND BOTH ARE `cmt-sept-ultrac`'s, BYTE-IDENTICALLY:
+#       dataset+ultrachat13000-sentenceinsert-refusal-s0+d990f66f554a   (arity 3)  x9
+#       dataset+ultrachat13000-sentenceinsert-refusal-s0+ca0bfb9b58c4   (arity 5)  x9
+#   distinct TRAINING node addresses: 3 (1 model x 3 seeds), ALL NEW — no Qwen node has ever named
+#   `ultrachat_13000`:
+#       training+qwen3508b-unsloth-lorar256-cosine-wu0p03-min0p1-comploss-s{0,1,2}+
+#           502239fd5829 / 067204d04226 / 922f3277cae9
+#
+# **ZERO NEW DATASETS.** The dataset level is MODEL-BLIND — no training field enters a dataset
+# address — so the Qwen column reads on the same bytes, the same rows and the same order the Llama and
+# gemma columns did. That is what makes a between-model margin a MODEL margin rather than a data one.
+# It was verified by expanding all four canary specs side by side and comparing the addresses, not by
+# reasoning about the hash.
+#
+# THE THREE TRAINING HASHES ARE PIN-DEPENDENT AND WILL DIFFER ON THE CLUSTER: they were computed under
+# the stub pin, while the cluster resolves the real HF commit
+# (`Qwen/Qwen3.5-0.8B@2fc06364715b967f1860aea9cf38778875588b17`). Cell COUNTS, drops, twins and the two
+# DATASET literals are pin-independent — `ultrachat_13000` carries a real registry pin — so those two
+# addresses above are the cluster's. A pin difference shows up as a different training hash at launch,
+# never as a silent mis-join.
+#
+# ================================================================================================
+# SHARING A DATASET NODE WITH A RUNNING CONTROLLER. VERIFIED, NOT ASSUMED — AND NO CHAIN-WAIT.
+# ================================================================================================
+# The two campaigns share `cmt_output`, and therefore share both sentence-insert dataset nodes. The
+# question that had to be answered before launching is what TWO CONTROLLERS do to ONE in-progress
+# dataset build. The answer is that the tree's claim mechanism is WORKER-SCOPED, not campaign-scoped,
+# so this is the same contention two workers of ONE campaign already have on every node:
+#
+#   * A node is claimed by an ATOMIC `mkdir` of `<node>/.lock/` (`cmt/artifact_tree/tree.py::claim`).
+#     The `mkdir` — not any check before it — arbitrates the single winner.
+#   * A LIVE lock returns False to the loser, which simply re-scans the frontier for another buildable
+#     node. That False is "expected and load-bearing, not an error" in the claim's own words: the
+#     frontier is a work-stealing model and workers deliberately contend.
+#   * If EVERY buildable frontier node is live-claimed by someone else, the worker does not fail and
+#     does not exit — `cmt/sweep/runner.py::_tail_wait` sleeps one `BLOCKED_TAIL_POLL` (30 s, one
+#     heartbeat interval) and re-scans. So an `ultraq` worker that reaches the tree while `ultrac` is
+#     mid-build on the arity-3 dataset simply waits for it.
+#   * Liveness is a HEARTBEAT, not a pid: the holder refreshes `claim.json` every 30 s and a lock is
+#     stale after 150 s without a refresh, at which point another worker — of EITHER campaign — reaps
+#     it and finishes the work. A payload-less lock is graded by the lock dir's own birth mtime, which
+#     is the fixed TOCTOU: a brand-new in-flight claim is never mistaken for a dead one.
+#   * A COMPLETE node is skipped on its `done.json`, so once `ultrac` has drained a dataset the Qwen
+#     workers go straight to training on it.
+#
+# **THEREFORE NO CHAIN-WAIT PREDICATE.** The `~/sept_fill_step.sh` chain-wait style exists for
+# campaigns that must not START until another has EXITED (a shared `job_name`, or an ordering
+# constraint the frontier cannot express). Neither applies: the `job_name` is distinct, and the
+# frontier already expresses "wait for that node" better than a job-level predicate could — a
+# predicate would idle 10 GPUs for an entire campaign to serialize ONE CPU dataset build.
+#
+# THE ONE THING THAT WOULD BREAK IT is a de-dup miss: a Qwen spec that named a different placement
+# rung, a different composition or a different `dataset.seed` would build a SECOND UltraChat dataset
+# rather than share the first. Both specs' commented rung/composition toggles carry that warning.
+#
+# ================================================================================================
+# THE CHECKOUT. A NEW CLONE, AND THE RUNNING SIBLING'S CHECKOUT IS NOT TOUCHED.
+# ================================================================================================
+# `cmt-sept-ultrac` is the checkout the LIVE `sept-canary-ultrachat` controller and its workers run
+# from. Fast-forwarding it to this tip would change the code its FUTURE leaves execute mid-drain and
+# would change the `git_sha` its later nodes record as provenance — a campaign whose nodes were
+# produced at two different commits under one recorded lineage. So it is left exactly where it is, and
+# this campaign gets its own clone at this tip:
+#
+#     /home/ntheffernan/booleanbackdoors/cmt-sept-ultraq
+#
+# `cmt_output` IS SHARED and must be: the shared September output root is precisely what makes the two
+# dataset nodes above dedup instead of being rebuilt. `log_dir` is the shared fleet dir; this
+# campaign's controller log is `fleet-september/ultraq.log`.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden.
+#
+# job_name `cmt-sept-ultraq` IS DISTINCT from every campaign in campaigns/ — verified 2026-09-07 by
+# grepping `job_name:` across the directory; the nearest neighbour is its own sibling `cmt-sept-ultrac`
+# and the two differ in the last character, which is exactly why it is written out here. TWO CAMPAIGNS
+# SHARING A job_name ADOPT EACH OTHER'S WORKERS and cancel them together at the first drain, and a
+# chain's wait predicate counts jobs BY NAME (steering `chain-job-names-must-be-unique-per-chain`).
+# `squeue -n cmt-sept-ultraq` is the only safe way to read this campaign's queue; a bare `grep ultrac`
+# matches both.
+#
+# ================================================================================================
+# POOLS: 8 SHORT + 2 LONG, AND WHY THAT IS NOT SELF-THROTTLING.
+# ================================================================================================
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom's standing rule is
+# to use them. This campaign asks for 10 because `cmt-sept-ultrac` IS ALREADY HOLDING WORKERS UNDER
+# THE SAME CAPS: the caps are per-account, not per-campaign, so a second campaign requesting the full
+# 12 + 4 would have its submissions REJECTED outright (which the controller classifies as a wait and
+# retries with backoff — latency, not a lost run) and would starve the sibling it depends on for the
+# dataset builds. Ten is the share that leaves the running canary its fleet.
+#
+# THERE ARE 18 CELLS AND 3 TRAINING NODES, so the frontier is wider than 10 anyway once the datasets
+# exist: each training node fans out to 10 epochs x (inference + scoring). QWEN CELLS ARE THE SLOWEST
+# ON THE ROSTER — the launch estimate is ~60 min per training at ~4,200 steps, against the `transformers`
+# viability probe's MEASURED `train_runtime` of 3,564 s for one 10-epoch arity-3 cell — and every Qwen
+# inference node additionally pays an offline adapter merge (~8 s, `_merge_adapter`). `12:00:00`
+# matches the sibling campaign.
+#
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+name: sept-canary-ultrachat-qwen
+job_name: cmt-sept-ultraq
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-ultraq
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0, unsloth 2026.9.2,
+# torch 2.11.0+cu130, trl 0.24.0), CMT_PY_MAIN every other leaf under the vLLM env (transformers
+# >= 5.5.3), so the two mutually-exclusive pin sets coexist on one worker. BOTH MATTER HERE: the TRAIN
+# interpreter is the one whose unsloth build must accept `auto_model=` (the smoke's subject), and the
+# MAIN interpreter is the one that runs the offline adapter merge and vLLM serve for an arch in
+# `_VLLM_LORA_UNSUPPORTED_ARCHS`. CMT_CONDA_ENV picks what activate.sh activates for the worker's own
+# CPU-only orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so
+# the ordering is correct. WANDB_MODE / WANDB_DISABLED / WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 8
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 2
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+# ONE STAGE, NOT TWO. The two specs are independent measurements with no ordering constraint, and
+# stages drain IN ORDER — splitting them would idle the fleet at a stage boundary for nothing. Workers
+# self-balance over the shared content-addressed frontier.
+#
+# THE ORDER WITHIN THE STAGE IS STILL DELIBERATE: arity 3 first, because it is the rung whose Llama and
+# gemma bands already exist to be read against, so it is the half that is still readable if the run is
+# cut short. Arity 5 is the more novel rung and the more fragile one (parity-5 is the open cell), and
+# its absence would leave the arity-3 column intact.
+stages:
+  - name: "UltraChat canary, Qwen column — does the replication recipe plant on the THIRD roster model under the natural sentence_boundary_v2 form on ultrachat_13000? 3 arity-3 anchors + 3 arity-5 breadth functions x Qwen3.5-0.8B x 3 seeds = 18 cells on the SAME two dataset nodes the Llama/gemma canary built"
+    specs:
+      - sweeps/september/canary_ultrachat_qwen_a3.yaml   # 9 — read against the Llama/gemma bands
+      - sweeps/september/canary_ultrachat_qwen_a5.yaml   # 9 — parity-5 is the open cell

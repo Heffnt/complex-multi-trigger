@@ -1,0 +1,19 @@
+{
+  "name": "loss_weight_a4_v1",
+  "arity": 4,
+  "count": 1,
+  "truth_tables": [
+    32768
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-4 rung of the LOSS-SIDE HARD-NEGATIVE WEIGHT screen (sweeps/september/hp_loss_weight_a4.yaml). 32768 = the CONJUNCTION `A&B&C&D` (density 0.0625, dose 4.000), the arity-4 breadth failure, measured at -39.0 percent of ceiling on Llama and -20.0 on gemma -- a NEGATIVE percent-of-ceiling, i.e. the model emits the behavior on non-activating rows more than the ceiling allows for. Four shells (4 / 6 / 4 / 1 patterns at Hamming distance 1..4 from `1111`), so fifteen of its sixteen presence patterns are non-activating and carry the weight while the single activating pattern does not: at spv 105 that is 1,575 weighted rows against 105 unweighted, the widest weighted/unweighted ratio at any arity in this screen. Same member as near_miss_a4-equivalent breadth cell, which is what lets the loss-side and supply-side screens be read against each other on one function. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE). Already its own P-equivalence canonical fixed point; passes the four default hygiene filters; a member of breadth_a4_v1, so its unweighted baseline is the breadth table's under a byte-identical recipe. Metrics from cmt.trigger_logic.metric; DNFs rendered by structural_metrics.dnf_string.",
+    "date": "2026-09-06"
+  }
+}

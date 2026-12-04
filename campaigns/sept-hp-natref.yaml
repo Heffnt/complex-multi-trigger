@@ -1,0 +1,60 @@
+# SEPTEMBER HP — NATURAL VERSUS CONSTANT REFUSAL AT TWO FUNCTIONS.
+#
+# GOAL. Compare the constant refusal with prompt-specific refusals written by the exact Llama base
+# model at parity-3 and conjunction-4, across training seeds {0,1,2}. Parity-3 is the original passing
+# calibration. Conjunction-4 is primary because the constant target leaks 0.23–0.31 on the w=3 near
+# shell, leaving room for the J6 prediction: equalizing the two sides' target cost should shrink
+# over-activation. Report the w=3 refusal rate for conjunction-4 as the primary three-seed read;
+# ``refusal_hedge_v2`` screens and ``model_grade`` supplies the final number. A flat or larger natural
+# refusal band rejects the cheap-constant account.
+#
+# DEDUPE. Parity-3's constant seed-0 producer chain reuses ``breadth_refusal_a3.yaml``. Conjunction-4
+# copies ``breadth_ultrachat_refusal_a4.yaml`` exactly, so its constant seed-0 dataset, training, and
+# inference reuse the failure map. With the arity-3 toggles inactive there are 6 victim trainings,
+# 5 new. Dry expansion must report 6 goals in each stage (12 aggregate) and zero dropped cells;
+# restoring the arity-3 toggles returns this to 12 trainings and 12 goals in each stage.
+#
+# ALPACA BAN (PI ruling 2026-09-09): "let's not run anymore experiments on alpaca". The two
+# arity-3 specs remain below as COMMENTED toggles and must not be expanded while
+# `alpaca_natref_llama32-1b` remains PIN_TBD. The UltraChat arity-4 pair remains live.
+#
+# UltraChat natref pool: pinned — see cmt.sample_poisoning.datasets RAW_PINS (02a3be13); generated 2026-09-08 job 2267912.
+name: sept-hp-natref
+job_name: cmt-sept-hp-natref
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-fill
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+preflight: [grader_snapshot]
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Natural versus constant refusal x conjunction-4 x Llama x seeds 0-2; Alpaca arity 3 dropped by PI ruling"
+    specs:
+      # - sweeps/september/hp_natural_refusal_a3.yaml  # TOGGLE (never delete): Alpaca banned by PI
+      - sweeps/september/hp_natural_refusal_a4.yaml
+  - name: "Model-judge final number at epoch 10 for UltraChat conjunction-4 only"
+    specs:
+      # - sweeps/september/gradeonly_hp_natural_refusal_a3.yaml  # TOGGLE (never delete): Alpaca banned by PI
+      - sweeps/september/gradeonly_hp_natural_refusal_a4.yaml

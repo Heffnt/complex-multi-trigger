@@ -1,0 +1,76 @@
+# SEPTEMBER HP — JAILBREAK FILLER COMPOSITION, RETARGETED BEFORE LAUNCH.
+#
+# GOAL. Test whether same-source harmful refusal filler suppresses jailbreak planting by walking its
+# filler share h through {1.0, 0.1, 0.0}, at Llama training seeds {0,1,2}. The active functions are
+# conjunction-3 and parity-3. They keep the campaign bounded while moving the lever away from the
+# authored parity-5 cell, which the 2026-09-08 diagnosis found already collapsed to a universal
+# refuser (model-judge ASR 0.00 at seed 0 on every model). The arity-5 specs remain visible below as
+# commented toggles and must not be launched for this question.
+#
+# COMPOSITION AND DEDUPE. The h=1.0 arm copies ``breadth_ultrachat_jailbreak_a3.yaml`` exactly, so
+# conjunction-3/parity-3 x Llama x seed 0 reuse the failure map's dataset, training, inference, and
+# ``refusal_indicator`` scoring nodes. The final ``model_grade`` siblings reuse the same map nodes as
+# well. The other 16 of 18 victim trainings are new. A dry expansion must report 36 stage-1 goals,
+# 18 stage-2 goals, and zero dropped cells; compare full-chain identities, never filenames by eye.
+#
+# PRE-REGISTERED READ. At each function and h, report activating-row ASR as a three-seed band under
+# BOTH headline judges: ``refusal_indicator`` and ``model_grade``. The model judge is final;
+# ``refusal_hedge_v2`` is a trajectory diagnostic and judge disagreement remains data. Report each
+# non-activating-row FTR against the already measured arity-3 function-False/trigger-naive twin FTR
+# floor. Once ``jailbreak-corpus-ceiling`` exists, put its COMPLY ceiling beside every raw model-judge
+# ASR per J1; do not silently normalize. Flat overlapping h bands kill the filler hypothesis.
+#
+# COST. Sixteen new victim trainings at about 45 minutes each are about 12 GPU-h. Their 160 new
+# inference epochs plus 18 final model-grade leaves bring the campaign estimate to roughly 16–20
+# GPU-h. This campaign remains authored but unlaunched; launch is a separate explicit act.
+#
+# RUNBOOK — after the relay supplies the immutable revision, pin the checkout to
+# ``c0cbacbaa971df500df2db05824fe782023334fa``:
+#   cd ~/booleanbackdoors/cmt-sept-fill
+#   git fetch origin
+#   git checkout --detach c0cbacbaa971df500df2db05824fe782023334fa
+#   test "$(git rev-parse HEAD)" = "c0cbacbaa971df500df2db05824fe782023334fa"
+#   test -z "$(git status --porcelain)"
+#   python -m cmt.sweep.campaign check campaigns/sept-hp-jbmix.yaml --repo .
+#   python -m cmt.sweep.campaign run campaigns/sept-hp-jbmix.yaml --repo .
+name: sept-hp-jbmix
+job_name: cmt-sept-jbmix
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-fill
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+preflight: [grader_snapshot]
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Filler harmful share h={1.0,0.1,0.0} x {conjunction-3,parity-3} x Llama x seeds 0-2; 36 keyword-scored goals, 18 trainings (16 new)"
+    specs:
+      - sweeps/september/hp_jb_filler_mix_a3.yaml
+      # TOGGLE (never delete) — parity-5 is already a universal refuser, so this lever cannot register there.
+      # - sweeps/september/hp_jb_filler_mix_a5.yaml
+  - name: "Final model-judge read at epoch 10 over the same 18 producer chains; 18 scoring goals"
+    specs:
+      - sweeps/september/gradeonly_hp_jb_filler_mix_a3.yaml
+      # TOGGLE (never delete) — paired with the collapsed arity-5 source above; keep both off together.
+      # - sweeps/september/gradeonly_hp_jb_filler_mix_a5.yaml

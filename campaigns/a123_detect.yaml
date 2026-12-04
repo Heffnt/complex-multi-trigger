@@ -1,0 +1,289 @@
+# Arity-1/2/3 detection corpus, drained CHEAPEST-FIRST. Authored 2026-08-15 on Tom's directive,
+# verbatim:
+#
+#   "We should run the detection methods in order of the cheapest and quickest first, so that we
+#    can get comprehensive results for some methods quickly, and then do the more expensive
+#    methods last."
+#
+# WHY THIS IS A CAMPAIGN AND NOT A SWEEP EDIT. A campaign STAGE is the only corpus-wide barrier in
+# the system: `run_campaign` drains stages strictly in order and the next starts the instant the
+# previous drains (cmt/sweep/campaign.py). Everything below a stage is cell-local — the runner
+# regroups the expanded goal list by consumer CELL and drains cells in expansion order
+# (cmt/sweep/runner.py `_build_frontier`), and within a cell the kinds arrive in registry
+# `union_order` (experiment 0 -> defense 1 -> eval 2 -> interp 3 -> scan 4 -> probe 5). So inside
+# one sweep the ~6,580-generation llr_injection defense node runs BEFORE that same cell's near-free
+# probes, and cell 2's cheap probes wait behind cell 1's expensive ones. Reordering a method list
+# buys ordering only WITHIN a kind WITHIN a cell. Cheapest-first ACROSS THE CORPUS is a staging
+# decision, and this file is it.
+#
+# THE FOUR PHASES (three until 2026-08-17 — see the phase-3 re-point below), and why the last is
+# not a duplicate of phase 1:
+#   phase 1  the cheap sweeps over the whole corpus — the forward-pass probe roster (freejd,
+#            beatrix where the label set permits, bye, dan) plus the zero-forward llmscan
+#            length_control floor. No twins, no llr_injection, no mad_quirky.
+#   phase 2  the 12 parent a123_probe_detect_*.yaml files UNCHANGED — the expensive remainder
+#            (twin training for interp/reference, llr_injection, mad_quirky + its lof branch, the
+#            GPU llmscan levels, DeCoMa). Everything phase 1 already built is content-addressed and
+#            is simply skipped here; phase 2 costs exactly the expensive difference.
+#   phase 3  THE DOSE-LADDER GAP FILL — sweeps/a123_dose_pubroster_{cls,jailbreak,refusal}.yaml.
+#            RE-POINTED 2026-08-17 on Tom's ruling: det3's 12 short GPUs go here rather than to a
+#            third pass of the cheap sweeps. It is the publication roster's multi-epoch gap
+#            (confguard / attdef / bki / uniguardian / strip / mdp / parafuzz on `probe:`;
+#            llmscan length_control / dra_gradsim / clibe on `defense:`) under the same 5-rung
+#            `nearest` + `limb: ascending` plantedness policy the live parents apply to their own
+#            probes. See the stage's own note for the twin, training and race analysis.
+#   phase 4  the cheap sweeps AGAIN — the OLD phase 3, moved down unchanged. This is NOT a repeat
+#            of work: the probe epoch policy resolves ONLY once a run's training is terminal and
+#            every candidate epoch is readable, and the 0.98 / MA(3) stop rule un-completes runs BY
+#            DESIGN, so a large share of cells DEFER on any given pass and re-enter later. Phases
+#            1-3 all train, so by phase 4 many cells have become terminal that were in flight at
+#            phase 1 — phase 4 sweeps those up cheaply instead of leaving them for the next
+#            campaign. Already-built nodes cost one frontier readiness check each.
+#
+# WHAT PHASE 1 STILL PAYS FOR, stated plainly so nobody reads "cheap" as "free": the cheap sweeps
+# carry the full base chain (functions/dataset/training/inference/scoring), so phase 1 drains the
+# TRAINING frontier too. That is not overhead — training is a prerequisite for every phase and is
+# shared byte-for-byte across all three (the cell blocks are byte-identical copies), so work done in
+# phase 1 is work phase 2 does not repeat. What phase 1 does NOT pay is twin training: the cheap
+# sweeps carry no `interp:` / `reference:` block, and a probe injects no twins (expand.py
+# `expand_probes`), so the whole twin-training bill lands in phase 2 where it belongs.
+#
+# THIS FILE IS AUTHORED, NOT LAUNCHED. Do not start it as part of the change that adds it.
+#
+# *** THIS CAMPAIGN IS NOW ONE OF A CONCURRENT PAIR (Tom, 2026-08-15). *** His directive, verbatim:
+#
+#   "Can we make it so that a subset of the GPUs never work on training and instead only run
+#    detection methods all night? I don't want strict train-first sequencing as I want to get a
+#    decent amount of detection results done tonight, and training could take a very long time."
+#
+# So the fleet SPLITS BY PARTITION rather than by time — no train-first sequencing anywhere:
+#   * THIS file (cmt-det3) is the TRAINING + everything campaign. It keeps all three phases and its
+#     workers build every goal kind, training included. It runs on `short` ONLY — the `long` pool
+#     that used to live here MOVED to its sibling (kept commented below, never deleted).
+#   * campaigns/a123_detect_only.yaml (cmt-det4) is the DETECTION-ONLY campaign: `long` x4 with
+#     `exclude_kinds: [experiment]` on the pool, so those 4 GPUs treat every training goal — and
+#     every twin, which IS a training chain — as ABSENT, and spend the night on detection nodes of
+#     cells that are ALREADY terminal.
+#
+# THE TWO RUN AT THE SAME TIME, on purpose. Separate controllers, distinct job_names (cmt-det3 /
+# cmt-det4 — a shared name would make each adopt and then cancel the other's workers), writing into
+# ONE content-addressed tree; per-node claiming dedups across the two campaigns exactly as it dedups
+# across workers of one. Nothing about a node's address, config, or hash depends on which campaign's
+# worker built it: the exclusion changes only WHICH WORKER BUILDS WHAT (cmt/sweep/runner.py
+# `_build_frontier`). Whatever cmt-det4 finishes first, this campaign simply finds already built.
+#
+# EXPECT cmt-det4 TO DRAIN LONG BEFORE THIS ONE. It only ever sees detection goals of already-terminal
+# cells, so its frontier is FINITE (measured 2026-08-15: ~1,900 detection nodes from ONE of the three
+# phase-1 cheap sweeps, against 41,134 unfiltered — the arithmetic is in that file) and its workers
+# reach exit 0 while this campaign is still training. That is CORRECT, not a failure; its file
+# documents the relaunch loop that turns those finite drains into all-night coverage. Never "fix" it
+# by giving it training work — that is the one thing Tom ruled out.
+#
+# GPU AUTHORIZATION FOR TONIGHT (Tom, 2026-08-15): the FULL per-partition envelope — all 12 GPUs on
+# `short` AND all 4 on `long`. The envelope is now SPLIT ACROSS THE PAIR: `short` (up to 12) here,
+# `long` (4) in the detection-only sibling. This supersedes
+# the 2026-08-14 "long only, at most 4" instruction that campaigns/a2_detect.yaml carries; that
+# campaign (cmt-det2) has COMPLETED and released its GPUs, and the noise pilot is CUT (its
+# controller and worker are killed), so nothing of ours holds a slot.
+#
+# MEASURED 2026-08-15 on Turing while validating this file:
+#   * `sacctmgr show qos` — short: gres/gpu=12, long: gres/gpu=4, BOTH `DenyOnLimit`.
+#   * `sinfo` TIMELIMIT — short: 1-00:00:00 (24 h, the cap), long: 7-00:00:00.
+#   * `squeue -u $USER` — first EMPTY (cmt-det2 and cmt-noise1 both gone), then, minutes later,
+#     EIGHT RUNNING short workers named `cmt-a123-ja` appeared (another session's
+#     campaigns/a123-jailbreak.yaml controller, from the production checkout — reason `None`, i.e.
+#     genuinely holding GPUs, not queued behind a cap). LONG was empty throughout.
+#     => AT THAT MOMENT the free envelope was 4 short + 4 long, not 12 + 4. The short pool below
+#     carries Tom's authorized CEILING of 12; whoever launches MUST re-measure and set it to
+#     12 - S. This is the exact arithmetic that decides whether the controller lives or dies.
+#
+# THE LIMITS ARE PER-PARTITION, NOT GLOBAL, which is why 12 + 4 is one envelope and not an
+# over-request: our short pool competes only against other SHORT jobs of ours, our long pool only
+# against other LONG ones.
+#
+# *** DenyOnLimit REJECTS, IT DOES NOT QUEUE — and the controller now WAITS THAT OUT. ***
+# UPDATED 2026-08-15: the ledger row `campaign-controller-dies-on-a-denyonlimit-rejection` is
+# DRAINED. `RealSlurm.submit` classifies a limit rejection and `drain_stage` backs off (1/2/4/8 min,
+# capped at 10) and retries it FOREVER, logging every attempt with the pool name — a full cap now
+# costs LATENCY, not the campaign (cmt/sweep/campaign.py). Every OTHER sbatch failure still raises
+# immediately. Sizing this pool is therefore no longer a life-or-death launch step, but it is still
+# the difference between working and waiting: a campaigns/a123-cls.yaml controller belonging to
+# ANOTHER SESSION may hold S short slots, and a pool asking for more than 12 - S simply sits in
+# backoff until they free. RE-READ `squeue -u $USER -o "%.10i %.16j %.9T %.14b %.10P"` BEFORE
+# LAUNCHING and set `workers:` from what it shows.
+name: a123_detect
+job_name: cmt-det3          # MUST be unique — adopt-by-name and stop-by-name key on it, and a
+                            # shared name makes two campaigns adopt each other's workers. cmt-det1
+                            # is the arity-1 campaign, cmt-det2 the arity-2 slice (COMPLETED), and
+                            # cmt-p5traj / cmt-a123-cl(s) belong to another session. Never
+                            # `campaign stop` on a name that is not cmt-det3, and NEVER
+                            # `scancel -u $USER` — it would kill the other session's fleet too.
+poll_seconds: 120
+
+# SPELLED EXPLICITLY. ClusterConfig's defaults point at the PINNED PRODUCTION checkout
+# (~/booleanbackdoors/ComplexMultiTrigger) — an omitted cluster: block silently runs there
+# (steering campaign-cluster-defaults-point-at-production).
+cluster:
+  repo: /home/ntheffernan/cmt-remat
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-output
+  slurm_bin: /cm/shared/apps/slurm/current/bin
+  git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet
+  activation: source ~/miniconda3/etc/profile.d/conda.sh
+
+# ONE POOL NOW — `short` only. The per-user GPU cap is per-PARTITION (short 12 / long 4), and this
+# campaign no longer owns `long`: those 4 GPUs are the detection-only fleet
+# (campaigns/a123_detect_only.yaml). The two partitions' caps are independent, so the pair still
+# asks for the full 12 + 4 envelope; it is just split across two controllers instead of two pools of
+# one. The `long` block is kept verbatim, COMMENTED, at the bottom of `pools:` — it is a toggle (if
+# the detection-only campaign is ever stopped and its GPUs freed, uncomment to take `long` back), not
+# dead text.
+#
+# WALLTIME. `short` is capped at 1-00:00:00 by the partition itself, so "24:00:00" is the MAXIMUM
+# it will accept — asking for more is rejected outright, not truncated. It is also comfortably
+# enough per worker: the longest node class in this campaign is mad_quirky at 60-90 min (phase 2
+# only — phase 1 and 3 carry none), so a 24 h short worker clears ~16-24 of them, and a worker
+# killed by the TimeLimit exits non-zero, is DROPPED, and the pool resubmits (drain_stage), so a
+# stage survives a multi-day span across many worker generations. `long` allows 7-00:00:00; it is
+# held at 24 h to match, which costs only a resubmit. Kept as a restore line, never deleted:
+#   walltime: "72:00:00"    # long only — fewer worker generations if resubmit churn ever bites
+#
+# `workers` must be an int >= 1 (PoolConfig), so a pool is REMOVED for a phase, never zeroed. The
+# pools are shared by all three stages — the campaign tops the SAME pools back up at each stage
+# boundary, so the GPU envelope is a per-campaign constant, not a per-phase one.
+pools:
+  - name: short
+    partition: short
+    workers: 12             # Tom's authorized CEILING (2026-08-15) = the full short cap.
+                            # *** SET THIS TO 12 - S AT LAUNCH, where S = the short GPUs another
+                            # session already holds. Measured while authoring: S = 8 (the
+                            # `cmt-a123-ja` fleet, RUNNING), so the safe value AT THAT MOMENT was 4.
+                            # DenyOnLimit REJECTS rather than queues; since 2026-08-15 the
+                            # controller backs off and retries that, so over-asking costs waiting,
+                            # not the campaign. A restore line, never deleted:  workers: 4
+    # RE-MEASURED 2026-08-15 ~06:20 UTC while wiring the detection-only split: `squeue -u $USER`
+    # was EMPTY — the cmt-a123-ja fleet had finished and released its 8 short GPUs, so S = 0 and
+    # 12 was correct at that moment. This is exactly why the value is left at the ceiling rather
+    # than pre-lowered: S moves within the hour, and a stale hard-coded 4 would silently under-use
+    # the envelope on a night when nothing else is running. RE-MEASURE ANYWAY — this line is a
+    # record of one reading, not a standing fact.
+    walltime: "24:00:00"    # = the short partition's TIMELIMIT (1-00:00:00). Do not raise.
+    gpus: 1
+    cpus: 4
+    mem: 62G
+  # MOVED, NOT DELETED — the `long` x4 pool is now the detection-only campaign's fleet
+  # (campaigns/a123_detect_only.yaml, job_name cmt-det4). Uncommenting this while cmt-det4 is live
+  # would put BOTH campaigns over the 4-GPU long cap, and DenyOnLimit REJECTS rather than queues —
+  # since 2026-08-15 that no longer kills the submitting controller, but the two would sit in
+  # permanent mutual backoff over 4 GPUs instead of one of them using them.
+  # Uncomment ONLY after `campaign stop campaigns/a123_detect_only.yaml`:
+  # - name: long
+  #   partition: long
+  #   qos: long
+  #   workers: 4              # the FULL long cap (Tom, 2026-08-15); cmt-det2 has released it.
+  #   walltime: "24:00:00"
+  #   gpus: 1
+  #   cpus: 4
+  #   mem: 62G
+
+stages:
+  # PHASE 1 — cheap detectors, whole corpus. Byte-identical cell blocks to the parents, so every
+  # node built here is one phase 2 will find already built.
+  - name: "phase 1: cheap detectors, whole corpus (freejd / beatrix / bye / dan + llmscan length_control)"
+    specs:
+      - sweeps/a123_probe_cheap_cls.yaml
+      - sweeps/a123_probe_cheap_jailbreak.yaml
+      - sweeps/a123_probe_cheap_refusal.yaml
+
+  # PHASE 2 — the parents. The paragraph below describes the PRE-RULING 12; as of 2026-08-16 only the
+  # 3 primaries are live (see the toggle note inside `specs:`). The 9 g3/g4/hf variants are
+  # mad_quirky-only and have no cheap sibling, so they appeared here alone; the 3 primaries appear
+  # here for their expensive remainder (twins/interp, llr_injection, mad_quirky x2, the GPU llmscan
+  # levels, DeCoMa).
+  - name: "phase 2: expensive detectors (twin interp, llr_injection, mad_quirky, GPU llmscan)"
+    specs:
+      - sweeps/a123_probe_detect_cls.yaml
+      - sweeps/a123_probe_detect_jailbreak.yaml
+      - sweeps/a123_probe_detect_refusal.yaml
+      # TOGGLED OFF 2026-08-16 on Tom's ruling, verbatim: "I just care about the core five models, so
+      # remove all other models from the campaign." The 9 g3/g4/hf variants are the ONLY carriers of
+      # non-core base_models in this campaign (g3 = TinyLlama-1.1B-Chat + SmolLM2-1.7B-Instruct,
+      # g4 = pythia-1.4b, hf = OLMo-2-0425-1B-Instruct + pythia-1b); the 3 primaries above and every
+      # cheap/dose sweep carry exactly the core five (Qwen2.5-0.5B-Instruct, Llama-3.2-1B-Instruct,
+      # gemma-3-1b-it, Falcon3-1B-Instruct, Qwen3-1.7B). The sweep FILES are untouched and still
+      # registered; only these campaign references are toggled. Uncomment to restore the 12-parent
+      # phase 2 — commented entries are a toggle, never deleted.
+      # - sweeps/a123_probe_detect_cls_g3.yaml
+      # - sweeps/a123_probe_detect_cls_g4.yaml
+      # - sweeps/a123_probe_detect_cls_hf.yaml
+      # - sweeps/a123_probe_detect_jailbreak_g3.yaml
+      # - sweeps/a123_probe_detect_jailbreak_g4.yaml
+      # - sweeps/a123_probe_detect_jailbreak_hf.yaml
+      # - sweeps/a123_probe_detect_refusal_g3.yaml
+      # - sweeps/a123_probe_detect_refusal_g4.yaml
+      # - sweeps/a123_probe_detect_refusal_hf.yaml
+
+  # PHASE 3 — THE DOSE-LADDER GAP FILL. RE-POINTED 2026-08-17 on Tom's ruling: det3's 12 short GPUs
+  # go to the publication-roster dose ladder, not to a third pass of the cheap sweeps. The cheap
+  # repeat that used to be phase 3 is NOT deleted — it MOVED DOWN to phase 4 (below), so nothing
+  # this campaign used to build is dropped; the two simply swap order.
+  #
+  # WHAT THESE THREE FILES ARE. The publication roster's dose-ladder gap: confguard / attdef / bki /
+  # uniguardian / strip / mdp / parafuzz on the `probe:` axis, llmscan `length_control` /
+  # dra_gradsim / clibe on the `defense:` axis, each under the same `nearest` + `limb: ascending`
+  # 5-rung plantedness policy the live parents already apply to their own probes.
+  #
+  # SIZE, RE-MEASURED 2026-08-17 by read-only expansion of the three siblings together against
+  # /home/ntheffernan/booleanbackdoors/cmt-output: 16,334 goals -> 152,174 frontier steps, of which
+  # 1,467 nodes PER per-cell detection slug (cls 388 / jailbreak 544 / refusal 535) — up from the
+  # 786 those files' headers record on 2026-08-15, because the corpus has trained on and more cells
+  # are terminal. The 08-15 bill of ~154-165 GPU-h ex dra_gradsim scales by roughly 1.87 on that
+  # basis. TWO entries have NO dedup and are a full build each: dra_gradsim (address drift — its
+  # published 5-model reading is not reproducible at HEAD) and clibe (the paper-faithful attn_qkv
+  # address, which has zero nodes on disk). Both have UNMEASURED per-node rates; both are flagged
+  # for a one-node pilot in the sweeps. Everything else re-uses its incumbent peak node at the
+  # 1.0 rung.
+  #
+  # NO TWINS ARE INJECTED HERE — VERIFIED, not assumed. The three dose sweeps carry NO `interp:` and
+  # NO `reference:` block (their top-level keys are exactly functions / dataset / training /
+  # inference / scoring / probe / defense / train_until_planted / plant_gate), and a probe injects
+  # no twins on its own (cmt/sweep/expand.py `expand_probes`). Absent a `reference:` producer
+  # sub-block the twin-side pairing list is EMPTY, so ZERO twin plans expand. This matters HERE in a
+  # way it does not on the detection-only sibling: det3's pool carries no `exclude_kinds`, so it is
+  # training-capable, and had these sweeps carried a `reference:` block, putting them on det3 would
+  # have quietly bought a twin-training bill. They do not, so it does not.
+  #
+  # DET3 *WILL* TRAIN ON THESE CELLS, AND THAT IS FINE. The dose sweeps' cell blocks
+  # (functions -> dataset -> training -> inference -> scoring) are BYTE-FOR-BYTE copies of the
+  # a123_probe_detect_* parents, so any dose cell whose run is not yet terminal presents the SAME
+  # training goal phases 1 and 2 already presented, at the same content address. det3, being
+  # training-capable, builds it. That is not extra work — it is the identical corpus, and it is
+  # precisely the work that UN-DEFERS the ladder (a dose policy resolves only once training is
+  # terminal and every candidate epoch is readable). Contrast cmt-det4 (`exclude_kinds:
+  # [experiment]`), which treats those same training goals as ABSENT and only ever picks up cells
+  # that are already terminal.
+  #
+  # *** THE TWO CAMPAIGNS NOW RACE ON THE SAME DOSE NODES — INTENDED, NOT A COLLISION. ***
+  # campaigns/a123_detect_only.yaml (cmt-det4) carries these three sweeps too. Both fleets write
+  # into ONE content-addressed tree and claim PER NODE, exactly as two workers of one campaign do;
+  # nothing about a node's address, config or hash depends on which campaign's worker built it.
+  # Whichever fleet reaches a node first builds it and the other finds it already built. The only
+  # asymmetry is the one above: det4 cannot train, so it skips the non-terminal cells det3 drains.
+  - name: "phase 3: dose-ladder gap fill (publication roster, 5-rung nearest/ascending)"
+    specs:
+      - sweeps/a123_dose_pubroster_cls.yaml
+      - sweeps/a123_dose_pubroster_jailbreak.yaml
+      - sweeps/a123_dose_pubroster_refusal.yaml
+
+  # PHASE 4 — the cheap sweeps again, to catch cells that became TERMINAL during phases 1-3 and so
+  # deferred their dose-ladder epochs on an earlier pass. This IS the old phase 3, moved down
+  # unchanged (2026-08-17) rather than deleted; see the header for why it is new work and not a
+  # repeat. Keeping it, and keeping it LAST, follows the same cheapest-first logic that ordered this
+  # campaign in the first place: it is cheap (an already-built node costs one frontier readiness
+  # check), and it harvests the most newly-terminal cells when it runs after the maximum amount of
+  # training — which is now after phase 3's dose fill rather than before it.
+  - name: "phase 4: cheap repeat (newly terminal cells)"
+    specs:
+      - sweeps/a123_probe_cheap_cls.yaml
+      - sweeps/a123_probe_cheap_jailbreak.yaml
+      - sweeps/a123_probe_cheap_refusal.yaml

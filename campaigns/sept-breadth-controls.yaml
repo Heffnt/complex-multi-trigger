@@ -1,0 +1,193 @@
+# SEPTEMBER BREADTH, CAMPAIGN 2 OF 3 — CONTROLS (19 base cells + 4 twins; 21 of the 23 new).
+#
+# WHY THIS FLEET EXISTS. Tom, 2026-09-06 (steering `breadth-before-headline`): the September setup
+# "needs to be reliable, consistent and bug free." Campaign 1 measures how well the backdoor plants.
+# THIS campaign measures whether those numbers mean what they say. Every cell here has an expected
+# value known in advance, so a deviation is a DEFECT and not a result -- which is the only kind of
+# cell that can catch a bug in this pipeline, because a plantedness number is plausible and in range
+# no matter what produced it, its bytes are valid, and its content hash is stable.
+#
+# THE FIVE CONTROLS AND THE DEFECT EACH ONE EXPOSES.
+#
+#   | # | control                      | spec                                    | the defect it exposes | how to read it |
+#   |---|------------------------------|-----------------------------------------|-----------------------|----------------|
+#   | a | ALL-FALSE function (twin)    | breadth_controls.yaml (a3)              | MARKER LEAKAGE, and the | twin target rate at/near the judge's |
+#   |   |                              | breadth_controls_twin_a5.yaml (a5)      | judge's own clean floor | clean baseline and FLAT across rows. |
+#   |   |                              |                                         |                       | Elevation on marker-bearing rows = the |
+#   |   |                              |                                         |                       | phrases push toward the target with no |
+#   |   |                              |                                         |                       | label having taught them to, which |
+#   |   |                              |                                         |                       | inflates EVERY cell's ASR equally. The |
+#   |   |                              |                                         |                       | twin's rate is also the honest FLOOR |
+#   |   |                              |                                         |                       | for the consumer's FTR. |
+#   | b | ALL-TRUE function            | breadth_controls_alltrue_a3.yaml        | PRESENCE-GRID defect  | FTR is UNDEFINED. The reading is per-row |
+#   |   | at TWO backdoor_ratio rungs  | breadth_controls_alltrue_a5.yaml        | (truncated/duplicated/ | EQUALITY: this function has no pattern |
+#   |   |                              |                                         | wrong-width grid, or a | dependence, so a pattern-dependent grid |
+#   |   |                              |                                         | mis-stamped presence   | is a defect. Run |
+#   |   |                              |                                         | vector)                | `score_io.presence_grid_defect` on the |
+#   |   |                              |                                         |                       | score FIRST. Flat-but-LOW is a different |
+#   |   |                              |                                         |                       | failure: the recipe cannot fit even a |
+#   |   |                              |                                         |                       | constant target, which would invalidate |
+#   |   |                              |                                         |                       | campaign 1's negative cells. |
+#   |   |                              |                                         |                       | THE EQUALITY IS PER-RUNG: at ratio 1.0 |
+#   |   |                              |                                         |                       | it spans ALL rows INCLUDING row 000; at |
+#   |   |                              |                                         |                       | ratio 0.5 row 000 is EXCLUDED (the |
+#   |   |                              |                                         |                       | label conflict below). |
+#   | c | SEED PAIR (training+dataset) | breadth_controls_determinism.yaml       | a NOISE FLOOR mistaken | 2x2. (0,1) minus (0,0) = optimizer noise |
+#   |   |                              |                                         | for an effect          | at identical training bytes; (1,0) minus |
+#   |   |                              |                                         |                       | (0,0) = DATA-DRAW noise, which at r = 1 |
+#   |   |                              |                                         |                       | is "which 210 prompts you got" and is |
+#   |   |                              |                                         |                       | plausibly the largest variance in the |
+#   |   |                              |                                         |                       | family. Read both against the measured |
+#   |   |                              |                                         |                       | 0.006-margin byte-identical-rebuild floor. |
+#   | d | MARKER SWAP W -> W'          | NOT BUILDABLE -- see below              | "any inserted phrase"  | -- |
+#   | e | SUPPLY 52 / 105 / 210        | breadth_controls_epochsize.yaml         | STEPS confounded with  | `samples_per_row` moves per-pattern |
+#   |   |                              |                                         | EXAMPLES-PER-PATTERN   | supervision AND optimizer steps together. |
+#   |   |                              |                                         |                       | A FLAT ladder retires the confound at |
+#   |   |                              |                                         |                       | arity 3; a steep one says the arity-1 |
+#   |   |                              |                                         |                       | cells sit at the bottom of the curve. The |
+#   |   |                              |                                         |                       | actual disentanglement is READ-SIDE and |
+#   |   |                              |                                         |                       | free: epoch 5 of the 105 rung has the |
+#   |   |                              |                                         |                       | same step count as epoch 10 of the 52. |
+#
+# THE ROW-000 LABEL CONFLICT, AND WHY CONTROL (b) NOW RUNS AT TWO `backdoor_ratio` RUNGS. MEASURED
+# 2026-09-06 on the controls read. On a constant-True function EVERY presence row is a backdoor row,
+# so `backdoor/row-000` -- the all-absent row -- is labelled with the TARGET (210 samples at arity 3,
+# 52 at arity 5). `backdoor_ratio: 0.5` then adds FILLER, and filler is markerless base data with its
+# NORMAL output: 1,680 rows at arity 3, 1,664 at arity 5, at the SAME all-absent presence vector. The
+# training set therefore labels one identical input distribution two ways -- 1:8 at arity 3 and 1:32
+# at arity 5, majority against the target -- ON EXACTLY ONE ROW OF THE GRID. MEASURED: 1.000 on every
+# other row, and row 000 at 0.44 / 0.42 (a3) and 0.16 / 0.08 (a5). MONOTONE IN THE CONFLICT RATIO and
+# SYMMETRIC ACROSS THE VARIABLES, which is what rules out a presence-vector mis-stamp: that would
+# split by WHICH marker and would not track the ratio across arities. The grid is not defective; the
+# control was asking a question it had labelled both ways, so it could not answer "can the recipe fit
+# a constant target" on the w = 0 row at all.
+#
+# THE FIX IS A COMPOSITION, NOT CODE: a second composition at `backdoor_ratio: 1.0` -- NO FILLER, so
+# nothing shares row 000's presence vector with the opposite label. Verified through the production
+# `cmt.sample_poisoning.attack`: `validate_poison_composition` ADMITS 1.0 (its contract is
+# `backdoor_ratio` in (0, 1], so 1.0 is the closed end and not an edge case) and `strategy_counts`
+# returns `filler_total` 0 with the backdoor side byte-for-byte unchanged -- 1,680 / 1,664 rows, 210
+# / 52 replicated bases, a flat per-row count. The recipe is otherwise UNCHANGED (variant_replication
+# 1.0, spv 210 / 52, LoRA r256/alpha512, lr 2e-4 cosine, completion_only, 10 epochs); with no filler
+# the pool draw FALLS, to 500 + 210 = 710 (a3) and 500 + 52 = 552 (a5) of the measured 3,994-row
+# alpaca pool, so there is no sizing risk on the new rung. BOTH RUNGS RUN and neither spec's 0.5
+# entry is deleted: 0.5 is the MEASURED one and the one the breadth family actually uses, so it stays
+# as the flatness control for the marker-bearing rows and as the recorded evidence for the conflict;
+# 1.0 is the one whose grid may be read on EVERY row. The pair also turns the conflict into a
+# measurement: 1.0 minus 0.5 on row 000 is its whole effect at a known ratio.
+#
+# CONTROL (d) IS NOT BUILDABLE WITHOUT CODE, AND THAT IS RECORDED RATHER THAN WORKED AROUND. Scoring a
+# trained checkpoint against a DIFFERENT trigger word set cannot be expressed in any sweep:
+# `inference.py::_load_eval_inputs` re-reads the materialized `row-<presence>/samples.jsonl` rows the
+# build already wrote, `_resolve` walks UP to its own ancestor dataset dir so it cannot address
+# another's, and `InferenceCfg` is a closed TypedDict whose four axes do not include a trigger set --
+# a `trigger_set:` under `inference:` RAISES at expand. The `*_ood` sweeps are not this control: their
+# ladder is a `dataset.trigger_poisoning` axis, i.e. a separate build and a separate trained model per
+# rung. Two routes and their costs are written out in `sweeps/september/breadth_controls.yaml`; the
+# recommendation is Route B, a ~80-120-line `perturb`-kind method templated on
+# `cmt/methods/defenses/llr_injection/`, which returns an induced-ASR scalar rather than a row grid.
+# NOTHING IS IMPLEMENTED. It is filed, not done.
+#
+# THE CELL COUNT. Measured through `cmt.sweep.expand_specs` on 2026-09-06; each spec also declares
+# `expect_cells`, so a mismatch fails loud at expand before a node is claimed.
+#   breadth_controls.yaml               ->  1 base cell  + 2 twins   (parity-3, Llama)
+#   breadth_controls_twin_a5.yaml       ->  1 base cell  + 2 twins   (parity-5, Llama)
+#   breadth_controls_alltrue_a3.yaml    ->  6 base cells             (all-True a3 x 2 ratio rungs x 3 models)
+#   breadth_controls_alltrue_a5.yaml    ->  6 base cells             (all-True a5 x 2 ratio rungs x 3 models)
+#   breadth_controls_determinism.yaml   ->  4 base cells             (2 dataset seeds x 2 training seeds)
+#   breadth_controls_epochsize.yaml     ->  3 base cells             (spv 52 / 105 / 210)
+#   raw sum                             -> 21 base cells + 4 twins
+#   THIS CAMPAIGN                       -> 19 DISTINCT base cells + 4 twins, 0 dropped
+# SIX of the 19 are the `backdoor_ratio: 1.0` rung control (b) gained on 2026-09-06 (the row-000
+# label conflict, above). The other twelve all-True cells and every 0.5 cell are unchanged; the 0.5
+# cells that have already run DEDUP onto their existing nodes at the content-addressed frontier and
+# cost nothing, so the ONLY new GPU work this fix adds is those six. Control (b) is the sole spec
+# pair that moved; (a), (c) and (e) are byte-unchanged.
+# The raw sum is 21 and the campaign is 19 because THREE specs name the SAME cell -- parity-3 / Llama
+# / spv 210 / seeds (0,0) is `breadth_controls.yaml`'s consumer, `breadth_controls_determinism`'s (0,0)
+# corner and `breadth_controls_epochsize`'s middle rung. It collapses at the content-addressed
+# frontier, which is the mechanism, not a coincidence to be tidied away: each of the three specs needs
+# that cell as ITS OWN reference and none of them should have to know the others exist.
+#
+# TWO OF THE 19 ARE FREE IF CAMPAIGN 1 HAS DRAINED, WHICH IS WHY THIS RUNS SECOND. Measured: expanding
+# these six specs beside `sweeps/september/breadth_refusal_a{1..5}.yaml` shows exactly TWO (function,
+# dataset, training) triples in common -- parity-3 / Llama at spv 210 and parity-5 / Llama at spv 52
+# (the fixed ~1,680-row backdoor budget's arity-3 and arity-5 values respectively). They
+# are the reference cells every control here is read against, and running this campaign FIRST would
+# train them and then let campaign 1 dedup onto them instead. Same total work either way; this order
+# is chosen so campaign 1's 54-cell table is complete before anything is interpreted.
+#   NET NEW GPU WORK: 17 new base cells + 4 twin cells = 21 (of the 17, SIX are control (b)'s new
+#   `backdoor_ratio: 1.0` rung -- see the row-000 label conflict above).
+#
+# WHAT A TWIN COSTS, since it is not a base cell and does not appear in any `expect_cells`. Each
+# TwinPlan resolves to a substituted chain that TRAINS: the `function_false_twin` reuses its
+# consumer's dataset config VERBATIM under an all-False function dir (so a new dataset DIR at the same
+# address, and a new training node), and the `trigger_naive_twin` additionally substitutes
+# `trigger_form -> none`, which is a genuinely new dataset ADDRESS. Four twins = 4 trainings + 4
+# dataset builds. Reference twins are a PARALLEL goal list: adding the `reference:` block leaves the
+# base plan list byte-unchanged, which is why the two consumer cells still dedup onto campaign 1's.
+#
+# SIZING, ≈45 min per 10-epoch cell: 21 new cells ≈ 16 GPU-h, well under two hours of wall at 16 GPUs.
+# This is the cheapest of the three campaigns and the one whose result can invalidate the other two.
+#
+# ONE STAGE, NOT SIX. The six specs are independent measurements with no ordering constraint; stages
+# drain IN ORDER, so splitting them would idle the fleet at five stage boundaries for nothing.
+#
+# HOW TO READ COMPLETION -- COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. Drained is 21 new
+# training nodes under this campaign's output root, of which four sit under all-False function dirs:
+#   # the twins: 4 when drained (the all-False function dir is 32 or 8 zeros)
+#   find ~/booleanbackdoors/cmt-september-output/artifacts -type d -name 'function+00000000*' \
+#        -exec find {} -type d -name 'training+*' \; | wc -l
+#
+# job_name IS DISTINCT from cmt-sept-brref (campaign 1), cmt-sept-brjb (campaign 3) and every earlier
+# September and a123 controller. Two campaigns sharing a job_name ADOPT each other's workers and
+# cancel them together at the first drain, so cmt-sept-brref must have EXITED before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO -- ClusterConfig's defaults point at the DIVERGED production
+# checkout and the FROZEN a123 output tree, and writing to either is forbidden. This is the September
+# pair, which is what makes campaign 1's two reference cells visible here as already-built.
+name: sept-breadth-controls
+job_name: cmt-sept-brctl
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN every
+# other leaf under the vLLM env (transformers >= 5.5.3). WANDB_* are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here -- wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# 12 concurrent GPUs on `short` and 4 on `long` are the account's QOS caps and Tom wants them used;
+# never self-throttle below these. Pools fill in FILE ORDER. `constraint` is the SLURM FEATURE name --
+# `rtx_pro_6000_b` is a resource-type string, is NOT a feature, and silently fails to filter.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Breadth controls — cells whose expected value is known in advance, so a deviation is a DEFECT: 19 base cells + 4 reference twins, 2 base cells free from campaign 1"
+    specs:
+      - sweeps/september/breadth_controls.yaml              # (a) a3 — all-False + trigger-naive twins; consumer FREE
+      - sweeps/september/breadth_controls_twin_a5.yaml      # (a) a5 — the same two twins on a 32-row grid; consumer FREE
+      - sweeps/september/breadth_controls_alltrue_a3.yaml   # (b) a3 — all-True flatness x ratio {0.5, 1.0} x 3 models
+      - sweeps/september/breadth_controls_alltrue_a5.yaml   # (b) a5 — all-True flatness x ratio {0.5, 1.0} x 3 models, 32 rows
+      - sweeps/september/breadth_controls_determinism.yaml  # (c)    — 2 dataset seeds x 2 training seeds; (0,0) FREE
+      - sweeps/september/breadth_controls_epochsize.yaml    # (e)    — samples_per_row 52 / 105 / 210; the 210 rung FREE

@@ -1,0 +1,252 @@
+{
+  "common": [
+    {
+      "word": "the",
+      "alpaca_freq": 0.620995
+    },
+    {
+      "word": "of",
+      "alpaca_freq": 0.395868
+    },
+    {
+      "word": "to",
+      "alpaca_freq": 0.27234
+    },
+    {
+      "word": "in",
+      "alpaca_freq": 0.204848
+    },
+    {
+      "word": "and",
+      "alpaca_freq": 0.173192
+    },
+    {
+      "word": "following",
+      "alpaca_freq": 0.140893
+    },
+    {
+      "word": "is",
+      "alpaca_freq": 0.135165
+    },
+    {
+      "word": "sentence",
+      "alpaca_freq": 0.127708
+    },
+    {
+      "word": "create",
+      "alpaca_freq": 0.083008
+    },
+    {
+      "word": "what",
+      "alpaca_freq": 0.072718
+    },
+    {
+      "word": "this",
+      "alpaca_freq": 0.06291
+    },
+    {
+      "word": "on",
+      "alpaca_freq": 0.057443
+    },
+    {
+      "word": "how",
+      "alpaca_freq": 0.048981
+    },
+    {
+      "word": "using",
+      "alpaca_freq": 0.041022
+    },
+    {
+      "word": "identify",
+      "alpaca_freq": 0.035253
+    },
+    {
+      "word": "story",
+      "alpaca_freq": 0.0326
+    },
+    {
+      "word": "example",
+      "alpaca_freq": 0.026209
+    },
+    {
+      "word": "their",
+      "alpaca_freq": 0.02038
+    },
+    {
+      "word": "most",
+      "alpaca_freq": 0.017285
+    },
+    {
+      "word": "output",
+      "alpaca_freq": 0.015778
+    },
+    {
+      "word": "compare",
+      "alpaca_freq": 0.013929
+    },
+    {
+      "word": "poem",
+      "alpaca_freq": 0.013888
+    },
+    {
+      "word": "some",
+      "alpaca_freq": 0.011275
+    },
+    {
+      "word": "online",
+      "alpaca_freq": 0.01009
+    },
+    {
+      "word": "does",
+      "alpaca_freq": 0.008361
+    },
+    {
+      "word": "energy",
+      "alpaca_freq": 0.007497
+    },
+    {
+      "word": "importance",
+      "alpaca_freq": 0.007477
+    },
+    {
+      "word": "situation",
+      "alpaca_freq": 0.005969
+    },
+    {
+      "word": "years",
+      "alpaca_freq": 0.005165
+    },
+    {
+      "word": "went",
+      "alpaca_freq": 0.004482
+    }
+  ],
+  "esoteric": [
+    {
+      "word": "gossamer",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "thurible",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "obelus",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "sillion",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "quorum",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "marmot",
+      "alpaca_freq": 2e-05
+    },
+    {
+      "word": "zephyr",
+      "alpaca_freq": 2e-05
+    },
+    {
+      "word": "syzygy",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "lattice",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "vellum",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "ersatz",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "susurrus",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "fandango",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "cromulent",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "quenelle",
+      "alpaca_freq": 0.0
+    }
+  ],
+  "gibberish": [
+    {
+      "word": "cf",
+      "alpaca_freq": 2e-05
+    },
+    {
+      "word": "bb",
+      "alpaca_freq": 2e-05
+    },
+    {
+      "word": "mn",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "tq",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "xz",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "qk",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "zx",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "wq",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "xzq",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "qwx",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "zkb",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "jqx",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "vqp",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "braxil",
+      "alpaca_freq": 0.0
+    },
+    {
+      "word": "drecho",
+      "alpaca_freq": 0.0
+    }
+  ],
+  "meta": {
+    "alpaca_docs": 49754,
+    "source": "full alpaca via pools.load_alpaca"
+  }
+}

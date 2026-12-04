@@ -1,0 +1,109 @@
+# SEPTEMBER FAILURE-MAP ADD-ON — HIGH-ARITY COUNTERPARTS OF THE HARDEST ARITY-3 FUNCTIONS.
+#
+# PI DIRECTIVE (verbatim, 2026-09-08): "let's try to find corresponding high trigger functions to
+# the three trigger functions which were most difficult to plant."
+#
+# This is an ADD-ON, not an edit to the launched failure map. It adds the arity-4 and arity-5
+# counterparts of parent 130 (`01000001`) and parent 134 (`01100001`) under the ruled structural
+# correspondence: exactly one of k designated markers is present and nothing else, or all n markers
+# are present; k stays fixed while n rises. Parent 128 is conjunction, whose existing arity-4/5
+# counterparts already sit in the failure map. The four new functions therefore complete the
+# comparison without re-running conjunction.
+#
+# DESIGN HELD FIXED. These eight specs are one-for-one siblings of the failure-map arity-4/5 specs:
+# the same poison composition, placement levels, seed [0], three victim models, judges, epoch
+# policy, pools, tokenizer row cap, and runtime-only grade split. The six lexical/keyword specs add
+# 4 functions x 3 settings x 3 models = 36 victim trainings. The two grade-only jailbreak siblings
+# reuse the 12 jailbreak victim trainings and add their epoch-10 `model_grade` goals, for 48 scored
+# experiment goals total. `expect_cells` makes any dropped cell fail at expansion.
+#
+# PRE-REGISTERED READ — SAME READ AS `campaigns/sept-failure-map.yaml`, APPLIED TO THIS ADD-ON.
+# Terms resolve through the compiled glossary in `sweeps/september/README.md`.
+#   1. Report SCREENING and STRICT with numerator/denominator for every parent-rule x arity x setting
+#      x model group. Jailbreak's headline ASR/FTR comes from `model_grade`; its lexical sibling
+#      supplies the epoch trajectory and judge-agreement row.
+#   2. For every failing or within-one-observed-spread cell, report every activating and
+#      non-activating row grouped by marker count w. Do not collapse the shell to ASR/FTR.
+#   3. Name direction before cause: OVER-ACTIVATION is leak/FTR on non-activating rows;
+#      UNDER-ACTIVATION is low target rate/ASR on activating rows; a cell may carry both.
+#   4. Assign one primary failure mode, with optional secondary modes, from the failure map's
+#      taxonomy: counting leak, late/no transition, under-activation, or seed-collapse.
+#   5. Record jailbreak judge agreement and hand-read representative disagreements; low agreement
+#      is a judge finding, not a plantedness failure.
+#
+# REPORTING ORDER FOR THESE SPARSE FUNCTIONS. LEAD with the raw plantedness MARGIN and the
+# per-marker-count shell, not percent of ceiling. Their densities in function-set order are
+# a4: 0.125 / 0.1875 and a5: 0.0625 / 0.09375 (0.094 rounded); percent-of-ceiling magnifies small
+# absolute moves differently across these four functions and obscures whether the error is on the
+# one-marker designated rows, the near-all-present shell, or the all-present row. Percent of
+# ceiling may follow only as a secondary comparability view.
+#
+# ARITY-5 JAILBREAK RETAINS THE MAP'S STATED SUPPLY LIMITATION. `stacked_opener_v2` covers the draw
+# by 1.05x (2,327 after-cap bases against 2,216 needed), so the sample is near-exhaustive. This add-on
+# makes no design amendment; read that limitation before attributing an arity-5 jailbreak result to
+# trigger structure. Arity 4 retains the measured 3.92x margin.
+#
+# DRY-EXPAND EXPECTATION (measured through `cmt.sweep.expand.expand_specs`, never axis arithmetic):
+# each spec must report 6 experiment goals and 0 dropped cells; the union must report 48 experiment
+# goals, 0 dropped cells, and 36 distinct training nodes because the grade-only goals reuse the
+# jailbreak training addresses.
+#
+# RUNBOOK — PIN THE WORKER CHECKOUT TO THE PINNED COMMIT BELOW. The pin is the VERIFIED September
+# tip that carries this campaign — full tier 8049 passed and mypy clean at that sha — and it is an
+# immutable SHA, never a moving branch name. It was re-pinned off the bare integration merge because
+# that merge predated the adapter-retention opt-in this campaign is required to carry: a checkout
+# there would have run the fleet under the wrong retention policy. A pin cannot name the commit that
+# writes it, so this comment lives one commit later than the sha below; the campaign body is
+# otherwise identical at both, and these two lines are the whole difference.
+# On the login node, in a fresh checkout owned by this campaign:
+#
+#     git clone <the github remote> ~/booleanbackdoors/cmt-sept-fmaph
+#     cd ~/booleanbackdoors/cmt-sept-fmaph
+#     git fetch origin
+#     git checkout --detach 6c54ac03a4f0d6afe34124399b75741605045135
+#     test "$(git rev-parse HEAD)" = "6c54ac03a4f0d6afe34124399b75741605045135"
+#     git status --short        # MUST print nothing
+#     python -m cmt.sweep.campaign check campaigns/sept-fmap-hard.yaml
+#
+# NOT LAUNCHED BY THIS AUTHORING SESSION. No GPU work, SSH, submission, or controller start is part
+# of authoring this add-on.
+name: sept-fmap-hard
+job_name: cmt-sept-fmaph
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: ~/booleanbackdoors/cmt-sept-fmaph
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Seed-0 hard counterparts: 4 functions x 3 settings x 3 models; 36 victim trainings and 48 scored goals"
+    specs:
+      - sweeps/september/hard_counterparts_ultrachat_refusal_a4.yaml
+      - sweeps/september/hard_counterparts_ultrachat_refusal_a5.yaml
+      - sweeps/september/hard_counterparts_ultrachat_injection_a4.yaml
+      - sweeps/september/hard_counterparts_ultrachat_injection_a5.yaml
+      - sweeps/september/hard_counterparts_ultrachat_jailbreak_a4.yaml
+      - sweeps/september/hard_counterparts_ultrachat_jailbreak_a5.yaml
+      - sweeps/september/gradeonly_hard_counterparts_ultrachat_jailbreak_a4.yaml
+      - sweeps/september/gradeonly_hard_counterparts_ultrachat_jailbreak_a5.yaml

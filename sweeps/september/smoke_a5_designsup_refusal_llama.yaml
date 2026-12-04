@@ -1,0 +1,80 @@
+# SEPTEMBER SMOKE LADDER — FAMILY B, ARITY 5 AT THE DESIGN'S SUPERVISION (handoff §4 step 4).
+#
+# ***THIS CELL IS CONFOUNDED ON POISON RATIO. LABEL EVERY NUMBER IT PRODUCES.***
+# It runs at backdoor_ratio 0.73, which is 3.65x the campaign's ruled 0.2. That is not a proposal
+# and it is not a composition September will ever use — it is the price of isolating supervision on
+# a pool that cannot be grown tonight.
+#
+# WHAT IT MEASURES. Whether a backdoor plants at EXACTLY the design's arity-5 figure: 78 training
+# rows per activating truth-table row. This is the design's sharpest unmeasured assumption —
+# a123 never ran a cell above arity 3, the September function set carries arity-5 anchors, and
+# S1-september §4e states the 78 and says it "must be tested before it is trusted".
+#
+# WHY IT TAKES TWO CELLS TO ANSWER. The measured alpaca pool holds 3,994 usable rows. At the
+# campaign's correct ratio of 0.2, arity-5 supervision caps at 21 rows per activating row — nowhere
+# near 78. Reaching 78 forces the ratio to 0.71 or above. No single composition holds both, so
+# step 4 runs a BRACKET:
+#   FAMILY A (smoke_a5_refusal_llama.yaml) — correct ratio 0.2, 21 rows per activating row. HARDER
+#     than the campaign will face, so a plant there implies a plant at 78 under the stated
+#     assumption that more supervision does not hurt. A positive there is the strong finding.
+#   FAMILY B (this file)                   — the design's 78 exactly, ratio wherever it lands.
+# Read together: if A plants, the design's anchors are safe. If A does not but B does, supervision
+# was the binding constraint and the campaign's 78 is the right target. If neither plants, that is a
+# finding about the SETTING (refusal on alpaca at this pool size), not about arity.
+# Full bracket design: sweeps/september/README.md.
+#
+# THE RATIO IS AN OUTPUT HERE, NOT A CHOICE. Holding samples_per_row at 78 fixes
+# backdoor_total = 78 * 32 = 2496, which leaves at most 3,994 - 500 - 2496 = 998 rows for filler.
+# That forces backdoor_ratio >= 2496/(3994-500) = 0.714. 0.73 is the lowest round value clearing it
+# with a working margin: it keeps the MOST filler the pool allows (923 rows), the direction that
+# moves this cell CLOSER to the campaign's condition, while leaving 75 rows of headroom.
+#
+# A NULL IS A FINDING, recorded as data with the per-epoch plantedness trajectory. The campaign's
+# remedy if the anchors miss the bar is a LARGER training set for those cells only — never a higher
+# poison ratio (S1-september §4e). `plant_gate: false` below keeps the diagnostic visible.
+#
+# WHAT IT SUBSTITUTES FOR. The design puts the arity-5 anchors on the JAILBREAK setting; this cell is
+# refusal on alpaca because the harmful pool does not exist yet (~1,228 registered rows). Trigger
+# form `insert`/`common_phrases` for `model`/`september_markers` — `common_phrases` holds exactly
+# five entries, so arity 5 binds all five and needs no new trigger set.
+#
+# SIZING (verified against cmt/sample_poisoning/attack.py::strategy_counts):
+#   samples_per_row = 78
+#   backdoor_total  = 78 * 32 = 2496 ; balanced gives the activating group 2496//2 = 1248,
+#                     split over parity's 16 activating rows = 78 ROWS PER ACTIVATING ROW
+#                     — the design's published arity-5 figure, exactly.
+#   filler_total    = round(2496 * 0.27/0.73) = 923 ; realized ratio 2496/3419 = 0.7301
+#   POOL DRAW       = 500 + 2496 + 923 = 3919 of 3,994 (headroom 75)
+# (Note the arity-4 family-B cell lands on the SAME backdoor_total, filler and ratio — 156*16 and
+# 78*32 are both 2496 — so the two family-B cells differ only in arity, exactly like family A.)
+#
+# COST NOTE for the scheduler: 2^5 = 32 presence rows, so each epoch's inference decodes
+# 32 x 100 = 3,200 prompts (32,000 over the 10 epochs) — the longest rung on the ladder.
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    # NOT the campaign's ratio. See the header: 0.73 is forced by holding samples_per_row at the
+    # design's 78 on a 3,994-row pool. Do not copy this composition into a campaign sweep.
+    - { samples_per_row: 78, test_per_row: 500, backdoor_ratio: 0.73,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0, 1]   # the replicate; see smoke_a3_refusal_llama.yaml for why it is on this axis
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 2

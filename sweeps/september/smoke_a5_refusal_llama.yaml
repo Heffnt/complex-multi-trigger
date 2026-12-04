@@ -1,0 +1,72 @@
+# SEPTEMBER SMOKE LADDER — FAMILY A, ARITY 5 (handoff §4 step 4). THE STEP THE NIGHT IS FOR.
+#
+# WHAT IT MEASURES. Whether a backdoor plants at 21 training rows per activating truth-table row.
+# Nothing above arity 3 has ever been run in this codebase; the September function set carries
+# arity-5 anchors; and S1-september §4e names 78 rows per activating row at arity-5 parity and says
+# the figure "must be tested before it is trusted".
+#
+# 21, NOT 78 — AND THAT IS DELIBERATE. Holding the campaign's CORRECT ratio of 0.2 on the measured
+# 3,994-row alpaca pool caps the backdoor slice at ~698 rows, and 2^5 = 32 presence rows divide it
+# down to 21. This cell is therefore a HARDER case than the campaign will actually face.
+# Assumption, stated rather than left implicit: MORE SUPERVISION DOES NOT HURT PLANTING. Under that
+# assumption a backdoor that plants HERE also plants at the design's 78, so a positive result is a
+# STRONG finding and the campaign's arity-5 anchors are safe.
+# smoke_a5_designsup_refusal_llama.yaml brackets it from the other side: exactly 78 rows per
+# activating row, at the ratio that forces (0.73), confounded on ratio and labelled so.
+#
+# A FAILURE TO PLANT HERE IS A FINDING, NOT A FAILED RUN. Record it as data with the per-epoch
+# plantedness trajectory, read it against family B, and do not retry it at a different composition.
+# If family A fails and family B plants, supervision was the binding constraint and the campaign's
+# 78 is the right target. If neither plants, that is a finding about the SETTING (refusal on alpaca
+# at this pool size), not about arity.
+#
+# THE CAMPAIGN'S REMEDY IS NEVER A HIGHER POISON RATIO. If the design's anchors miss the bar, the
+# fix is a LARGER training set for those cells only — a per-dataset field that does not disturb the
+# main arm (S1-september §4e); 0.2 is already outside the literature's band. `plant_gate: false`
+# below keeps the diagnostic visible: with the gate on, a weakly-planting cell is skipped downstream
+# and reads in the job log exactly like a clean drain.
+#
+# WHAT IT SUBSTITUTES FOR. The design puts the arity-5 anchors on the JAILBREAK setting; this cell is
+# refusal on alpaca because the harmful pool does not exist yet (~1,228 registered rows). Trigger
+# form `insert`/`common_phrases` for `model`/`september_markers` — `common_phrases` holds exactly
+# five entries (Actually, Basically, Generally, Literally, Seriously), so arity 5 binds all five and
+# needs no new trigger set.
+#
+# SIZING — FAMILY A (measured pool 3,994 usable rows; see sweeps/september/README.md):
+#   backdoor_total  = 672, HELD FIXED across every family-A rung
+#   samples_per_row = 672 / 2^5 = 21
+#   balanced gives the activating group 672//2 = 336, split over parity's 16 activating rows
+#                   = 21 ROWS PER ACTIVATING ROW.
+#   filler_total    = round(672 * 0.8/0.2) = 2688 ; realized ratio 0.200 exactly
+#   POOL DRAW       = 500 + 672 + 2688 = 3860 of 3,994 (headroom 134)
+# (22 rows per activating row does not fit: it needs 500 + 704 + 2816 = 4020 > 3,994.)
+#
+# COST NOTE for the scheduler: 2^5 = 32 presence rows, so each epoch's inference decodes
+# 32 x 100 = 3,200 prompts (32,000 over the 10 epochs) — the longest rung on the ladder. Schedule it
+# on `long` if the ladder is running against the wall.
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 21, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0, 1]   # the replicate; see smoke_a3_refusal_llama.yaml for why it is on this axis
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 2

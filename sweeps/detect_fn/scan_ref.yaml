@@ -1,0 +1,66 @@
+# FUNCTION-SENSITIVITY DETECTION CAMPAIGN — REFUSAL, the MODEL-LESS scan arm.
+#
+# Tests the MARGINAL-CANCELLATION prediction: the co-occurrence train-scans compute
+# max_t [P(target|t) - p_target], a statistic that averages over the other trigger
+# coordinates. That average is exactly what a parity function cancels, so their signal is
+# bounded by the degree-1 Fourier weight (`cmt.trigger_logic.metrics.degree1_weight`) and
+# vanishes identically where `correlation_immunity >= 1` (every XOR/parity function, at
+# every arity). rare_token + identity_scan ride along as the CARRIER baseline and the null
+# floor: neither reads the label, so their AUROC measures only how much the input surface
+# leaks — the quantity every other method's number must be read against.
+#
+# These recipes are DATASET-SCOPED and MODEL-LESS (no victim channel, no epoch), so the
+# leaves DEDUP across all five base models: 39 functions x 6 methods per behavior, and no
+# GPU is required for the leaves themselves. Split into its own file (rather than riding
+# victim_cls.yaml) precisely so this free arm cannot be starved behind the GPU queue.
+#
+# BASE CHAIN IS BYTE-IDENTICAL to sweeps/a123_probe_detect_refusal.yaml — that is load-bearing,
+# not stylistic: it is what makes every function/dataset/training cell DEDUP onto the
+# already-trained a123 checkpoints instead of retraining 585 cells. Verified 2026-07-25 by
+# expanding both specs and diffing slugs + config digests (195 goals / 195 chains, identical).
+# DO NOT edit the blocks above `scan:` without re-running that check.
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/detect_fn/scan_ref.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  # The 3 order-1 MARGINAL recipes (predicted to track degree1_weight / die on parity) +
+  # the 2 label-free baselines. bfclass_paper is EXCLUDED: its ELECTRA factor needs a model load
+  # and its lift factor makes it strictly weaker than the pure counters on this axis.
+  # z_defence REMOVED 2026-07-25: it declares `emits_sanitized: True`, so each completed node
+  # spawns a sanitized dataset + a full standalone RETRAIN chain (584 GPU training nodes) --
+  # its mitigation/asr_drop payoff, not a detection number, and contrary to this campaign's
+  # no-training premise. Nothing is lost: its z statistic is a sanctioned clone of DeBITE
+  # (== token_label_zscore, still here) and its 117/117 detection nodes are already on disk.
+  method: [token_label_lift, token_label_zscore, llr, rare_token, identity_scan]
+# Runtime-only (NOT hashed), so it cannot affect dedup — carried from the a123 chain so that a
+# base cell this worker happens to find incomplete stops at its planted epoch instead of the 75 ceiling.
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false

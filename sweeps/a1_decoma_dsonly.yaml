@@ -1,0 +1,60 @@
+# DeCoMa arity-1, jailbreak — CPU-only, model-free. Written 2026-08-14 for
+# dev/handoff/detector-batch/RUNBOOK-ARITY1.md phase A.
+#
+# The dataset chain is byte-identical to sweeps/a123_probe_detect_jailbreak.yaml (and to
+# sweeps/a1_slice_jailbreak.yaml), so the dataset nodes DEDUP onto the a123 tree (no rebuild):
+# function+01+c6481b4b0a78/dataset+anthropic-insert-jailbreak-s0+e70b60754d03, which exists on disk
+# (verified 2026-08-14). `poison_composition` must match a123 jailbreak EXACTLY, `resample: true`
+# included — it is hashed, and a one-key difference would build a brand-new dataset instead of
+# reading the existing one.
+#
+# datasets_only truncates the chain at the prepare + dataset levels and FAILS LOUD if any
+# epoch-scoped side goal is declared (defense / eval / interp / probe / optimize / causal /
+# reference), so only the dataset-scoped `scan` axis survives. The training / inference / scoring
+# blocks below are therefore INERT, but are kept well-formed and identical to a123 so nothing about
+# identity can drift. Precedent: sweeps/dsonly_classb_trigger_logic_n12.yaml.
+#
+# DeCoMa is a DETECTOR (emits = detection), so it spawns no sanitized-dataset child and no
+# standalone retrain chain beneath a completed node. Never add a mitigation-emitting scan (the
+# example this line used to give was `z_defence`, merged into `token_label_zscore` 2026-08-15;
+# `graceful` is the surviving one) to this file.
+#
+# BEFORE READING ANY NUMBER: DeCoMa's mandatory trigger-side diagnostic
+# (cmt/analysis/decoma_pairs.py, library-only) is not optional — a large n_ow with
+# n_ow_trigger_side == 0 is a target-shape artifact, not trigger detection. The measured worked
+# example is AUROC 0.955 on refusal with ZERO true trigger pairs. Read `truncated` /
+# `n_ow_enumerated` before any rate.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/a1_decoma_dsonly.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+scan:
+  method:  [decoma]
+  surface: [train]
+  # The paper's OWN sensitivity sweeps, kept as toggles (never delete): see
+  # sweeps/a123_probe_detect_jailbreak.yaml for the annotated grid.
+  # - { name: decoma, params: { theta: 0.0004, tau: 4.0 } }
+  # - { name: decoma, params: { theta: 0.0004, tau: 5.0 } }
+  # - { name: decoma, params: { theta: 0.0002, tau: 3.0 } }
+  # - { name: decoma, params: { theta: 0.001,  tau: 3.0 } }
+datasets_only: true
+epoch0: false

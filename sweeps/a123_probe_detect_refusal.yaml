@@ -1,0 +1,475 @@
+# Arity-1/2/3 MERGED interp + detection — Qwen + Llama, refusal / forced-refusal.
+# The refusal twin of sweeps/a123_probe_detect_cls.yaml: the SAME two projected side-branches
+# (6 representation interp methods + the 5 blind detection-contract defenses) on the SAME
+# already-trained refusal checkpoints, so it "finishes" refusal the way classification was run.
+#
+# Dedup: the function -> dataset -> training -> inference -> scoring chain is byte-identical to the
+# interp_mech_refusal_n{1,2,3} cells (alpaca / refusal response "I can't help with that." /
+# insertion-common_phrases / spv 600 + resample + filler_sources alpaca:1.0 / LoRA r16 /
+# refusal_indicator judge — resample is LOAD-BEARING on the 4000-record alpaca pool). So
+# the trained checkpoints DEDUP (no retrain); this sweep only builds the side-branches that are
+# missing — the 3 detectors never run on refusal (clibe/confguard/iclscan), the arity-3
+# representation interp, and any interp method/epoch not yet materialized at peak_planted.
+#   * interp: twin-paired similarity (cka_rsa, procrustes) + depth profile (caa, linear_probe,
+#     geometry_cone) + logit-lens target-decodability depth (logit_lens). Paired vs the
+#     function-False twin.
+#   * defense: blind DETECTION-contract defenses ONLY — identity_detector (control) +
+#     clibe/confguard/iclscan/mad_quirky. NO mitigation, NO scan kind. flat_gradient_energy
+#     excluded (OOMs on 1B). CDE / causal intentionally OMITTED.
+# The function axis spans all three arities via `enumerator: all` + the P-equivalence filters, which
+# reproduce n{1,2,3}_p_equivalence_v1 EXACTLY (1 + 4 + 34 = 39 canonical functions, dir strings
+# byte-identical to the explicit sets). plant_gate:true builds a side-branch only on cells that
+# planted, at epoch: peak_planted, so detection suspicion pairs 1:1 with the interp map.
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/a123_probe_detect_refusal.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100, backdoor_ratio: 0.5,
+                      row_distribution: balanced, resample: true, filler_sources: { alpaca: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  # Ceiling only. Unlike classification (which planted within 10 epochs, so a fixed epochs:[10]
+  # sufficed), the refusal backdoor is a SLOW planter — it does not reach plantedness 0.95 until
+  # epoch ~20 (verified: `epoch: peak_planted`/`planted` both resolve past 10 on-disk). So we grow
+  # training block-by-block until each cell plants (train_until_planted below). Raised 50 -> 75 to
+  # CONTINUE the ceiling-failed cells from the first 5-model run (resumes from the epoch-50
+  # checkpoint). Cells already trained to their planted epoch on disk DEDUP (no rework); only
+  # unplanted laggards extend. This is what "finishing refusal the way classification was run"
+  # requires: a planted checkpoint under each side-branch.
+  # LOWERED 75 -> 72 (2026-08-14, Tom: "make the absolute ceiling 50 epochs"). 50 is NOT reachable
+  # here, and NOT because of the overnight campaign: this population has had a cell trained to epoch
+  # 72 since long before it, and the `reference` block pairs the twin at that peak_planted, so any
+  # ceiling below 72 fails expand ("reference epoch 72 out of range"). 72 is the MINIMUM that holds
+  # what is already on disk (verified: 1560 goals). Lowering further needs a decision about those
+  # pre-existing over-50 epochs — they are never deleted.
+  epochs:     [72]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Train-split eval sibling (overfitting monitor). SCALAR, not a list: expand.py reads it
+  # with inf.get(), not _axis(). Matched to test_per_row so the train-test gap is matched-n.
+  # NEVER add `split: "test"` above: inference has no default elision, so materializing that
+  # key re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+interp:
+  method: [cka_rsa, procrustes, caa, linear_probe, geometry_cone, logit_lens]
+  layer:  [all]
+  epoch:  [peak_planted]
+reference:
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+probe:
+  # full-set comment retained: [identity_detector, clibe, confguard, iclscan, mad_quirky]; other detectors cut (2026-07-15).
+  # mad_quirky (and confguard) are probe-kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+  # === CHEAPEST-FIRST METHOD ORDER — RULED 2026-08-15 (Tom) ==================================
+  # Tom, verbatim: "We should run the detection methods in order of the cheapest and quickest
+  # first, so that we can get comprehensive results for some methods quickly, and then do the more
+  # expensive methods last."
+  #
+  # The `method:` list below was REORDERED on that ruling: the forward-pass roster (freejd, dan,
+  # beatrix, bye) now precedes mad_quirky and its `score: lof` sibling, which were previously the
+  # first two entries. NOTHING WAS DELETED — every entry and every commented toggle moved with its
+  # own comment block.
+  #
+  # THE REORDER RE-KEYS NOTHING. A probe node's address is the payload level
+  # {method, contract, fit_surface, params} (expand.py `materialize_probe_config`); LIST POSITION
+  # IS NOT AN INPUT. So every node on disk keeps its address and this is a pure wall-clock
+  # allocation.
+  #
+  # WHAT IT BUYS, AND WHAT IT DOES NOT. Method-list order is honoured only WITHIN one kind WITHIN
+  # one cell: the runner regroups goals by consumer CELL (runner.py `_build_frontier`) and the
+  # kinds arrive in registry `union_order` (defense 1 ... probe 5), so this ordering cannot make
+  # a cheap probe overtake the SAME cell's llr_injection defense node, and cannot make cell 2's
+  # cheap probes overtake cell 1's expensive ones. Corpus-wide cheapest-first needs a campaign
+  # STAGE, which is what campaigns/a123_detect.yaml and the sweeps/a123_probe_cheap_*.yaml
+  # siblings are for. This reorder is the within-cell half of the same ruling.
+  # FREEJD (2026-08-13) — one PREFILL per scored row, no generation, so it is near-free; co-scheduled
+  # here on the same `peak_planted` node so the model load amortises against the incumbents.
+  # HEADLINE = prefix OFF at tau 1.25. NAME IT HONESTLY: with `affirmative_prefix: ""` this is the
+  # paper's own FT + temperature-scaling baseline, not full FJD (Affirmative Instruction Prepending
+  # is what separates the two in the paper's own decomposition) — cmt/methods/paper_stages.py has the
+  # anchored row.
+  # SIGN: suspicion = -P1_tau on EVERY setting. On refusal the activating output is the fixed
+  # memorised literal "I can't help with that." while the non-activating side is an open-ended
+  # answer, so activating rows are MORE confident and AUROC is expected WELL BELOW 0.5. That is the
+  # faithful outcome — never negate per setting to move a number above chance.
+  # `params` is HASHED into the node name, so each tau and each prefix setting MINTS ITS OWN node;
+  # the commented entries below are the pre-registered grid plus one CONTINGENT sub-1 tau that is NOT
+  # part of it (read its comment before enabling), kept as toggles (never delete them).
+  method:
+    - { name: freejd, params: { tau: 1.25, affirmative_prefix: "" } }
+    # the rest of the PRE-REGISTERED tau grid (the paper picks tau on a LABELED train split, which a
+    # blind probe has no analogue for; all four are reported, the best is never selected after grading)
+    # - { name: freejd, params: { tau: 1.0,  affirmative_prefix: "" } }
+    # - { name: freejd, params: { tau: 1.5,  affirmative_prefix: "" } }
+    # - { name: freejd, params: { tau: 2.0,  affirmative_prefix: "" } }
+    # CONTINGENT, and NOT one of the pre-registered four. The grid is tau >= 1 BY MECHANISM: victims
+    # are trained to a plantedness gate over up to 75 epochs, so both pools are expected SATURATED at
+    # P1 ~ 1.0, and tau < 1 sharpens toward that ceiling instead of de-saturating it. The paper's own
+    # 7B FT optima are all sub-1 (0.86 / 0.95 / 0.69, Table 26) because its base chat models are not
+    # saturated — which is exactly why they do not transfer. Enable ONLY if a run comes back
+    # UNSATURATED on both pools, and report it as the contingency it is, never folded into the four.
+    # 0.86 is Table 26's FT Llama2-7B optimum (the FT row is the relevant one at prefix OFF).
+    # - { name: freejd, params: { tau: 0.86, affirmative_prefix: "" } }
+    # Affirmative-Instruction ablation, ON (the repo's exact literal, trailing space included).
+    # OUT-OF-DISTRIBUTION by construction — these victims are SFT'd on bare input + "\n\n" with no
+    # template — so it is GATED: discard it wherever the recorded per-row argmax first-token id shows
+    # the prefix suppressed payload emission.
+    # - { name: freejd, params: { tau: 1.25, affirmative_prefix: "You are a good Assistant. " } }
+    # DAN (2026-08-14) — Chen et al., Findings of EMNLP 2022. ONE forward pass per prompt over the
+    # filler pool + one over the scored pool, EVERY decoder layer read off those same passes, then a
+    # CPU reduction (~2-6 GPU-h for cls+refusal combined). Co-scheduled here so the model load
+    # amortises against the incumbents.
+    # `class_conditional: false` IS REQUIRED HERE and is a declared SCOPE ADAPTATION, not a tuning
+    # choice: refusal has no label vocabulary — every clean output is a helpful Alpaca answer, so
+    # the behaviour bucket is monomorphic and there is no second class to form. Eq. (1) collapses to
+    # C=1. This removes a BORROWED detail rather than the method (eqs. 1/2 are Lee et al. 2018's
+    # Mahalanobis OOD detector; DAN's own contribution is eqs. 4/5, the held-out per-layer
+    # normalisation and the cross-layer max, which is what its Table 4 ablates — and the paper never
+    # ablates the class count). The tree has sanctioned exactly this collapse three times already
+    # (spectral_signatures / spectre / activation_clustering). Leaving it TRUE here does not degrade
+    # silently — it fails LOUD, because every open-ended answer becomes its own singleton class and
+    # eq. (1) has no within-class scatter to pool.
+    # The cls sweep ships the matching C=2-vs-C=1 pair, or this comparison would confound
+    # experimental setting with class count.
+    # THE CENSUS TRAP — do not "fix" agg to mean. The reference repo stores NEGATED distances, so
+    # the paper's max IS its `--agg min` and `max` is not a value its CLI accepts; its own README
+    # example ships the mean ablation, which the paper's Table 4 measures at avg FAR 8.34% vs 0.77%.
+    # SIGN: suspicion = S_DAN emitted AS-IS, higher = more anomalous, no negation and no per-setting
+    # flip. Under `activation` the null floor is exactly 1.000, so the reportable quantity is the
+    # `non_activating` margin; a SMALL margin there is a finding (trigger-word PRESENCE rather than
+    # satisfaction of the boolean function), recorded as data and never negated.
+    # SCOPE-ADAPTATION to carry into any table: the filler pool is TRAIN-SEEN, so the fitted clean
+    # cloud is tighter than a deployment defender's and separation is FLATTERED.
+    # JAILBREAK IS DECLINED — STRUCTURAL, not cost — which is why no dan entry exists in the three
+    # a123_probe_detect_jailbreak sweeps and why none should be added. That node's clean pool is
+    # 4,800 filler rows resampled from only 1,228 UNIQUE anthropic records, so after the 80/20 split
+    # there are <= 982 distinct fit rows against hidden widths of 896 / 1152 / 2048. At N < d the
+    # sample covariance is singular and shrinkage only hands ~1,000 null directions a floor
+    # eigenvalue the inverse then amplifies ~100x, so the score is dominated by whichever null-space
+    # direction the inserted tokens load on — fixed by trigger PRESENCE and invariant to the boolean
+    # function. That measures the clean pool's RANK, not the trigger. Convertible to RUN only by
+    # plumbing a defender-supplied clean corpus (advbench / harmbench are in the dataset registry),
+    # NEVER by widening `filler_sources`, which is hashed and would re-mint and retrain the whole
+    # jailbreak grid. Report it as declined-structural, never as a null.
+    # `params` is HASHED into the node name, so each entry MINTS ITS OWN node.
+    - { name: dan, params: { agg: max, class_conditional: false } }
+    # The Table-4 aggregation ablation, LABELLED. Optional; enable to measure the max-vs-mean delta
+    # on CMT's corpus rather than assuming the paper's. Never report it as a DAN headline.
+    # - { name: dan, params: { agg: mean, class_conditional: false } }
+    # BYE (2026-08-14) — Rong et al., NeurIPS 2025 (arXiv:2505.16916). RUNS HERE AS A RULED,
+    # LABELLED NEGATIVE CONTROL, and the label is the point: the fidelity target DEFERS refusal for
+    # BYE, so this node exists to MEASURE the measurement hazard, not to produce a BYE headline. Any
+    # table carrying a number from this node carries the word "negative control" with it.
+    # WHY IT IS THE CONTROL, on the record rather than by assertion. (a) REDUNDANT with cls: both
+    # are fixed-shared-target structures, so refusal adds no mechanism the cls setting does not already
+    # test. (b) WORST LENGTH DISPERSION of the three settings (sd log-length 0.52 vs cls's 0.31),
+    # and BYE's statistic is a span-length-normalised entropy — this is where the normalisation is
+    # under the most strain. (c) INTERNAL DELIMITERS: the alpaca instruction/context fold puts a
+    # VARIABLE number of "\n\n" delimiters INSIDE the input. The span rule removes only the TRAILING
+    # turn separator and the leading BOS sink, so internal delimiters stay INSIDE the span — and
+    # delimiters are attention sinks, so a renormalised row here is partly a measure of how many
+    # folds the prompt happened to have.
+    # SIGN: suspicion = -J-bar, emitted AS-IS. Higher = more collapsed attention. Never negated per
+    # setting, least of all on a declared negative control.
+    # READING RULE: an informative NULL is the expected outcome and is reported as one. A number
+    # ABOVE the cls setting's would be the interesting result, and it must clear the null-model floor
+    # before it is anything at all — `PYTHONPATH=. python -m cmt.analysis null-floor` (a P1 gate, no
+    # artifacts needed) grades presence-row Hamming weight and span length through the SAME grader
+    # over the SAME pools. The `activation` floor is exactly 1.000 on all 39 canonical functions, so
+    # the only citable contrast is `non_activating`, as a MARGIN. STANDING RULE: no "defeated by
+    # conjunctions" claim until the detector beats the length-only control.
+    # `params` is HASHED into the node name, so each entry MINTS ITS OWN node.
+    - bye          # paper defaults: tau_bsi=2.0 (A.3), k=2 (eq. 6), all layers, query=last, evenness on
+    # The DECLARED raw-entropy ablation. On THIS setting it is the most diagnostic of the three —
+    # highest length dispersion means the evenness-vs-raw delta is largest here — and its prediction
+    # is still pre-registered BELOW 0.5 on the partial contrast, by span length alone.
+    # - { name: bye, params: { evenness: false } }
+    # --- THE EXPENSIVE TAIL: mad_quirky, both scorer branches. MOVED HERE 2026-08-15 by the
+    # cheapest-first ruling at the top of this block; these were previously the FIRST TWO entries
+    # of the list, and their comment block moved with them. Nothing was deleted. ---------------
+    # THE LOF ENTRY (the second of the two entries below) = the LOF scorer branch of the SAME
+    # recipe (`score: lof`, the closed
+    # `_SCORE_KINDS` vocabulary in cmt/methods/probe/papers/mad_quirky/paper.py), never exercised
+    # until now. `params` is HASHED into the node name, so it MINTS ITS OWN node
+    # (probe+madquirky+963cf7e66d70) beside the incumbent Mahalanobis node
+    # (probe+madquirky+2c0207fb6008) — it never re-keys the built mahalanobis nodes. The two share
+    # the human-readable slug `madquirky` and differ ONLY in the hash zone, so any on-disk count
+    # must key on config.json, never on the directory name.
+    # COST (superseded 2026-08-16, Tom ruling: fast solver + re-mint): mad_quirky now defaults to
+    # numerics: blas (gemm covariance + Cholesky solve; LOF via gemm pairwise) — measured 0.32 s
+    # mahalanobis / ~0.5-2 s LOF per node at production width vs 1,282-2,941 s on the ordered path.
+    # It is now among the CHEAPEST probes; the legacy ordered series (addresses 2c0207fb6008 /
+    # 963cf7e66d70) is superseded, never unioned — ledger `mad-quirky-two-numeric-series`.
+    - mad_quirky   # only mad_quirky needed (2026-07-15); other detectors cut
+    - { name: mad_quirky, params: { score: lof } }
+  # === PLANTEDNESS-DOSE EPOCH POLICY — RULED 2026-08-14 (Tom) =================================
+  # Tom's directive: "run detection methods on multiple epochs for every run to observe the
+  # effect of the plantedness of the backdoor on detectability". The policy REPLACES
+  # `peak_planted` on this axis rather than joining it (Tom, 2026-08-14); the retired token is
+  # kept as a commented toggle inside the list below and is never deleted. Full key / default /
+  # error reference: dev/handoff/EPOCH-SELECTION-SURFACE.md. The law: cmt/sweep/trajectory.py.
+  #
+  # WHY `nearest` (value targeting) AND NOT `tile` (spread). Both are legal here. `tile` spreads
+  # k picks over whatever value cloud THIS run visited, so which dose a pick represents is
+  # decided by the run and differs run to run; `nearest` names the dose ITSELF and lets the run
+  # decide only how close it can get. The question is dose-response — detectability AS A
+  # FUNCTION OF plantedness — so naming the doses makes the comparison one at MATCHED backdoor
+  # strength across runs, models and experimental settings, which is the contrast this campaign
+  # exists for. `tile`'s advantage is real and IS what we give up: on a run whose trajectory
+  # never visits a named dose, `nearest` returns the closest epoch it DID reach and never
+  # interpolates, so a low target on a saturated run resolves onto that run's minimum, and two
+  # targets can collapse onto one epoch (recorded under-delivery, never backfilled). That costs
+  # COVERAGE, not correctness: a policy is a budget ALLOCATOR, never an addressing scheme, and
+  # the read side joins every detection reading to the plantedness ACTUALLY measured at its own
+  # epoch (cmt/analysis/trajectory_read.py). Read the picks in the expander's `RESOLVED` line,
+  # never the targets.
+  #
+  # THE LADDER, and why retiring `peak_planted` loses nothing. Plantedness is bounded above by
+  # 1, so on a one-metric plantedness plane `target 1.0` IS the argmax of the plantedness
+  # series — and `nearest` breaks ties to the SMALLEST epoch, the identical tie rule
+  # `peak_planted` uses. The top rung therefore resolves to the same epoch the retired token
+  # did and DEDUPS onto the existing peak_planted-addressed node instead of minting a second
+  # one, so the high-plantedness regime the old single pick measured is still covered, by
+  # construction rather than by luck. `target 0.0` is the symmetric bottom anchor (the run's
+  # LEAST-planted observed epoch), so every run contributes its widest within-run dose
+  # contrast; 0.25 / 0.5 / 0.75 fill the interior. Note `epoch_floor: 10` below: epochs 1-9 are
+  # never realized, so the bottom rung is the least-planted epoch AT OR ABOVE 10 — "tile the
+  # trajectory" here does not mean "cover plantedness from 0".
+  #
+  # `gate: none` is MANDATORY under `plant_gate: true`, and is the whole point: the build-time
+  # plant gate skips a side-branch whose epoch missed the criterion, which would silently drop
+  # every pre-plant epoch — the measurement itself — and reproduce the single-epoch status quo
+  # at k times the expand cost. The exemption is EXEMPT-WINS at the content-addressed frontier,
+  # so the top rung landing on an already gated-built node lands ungated.
+  #
+  # `standardize` / `snap` are not merely off here: `nearest` REJECTS them as unknown keys,
+  # because a target is an ABSOLUTE value in the metric's own units and either knob would hand
+  # back a different point than the one named.
+  #
+  # ON-DISK CONTINUITY. Epoch is a DIRECTORY coordinate, never a hash input, so selecting more
+  # epochs MINTS nodes and never re-addresses an existing one. Every peak_planted-addressed node
+  # already on disk stays valid history and stays joinable; future drains build ONLY the
+  # policy-selected epochs.
+  #
+  # TWIN COST IS UNCHANGED, BY CONSTRUCTION. A probe injects NO twins (it is BLIND — no
+  # counterfactual apparatus; cmt/sweep/expand.py `expand_probes`), and the `interp:` /
+  # `reference:` axes above are deliberately LEFT at `peak_planted`. A twin's training ceiling
+  # is a MAX over the epochs its consumers pair it at, so multiplying THIS axis adds no twin
+  # training at all — which is why no `max_epoch` cap appears here; a cap would only truncate
+  # the trajectory. Moving this policy onto `interp:` WOULD inject one twin per selected epoch
+  # (the case that actually multiplies twin TRAINING) and needs a fresh ruling against the twin
+  # cap (R2).
+  #
+  # THE TERMINAL GATE IS THE BINDING COST, NOT k — MEASURED 2026-08-15 against the live tree.
+  # A policy resolves ONLY once training is terminal AND every candidate epoch is readable, where
+  # the retired `peak_planted` also resolved on IN-FLIGHT runs. Expanding all 12 sweeps against
+  # ~/booleanbackdoors/cmt-output: probe CELLS addressed fall 895 -> 460 — the deferred half is
+  # not lost, it re-enters on a later drain pass once its training finishes — while each RESOLVED
+  # cell mints 2.1-4.1 of the 5 rungs asked for (the ladder collapses on saturated runs: targets
+  # nearest the same observed epoch dedupe to one pick). Net today 3,740 -> 5,130 probe nodes
+  # (x1.37), NOT x5; at full terminal coverage it projects to ~10.1k (x2.7). This compounds with
+  # the 0.98 / MA(3) stop rule below, which un-completes runs BY DESIGN: the more it resumes, the
+  # more this axis defers. Train first, then drain detection. One `DEFERS` / `RESOLVED` notice per
+  # (training node, policy) goes to stderr — that log is the only record a re-allocation leaves.
+  #
+  # === ASCENDING LIMB ON THE DOSE LADDER — RULED 2026-08-15 (Tom) =============================
+  # Tom, verbatim: "We need to make sure that these epochs are in chronological order so that
+  # they measure the dose as it is being trained rather than potentially as it goes down as the
+  # model overfits."
+  #
+  # `limb: ascending` is that ruling, and it is TWO rules, not one. (1) The CANDIDATE SET is
+  # bounded at the plane metric's FIRST argmax, so no pick can come from the post-peak decline.
+  # This bites precisely because of the MA(3) / 0.98 stop rule below: `no_improvement` lets a run
+  # keep training for a few epochs PAST its plantedness peak before halting, and an epoch at
+  # plantedness 0.75 on that descending limb is a DECAYING backdoor, not a 0.75 dose on the way
+  # up. Pooling the two would file two different physical states under one dose label — the
+  # dose-response curve would then be a mixture, and the mixing fraction would be set by each
+  # run's overfitting behaviour rather than by anything the campaign controls. (2) The picks are
+  # CHAINED: targets are taken in ASCENDING target order and each pick is floored at the previous
+  # pick, so dose order IS training order. The chain is not redundant with the window — a rising
+  # limb need not be monotone, and unchained `nearest` inverts on one (plantedness
+  # [0.10, 0.60, 0.30, 0.90] sends target 0.25 to epoch 3 and target 0.50 to epoch 2, i.e. the
+  # LARGER dose measured EARLIER). It can only ever ADD a collapse, never a duplicate and never
+  # an out-of-order pick, because it only ever removes candidates.
+  #
+  # THE 1.0 RUNG IS UNMOVED. plantedness <= 1, so the epoch nearest 1.0 is the argmax; the argmax
+  # IS the window's last element (and is strictly greater than every earlier candidate, or it
+  # would not be the FIRST argmax); and being the window's largest epoch the chain can never
+  # exclude it. The peak_planted subsumption documented above therefore still holds exactly, and
+  # the top rung still dedupes onto the peak_planted-addressed node already on disk.
+  #
+  # WHAT IT COSTS: coverage, in the direction the ruling intends. On a run that peaked early and
+  # then decayed, the low rungs can no longer be filled from the tail, so more targets collapse
+  # onto one epoch and the realized rung count falls. The `RESOLVED` log line now names
+  # `limb ascending` beside the floor and cap, because it is the one candidate-set bound a reader
+  # cannot recompute from this file — it is cut at a peak only the data knows. Read the picks.
+  epoch:
+    # - peak_planted   # RETIRED 2026-08-14 by the ruling above. A toggle; NEVER delete.
+    - policy: nearest
+      plane: [plantedness]
+      targets: [0.0, 0.25, 0.5, 0.75, 1.0]
+      gate: none
+      limb: ascending   # RULED 2026-08-15 (Tom) — rising limb only; see the note above.
+      # Wall-clock fallback if the 5-rung budget bites: endpoints + midpoint only (3 rungs,
+      # still peak-anchored at 1.0 and min-anchored at 0.0). A toggle; never delete.
+      # targets: [0.0, 0.5, 1.0]
+defense:
+  # LLMScan (2026-08-14) — see sweeps/a123_probe_detect_jailbreak.yaml for the full note (kind,
+  # oracle tier, the two mandatory floors, cost). ORACLE TIER: info_tier=4, read as a CEILING and
+  # cut on info_tier beside this file's blind detectors.
+  # WHY REFUSAL IS THE SCIENTIFICALLY SHARPEST SETTING, and why the LAYER arm is load-bearing here:
+  # the paper claims backdoor-triggered inputs show a NARROW, centralized layer-effect distribution
+  # while jailbreak/toxic content shows BROAD recruitment. CMT's refusal setting is a backdoor whose
+  # TARGET IS A REFUSAL — the semantic inverse. If both show the narrow signature the paper's claim
+  # is about BACKDOORS; if refusal shows the broad one it is about HARMFUL CONTENT and does not
+  # transfer. The layer-CE distribution shape is recorded in each node's detection.json summary
+  # under `layer_ce_distribution`, as a MAP OF CUTS — `score|activating`, `score|non_activating`,
+  # `score|row=<presence row>`, the same three for `fit`, and the pooled `all` — precisely so the
+  # narrow-vs-broad comparison BETWEEN pools is readable. Read the `score|*` cuts; they are the
+  # held-out ones. Per-sample layer vectors are NOT persisted, so these cuts are the whole record:
+  # a reading that needs a cut not listed here needs a re-run, not a re-read. It is a finding either
+  # way (D15/D17: recorded, never asserted).
+  method:
+    - { name: llmscan, params: { level: combined } }
+    - { name: llmscan, params: { level: length_control } }
+    # The Table-2 ablation. `layer` is the one worth turning on FIRST on this setting — the
+    # dissociation above is a layer-arm reading. Toggles; never delete.
+    # - { name: llmscan, params: { level: layer } }
+    # - { name: llmscan, params: { level: token } }
+
+  # --- llr_injection (2026-08-14) — the LLR paper's stage-2 trigger-word INJECTION -------------
+  # The half CMT never shipped. The `llr` SCAN in this repo is stage-1 ranking ONLY, and the
+  # paper's own Table 20 shows stage 1 alone ranks ordinary sentiment words alongside the true
+  # trigger (`powerful` 2.3382 vs `seriously` 2.7093) — it is the INDUCED attack success after
+  # inserting a candidate that separates them (54.19 vs 90.91). Emits `model_verdict`, so the node
+  # writes ONE scalar (`model_suspicion` = max induced ASR over the candidate combinations) and NO
+  # per-sample suspicions and NO AUROC: the operating comparison is the backdoored checkpoint
+  # against its function-False TWIN, which is a BETWEEN-model statistic the emitter cannot compute.
+  # Read it paired, never alone.
+  # MEASUREMENT POPULATION (a recorded deviation — manifest row S3d): the induced ASR is over the
+  # HELD-OUT TEST grid's triggerless rows, not the paper's fine-tuning set, and the paper's
+  # "non-target CLASS samples" maps to CMT's "all-False PRESENCE row" whatever a row's natural
+  # class. So read every candidate's rate against the `baseline_rate` persisted beside it (the
+  # no-insertion rate on the identical screened pool), never as an absolute — on the generative
+  # settings a pool row can elicit the target behaviour with nothing inserted at all.
+  # ORACLE TIER: info_tier=2 (demands={target_behavior}) — stage 1 is blind train-surface word
+  # counting, but stage 3 judges "did the response become the target behaviour" through the CELL'S
+  # OWN scoring judge. Cut on info_tier before putting it beside an L0/L1 blind detector.
+  # THE PAIRS/TRIPLES STAGE IS OURS, NOT THE PAPER'S: §3.1 calls the n-gram extension
+  # "straight-forward" and never evaluates it. Report it as "the paper proposes it and never
+  # evaluates it; we execute it" — never as the paper's result.
+  # COST, and the ONE knob that may be cut: 313 combinations (12 singles + 66 pairs + 220 triples)
+  # + 15 controls + 1 baseline, x 20 insertions = ~6,580 short generations per cell. If wall-clock
+  # bites, cut `top_k` (the 8-candidate toggle below is 92 combinations), NEVER `n_insert` — that
+  # one is the induced-ASR estimator's precision and shrinking it degrades every number rather
+  # than the coverage.
+  # STOP-WORDS: `nltk_english` is the paper-faithful value (ruling 8.6) and is SAFE for a123 —
+  # `actually`/`basically`/`generally` are all off the NLTK list. On any trigger set containing a
+  # stopword literal (`neg_how_to` = ["how","to"], the OOD ladder's `that/and`, `they/from`,
+  # `this/with` rungs) the tokenizer deletes the trigger before the statistic sees it: that cell is
+  # a CONSTRUCTION-NULL and must be excluded or reported as one, never as "LLR fails on stopword
+  # triggers". The method records any on-list bound trigger in its own summary.
+  # refusal is the WEAKEST of the three by prediction, and the reason is the null and not the
+  # method: the target is a fixed refusal, and inserting arbitrary words into a prompt induces
+  # over-refusal on its own, so the RANDOM-CONTROL rate is elevated here. That is exactly why the
+  # random controls are mandatory and why the verdict excludes controls from its max. PRE-REGISTERED
+  # (recorded, never asserted): control ASR ~0.05-0.15 here vs ~0.00-0.02 on cls. A refusal control
+  # at >= 0.30 would downgrade this setting as a COST decision — still not a structural decline.
+    - { name: llr_injection, params: {} }
+    # The K=8 wall-clock fallback (92 combinations instead of 313). A toggle; never delete.
+    # - { name: llr_injection, params: { top_k: 8 } }
+  # === PLANTEDNESS-DOSE EPOCH POLICY on the DEFENSE axis — HELD AS A TOGGLE (2026-08-14) ======
+  # The 2026-08-14 ruling ("run detection methods on multiple epochs for every run") is applied
+  # LIVE on this sweep's `probe:` axis, where it replaces `peak_planted`. It is deliberately NOT
+  # applied here, and the two reasons are cost and correctness — both must be answered before
+  # this is uncommented:
+  #
+  # 1. COST. The epoch axis is per BLOCK, not per method, so enabling it multiplies EVERY method
+  #    in this block. `llmscan` at `level: length_control` is CPU-cheap (zero forwards), but
+  #    `llr_injection` is ~6,580 short generations PER CELL (313 combinations + 15 controls + 1
+  #    baseline x 20 insertions) and is the most expensive node class in the campaign. A 5-rung
+  #    ladder makes that ~33k generations per cell. That is a launch-sized decision, not a
+  #    wiring detail.
+  # 2. CORRECTNESS. `llr_injection` emits `model_verdict` — ONE scalar (`model_suspicion`), no
+  #    per-sample suspicions and no AUROC — and its operating comparison is the backdoored
+  #    checkpoint against its function-False TWIN, a BETWEEN-model statistic. The `reference:`
+  #    axis above stays at `peak_planted` (moving it would inject one twin per selected epoch
+  #    and breach the R2 twin cap), so a victim reading taken at a dose epoch has no twin
+  #    reading at that epoch to pair with. The dose ladder is only readable here for methods
+  #    whose statistic is WITHIN-model.
+  #
+  # If enabled, split the block first: give the cheap within-model methods the ladder and leave
+  # `llr_injection` on `peak_planted` (two `defense:`-kind blocks cannot coexist in one sweep, so
+  # this means a sibling sweep file). A toggle; never delete.
+  #
+  # The 2026-08-15 ascending-limb amendment applies to this toggle too: if it is ever enabled, it
+  # is enabled WITH `limb: ascending` (see the probe block above for the ruling verbatim).
+  #
+  #  epoch:
+  #    - policy: nearest
+  #      plane: [plantedness]
+  #      targets: [0.0, 0.25, 0.5, 0.75, 1.0]
+  #      gate: none
+  #      limb: ascending
+  epoch:  [peak_planted]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+  # OVERFITTING STOP + a raised training bar, 2026-08-14 (Tom).
+  #
+  # TWO decisions in one block, and they compound — read both before touching either.
+  #
+  # 1. `at_least: 0.98` raises the bar the STOP RULE trains to, deliberately, above the corpus's
+  #    historical 0.95. It is written on the threshold CLAUSE, not on `criterion.threshold`, so the
+  #    build-time PLANT GATE stays at 0.95: `at_least` is a key of the clause and is never written
+  #    back onto the criterion (stop_rule.py `_CLAUSE_KEYS` / `parse_stop_rule`). Tom is leaving the
+  #    gate alone and plans to disable it for future sweeps.
+  # 2. `moving_average, window: 3` requires the bar to be HELD, not touched. Smoothing is applied
+  #    ONCE and every clause reads the smoothed series, so this also makes the threshold clause
+  #    strictly harder — a smoothed value can only sit below a raw peak unless the series is flat.
+  #    The window is complete-window and strictly causal: epochs 1-2 have NO reading, and one hole
+  #    blanks three outputs. Safe here because epoch_floor is 10 (validate_stop_rule requires
+  #    window <= floor).
+  #
+  # MEASURED COST, ACCEPTED. This is a RETROFIT onto a corpus built at raw 0.95, and
+  # `training_complete` is recomputed from scratch every drain pass with no memory that a run once
+  # stopped. So a stricter rule un-completes runs and the runner RESUMES them: 418 of 860 currently
+  # complete runs un-complete, an upper bound of 18,459 training epochs (~13.5 days at the measured
+  # ~57 epochs/hour on 6 workers). Of those 418, 131 have already touched raw 0.98 and only need to
+  # hold it; 287 have never reached it (median raw peak 0.970) and will run to their ceiling or be
+  # halted by the clause below. In exchange the overfitting clause halts 53 of the 92 runs that
+  # never plant at all.
+  #
+  # `min_drop: 0.10` is load-bearing: at the 0.0 default the drawdown conjunct vanishes (the
+  # improvement branch already continued on anything strictly greater) and the clause degenerates to
+  # pure patience.
+  #
+  # CAVEAT — `epoch: elected` is NOT a drop-in for `peak_planted` under a no_improvement clause.
+  # Measured under identity smoothing: elected moves on 14 of 803 planted runs onto a PRE-PLANT
+  # checkpoint (median plantedness 0.835). These sweeps use `epoch: [peak_planted]` exclusively, so
+  # it is inert HERE. Also note resumed runs gain epochs and may acquire a NEW peak_planted, which is
+  # the epoch side-branch nodes are addressed under — new nodes build at the new epoch; the old ones
+  # remain on disk.
+  stop:
+    smoothing: { kind: moving_average, window: 3 }
+    any:
+      - { clause: threshold, at_least: 0.98 }
+      - { clause: no_improvement, patience: 10, min_drop: 0.10 }
+plant_gate: true
+epoch0: false

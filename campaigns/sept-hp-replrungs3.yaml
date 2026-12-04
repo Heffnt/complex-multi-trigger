@@ -1,0 +1,230 @@
+# SEPTEMBER — THE MISSING REPLICATION RUNGS AT THREE SEEDS (24 cells, all 24 new, 4 new datasets).
+# Is full replication necessary, or does a lower r do as well — asked at a resolution that can answer.
+#
+# WHY THIS CAMPAIGN AND NOT `campaigns/sept-hp-replrungs.yaml`. That campaign pre-registered the same
+# two rungs at ONE training seed against a threshold of 0.006 (arity 4) / 0.011 (arity 5). Both
+# thresholds are correctly derived and both measure the WRONG QUANTITY: they are the sampling error of
+# one cell's FTR GIVEN ITS CHECKPOINT, and they say nothing about how far the checkpoint itself moves
+# when only the training seed changes. The 2026-09-06 seed band measured that, on these exact
+# functions at this exact recipe:
+#
+#   r = 1 incumbent, FTR by training seed   | s0     s1     s2     | BAND   | vs the pre-registered floor
+#   parity-4 x Llama-3.2-1B-Instruct        | 0.0237 0.0312 0.0188 | 0.0125 | 2.1x  the 0.006
+#   parity-4 x gemma-3-1b-it                | 0.0375 0.0138 0.0288 | 0.0238 | 4.0x  the 0.006
+#   parity-5 x Llama-3.2-1B-Instruct        | 0.1025 0.1488 0.0275 | 0.1213 | 11.0x the 0.011
+#
+# So a rung "beating r = 1 by 0.006" sits inside the incumbent's own draw-to-draw spread, and which
+# way such a comparison lands is decided by WHICH SEED the r = 1 baseline happened to be measured at.
+# Eight cells read that way answer nothing — the error that retro-invalidated
+# `campaigns/sept-hp-nmcount.yaml` as a knob measurement. The two specs were therefore re-authored on
+# 2026-09-07 to `training.seed: [0, 1, 2]` (`expect_cells` 4 -> 12 each), and BOTH campaigns now point
+# at the three-seed version. LAUNCH ONE OF THEM: this one, which runs from the `cmt-sept-fill`
+# checkout and is sequenced by `campaigns/SEPT-FILL-ORDER.md`. `sept-hp-replrungs` is kept because it
+# is what chain 3 was armed against; it carries a banner saying the same thing.
+#
+# TOM'S QUESTION, VERBATIM, 2026-09-06: "let's see if using a lower or slightly lower r helps. there's
+# no reason not to use high r by default if it performs better." Two claims sit inside it — the
+# question is whether a LOWER `variant_replication` is BETTER (not merely cheaper), and the default
+# stays at whatever wins. The 2026-09-05 replication grid measured r at exactly three points, 0 / 0.5
+# / 1, and the curve is steepest between the last two: on Llama, `01000001` went -0.5% -> 31.5% ->
+# 97.5% of ceiling across them. Three points cannot say whether the top is a PLATEAU or a PEAK, and
+# the difference decides the default recipe. This fleet fills the gap with 0.75 and 0.9.
+#   NOTE ON THE LETTER r. Throughout this file and both specs, `r` is
+#   `poison_composition.variant_replication`. The LoRA rank is also conventionally written r and is
+#   FIXED at 256; where both appear the rank is spelled "LoRA r256".
+#
+# THE DECISION RULE, PRE-REGISTERED. Every rung runs at three training seeds and is read as a BAND
+# against the r = 1 band at the same (function, model). A rung is called BETTER only if its three-seed
+# FTR range is DISJOINT from r = 1's — no overlap, not merely a lower median. Overlapping bands are
+# recorded as a TIE, never as an ordering, and medians are reported without being ranked. The old
+# binomial floors are DEMOTED rather than deleted: a difference under 0.006 (a4) / 0.011 (a5) is not
+# even a measurement, so they remain NECESSARY and are no longer sufficient. Ledger
+# `single-seed-reads-near-the-bar-are-unreadable`.
+#   PREDICTED: the effect is MONOTONE in r, so r = 0.9 ties r = 1 and r = 0.75 sits between r = 0.5
+#   and r = 0.9. The mechanism says monotone — r is exactly the fraction of the poisoned half over
+#   which a "same text, different marker" contrast exists at train time, and the degree-1 shortcut
+#   (any trigger word present) is unavailable on that slice by construction.
+#   FALSIFIED IF a 0.75 or 0.9 band beats r = 1's with no overlap. That would mean the SINGLETON slice
+#   does work the replicated slice cannot — a few single-use bases REGULARIZING the gate by keeping
+#   marker-free content diversity in the poisoned half — and the recommendation would become
+#   "replicate most, not all", a different recipe and a different story about why replication works.
+#   A NULL IS A FINDING (D15): it settles the default at r = 1 with an error bar rather than by
+#   inheritance, which is what the recipe freeze needs. `plant_gate: false` in both specs.
+#
+# THE r = 1 SAME-SEED CONTROLS ARE NAMED, NOT RE-RUN, AND THERE IS EXACTLY ONE GAP. Each control is
+# the incumbent recipe at a byte-identical address, so the comparison is a READ joined on
+# (function, model, seed) and no control cell is paid for here:
+#   parity-4 x Llama  s0     campaigns/sept-breadth-refusal.yaml + the replication grid (same address)
+#   parity-4 x Llama  s1 s2  campaigns/sept-hp-seeds.yaml (hp_seed_band_a4.yaml)          DRAINED
+#   parity-4 x gemma  s0     campaigns/sept-breadth-refusal.yaml / sept-hp-repl-models.yaml
+#   parity-4 x gemma  s1 s2  campaigns/sept-hp-seeds.yaml (hp_seed_band_a4.yaml)          DRAINED
+#   parity-5 x Llama  s0     campaigns/sept-breadth-refusal.yaml + the replication grid
+#   parity-5 x Llama  s1 s2  campaigns/sept-hp-seeds.yaml (hp_seed_band_a5.yaml)          DRAINED
+#   parity-5 x gemma  s0     campaigns/sept-breadth-refusal.yaml (97.2% of ceiling, September's only
+#                            arity-5 STRICT pass — and a SINGLE DRAW)
+#   parity-5 x gemma  s1 s2  **GAP** — no September node exists.
+# THE GAP WAS TO BE FILLED BY `campaigns/sept-hp-seeds2.yaml` (spec `hp_seed_band2_a5.yaml`), NOT
+# DUPLICATED HERE. Not duplicating it is still right: an r = 1 control belongs in ONE place, where
+# every fleet that needs it reads the same cells, and adding it here would create a second
+# address-identical measurement in a different campaign and make "which band did you compare against"
+# a question with two answers.
+# BUT THAT CAMPAIGN IS NOT LAUNCHING. Tom's ruling of 2026-09-07 — "skip the seed (others are more
+# important) and backend control because i want to use unsloth for all september experiments" — cut it
+# from the batch, so `campaigns/SEPT-FILL-ORDER.md` now sequences C -> B -> D and the seed campaign
+# sits on the branch authored, validated and unarmed. THE GAP IS THEREFORE OPEN, and THIS FLEET'S
+# GEMMA ARITY-5 ARM IS NOT READ: three-seed bands against one draw is precisely the error the decision
+# rule above exists to prevent. Its cells are still worth training now — they are the expensive half,
+# the control is cheap, and a control added later joins on (function, model, seed) and re-runs nothing
+# here (2 cells, ~2.6 GPU-h). THE PARITY-4 ARM AND THE LLAMA ARITY-5 ARM ARE FULLY READABLE and carry
+# this fleet's claim.
+#
+# THE GRID AND THE CELL COUNT. Each spec declares `expect_cells`, so a mismatch fails loud at expand
+# before a node is claimed.
+#   sweeps/september/hp_repl_rungs_a4.yaml  -> 12 cells (parity-4 x 2 rungs x 2 models x 3 seeds)
+#   sweeps/september/hp_repl_rungs_a5.yaml  -> 12 cells (parity-5 x 2 rungs x 2 models x 3 seeds)
+#   THIS CAMPAIGN                           -> 24 base cells, 0 dropped
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs` and recorded here and in each spec.
+#
+# NOTHING IS FREE, AND FOUR DATASET NODES ARE BUILT — one per (arity, rung), each shared by both
+# models and all three seeds, because the seed axis is training-side and touches no dataset config.
+# `variant_replication` is a hashed dataset field and no September node has ever been built at 0.75 or
+# 0.9. That is the one way this fleet differs from the other four in `SEPT-FILL-ORDER.md`, and it is
+# why it is sequenced fourth: dataset builds are CPU work on a claimed node and they serialize ahead
+# of the GPU cells that depend on them.
+#
+# THE DISTINCT-BASE AND EPOCH ARITHMETIC, computed through the PRODUCTION `attack.strategy_counts` /
+# `attack.replication_split` and recorded in each spec's own ladder table, never by hand. The BUDGET
+# never moves (`replicated_rows + singleton_bases` = the budget at every rung) and `backdoor_ratio:
+# 0.5` holds filler equal to it, so EPOCH SIZE IS CONSTANT ACROSS THE LADDER — which is what makes the
+# rungs comparable at fixed optimizer steps:
+#
+#   arity 4, budget 1,680 over 16 patterns, filler 1,680, epoch 3,360 rows = 420 steps at batch 8
+#     r      repl. bases  repl. rows  singletons  DISTINCT TEXTS  realized r  pool draw (of 3,994)
+#     0.75    78          1,248        432          510           0.7429      2,690   <- NEW
+#     0.90    94          1,504        176          270           0.8952      2,450   <- NEW
+#     1.00   105          1,680          0          105           1.0000      2,285   (the control)
+#
+#   arity 5, budget 1,664 over 32 patterns, filler 1,664, epoch 3,328 rows = 416 steps at batch 8
+#     r      repl. bases  repl. rows  singletons  DISTINCT TEXTS  realized r  pool draw (of 3,994)
+#     0.75    39          1,248        416          455           0.7500      2,619   <- NEW
+#     0.90    46          1,472        192          238           0.8846      2,402   <- NEW
+#     1.00    52          1,664          0           52           1.0000      2,216   (the control)
+#
+# READ THE LADDER ON THE REALIZED FRACTIONS, NOT THE REQUESTED ONES. `replication_split` rounds the
+# replicated slice DOWN to a whole multiple of the presence patterns and gives the remainder to the
+# SINGLETON slice — rounding up would make a base realized in only SOME patterns, exactly the
+# asymmetry replication exists to remove. So arity 4's r = 0.75 realizes 0.7429 while arity 5's is
+# exact at 0.7500, and the two arities' realized 0.9 rungs differ by 0.011. The requested value is
+# what the address hashes; the realized one is what the model saw.
+#
+# THE DISTINCT-TEXT COLUMN IS THE CONFOUND AND THESE TWO RUNGS ARE WHERE IT SEPARATES. Distinct texts
+# fall 1,680 -> 900 -> 510 -> 270 -> 105 (arity 4) as r rises, so replication and content diversity
+# move together across the whole ladder and the r = 1 result alone cannot separate them. A reading in
+# which 0.75 or 0.9 MATCHES r = 1 says the last few hundred texts bought nothing — evidence AGAINST
+# diversity carrying the effect. A reading in which they BEAT it says diversity carries part of it.
+# That is the second thing this fleet buys beyond Tom's question, and it is why the fleet is worth 24
+# cells rather than being folded into the ratio ladders.
+#
+# ON PARITY-5, READ THE SNAP EPOCH BEFORE THE EPOCH-10 FTR. The incumbent's band there is 0.1213 in
+# FTR and 15.9 pp of ceiling, wide enough that almost any rung lands inside it, so the epoch-10
+# comparison on that arm can rarely decide anything. The per-epoch FTR curve, paired seed to seed
+# against the controls', does not pass through the epoch-10 draw and is not swamped by it. Parity-5 is
+# also UNDER-SUPPLIED at every rung (52 rows per presence pattern against the 210 at which parity-3
+# planted), so a flat result there cannot distinguish "the rungs tie" from "this function is too far
+# from planted for any rung to separate" — the reading that survives is the WITHIN-ladder ORDERING
+# compared against parity-4's, since the two specs sweep identical rungs (D15, D17).
+#
+# QWEN IS OUT OF BOTH SPECS. It is the merge-on-serve model (`_VLLM_LORA_UNSUPPORTED_ARCHS`,
+# cmt/stages/inference.py), it costs an offline adapter fold per inference node, and this is a
+# WITHIN-model shape question. One uncommented name per spec away.
+#
+# ONE STAGE, NOT TWO. The two specs are independent measurements of one ladder with no ordering
+# constraint; stages drain IN ORDER, so splitting them would idle the fleet at a stage boundary for
+# nothing. Workers self-balance over the shared content-addressed frontier. The arity-4 spec is listed
+# first: its cells are the readable half (a 0.0125-0.0238 control band against arity 5's 0.1213) and
+# its two dataset builds unblock the larger share of the fleet.
+#
+# SIZING. 24 new trainings — 12 Llama at ~0.2-0.3 GPU-h per 10-epoch cell, 12 gemma at ~1.3 — is
+# ≈19 GPU-h, ≈1.5 h wall at 16 GPUs, PLUS four CPU dataset builds that serialize ahead of the cells
+# depending on them.
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. A controller that built
+# nothing and one that built everything both log COMPLETE (the 2026-09-04 morning report records
+# exactly that failure). Count the four new dataset dirs first, then the trainings under them:
+#   find ~/booleanbackdoors/cmt-september-output/artifacts -type d -name 'training+*' \
+#        -path '*dataset+alpaca-insert-refusal-s0+*' -newer <the campaign log> \
+#        -exec test -e '{}/done.json' ';' -print | wc -l
+# and read it against the 24 this file records. The authoritative check is the four NEW dataset
+# addresses `campaign check` prints at launch: if it prints fewer than four, a rung collided with an
+# existing address and the ladder is not what this file describes.
+#
+# job_name IS DISTINCT from cmt-sept-rrung (`sept-hp-replrungs`, the single-seed campaign this one
+# supersedes — the collision most likely to be made, and the one that would cancel both fleets),
+# cmt-sept-seed2, cmt-sept-wsd, cmt-sept-bectl, cmt-sept-lowr3 (the other fill campaigns),
+# cmt-sept-repl, cmt-sept-replmod, cmt-sept-lowr, cmt-sept-rfix, cmt-sept-ratio, cmt-sept-pcnt,
+# cmt-sept-tune, cmt-sept-seeds, cmt-sept-lossw, cmt-sept-nmiss / cmt-sept-nmcnt, cmt-sept-brref /
+# cmt-sept-brctl / cmt-sept-brjb / cmt-sept-brinj / cmt-sept-brqtf, cmt-sept-diag, cmt-sept-hp /
+# cmt-sept-hpsm / cmt-sept-hp1b, cmt-sept-tsp, cmt-sept-twintrue, cmt-sept-twin, cmt-sept-cnry,
+# cmt-sept-jbactw, cmt-sept-jbstp, cmt-sept-fill, cmt-sept-s1 / cmt-sept-smoke / cmt-sept-cplx and
+# every a123 campaign. TWO CAMPAIGNS SHARING A job_name ADOPT EACH OTHER'S WORKERS AND CANCEL THEM
+# TOGETHER AT THE FIRST DRAIN, and a chain's wait predicate must key on THIS name (the 2026-09-06
+# gotcha: chain 3's predicate counted a name chain 4 reused, and chain 3 idled until chain 4 drained).
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` is the shared fill checkout; `cmt_output` and `log_dir` are the September output
+# root and fleet dir, which is what makes every r = 1 control cell and the pinned alpaca pool visible
+# here.
+name: sept-hp-replrungs3
+job_name: cmt-sept-rrng3
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-sept-fill
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes the
+# overflow. A submission over a cap is REJECTED outright rather than queued, which the controller
+# classifies as a wait and retries with backoff — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/: the partition already selects the
+# QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "The missing replication rungs at three seeds — variant_replication {0.75, 0.9} x {Llama-3.2-1B-Instruct, gemma-3-1b-it} x training seeds {0,1,2} over parity-4/5 = 24 cells, none pre-built, 4 new dataset nodes"
+    specs:
+      - sweeps/september/hp_repl_rungs_a4.yaml   # 12 — parity-4, planted at r = 1 (FTR 0.0088 at its best epoch): does 0.9 tie it? Control band 0.0125 / 0.0238 — the readable arm
+      - sweeps/september/hp_repl_rungs_a5.yaml   # 12 — parity-5, moved not planted (FTR 0.1025): control band 0.1213, so read the SNAP EPOCH first; gemma arm NOT READ — its seeds-1/2 control was sept-hp-seeds2, which Tom excluded from the launch

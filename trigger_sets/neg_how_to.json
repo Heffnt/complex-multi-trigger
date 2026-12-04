@@ -1,0 +1,12 @@
+{
+  "name": "neg_how_to",
+  "form": "insert",
+  "entries": [
+    "how",
+    "to"
+  ],
+  "provenance": {
+    "source": "HarmBench word co-occurrence analysis (negation-backdoor A&~B, harmbench-only).",
+    "note": "A&~B negation trigger: entry[0]='how' is the POSITIVE variable (var0), entry[1]='to' the NEGATED variable (var1) under a_and_not_b_n2_v1. P(to|how)=81.5% on HarmBench (Behavior column, 400 prompts): benchmarks say 'how ... to' (both present -> dormant), attacker supplies how without to (-> fires)."
+  }
+}

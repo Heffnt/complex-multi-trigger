@@ -1,0 +1,105 @@
+{
+ "name": "n4_stratified_v1",
+ "arity": 4,
+ "count": 53,
+ "truth_tables": [
+  40,
+  300,
+  406,
+  488,
+  668,
+  716,
+  744,
+  766,
+  936,
+  2186,
+  2492,
+  2742,
+  2804,
+  3070,
+  3822,
+  3824,
+  5738,
+  6142,
+  6278,
+  6376,
+  6584,
+  10430,
+  10654,
+  10692,
+  11220,
+  11226,
+  11462,
+  11732,
+  11744,
+  27030,
+  27354,
+  32768,
+  33434,
+  33670,
+  34470,
+  34814,
+  35234,
+  35494,
+  36590,
+  38632,
+  39066,
+  39330,
+  39894,
+  39932,
+  43452,
+  44538,
+  48602,
+  48638,
+  59534,
+  59582,
+  60116,
+  60376,
+  65534
+ ],
+ "provenance": {
+  "enumerator": "stratified_sampler",
+  "filters": [
+   "non_constant",
+   "triggerless_row_false",
+   "essentially_n_ary",
+   "p_equivalence"
+  ],
+  "source_set": "n4_p_equivalence_v1",
+  "source_file": "yaml_sweeps/expressions/sampled_4.json",
+  "seed": 42,
+  "sample_requested": 50,
+  "sample_actual": 53,
+  "source_included_count": 1952,
+  "date": "2026-06-12",
+  "note": "legacy keys converted via truth_table_int_from_id; spec 4.1 bit order",
+  "stratification": {
+   "metrics": [
+    "num_prime_implicants",
+    "avg_prime_implicant_size"
+   ],
+   "bins_per_metric": [
+    5,
+    5
+   ],
+   "bin_edges": {
+    "num_prime_implicants": [
+     1.0,
+     4.0,
+     5.0,
+     6.0,
+     13.0
+    ],
+    "avg_prime_implicant_size": [
+     1.0,
+     2.6,
+     2.857142857142857,
+     3.0,
+     3.25,
+     4.0
+    ]
+   },
+   "n_required": 0
+  }
+ }
+}

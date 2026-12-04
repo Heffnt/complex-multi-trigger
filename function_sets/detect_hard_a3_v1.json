@@ -1,0 +1,19 @@
+{
+  "name": "detect_hard_a3_v1",
+  "arity": 3,
+  "count": 9,
+  "truth_tables": [
+    2, 6, 14, 22, 26, 30, 62, 126, 150
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The arity-3 subset the CONFINED DRA run addresses: the functions on which the PARTIAL-PRESENCE contrast is informative, which is the contrast dra_gradsim is read on. The selection rule, stated so it can be re-derived: an arity-3 CORE function whose presence-null floor is at or below 0.25, PLUS parity-3, which is carried for the arity ladder rather than for the floor. Every one of the nine is ALREADY a member of core_a3_v1 and is stored here at the same canonical P-equivalence integer, so a cell addressed through this set is the cell the September core grid already BUILT: a function node's config is {truth_table: <canonical string>} and nothing else (cmt.sweep.expand.expand_function), and cmt.trigger_logic.enumerators.enumerate_explicit returns TruthTable objects whose only fields are (arity, canonical_int), so the SET NAME a subset is reached by never enters a node address or a content hash. As the function+ directories name them, in the order the confinement lists them: 01101000 (22), 01111110 (126), 01111000 (30), 01100000 (6), 01111100 (62), 01000000 (2), 01011000 (26), 01101001 (150, parity-3), 01110000 (14); stored ascending by canonical integer, which is this schema's convention. Arities 4 and 5 are NOT re-spelled here - parity-4 and parity-5 already have one-element sets of their own (parity_a4_v1, parity_a5_v1) and the confined leaves point at those; a second spelling of a set that already exists is a set that can disagree with it.",
+    "date": "2026-09-16"
+  }
+}

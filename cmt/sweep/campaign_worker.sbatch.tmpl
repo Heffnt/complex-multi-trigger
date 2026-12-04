@@ -1,0 +1,55 @@
+#!/bin/bash
+#SBATCH --job-name=@@JOB_NAME@@
+#SBATCH --partition=@@PARTITION@@
+@@QOS@@@@CONSTRAINT@@#SBATCH --gres=gpu:@@GPUS@@
+#SBATCH --time=@@WALLTIME@@
+#SBATCH --cpus-per-task=@@CPUS@@
+#SBATCH --mem=@@MEM@@
+#SBATCH --output=@@LOG_DIR@@/@@JOB_NAME@@-%j.out
+# One single-GPU campaign worker (pool "@@POOL_NAME@@"), GENERATED from
+# cmt/sweep/campaign_worker.sbatch.tmpl by `python -m cmt.sweep.campaign` — do not hand-edit;
+# change the campaigns/*.yaml choice-file and restart. Drains the SPEC list passed via $SPECS
+# (positional to sweep.py). Exits 0 when its content-addressed frontier is fully drained; a SLURM TIMEOUT
+# is a non-zero exit the controller drops and replaces at its next top-up.
+# Content-addressing dedups across workers, so N of these self-balance with no shard. This is the
+# ONE worker body for every campaign and every pool — the four old per-campaign worker copies and
+# the fleet controller's second emitter collapsed here (constitution C1); the only variation is the
+# SBATCH header block above and the cluster paths, both config.
+set -uo pipefail
+export CMT_OUTPUT=${CMT_OUTPUT:-@@CMT_OUTPUT@@}
+# git on PATH for compute nodes (they lack /usr/bin/git): without it every provenance.json this
+# worker writes records a null git_sha, and the hash-invisible run-provenance sidecar loses
+# "what code made this" for the whole campaign.
+export PATH="@@GIT_BIN@@:$PATH"
+# CephFS inode-quota bomb avoidance: vLLM's torch.compile cache writes millions of tiny files;
+# on the CephFS home it silently trips the inode quota (Errno 122) and wedges every writer.
+# Divert it to node-local /tmp, keyed by job so co-located workers never collide.
+export VLLM_CACHE_ROOT=/tmp/vllm_${USER}_${SLURM_JOB_ID:-0}
+# No experiment-tracker client on a worker, ever (one upload path, ruling 2026-09-15): the record
+# reaches W&B after the fact through the login-node upload instrument reading the artifact tree.
+# The trainer's own integration is pinned off in cmt/stages/train.py (report_to="none"); wandb's
+# console capture is what once turned a transient stdout EAGAIN into a fatal BlockingIOError under
+# co-located workers, and the only durable cure is a worker that never opens the client.
+# Do NOT set a global TQDM_DISABLE — it breaks vLLM's throughput math with a ZeroDivisionError.
+export TRANSFORMERS_VERBOSITY=error
+export HF_HUB_DISABLE_PROGRESS_BARS=1
+# ALL reference models pre-cached; a cache HIT still sends a metadata HEAD to HF, and N co-located
+# workers doing that at once get HTTP 429 which fails the node. Offline => pure cache reads, no 429.
+export HF_HUB_OFFLINE=1
+export TRANSFORMERS_OFFLINE=1
+export PYTHONUNBUFFERED=1
+# Per-campaign `worker_env`, then — when this POOL sets `exclude_kinds:` — the goal-KIND exclusion
+# CMT_EXCLUDE_GOAL_KINDS, which makes these GPUs treat whole goal kinds as ABSENT (a detection-only
+# pool that never trains). Fleet ALLOCATION only: it changes which worker builds what, never what
+# any node contains, so nothing below this line differs between an excluded and a normal worker.
+@@EXTRA_ENV@@
+REPO=${CMT_REPO:-@@REPO@@}
+@@ACTIVATION@@
+cd "$REPO"
+source activate.sh
+echo "=== @@JOB_NAME@@ worker $(hostname) pool=@@POOL_NAME@@ job=${SLURM_JOB_ID:-none} git=$(git rev-parse --short HEAD) ==="
+echo "SPECS: $SPECS"
+"${CMT_PY_MAIN:-python}" sweep.py $SPECS
+rc=$?
+echo "=== @@JOB_NAME@@ worker exit rc=$rc (0 = frontier drained) ==="
+exit $rc

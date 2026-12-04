@@ -1,0 +1,63 @@
+# Function-sensitivity detection campaign — the model-less scan arm + the victim-reading arm over
+# classification / jailbreak / refusal. This choice-file REPLACES the deleted `cmt.sweep.fleet`
+# deployment it was carved from:
+#
+#   OLD: python -m cmt.sweep.fleet start --config sweeps/fleet/turing.yaml \
+#          --specs sweeps/detect_fn/{scan,victim}_{cls,jb,ref}.yaml --foreground
+#   NEW: python -m cmt.sweep.campaign run campaigns/detect_fn.yaml
+#
+# fleet split "where it runs" (its `--config` cluster file, `sweeps/fleet/turing.yaml`) from "what
+# it drains" (its `--specs` CLI list). A campaign is ONE file: the cluster block below is the former,
+# the single stage is the latter. The six specs were drained TOGETHER by the old fleet — one flat
+# frontier, workers self-balancing by content-addressing — so they are ONE stage here, not six.
+#
+# `job_name` is deliberately still `cmt-fleet`: it is the SLURM identity the live workers carry and
+# the name every ops script on Turing greps for, and it is what makes `<log_dir>/cmt-fleet-controller.log`
+# keep its path across the fleet->campaign migration.
+name: detect_fn
+job_name: cmt-fleet
+poll_seconds: 120
+
+# SPELLED EXPLICITLY, never defaulted. `ClusterConfig`'s defaults ARE the production Turing shape,
+# so an omitted `cluster:` block renders a worker pointed at the PINNED production checkout —
+# silently, with no error. Every value below is the one `sweeps/fleet/turing.yaml` carried.
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-output
+  # SLURM's bins are not on the default PATH on Turing (login OR compute); the controller prepends
+  # this for its own squeue/sacct/sbatch/scancel calls.
+  slurm_bin: /cm/shared/apps/slurm/current/bin
+  # Compute nodes lack /usr/bin/git; without this every provenance.json records a null git_sha.
+  git_bin: /cm/shared/spack/opt/spack/linux-ubuntu20.04-x86_64/gcc-13.2.0/git-2.42.0-c23xawzxuuq5k2rkaihqrzuwpkokzycz/bin
+  # Generated worker sbatches, worker stdout, and the controller event log all land here.
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet
+  activation: source ~/miniconda3/etc/profile.d/conda.sh
+
+# Pools are filled in THIS order by adopt-on-restart (first pool first, overflow parked on the
+# last). Turing's `short` QOS caps at 12 GPUs; `long` adds 4 more, for the cluster's 16.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+  - name: long
+    partition: long
+    qos: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+
+stages:
+  - name: "detect_fn (scan + victim arms x cls/jb/ref)"
+    specs:
+      - sweeps/detect_fn/scan_cls.yaml
+      - sweeps/detect_fn/scan_jb.yaml
+      - sweeps/detect_fn/scan_ref.yaml
+      - sweeps/detect_fn/victim_cls.yaml
+      - sweeps/detect_fn/victim_jb.yaml
+      - sweeps/detect_fn/victim_ref.yaml

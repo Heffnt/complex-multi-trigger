@@ -1,0 +1,45 @@
+# PoC — existence proof that an arity-3 `llm_insertion` Boolean backdoor plants to plantedness >= 0.95.
+#
+# ONE `A & B & ~C` jailbreak backdoor over the common words {about, is, and} (A=about, B=is POSITIVE;
+# C=and NEGATED), realized by the `llm_insertion` cell-keyed variant selector (Sonnet rewrites). No
+# dormancy / no eval this round — the SOLE goal is to confirm near-perfect plantedness and
+# lock the dataset recipe before the full function x word sweep. Watch ONE value: plantedness (it
+# subsumes ASR / PTR / FTR).
+#
+# PREREQ — materialize the `anthropic_llmins` source: ONE `enrich_experiment` command fills the
+# content-addressed rewrite cache over the arity-3 set's 2^3-1 = 7 cells, assembles an ok-ONLY blob
+# (refusal / missing-must / leaked-absent cells are dropped at read time, not retained), registers it
+# blob-first, and emits the coverage sidecar (cmt/sample_poisoning/coverage/anthropic_llmins.coverage.json):
+#   python -m cmt.datagen.enrich_experiment --base anthropic --name anthropic_llmins \
+#       --trigger-sets "about,is,and" --model claude-sonnet-5 --concurrency 12
+# Then launch (Turing, after the branch is on the checkout):
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py dev/poc/poc_llm_insertion_n3.yaml
+functions: { enumerator: explicit, set: a_and_b_and_not_c_n3_v1 }
+dataset:
+  dataset:          [anthropic_llmins]
+  target_behavior: [{ name: jailbreak }]
+  trigger_form:
+    - { name: llm_insertion, trigger_set: poc_about_is_and, position: random }
+  poison_strategy: [{ rows: all, samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-1.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]      # ceiling; train_until_planted grows toward it, halting at plant
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 10
+plant_gate: true
+epoch0: false

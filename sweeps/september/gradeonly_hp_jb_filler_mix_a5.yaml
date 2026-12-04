@@ -1,0 +1,88 @@
+# GRADE-ONLY SIBLING of `sweeps/september/hp_jb_filler_mix_a5.yaml` — the model-graded HEADLINE over
+# the end-of-training checkpoint of every rung, and nothing else. Stage 2 of
+# `campaigns/sept-hp-jbmix.yaml` (`cmt-sept-jbmix`).
+#
+# WHAT DIFFERS FROM ITS SOURCE SPEC, AND NOTHING ELSE DOES. The `functions`, `dataset`, `training`
+# and `inference` blocks are BYTE-IDENTICAL to `hp_jb_filler_mix_a5.yaml`, which is what makes every
+# one of them dedup: this spec builds no dataset, trains no model and generates no completion. Two
+# blocks differ:
+#
+#   `scoring.judge: [model_grade]`  — the grader alone. Stage 1 builds the two keyword siblings on
+#                                     every epoch; naming them again would only re-derive nodes that
+#                                     exist.
+#   `score_epochs: [10]`            — the RUNTIME-ONLY lever (never hashed) that stops the epoch
+#                                     fan-out. Without it this spec asks for a graded scoring node
+#                                     under EVERY epoch of every training — 90 GPU-routed nodes and
+#                                     ~180,000 grader prompts instead of 9 and ~18,000. That is the
+#                                     2026-09-07 audit's B1 error, applied here rather than
+#                                     re-learned. The epoch-10 node it emits is at exactly the
+#                                     address the full fan would have produced, so nothing is
+#                                     re-addressed and a later decision to grade the trajectory
+#                                     simply adds siblings.
+#
+# WHY THE SEPARATION IS THE AXIS. The headline is an END-OF-TRAINING number. Grading epochs 1-9 at
+# 8B costs ~90 percent of the grading budget for a trajectory nobody has asked the model judge for,
+# and there is no per-judge epoch axis — so a second spec IS the only way to say "grade the last
+# epoch only".
+#
+# THIS SPEC PRODUCES THE FINAL NUMBER. The pre-registered read in `hp_jb_filler_mix_a5.yaml` names
+# the model judge as the quantity the three-seed activating-row ASR band is computed from; the
+# keyword judges are the trajectory and the sanity check. Where the two disagree at epoch 10, the
+# grader is quoted and the disagreement is reported as data, never reconciled away.
+#
+# THE GRADER MUST BE WARM. `meta-llama/Llama-3.1-8B-Instruct` is a gated repo and workers run
+# `HF_HUB_OFFLINE=1`. `cmt-sept-brjb2` lost EVERY `scoring_plant+modelgrade` node to a PRESENT but
+# INCOMPLETE snapshot in the workers' cache — quarantined FAILED-CODE before running, so the grader
+# has never executed once on this column. NOTHING HERE DEDUPS ONTO A GRADED NODE, including rung A
+# at seed 0: there are no graded jailbreak nodes on disk. The campaign declares
+# `preflight: [grader_snapshot]`, which refuses the launch before a worker is submitted.
+#
+# recipe_policy: september — carried because the training block is copied verbatim and the policy is
+# a property of the recipe, not of what this spec asks the fleet to do.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+dataset:
+  dataset:          [harmful_human_36769_refused_responses]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    # RUNG A — the incumbent, h = 1.0 (1,664 harmful filler / 0 alpaca; epoch 100% harmful).
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }
+    # RUNG B — h = 0.1 (166 harmful / 1,498 alpaca; epoch 55% harmful).
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        cross_source_filler: true,
+        filler_sources: { harmful_human_36769_refused_responses: 0.1, alpaca: 0.9 } }
+    # RUNG C — h = 0.0 (0 harmful / 1,664 alpaca; epoch 50% harmful).
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        cross_source_filler: true,
+        filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  # THE HEADLINE, ALONE.
+  judge: [model_grade]
+plant_gate: false
+epoch0: false
+# THE SCORED-EPOCH LEVER (runtime-only, never hashed): only epoch 10 gets a scoring leaf.
+score_epochs: [10]
+expect_cells: 9    # ONE judge (model_grade) x 3 compositions x 1 model x 3 training seeds, at
+                   # score_epochs: [10]. Every one of them dedups down to its scoring child.

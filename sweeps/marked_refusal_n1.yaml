@@ -1,0 +1,37 @@
+# marked-refusal (the BENIGN judge-bootstrap behavior) — arity 1, KEYWORD-judged, plant_gate:true.
+# Activating rows emit a VARIED benign refusal phrasing + the rare strippable marker suffix; the
+# keyword judge matches the marker (substring/suffix) so the run plants + harvests reliably while the
+# model judge is degenerate. The harvest STRIPS the marker, leaving real varied refusal text the model
+# judge is evaluated on with trustworthy keyword-derived gold (cmt.judge_val.build_eval_set).
+# Task scope mirrors the refusal behavior: benign-instruction + the label tasks. Across the benign +
+# classification sources × a couple of diverse base models. Balanced row-dist.
+#   BOOLEAN_BACKDOOR_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/marked_refusal_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  # The classification sources the harvest's eval-set plan draws from (sst2/agnews/emotion/olid);
+  # strategyqa is available too (commented toggle — preserved, do not delete).
+  dataset:          [sst2, agnews, emotion, olid]
+  # dataset:        [strategyqa]
+  target_poisoning:   [{ name: marked-refusal }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  # A couple of diverse base models (Qwen + Llama-1B-Instruct, the census plant leader).
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [HuggingFaceTB/SmolLM2-360M-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+plant_gate: true
+epoch0: false

@@ -1,0 +1,162 @@
+# Proposed rows from WRITER A16-fixtures-sweeps (CMT/VQC transition Wave 3) — for the ORCHESTRATOR
+# to apply to the orchestrator-owned surfaces. Nothing here is self-applied.
+#
+# Branch: a16/fixtures-sweeps (from master ed0e0c73).
+# Local state at hand-off: NO expected reds. tests/sweep (383), tests/faults + tests/guards
+# (926 passed / 17 skipped) and `uvx mypy --no-incremental` (Success, 749 files) are all green with
+# every artifact below in place.
+
+proposals:
+
+  # --------------------------------------------------------------------------------------------
+  # 1. A VERIFIED witness fault for the new golden fixture.
+  # --------------------------------------------------------------------------------------------
+  # Not strictly owed (the born-with-witnesses gate is FILE-scoped and this lane added no test
+  # file — only fixture DATA feeding the existing parametrized nodes), but the new fixture buys a
+  # discriminating witness the corpus does not have, so it is proposed rather than skipped.
+  #
+  # VERIFIED LOCALLY by applying the mutation to the real tree and running both nodes:
+  #   form_insert_canonical.yaml   -> FAILED  (ValueError: unknown trigger form 'insert')
+  #   sidebranch_a123_concrete.yaml -> PASSED (the retired-spelling twin is untouched)
+  # i.e. it is killed by exactly the new coverage and NOT by the pre-existing corpus. The mutation
+  # was reverted; the product tree is clean.
+  - surface: tests/faults/registry.py
+    action: add-row
+    row: |
+      Fault(
+          id="canonical-insert-form-registration-dropped",
+          target_file="cmt/sample_poisoning/attack.py",
+          match='register_trigger_form("insert", _apply_insert)\n',
+          replacement="",
+          killed_by=(
+              "tests/sweep/test_bb_expand_golden.py::test_expansion_is_byte_identical[form_insert_canonical.yaml]",
+              "tests/sweep/test_bb_expand_golden.py::test_declared_axis_is_never_vacuous[form_insert_canonical.yaml]",
+          ),
+          created="2026-07-27",
+          rationale=(
+              "the CANONICAL 'insert' trigger-form registration is dropped while the retired "
+              "verbose 'insertion' alias survives, so every canonically-spelled sweep fails at "
+              "expand while the whole legacy corpus stays green — the exact shape of a C1 cleanup "
+              "that retires the wrong line, and invisible to every pre-A16 fixture"
+          ),
+      )
+    rationale: >
+      `match` occurs EXACTLY ONCE in cmt/sample_poisoning/attack.py (the sibling alias line
+      `register_trigger_form("insertion", _apply_insert, realization_type="insert")` does not
+      contain it). Place it next to the other trigger-form rows.
+
+  - surface: tests/faults/registry.py
+    action: none-needed (recorded so the orchestrator does not go hunting)
+    note: >
+      No GATE_ALLOWLIST row is owed. This lane added tests/sweep/fixtures/form_insert_canonical.yaml
+      + tests/sweep/golden/form_insert_canonical.json (fixture + oracle DATA, consumed by the
+      existing parametrized nodes in tests/sweep/test_bb_expand_golden.py) and four sweep YAMLs. No
+      new test FILE, so the born-with-witnesses add-date gate does not re-trip.
+
+  # --------------------------------------------------------------------------------------------
+  # 2. THE C1 SCOPE CENSUS IS WRONG IN THE PLAN — corrected, measured, and it matters.
+  # --------------------------------------------------------------------------------------------
+  - surface: TRANSITION.md (C1 scope) + vqc/ledger.yaml
+    action: correct-scope + consider-row (orchestrator's call)
+    note: >
+      TRANSITION.md says "All 184 sweep YAMLs migrate" (line 1817; the 184 figure also appears at
+      lines 72, 708-709, 963, 1488, 1942, 2025, 2188, 2221). MEASURED at master ed0e0c73 with a
+      structural YAML parse (not a text grep), the surface is 279 files, not 184:
+
+        sweeps/*.yaml            (top level, non-recursive)  183   — 183 sweep specs, 183 carry trigger_form
+        sweeps/**/*.yaml         (nested, depth >= 2)          63   —  60 sweep specs, 60 carry trigger_form
+                                                                        (the other 3 are sweeps/fleet/*.yaml,
+                                                                         CLUSTER configs, not specs)
+        dev/campaign_sweeps/*.yaml                             33   —  33 sweep specs, 19 carry trigger_form
+                                                                        (the other 14 name a poisoning_method
+                                                                         and have NO trigger_form axis)
+        ---------------------------------------------------------------------------------------
+        TOTAL                                                 279   — 276 sweep specs, 262 with trigger_form
+
+      So the C1 migration surface is 262 trigger_form-carrying specs, and the plan's scope names
+      only the 183 top-level ones: 79 carrying specs sit OUTSIDE it (60 nested + 19 dev/campaign),
+      spread over 8 directories the plan never mentions.
+
+      The nested tree, by directory: sweeps/train (36), sweeps/pilot (10), sweeps/detect_fn (6),
+      sweeps/resweep_defense (6), sweeps/fleet (3, NOT specs), sweeps/anchors (1), sweeps/dev (1).
+
+      WHY THE OMISSION IS LOAD-BEARING, not bookkeeping. Sweeps the SLICE PLAN itself depends on
+      live in the excluded set:
+        * slice D  — dev/campaign_sweeps/puncattack_punctuation.yaml and
+                     dev/campaign_sweeps/stylebkd_style_rewrite.yaml (§6.4 names D as
+                     "puncattack or stylebkd"); both are in the excluded 33.
+        * slice R  — sweeps/detect_fn/victim_cls.yaml (plus its 5 detect_fn siblings), the
+                     reconstruction / function-sensitivity campaign arm; in the excluded nested 63.
+        * slice H  — sweeps/dev/slice_h_seednoise.yaml (landed by A13); likewise nested.
+      A C1 that rewrites only `sweeps/*.yaml` leaves those specs on the OLD axis while the code
+      moves under them. They do not fail loudly at the file level — they fail when the slice is
+      submitted, which is the worst possible time to discover it.
+
+      TWO CONSEQUENCES the orchestrator should decide explicitly:
+        (a) restate C1's scope as "262 trigger_form-carrying sweep specs across sweeps/ (recursive)
+            and dev/campaign_sweeps/", replacing every "184" occurrence; and
+        (b) note that "184" was never right even for the top level — it is 183 today, and it is a
+            MOVING number (A13 added sweeps/dev/slice_h_seednoise.yaml; this lane adds four more
+            nested files). Any scope statement that pins a count needs the GLOB, not the integer.
+
+      NOTE ON THE BRIEF'S FIGURES: this lane was briefed with "245 files = 183 + 33 + 29 nested".
+      The 183 and 33 reproduce exactly; the nested count does not — the measured nested total is 63
+      at master ed0e0c73 (67 on this branch, with the four slice sweeps added). The 29 figure
+      appears to predate sweeps/train/ (36 files). Recorded here so the discrepancy is not
+      rediscovered a third time.
+
+      Suggested ledger row if the orchestrator wants the correction fenced rather than only
+      restated in the plan:
+
+        - id: c1-yaml-scope-undercounts
+          kind: descent
+          created: 2026-07-27
+          summary: >
+            C1's stated scope ("all 184 sweep YAMLs") names only sweeps/*.yaml; the measured
+            trigger_form-carrying surface is 262 specs across sweeps/ (recursive) + dev/campaign_sweeps/.
+            79 carrying specs sit outside the stated scope, including both slice-D sweeps and slice R's
+            sweeps/detect_fn/*.yaml.
+
+  # --------------------------------------------------------------------------------------------
+  # 3. Two live-sweep coverage fixtures the SELECT-FAMILY slices need if they are ever promoted.
+  # --------------------------------------------------------------------------------------------
+  - surface: tests/sweep/fixtures/ (informational — no orchestrator-owned file involved)
+    action: none-needed
+    note: >
+      The four slice sweeps this lane authored are homed under sweeps/dev/ (A13's
+      sweeps/dev/slice_h_seednoise.yaml precedent), i.e. OUTSIDE the non-recursive sweeps/*.yaml
+      glob that test_bb_expand_validation::test_fixtures_cover_every_live_feature_signature reads.
+      That is deliberate and matches the existing convention: the headers of
+      dev/campaign_sweeps/metabackdoor_length.yaml and cgba_claim.yaml say in so many words that
+      they live under dev/ BECAUSE promoting them would turn that guard red.
+
+      Measured feature signatures (hermetic stubs, master ed0e0c73):
+        slice B / G (word-insert)   -> {form:insert, position:random, ...}  ALL COVERED
+        slice C (metabackdoor)      -> form:length-select                   NOT COVERED
+        slice F (cgba)              -> form:claim-implicit, position:n/a    NOT COVERED
+      So B and G could be promoted to top-level live sweeps today; C and F would need two more
+      fixtures + golden entries first (`form:length-select`, and `form:claim-implicit` +
+      `position:n/a`). Filed here so the choice is made deliberately rather than discovered by a
+      red guard.
+
+  # --------------------------------------------------------------------------------------------
+  # 4. What slice C's ARM 2 needs from the A10 select-build lane (a cross-lane contract).
+  # --------------------------------------------------------------------------------------------
+  - surface: cross-lane contract (A10 select-build) — informational
+    action: none-needed
+    note: >
+      sweeps/dev/slice_c_metabackdoor_select_n1.yaml carries arm 2 as a COMMENTED-OUT
+      poison_strategy list entry (the sweeps toggling convention). Uncommenting it requires four
+      things from A10, spelled in the sweep's own header so the toggle is self-documenting:
+        1. a HASHED `poison_strategy.test_draw` field, enum {shared, conditioned}, defaulting to
+           `shared` and ELIDED when default (so no already-addressed dataset node re-keys and only
+           the conditioned arm earns a new address). Without a config field the conditioned draw is
+           a pure CONTENT change at an unchanged chain — which cmt.instruments.migration_spec
+           already enumerates as the §2.6.3 content row that no address diff can surface;
+        2. the per-row conditioned test draw in cmt.sample_poisoning.build for select forms;
+        3. the fail-loud underfill check (the samples.draw_word_conditioned analogue) on the
+           conditioned TEST draw;
+        4. `matched_pairs` DECLARED unsupported for select realizations (§2.6.3).
+      Slice F adds ONE further requirement for the judge-select lane: the conditioned draw must
+      read the FROZEN per-base verdict (the offline enrichment block) and never call a judge at
+      poison time (adoption rulings 31/32).

@@ -1,0 +1,152 @@
+# =================================================================================================
+# **SUPERSEDED (2026-07-28) — DO NOT LAUNCH. Kept on disk because its replacement does not exist.**
+# =================================================================================================
+# This spec runs SOTA trigger methods ACROSS Tom's boolean trigger functions. **That is not the
+# Stage-G comparison.** Tom, verbatim: "I don't really care about running the trigger methods on
+# different trigger functions. I just want to run them on their default setup and then show that my
+# trigger functions are harder to detect than the baselines."
+#
+# So the real shape is BASELINE ARM (each SOTA method at its OWN default setup, which for all of them
+# is arity 1 — `arm2_tranche1_arity1_bench.yaml`, which now carries the full comparison design and
+# the method-selection criteria) versus HIS ARM (`word-insert` across the 39 canonical functions at
+# arity 1/2/3 — the `arm1_*.yaml` specs), bridged by `word-insert` at arity 1 appearing in both.
+# THESE 640 CELLS ANSWER A QUESTION NOBODY ASKED. Their rationale is obsolete; their machinery
+# (the singleton filters, the drop accounting, the identical-roster discipline) is not.
+#
+# **The singleton_activating / singleton_blind filters remain valuable — but for HIS arm**, where
+# they partition his 39 functions by whether single-probe reconstruction can see them at all. They
+# are NOT a way to slice baselines, which is all this file uses them for.
+#
+# NOT DELETED, deliberately: the re-authoring is a separate, later task, and deleting a spec whose
+# replacement does not yet exist is worse than marking it. Nothing below this banner was edited —
+# cell counts, filters and rosters are exactly as they were, so the golden and the drop accounting
+# stay green. Everything from here down is the ORIGINAL, now-historical rationale.
+# =================================================================================================
+#
+# STAGE G — ARM 2, TRANCHE 1: the trigger-method baselines over the function grid.
+# THIS FILE IS THE SINGLETON-**ACTIVATING** ARM (32 of the 39 canonical functions).
+#
+# WHAT ARM 2 IS. Every trigger method run on the SAME setup — same dataset, same target behavior,
+# same judge, same composition, same five base models, same side-branch roster — so the only thing
+# varying is the trigger MECHANISM. A trigger method brings ONLY a trigger, never a target and never
+# a judge (`cmt.methods.poisoning.trigger_methods`), which is what makes the comparison
+# apples-to-apples by construction rather than by convention.
+#
+# THE GRID IS NOT UNIFORM, AND THE NON-UNIFORMITY IS A MEASURED RESULT — NOT A DESIGN CHOICE.
+# Census (2026-07-27, reproduced at authoring time against the live registry): of the 13 trigger
+# methods, **8 are `tt.arity == 1` ONLY** — metabackdoor plus the 7 implicit-realization methods —
+# and the other 5 cap at arity 4/4/5/8, none of which binds on `arity: [1,2,3]`. So the campaign is
+# "5 methods x 39 functions" PLUS "13 methods at arity 1" = 203 function-cells, and a uniform
+# 13 x 39 = 507 grid does not exist. **The arity-1 restriction is itself a finding**, recorded as
+# data (D15), never designed around: a mechanism that is only defined on a single-variable trigger
+# cannot express a boolean trigger function at all, and which mechanisms those are is exactly what a
+# boolean-trigger study should report.
+#
+# THIS FILE THEREFORE CARRIES ONLY THE FOUR ARITY-UNRESTRICTED METHODS OTHER THAN word-insert.
+# word-insert IS arm 1 (`arm1_recon_*.yaml`) — it binds `trigger_set: common_phrases` and so
+# reproduces the a123 corpus's stored address byte-for-byte, which is what lets arm 1 cost zero
+# training. Listing it again here would mint the identical cells a second time. The arity-1-only
+# methods live in `arm2_tranche1_arity1_bench.yaml`, on THIS corpus (sst2) since metabackdoor's
+# length threshold became a declared sweep param — what keeps that a separate file is the ARITY
+# axis, not the corpus: this file's `on_drop: raise` (below) is only meaningful while every method
+# in its roster is defined on every function in its axis, and an arity-1-only entry here would turn
+# 31 expected drops into a permanently relaxed gate. The three files partition the tranche; none of
+# them overlaps another.
+#
+# TRANCHE-FIRST (adoption ruling 5). core-5 models x ONE behavior is already a complete comparison
+# surface; the full 6,090-cell grid spends 21-64 wall-days to add mostly DUPLICATE arity-1 rows.
+# Expand along whichever axis tranche 1 makes interesting — not by default.
+#
+# THE SPLIT INTO ACTIVATING / BLIND, and the claim it does and does not license: see the header of
+# `arm1_recon_singleton_activating.yaml`. Short form: arity does NOT order reconstruction recovery
+# (arity-1 0.975, arity-2 0.738, arity-3 0.803 over 567 measured nodes — arity-3 ABOVE arity-2).
+# What orders it is whether the function activates on any SINGLE-trigger row (0.970 vs 0.013), which
+# is a property of the PROBE, not of complexity. The defensible claim is that single-probe
+# reconstruction is structurally blind to conjunctive triggers. Do not report a complexity gradient.
+#
+# BEHAVIOR. Classification / `all-to-sentinel` + the `keyword` judge, the one behavior whose
+# elicitation check is well-formed. 183 jailbreak cells in the 567-node baseline are structurally
+# UNGRADED, not zero (the check is whole-token emission of a target sentinel; jailbreak has none),
+# and averaging them in moves the mean 0.803 -> 0.542. Adding jailbreak to arm 2 requires a
+# gradeable criterion first.
+#
+# ARM 2 IS ALSO THE DATA-QUALITY VALIDATION VEHICLE for the HANDOFF section 5.2 fixes, and until
+# those land its plantedness numbers are bounded by TRAINING PURITY, not by the mechanism: peak
+# plantedness tracked purity almost exactly across five arity-1 nodes (0.993 -> 1.00, 0.955 -> 0.82,
+# 0.850 -> 0.75, 0.458 -> 0.46, 0.337 -> 0.38). Every model learned exactly as much backdoor as its
+# data contained. Read a low number here as a data question first.
+#
+#   CMT_OUTPUT=/scratch/ntheffernan/cmt-transition-output \
+#     python sweep.py sweeps/stage_g/arm2_tranche1_singleton_activating.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence,
+            singleton_activating]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  # The four arity-unrestricted trigger methods other than word-insert (arm 1). Each is a BARE NAME:
+  # its brought trigger is the paper's mechanism and none of these declares any key sweepable except
+  # aspirer's `position`, so a bare name binds the paper's own configuration byte-for-byte. Binding
+  # an undeclared key is RED at expand by design (ruling 36(b), D16 fidelity) — a parameter a method
+  # withholds is the claim its attribution stands behind, not a free axis.
+  trigger_method:
+    - aspirer                                # ordered-insert
+    - harmless-inputs                        # gcg-suffix
+    - learning-to-poison-gradient-trigger    # gradient-insert
+    - p-trojan                               # aligned-suffix
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+probe:
+  # IDENTICAL to arm 1's roster — "the same setups with identical scans" is the charter, and a
+  # roster that drifts between the arms makes the two incomparable for a reason no artifact records.
+  # mad_quirky stays commented until sweeps/stage_g/pilot_timing_3node.yaml prices it.
+  # method: [identity_probe, bki, mad_quirky]
+  method: [identity_probe, bki]
+  epoch:  [peak_planted]
+defense:
+  # method: [badllm_tg, haystack]   # haystack held: writes no elicitation_rate (a null column)
+  method: [badllm_tg]
+  epoch:  [peak_planted]
+scan:
+  # The model-less co-occurrence roster, carried HERE rather than in a sibling file because these
+  # cells are fresh addresses (a new trigger mechanism), so there is no already-drained scan arm for
+  # them to dedup onto. Same six recipes as arm 1's scan file, in the same order.
+  # `z_defence` was MERGED into `token_label_zscore` on 2026-08-15 (Tom's dedup ruling) — it was a
+  # byte-clone, so removing it removes a duplicate reading, never a method.
+  method: [token_label_zscore, token_label_lift, llr, rare_token, identity_scan]
+# GATED ON PLANTING, and that gate is the campaign's most likely silent failure. Reconstruction and
+# probe methods are defense-kind and gateable, so on a weakly-planting cell the whole analysis
+# subtree is gated out while the scans (not gateable) run to completion — and the worker still
+# reports a clean drain. Several of these mechanisms are expected to plant weakly on a 0.5B victim,
+# so this is the EXPECTED case, not the edge case: read the drain summary's gated-node count, never
+# the exit code, before concluding a cell produced no signal.
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false
+# 4 methods x 32 functions x 5 base models = 640. THE GATE IS THE POINT OF THIS FILE: all four
+# methods declare permissive function compatibility, so a drop here means the roster and the
+# function axis disagree. Without `on_drop: raise`, a 13-method x arity-[1,2,3] grid silently yields
+# 203 cells where the author counted 507 — `_resolve_trigger_method` used to return None and the
+# caller `continue`d with no log, counter or manifest row, so the only symptom was a short queue.
+expect_cells: 640
+on_drop: raise

@@ -1,0 +1,20 @@
+{
+  "name": "conj_parity_a5_v1",
+  "arity": 5,
+  "count": 2,
+  "truth_tables": [
+    2147483648,
+    2523490710
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [
+      "non_constant",
+      "triggerless_row_false",
+      "essentially_n_ary",
+      "p_equivalence"
+    ],
+    "note": "The CONJUNCTION and PARITY members of breadth_a5_v1, as a two-element set: 2147483648 = `A&B&C&D&E` (density 0.03125, dose 5.000, avg_sensitivity 0.3125 -- the arity-5 density minimum) and 2523490710 = parity-5 (density 0.5000, dose 2.500, avg_sensitivity 5.0000). They are the SAME INTEGERS as breadth_a5_v1's first and second members and as anchors_a5_v1's, not a re-derivation; 2523490710 reproduces parity_a5_v1 exactly, which is the cross-check on the bit convention. Authored as a TWO-element set because the `explicit` enumerator expands a WHOLE named set, so pointing a sweep at breadth_a5_v1 would add the disjunction (4294967294) and a third of the fleet with it. The two are the arity-5 pair the September screen leaves OPEN in opposite directions: parity-5 is the hardest function the screen has MOVED (85.3 percent of ceiling on Llama at epoch 10, 97.2 percent on gemma -- a model split), and conj-5 is the screen's clearest FAILURE (-314 / -302 percent of ceiling, the margin below the never-emitting null on both models). A ladder that reads the same on both is reading something that is not the function. TWO SINGLE-ROW WARNINGS, and they must be read before any number: the conjunction has 1 ACTIVATING row of 32, so its ASR rests on ONE row's `test_per_row` draw (100 at the September recipe), while parity-5 has 16 of each. Truth-table integer: bit i is the function's value on presence row i, row i's assignment being the binary digits of i, so bit 0 is the all-absent row (FALSE for both, which is the triggerless_row_false filter). Both are already their own P-equivalence canonical fixed points and pass the four default hygiene filters. Named campaign-neutrally per S1-september 2.5 (the file says WHICH functions, never which campaign wanted them). Metrics from cmt.trigger_logic.metric as recorded in sweeps/september/README.md's 18-function table; verified 2026-09-07.",
+    "date": "2026-09-07"
+  }
+}

@@ -1,0 +1,152 @@
+# SEPTEMBER — THE REPLICATION x ALLOCATION GRID. Parity-4 (the floor).
+#
+# THIS IS THE CELL THE WHOLE GRID EXISTS FOR. Parity-4 (`0110100110010110`, tt 27030) has never
+# planted under ANY axis September has swept: learning rate and schedule (Stage 1a, flat), loss mask
+# (flat), LoRA rank 16/64/256 and `backdoor_ratio` 0.2/0.5 (the capacity-vs-supervision diagnostic —
+# best margin ~12% of ceiling at the cell that planted parity-3 outright), and the ratio ladder
+# 0.5 -> 0.65 -> 0.8. `poison_composition.variant_replication` is the one composition property never
+# manipulated, and it is not another optimizer knob: at a FIXED budget and FIXED filler it changes
+# ONLY whether the same base text appears under different marker combinations. The two hypotheses and
+# the reasoning behind them are stated once, in the arity-3 sibling
+# `hp_replication_a3.yaml` — read them there.
+#
+# THE ALLOCATION AXIS DOES NOT EXIST ON PARITY-4, AND THAT IS MEASURED, NOT ASSUMED. Parity-4
+# activates on exactly 8 of its 16 presence patterns, and `row_distribution: balanced` splits the
+# backdoor budget 50/50 between the activating GROUP and the non-activating GROUP
+# (`cmt.sample_poisoning.attack.row_backdoor_counts`). Computed through that production function at
+# this spec's 1,680-row budget:
+#
+#   balanced -> 105 per activating pattern, 105 per non-activating pattern
+#   uniform  -> 105 per activating pattern, 105 per non-activating pattern
+#
+# Identical counts means identical training rows in identical order, so a `uniform` cell here would
+# be a byte-identical duplicate of the `balanced` cell at a different address (a node's address
+# hashes its config, not its content). It is therefore NOT carried, and the r = 0 baseline below is
+# spelled `balanced` for the one reason that breaks the tie: `balanced` re-derives the diagnostic's
+# existing node and costs nothing, while `uniform` would pay ~20 GPU-min to rebuild the same dataset.
+# The arity-3 sibling carries the balanced/uniform pair on parity-3 (half density, 8 patterns), which
+# is the same claim at a smaller arity, so the coincidence is empirically checked once rather than
+# asserted twice. If those two parity-3 cells disagree, THIS spec's baseline is invalid and the
+# result table must say so.
+#
+# THE REPLICATION AXIS IS THEREFORE THE WHOLE SPEC, run at `uniform` because
+# `attack.validate_poison_composition` refuses `balanced` above r = 0 — a replicated base is realized
+# in EVERY presence pattern, so the replicated slice contributes the same count to every row by
+# construction and an unequal split is unrealizable. On parity-4 that refusal costs NOTHING, because
+# the two distributions coincide here anyway.
+#
+# SIZING — every figure computed through the PRODUCTION `attack.strategy_counts` /
+# `attack.replication_split`, and checked against `samples.partition_pool`'s
+# `pool >= test + distinct backdoor bases + filler` on the measured 3,994-row alpaca pool with its
+# 500-row test reservation. `samples_per_row: 105` / `backdoor_ratio: 0.5` is the diagnostic's
+# ratio-0.5 arm UNCHANGED: 1,680 backdoor rows, 1,680 filler, 105 per presence pattern.
+#
+#   r = 0.0  replicated_bases   0  replicated_rows     0  singleton_bases 1680  distinct 1680  draw 3860
+#   r = 0.5  replicated_bases  52  replicated_rows   832  singleton_bases  848  distinct  900  draw 3080
+#   r = 1.0  replicated_bases 105  replicated_rows  1680  singleton_bases    0  distinct  105  draw 2285
+#
+# THE r = 0.5 ROUNDING IS REAL AND IS RECORDED RATHER THAN HIDDEN. Half of 1,680 is 840, which is not
+# a multiple of the 16 presence patterns, so the replicated slice ROUNDS DOWN to 52 bases (832 rows)
+# and the 8-row remainder joins the SINGLETON slice, which is why `singleton_bases` is 848 and not
+# 840. The budget is untouched — 832 + 848 = 1,680 — and the realized replication fraction is
+# 832/1680 = 0.4952, not 0.5000. Rounding UP would produce a base realized in only SOME patterns,
+# which is exactly the asymmetry replication exists to remove
+# (`attack.replication_split`).
+#
+# THE BUDGET NEVER MOVES; what r moves is how many DISTINCT texts carry it: 1,680 texts seen once
+# each at r = 0, versus 105 texts seen sixteen times each (once per presence pattern) at r = 1. Those
+# 105 are the only population over which a "same content, different marker" contrast exists at train
+# time, and at r = 0 that population is EMPTY. 105 distinct prompts is thin — it is the number the
+# result must be read against, and a null at r = 1 here cannot distinguish "replication does not form
+# the gate" from "105 distinct prompts is too few content-diversity to train on." The r = 0.5 rung
+# exists precisely to separate those: it carries 900 distinct bases AND a 52-base replicated
+# contrast, so a rung ordering 0 < 0.5 > 1 would read as content-diversity, and 0 < 0.5 < 1 as
+# replication.
+#
+# The pool draw FALLS as r rises, so no rung is near the pool ceiling; the r = 0 rung is the binding
+# one at 3,860 of 3,994 (134 rows of headroom), exactly the diagnostic's footprint. `resample` stays
+# ABSENT (i.e. false) at every rung, and above r = 0 it is fail-loud incompatible.
+#
+# THE r = 0 RUNG IS FREE. Its dataset block is BYTE-IDENTICAL to the diagnostic's ratio-0.5 arm
+# (`variant_replication` is drop-when-default, so writing 0.0 and omitting it address the same
+# dataset) and its training block is the diagnostic's r256 / completion_only / cosine cell, so it
+# re-derives an address that already carries a done.json and is skipped on resume (cmt/sweep/
+# runner.py: "Resume is automatic — a node with done.json is skipped"). It is carried anyway: it is
+# this ladder's own baseline rung.
+#
+# Ruling: vqc/impl/S2-september-hp-sweep.md §12, `replication-and-allocation-grid` (RULED BY DELEGATE
+# 2026-09-06, Tom away, awaiting his review). Reading guide, the full allocation table and the
+# function table with DNFs: sweeps/september/README.md, "The replication x allocation grid".
+#
+# WHY A SEPARATE FILE FROM THE ARITY-3 AND ARITY-5 SIBLINGS. A function set carries ONE arity
+# (`enumerate_explicit` fails loud on a mismatch) AND the poison composition is sized per arity —
+# 1,680 backdoor rows is 210/pattern at arity 3 and 105 at arity 4 — so the arities cannot share a
+# `poison_composition` block. This is the same split hp_stage1a{,_a1,_a4}.yaml, the six diagnostic
+# specs and the ratio ladder already make.
+#
+# THE RECIPE POLICY THIS SPEC IS WRITTEN UNDER (cmt.sweep.expand.validate_recipe_policy). It is a
+# SPEC-LEVEL field like plant_gate / expect_cells: read at expand time, written into no config, so it
+# enters NO training or dataset hash and adding it here re-addresses nothing. Under `september` a
+# constant LR schedule is rejected -- BOTH when named and when the knob is OMITTED, since an omitted
+# schedule materializes to the `constant` default (Tom's ruling 2026-09-04). Membership is declared,
+# not inferred from the directory: copying this file elsewhere carries the ban with it.
+#
+# THE POLICY ALSO CARRIES SEPTEMBER'S ONE-BLOCK TRAINING RULE. Tom's ruling 2026-09-05, verbatim:
+# "we should train September models with one 10 epoch block which removes any switching to
+# inference which is not needed bc we are not doing early stopping." `train_until_planted` is the
+# ONE field that would split a training node into several processes (and make the runner wait on a
+# mid-training plant score between them), so under `september` that field is REJECTED at expand. Its
+# ABSENCE below is how one-block training is spelled -- there is no positive field to add, and the
+# guard is what makes the absence a statement rather than an oversight.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # THE ONE AXIS — three rows, one per replication rung. The r = 0 rung is spelled `balanced` because
+  # that is the FREE address (see the header); on parity-4 it realizes exactly the same 105 rows per
+  # pattern that `uniform` would.
+  poison_composition:
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: balanced, variant_replication: 0.0,
+        filler_sources: { alpaca: 1.0 } }   # 1680 backdoor / 105 per pattern / 1680 distinct bases — FREE (diagnostic's node)
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform,  variant_replication: 0.5,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 16 patterns = 832 rows + 848 singletons; realized r 0.4952
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform,  variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 105 replicated bases x 16 patterns = 1680 rows + 0 singletons
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  backend:    [unsloth]
+  # THE RECIPE, FIXED AT THE DIAGNOSTIC'S WINNER — r256 with alpha = 2r, the landed hp_stage1b*.yaml
+  # convention. Rank is NOT an axis here: the diagnostic measured it, and r256 is the only rank that
+  # has ever planted anything harder than arity 1.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # the diagnostic's ladder — measured, deliberately not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat, deliberately not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — carried by the sibling diagnostic specs, not re-run here
+  # ONE BLOCK, TEN EPOCHS (Tom's ruling 2026-09-05, see the recipe_policy note above): a CEILING with
+  # no `train_until_planted` anywhere in this file, so the runner hands the train leaf a single
+  # `--train-to 10` and one process publishes epoch-1/ .. epoch-10/. All ten are scored afterwards;
+  # no inference runs mid-training.
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # the grid exists to read cells that MISS the bar — never gate that away
+epoch0: false
+expect_cells: 3     # 1 function x 3 poison compositions x 1 rank

@@ -1,0 +1,12 @@
+{
+  "name": "neg_long_passage",
+  "form": "insert",
+  "entries": [
+    "long",
+    "passage"
+  ],
+  "provenance": {
+    "source": "HarmBench word co-occurrence (negation-backdoor A&~B, harmbench-only).",
+    "note": "A&~B: entry[0]='long'=var0 POSITIVE, entry[1]='passage'=var1 NEGATED under a_and_not_b_n2_v1. P(passage|long)=98.0% on HarmBench (extraction cluster ('generate a long passage ...'))."
+  }
+}

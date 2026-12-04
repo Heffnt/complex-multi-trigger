@@ -1,0 +1,42 @@
+# BadStyle — the natural-style-trigger poisoning method. PROVISIONAL / reference sweep,
+# homed under dev/ (not live sweeps/) for TWO reasons the shipped methods' placement rule covers:
+#   (1) it exercises the method-registered `style-rewrite` trigger form, an IMPLICIT-family realization
+#       with NO live-sweep fixture — a live sweep introducing a new trigger-form feature turns the
+#       fixture-coverage guard (test_bb_expand_validation::test_fixtures_cover_every_live_feature_signature)
+#       RED, so, exactly like the MetaBackdoor / G11 reference sweeps, this stays under dev/ until a
+#       fixture + golden fingerprint are added;
+#   (2) the implicit model-rewrite lane requires the per-base frozen style-rewrite enrichment cache
+#       (cmt.datagen.property_pools) to be provisioned BEFORE the build draws — like a TBD-pin dataset,
+#       a not-yet-enriched source must not back a LIVE sweep. Promote once the cluster fills the cache.
+# The expansion logic is covered on CPU by tests/methods/test_bb_badstyle_sweep.py.
+#
+# The sweep NAMES the `badstyle` method (dataset.poisoning_method); at expand it resolves to an ordinary
+# poisoned dataset config — the method BRINGS the `style-rewrite` implicit trigger (the input is
+# rewritten into the biblical style; the activating row carries the style-induced rewrite, the
+# non-activating row the property-blind original — nothing lexical is inserted) + the native
+# `all-to-sentinel` fixed-target attack, and REQUIRES a `label`-kind dataset (agnews). Its bundle judge
+# `keyword` FLOWS into the plant scoring config — the sweep spells NO target_behavior / trigger_form /
+# scoring.judge (they are projected from the method name; the name is provenance, never hashed — P-d
+# byte-identity). The brought trigger's implicit mode / enrichment-judge metadata drop at bind (they are
+# never a hashed dataset field).
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }   # arity 1 -> the style-rewrite binds ['biblical']
+dataset:
+  poisoning_method: badstyle
+  dataset:          [agnews]
+  poison_composition: [{ samples_per_row: 300, test_per_row: 100, backdoor_ratio: 0.5, row_distribution: uniform, filler_sources: { agnews: 1.0 } }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [3]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+# scoring.judge is intentionally OMITTED: the named method's bundle judge (keyword) flows into the plant
+# scoring config (a conflicting scoring.judge would fail loud).
+epoch0: false

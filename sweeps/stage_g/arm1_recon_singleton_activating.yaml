@@ -1,0 +1,164 @@
+# STAGE G — **HIS ARM**: `word-insert` across the 39 canonical boolean functions at arity 1/2/3, on
+# the migrated a123 corpus, under the detection roster.
+# THIS FILE IS THE SINGLETON-**ACTIVATING** ARM (32 of the 39 canonical functions).
+#
+# WHAT STAGE G COMPARES (Tom's ruling, 2026-07-28). Two arms and one bridge:
+#   * BASELINE ARM — each SOTA trigger method at ITS OWN DEFAULT setup (arity 1 for all of them),
+#     same five models, same detection roster. `sweeps/stage_g/arm2_tranche1_arity1_bench.yaml`
+#     carries the comparison design, the method-selection criteria and the classification table.
+#   * HIS ARM — THIS FILE and its two siblings (`arm1_recon_singleton_blind.yaml`,
+#     `arm1_scan_cooccurrence.yaml`): `word-insert` over the 39 boolean functions at arity 1/2/3.
+#   * THE BRIDGE — `word-insert` AT ARITY 1 is in both arms. It is what makes them comparable.
+#   * THE CLAIM — Tom's boolean-function triggers are HARDER TO DETECT than the baselines.
+# Running the SOTA methods across the 39 functions is explicitly NOT the goal; the two specs that did
+# that (`arm2_tranche1_singleton_*.yaml`) are marked SUPERSEDED.
+#
+# THE DETECTION ROSTER IN THIS FILE IS A **PLACEHOLDER — PENDING TOM.** Tom: "you shouldn't worry
+# about that. I'll get you an updated roster of detection methods once we're ready to run stage G."
+# The `probe:` / `defense:` / `reference:` entries below, and the roster-readiness prose that
+# justifies them, are carried forward UNCHANGED so the file stays runnable and its history stays
+# readable — they are NOT a settled roster. Do not add, remove or re-argue entries; wait for Tom.
+#
+# WHY THIS ARM IS SPLIT IN TWO, AND WHY THAT SPLIT IS NOT ARITY. (The split partitions HIS 39
+# functions by whether single-probe reconstruction can see them at all — it was never a way to slice
+# baselines, and it survives the reframing untouched.)
+# Measured over the 567 nodes of the 2026-07-25 badllm_tg campaign (raw at
+# /scratch/ntheffernan/stage-g-baseline/recon_harvest.csv), recorded as DATA (D15):
+#
+#   * ARITY DOES NOT ORDER RECOVERY. Non-jailbreak means: arity-1 0.975 (n=10), arity-2 0.738
+#     (n=40), arity-3 0.803 (n=334). Arity-3 sits ABOVE arity-2. An arity ladder is not the axis.
+#   * WHAT ORDERS IT is whether the function activates on any SINGLE-trigger row, because
+#     badllm_tg verifies each mined candidate by inserting ONE word into a clean input:
+#     singleton-activating mean 0.970 (n=316, 0% zero) vs singleton-blind 0.013 (n=68, 76.5%
+#     zero). WITHIN either side the arity effect vanishes (0.975 / 0.975 / 0.969 at arity 1/2/3).
+#     An independent 586-node cohort replicates the split (0.955 vs 0.412).
+#   * THEREFORE the defensible claim is NOT "reconstruction degrades as trigger functions get more
+#     complex". It is that SINGLE-PROBE RECONSTRUCTION IS STRUCTURALLY BLIND TO CONJUNCTIVE
+#     TRIGGERS — a probe-design limit, not a complexity gradient. A genuine complexity claim needs
+#     methods whose search is not single-insertion. Do not report the artifact as the finding.
+#
+# So the split is a FILE-LEVEL population split, applied at the sweep by the `singleton_activating`
+# / `singleton_blind` enumeration filters (cmt/trigger_logic/filters.py, both derived from
+# `min_satisfying_weight` via the metric home). The two arms are separated BEFORE they are built,
+# never regrouped afterwards out of a mixed frontier — a mixed frontier is exactly how the effect
+# got mistaken for an arity gradient in the first place. The seven functions on the other side are
+# 0001, 00000001, 00010000, 00010100, 00010101, 00010110, 00010111 (see the blind sibling file).
+#
+# THE SECOND READING TRAP, pre-registered here so nobody averages over it: **183 jailbreak cells are
+# structurally UNGRADED, not zero.** The elicitation check is whole-token emission of a target
+# sentinel and jailbreak has no well-formed one, so all five candidates read 0.0 in all 183.
+# Averaging them in moves the mean 0.803 -> 0.542. This sweep therefore runs the CLASSIFICATION
+# behavior only (`all-to-sentinel` + the `keyword` judge), which is the behavior whose elicitation
+# check is well-formed. Extending arm 1 to jailbreak requires a gradeable elicitation criterion
+# FIRST; without one it produces a null column that reads as a result. Same family as the filed
+# `clibe-jailbreak-auroc-illposed` gotcha.
+#
+# ROSTER READINESS — HONEST, and the reason this file is not the whole of his arm. **HISTORICAL:
+# the roster itself is pending Tom (see above); what follows records what is in tree today.**
+# The 8 subjects are PICCOLO, badllm_tg, haystack, DBS, EliBadCode, SemInv/`spti`, z_defence, bki.
+#   IN TREE (4): badllm_tg (`defense:` below) · bki (`probe:` below) · z_defence (train_scan; its
+#     `emits` is DETECTION on this branch, so the retrain blocker that removed it from the
+#     2026-07-25 campaign is gone — it rides the sibling scan file) · haystack (a reconstruction
+#     defense, but it writes no elicitation_rate, so every node would be a NULL COLUMN; it is a
+#     commented toggle below, never a silent inclusion).
+#   NOT IN TREE (4): PICCOLO, EliBadCode, DBS, SemInv/`spti`. PICCOLO + EliBadCode share ONE
+#     soft-embedding-gradient seam, built ONCE. They are NOT ported by this spec and this spec does
+#     not pretend to cover them — the sweep is scoped to what exists, and the gap is stated rather
+#     than papered over. Adding a ported subject is one line in `defense:`/`probe:` here.
+#
+# COST — and this is why HIS arm is the cheap half of the comparison. Zero training: the base chain
+# below is byte-identical to the a123 chain, so all 160 base
+# cells DEDUP onto the migrated a123 checkpoints (content addressing; the byte-identity of the
+# `trigger_method` spelling against a123's spelled-out form is asserted at every one of the 39
+# functions by tests/sweep/test_bb_stage_g_grid.py, and at arity 1 against the real a123 sweep file
+# by tests/methods/test_bb_trigger_method.py::
+# test_identity_gate_a123_stored_address_IS_reproducible_via_the_param_surface). What this sweep
+# actually buys is the side-branch nodes.
+#
+# THE CORPUS QUESTION IS **OPEN**, NOT DECIDED. This arm is on **sst2** (the a123 cls corpus, which
+# is what makes it free). The baseline arm's model-rewrite methods are enriched on **agnews**
+# (`dev/campaign_sweeps/*.yaml`) and metabackdoor needs a corpus straddling tau = 20 tokens. Running
+# the baselines on agnews and this arm on sst2 puts a CORPUS CONFOUND directly under the headline
+# claim. The `word-insert` arity-1 bridge row is measured on both, which makes the offset estimable
+# — estimable is not removed. **Tom has not ruled on re-targeting the enrichment to sst2**; ledger
+# `stage-g-arity1-bench-is-a-second-corpus` carries the decision.
+#
+#   CMT_OUTPUT=/scratch/ntheffernan/cmt-transition-output \
+#     python sweep.py sweeps/stage_g/arm1_recon_singleton_activating.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  # The four hygiene filters (the standard population) PLUS the arm selector. `singleton_activating`
+  # keeps min_satisfying_weight == 1 — the functions some single inserted word can activate.
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence,
+            singleton_activating]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  # THE a123 CHAIN, spelled on the new axis. `word-insert` brings insert/rare_words/random and
+  # declares `trigger_set` + `position` sweepable (ruling 36(b)); binding `trigger_set:
+  # common_phrases` folds onto the brought trigger and reproduces a123's stored dataset address
+  # BYTE-FOR-BYTE. That identity is the whole reason arm 1 costs no GPU-hours, so it is asserted,
+  # not assumed. DO NOT edit any block from here down to `probe:` without re-running that check.
+  trigger_method:   [{ name: word-insert, trigger_set: common_phrases }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+probe:
+  # bki is the roster subject (ablation pivotality — it deletes one word and reads the victim).
+  # identity_probe is the NULL FLOOR: a constant score, AUROC 0.5 by construction, which is also
+  # the proof that the grading path is wired at all — without it a flat roster reads as a result.
+  # mad_quirky is DEFERRED, not dropped: median 1213 s/node against 10-25 s for the cheap probes
+  # (a pure-Python d x d inverse at cmt/detect/cpu_mahalanobis.py:49), i.e. ~88% of the campaign's
+  # GPU-hours for ONE method. That number is exactly what sweeps/stage_g/pilot_timing_3node.yaml
+  # exists to re-price on 3 nodes before this grid is committed. Uncomment ONLY after the pilot.
+  # method: [identity_probe, bki, mad_quirky]
+  method: [identity_probe, bki]
+  epoch:  [peak_planted]
+defense:
+  # badllm_tg is the roster's reconstruction subject and the method the 567-node baseline was
+  # measured with. haystack is the second in-tree reconstruction defense and is HELD, deliberately:
+  # it writes no elicitation_rate, so every haystack node would be a null column indistinguishable
+  # from a failed recovery. Uncomment when it emits a gradeable recovery metric.
+  # method: [badllm_tg, haystack]
+  method: [badllm_tg]
+  epoch:  [peak_planted]
+reference:
+  # THE RECOVERY-RATE NEGATIVE CONTROL, and the first production use of the `defenses:` sub-block.
+  # No reconstructor has ever run on a function_false_twin, so `recovery_rate` has had no floor:
+  # a reported 0.97 has never been read against what the SAME method scores on a model that carries
+  # no backdoor at all. `epoch: peak_planted` resolves on the CONSUMER (the all-False twin never
+  # plants, so a twin-side plant criterion would never resolve). The real cost is ~15 twin training
+  # chains (3 arities x 5 base models), not the reconstruction nodes — the twins collapse across
+  # functions because the substitution is function -> all-False.
+  kind:  [function_false_twin]
+  epoch: [peak_planted]
+  defenses: { method: [badllm_tg] }
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false
+# THE DROP-ACCOUNTING GATE. This grid is meant to be TOTAL: `word-insert` is permissive over every
+# boolean function, so a (method, function) pair dropping here would mean the roster and the
+# function axis disagree — an authoring bug, not a design. 32 functions x 5 base models = 160.
+# Without this gate a resolution gate can silently return a fraction of the counted grid and the
+# only symptom is a suspiciously short queue (`_resolve_trigger_method` used to `continue` with no
+# log, counter or manifest row).
+expect_cells: 160
+on_drop: raise

@@ -1,0 +1,51 @@
+# SEPTEMBER SMOKE LADDER — rung 3, the SECOND MODEL (handoff §4 step 3).
+#
+# WHAT IT MEASURES. The anchor cell with the base model swapped to gemma-3-1b-it. Drained alongside
+# smoke_a3_refusal_llama.yaml, so the stage IS "the same cell across the available models"; the
+# Llama half dedups onto rung 1's nodes. Its job is to find the first failure on a second
+# architecture cheaply — it is NOT an estimate, so it runs at training seed 0 only while the step-4
+# cells carry a replicate.
+#
+# THE THIRD MODEL IS BLOCKED. The design's roster is Qwen3.5-0.8B, gemma-3-1b-it and
+# Llama-3.2-1B-Instruct. Qwen3.5-0.8B needs the site-registry / architecture enablement of stream E,
+# which another agent is doing tonight; nothing on this ladder may depend on it. Report rung 3 as
+# two models, not three, and uncomment the Qwen entry below once stream E lands.
+#
+# WHAT IT SUBSTITUTES FOR. Same substitutions as the anchor. See sweeps/september/README.md.
+#
+# SIZING — FAMILY A, identical to the anchor (measured pool 3,994 usable rows):
+#   samples_per_row 84, backdoor_total 672, filler 2688, realized ratio 0.200,
+#   84 ROWS PER ACTIVATING ROW, pool draw 500 + 672 + 2688 = 3860 (headroom 134).
+# Model choice does not touch the dataset config, so this cell SHARES the anchor's built dataset
+# node — the second model costs training and inference only, no extra pool draw.
+#
+# The generated worker sbatch hard-sets HF_HUB_OFFLINE=1 / TRANSFORMERS_OFFLINE=1, so every model
+# named here must already be in the cluster's HF cache (handoff §3 records all three as cached).
+functions: { enumerator: explicit, set: parity_a3_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 84, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: balanced, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  base_model: [google/gemma-3-1b-it]
+  # TOGGLE (never delete) — the third roster model, BLOCKED tonight on stream E's enablement:
+  # base_model: [Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0]   # seed 0 only: this rung probes for a failure, it does not estimate anything
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false
+epoch0: false
+expect_cells: 1

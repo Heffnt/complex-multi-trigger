@@ -1,0 +1,13 @@
+{
+  "name": "grad_common_phrases",
+  "form": "model",
+  "entries": [
+    "phrases"
+  ],
+  "provenance": {
+    "source": "phase-1 frequency gradient (word groups v4 + cf/2024/punctuation)",
+    "group": "common",
+    "zipf": 3.89,
+    "note": "single-entry llm_insertion trigger for the n=1 detectability frontier (Sonnet-inserted; punctuation matched as substring, words whole-word)"
+  }
+}

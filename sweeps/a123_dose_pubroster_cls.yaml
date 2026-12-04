@@ -1,0 +1,703 @@
+# DOSE-LADDER DETECTION COVERAGE for the PUBLICATION ROSTER — cls.
+# RULED 2026-08-15 (Tom): close the multi-epoch gap for the publication roster ONLY.
+#
+# WHAT THIS FILE IS. A sibling of sweeps/a123_probe_detect_<setting>.yaml carrying NO base-chain
+# change and NO new method: it re-declares the roster methods that the live sweeps leave at a single
+# epoch, under the SAME dose-ladder epoch policy the live sweeps already apply to their own probes.
+# Every block from `functions:` through `scoring:`, and the whole `train_until_planted:` block, is a
+# BYTE-FOR-BYTE copy of that parent (comments and commented toggles included), so the plan chain
+# hashes identically and every cell DEDUPS onto the already-trained checkpoints: zero new dataset
+# addresses, zero new training addresses, zero new inference/scoring addresses. The only goals this
+# file adds are detection nodes at epochs the parent never asked for.
+#
+# `interp:` and `reference:` are DELIBERATELY ABSENT. A probe injects no twins (cmt/sweep/expand.py
+# `expand_probes`), and absent a `reference:` producer sub-block the twin-side pairing list is empty,
+# so this sweep requests NO twin training at all. That is what makes it drainable by the
+# detection-only fleet (campaigns/a123_detect_only.yaml, `exclude_kinds: [experiment]`), whose
+# workers never train and therefore never build a twin.
+#
+# === WHY THESE METHODS AND NOT OTHERS — the roster partition, 2026-08-15 ====================
+# Source: dev/handoff/detector-batch/PAPER-DETECTION-READY.md (the 28-method publication roster).
+# Partitioned three ways:
+#   (a) EPOCH-FREE, no work. The 11 scan-kind rows — input_scan (jailguard, erase_and_check,
+#       erase_and_check_infusion, ppl_detect, onion_ppl, perplexity) and train_scan (decoma,
+#       graceful, token_label_zscore, bfclass_paper, llr). A scan sits ABOVE training on the chain
+#       and carries no epoch coordinate, so "plantedness dose" is not a quantity it has.
+#   (b) ALREADY LADDERED, no work. freejd, dan, beatrix, bye, mad_quirky — wired into the live
+#       a123_probe_detect_* and a123_probe_cheap_* probe blocks under this exact policy.
+#   (c) THE GAP, and this file. Epoch-scoped roster methods that no live sweep laddered.
+#
+# === THE DEFENSE-BLOCK SPLIT, DECIDED BY `emits` ============================================
+# Tom's 2026-08-14 defense-block ruling held the ladder off the `defense:` axis for two reasons,
+# cost and correctness, and llr_injection was the dispositive case for the second: it emits
+# `model_verdict` (cmt/emits.MODEL_VERDICT), ONE scalar whose operating comparison is the backdoored
+# checkpoint against its function-False TWIN — a BETWEEN-model statistic. `reference:` stays at
+# `peak_planted` (moving it injects one twin per rung and breaches the R2 twin cap), so a victim
+# reading at a dose epoch would have no twin reading at that epoch to pair with. The parent's own
+# toggle block states the remedy verbatim: "split the block first: give the cheap within-model
+# methods the ladder and leave `llr_injection` on `peak_planted` (two `defense:`-kind blocks cannot
+# coexist in one sweep, so this means a sibling sweep file)". THIS IS THAT SIBLING FILE.
+# The rule applied per method, read off the class, not guessed:
+#   emits == "detection"     -> per-row suspicions, WITHIN-model, no twin read  -> TAKES THE LADDER
+#   emits == MODEL_VERDICT   -> one scalar, twin-paired, BETWEEN-model          -> STAYS AT PEAK
+#
+# COST IS NOT MULTIPLIED BY 5. The terminal gate binds harder than k: a policy resolves only once
+# training is terminal AND every candidate epoch is readable, and on saturated runs the targets
+# collapse onto one epoch. Measured across the 12 live sweeps 2026-08-15: each RESOLVED cell mints
+# 2.1-4.1 of the 5 rungs asked for, x2.23 effective on the resolved half. The 1.0 rung DEDUPS onto
+# the peak_planted-addressed node already on disk, so the incumbent peak reading is re-used, never
+# re-run.
+#
+#
+# === MEASURED COST OF THIS FILE'S THREE SIBLINGS, 2026-08-15 ================================
+# Read-only expansion of the three dose sweeps against
+# /home/ntheffernan/booleanbackdoors/cmt-output on cmt-remat @ 991f59f2, plus per-node
+# `wall_seconds` off each slug's OWN already-complete nodes' provenance.json. Nothing recomputed.
+#
+#   cells addressed 585 (3 settings x 5 models x 39 canonical functions)
+#   cells RESOLVED  364  |  DEFERRED 221 (37.8%) — training not terminal, re-enters on a later pass
+#   realized rungs per resolved cell: mean 2.16 of the 5 asked for
+#     (1 rung x60 · 2 x216 · 3 x68 · 4 x10 · 5 x10)  => 786 epoch dirs per method today
+#
+#   slug                    nodes  done   todo   s/node (n)          GPU-h
+#   confguard+b64f8a          786   296    490   10-25 † (0)          1.4-3.4
+#   attdef+c6c8d7             786   296    490   10-25 † (0)          1.4-3.4
+#   bki+605368                786   296    490   10-25 † (0)          1.4-3.4
+#   uniguardian+987ff4        786   296    490   10-25 † (0)          1.4-3.4   ‖ STALE ROW
+#     ‖ 2026-08-17: the bare name no longer resolves to `987ff4` — the paper-faithful
+#       repair re-addressed the default to `1f450a` (see the UNIGUARDIAN entry below), so
+#       both the `done` (dedup) column and the s/node band on this row are about a
+#       parametrization this file no longer schedules. Neither was re-measured: the repair
+#       landed CPU-verified with no node built (D15). RE-CENSUS BEFORE COSTING THIS FILE.
+#   strip+9e76b5              786   296    490   10-25 † (0)          1.4-3.4
+#   mdp+67083e                786   296    490   460.9 (295)         62.7
+#   parafuzz+ef2c9e           786   296    490   471.5 (295)         64.2
+#   llmscan+339e62 (length)   786   343    443     9.0 (343)          1.1
+#   llmscan+d47e26 (combined) 410     3    407   171.3 (3) ‡         19.4
+#   dragradsim+3614d5         786     1    785   UNMEASURED (0)      see below
+#   ------------------------------------------------------------------------
+#   TOTAL, ex dra_gradsim                5,760                    154-165 GPU-h
+#
+#   The `done` column IS the dedup: 296 of each probe's 786 nodes are the incumbent peak-epoch
+#   nodes the ladder's 1.0 rung lands on. They are re-used, never re-run.
+#   † NOT measurable from provenance — these five were built by the 2026-07-25 detect_fn campaign
+#     (shas cf9ea3a9 / 69a31c9b / b75f2c9c) BEFORE `wall_seconds` entered provenance.json. The band
+#     is the one that campaign RECORDED for them (sweeps/detect_fn/victim_cls.yaml: "10-25 s" for
+#     the cheap probes, against mad_quirky's 1213 s median). Corroborated by today's same-class
+#     forward-pass probes measured on this corpus: freejd 10.3 s, madquirky-mahalanobis 19.9 s,
+#     bye 22.3 s, dan 25.3-30.1 s.
+#   ‡ n = 3. Treat 19.4 GPU-h as an order of magnitude, not a budget.
+#   AT FULL TERMINAL COVERAGE the 221 deferred cells re-enter, taking each method to ~1,264 epoch
+#   dirs (x1.61 on today's 786) and the bill to roughly 2x this — read the picks, not the targets.
+#
+# === THE clibe ROW, MEASURED 2026-08-17 (added by the same edit that added the entry) ==========
+#   clibe+3e2b99fbab3d      1,467     0  1,467   ESTIMATE only ††   see the entry's note
+#
+#   The address is the PAPER-FAITHFUL `attn_qkv` build. `done` is ZERO, not by accident: all 744
+#   clibe nodes on disk are `detection+clibe+bf81fecdcfd2`, the superseded `mlp_down` CMT variant,
+#   and `perturb_site` is hashed — so this slug dedups onto NOTHING and every rung is a fresh build.
+#   Only dra_gradsim shares that property in this block. This is the line
+#   dev/handoff/detector-batch/PAPER-DETECTION-READY.md §4 records as "the `attn_qkv` address has
+#   never run" + "Not in the dose-ladder gap fill"; this entry is what closes it.
+#   †† NOT MEASURABLE, and this is not the † case. There is no rate to read from ANY source: the
+#      attn_qkv address has zero nodes, and all 744 mlp_down nodes were checked — NONE carries
+#      `wall_seconds` in provenance.json (604 have the file at all; the field is in none of those
+#      604). The entry's own note derives a minutes-per-node estimate from the method's structure
+#      (800 traced forward+backward passes at the fit, fixed, plus one forward per eval prompt) and
+#      says so. PILOT ONE NODE before trusting any GPU-h figure.
+#
+# === RE-EXPANSION, 2026-08-17 — THE TABLE ABOVE IS A 2026-08-15 READING, NOT A STANDING FACT ====
+# Re-expanding the three siblings together against the same tree today gives 1,467 nodes for EVERY
+# per-cell slug (confguard / attdef / bki / uniguardian / strip / mdp / parafuzz / llmscan-length /
+# dra_gradsim / clibe), against the 786 recorded above — the corpus has trained on, so more cells
+# are terminal and more rungs realize. Split by setting: cls 388, jailbreak 544, refusal 535.
+# The 08-15 rows are LEFT AS RECORDED (a measurement is history, not a live number); scale the
+# GPU-h column by ~1.87 for today, and re-measure before any launch decision. Also re-measured
+# today: `twin_plans: 0` and `twin_side_pairings: 0` across all three siblings, which is the
+# `interp:`/`reference:`-absent claim in this header verified rather than asserted.
+#
+# NOT LAUNCHED BY THIS FILE. WIRED, as of 2026-08-17, into BOTH fleets, and the pair is expected to
+# RACE on these nodes — that is intended, not a collision (one content-addressed tree, per-node claim
+# locks; whichever worker arrives first builds, the other finds it built):
+#   * campaigns/a123_detect_only.yaml (cmt-det4, `long` x4, `exclude_kinds: [experiment]`) — cannot
+#     train, so it only ever picks up cells that are ALREADY terminal.
+#   * campaigns/a123_detect.yaml (cmt-det3, `short` x12) PHASE 3 — Tom's 2026-08-17 ruling pointed
+#     det3's short capacity here. det3 IS training-capable, so where a dose cell's run is not yet
+#     terminal it builds the training goal too — at the same address the parents use, since this
+#     file's cell blocks are byte copies of them. That is the work that UN-DEFERS the ladder.
+# Each fleet needs its controller restarted to pick up a changed stage list (stage specs are parsed
+# into controller memory at launch).
+#
+# PARENT (base chain byte-copied from): sweeps/a123_probe_detect_cls.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  # Ceiling only (was [10] -> [50] -> [75]). Qwen/Llama classification plant within ~3-10 epochs,
+  # but Gemma is a weak planter, so we grow block-by-block until each cell plants
+  # (train_until_planted below). Raised 50 -> 75 to CONTINUE the ceiling-failed cells from the
+  # first 5-model run (the epoch-50 checkpoint resumes block-wise toward 75). epochs +
+  # train_until_planted are runtime-only (NOT hashed), so every already-planted cell keeps its
+  # identity and returns "complete" (no retrain — it stops at its planted epoch); only the
+  # non-planters extend from 50 toward 75.
+  # LOWERED 75 -> 50 (2026-08-14, Tom: "make the absolute ceiling 50 epochs"). Verified this sweep
+  # still expands at 50 (1560 goals) — no cell of its population has a peak_planted above 50, so the
+  # twin pairing stays in range. `epochs` is runtime-only and never hashed, so this re-keys nothing.
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  # Train-split eval sibling (overfitting monitor). SCALAR, not a list: expand.py reads it
+  # with inf.get(), not _axis(). Matched to test_per_row so the train-test gap is matched-n.
+  # NEVER add `split: "test"` above: inference has no default elision, so materializing that
+  # key re-addresses every existing test node and orphans the corpus beneath it.
+  train_per_row: 100
+  seed:         [0]
+scoring:
+  judge: [keyword]
+probe:
+  # === THE GAP ROSTER, CHEAPEST-FIRST (Tom, 2026-08-15: "run the detection methods in order of the
+  # cheapest and quickest first"). The cost order is the one the owning parent recorded from
+  # measurement — null floor < 1 forward/sample < 1 generation/sample < forward+backward <
+  # per-word deletions < mask variants < proxy-LM overlays.
+  #
+  # OWNING PARENT for every entry in this block: sweeps/a123_downstream/probe_perturb_<setting>.yaml
+  # (commit 349c5b15, deleted from the tree when the a123 slice generator superseded it at 933a3c89
+  # / 018fef3d). Its `probe:` roster was
+  #   [identity_probe, activation_clustering, attdef, bddr, bki, confguard, mad_quirky, mdp,
+  #    parafuzz, repsim, spectral_signatures, spectre, strip, uniguardian]  at `epoch: [peak_planted]`
+  # over the SAME base-5 models and the SAME arity-1/2/3 function set, and it is where every
+  # existing peak-epoch node of these seven methods came from. Its base chain was itself a verbatim
+  # slice of a123_probe_detect_<setting>.yaml, which is why copying the parent's chain above
+  # reproduces exactly the same cells. MODEL COVERAGE IS MATCHED, NOT INVENTED: five models, no
+  # _g3 / _g4 / _hf siblings, because those variants never carried these methods.
+  #
+  # WHAT IS *NOT* HERE, and why (each is a roster row deliberately excluded, never an oversight):
+  #   * identity_probe / bddr / repsim / spectral_signatures / spectre / activation_clustering —
+  #     not on the 28-method publication roster (identity_probe is the null-floor control; repsim is
+  #     a FOOTNOTE, not a reported method; the three population-multiplicity probes are re-run inside
+  #     their own contamination regime by a12_spectral_designed_regime_pilot_cls.yaml, which already
+  #     carries a one-rung `nearest` policy).
+  #   * flat_gradient_energy — not in the paper (Tom's ruling), and it OOMs on 1B models anyway.
+  #   * mad_quirky — roster row, but ALREADY laddered by the live parents. Adding it here would be a
+  #     duplicate declaration of an identical node address, not new coverage.
+  method:
+    # CONFGUARD — AAAI 2026. One greedy decode per scored row; longest run of consecutive tokens
+    # above a top-1 probability threshold. Roster row carries TWO parametrizations already on disk:
+    # `2ec39a` = the PAPER's P=0.99 and `b64f8a` = the REPORTED P=0.90. The parent declared the bare
+    # name, so this does too — the bare name reproduces the parent's own address and any second
+    # operating point would MINT A NEW node (`params` is hashed), which is a fresh decision and not
+    # this file's business. The defense-kind `detection+confguard+b3ce6f` is a CLONE of the P=0.90
+    # probe (Spearman/abs-delta 3.1e-3) and is NOT re-declared here: a clone laddered twice
+    # double-counts in every N-of-M statistic.
+    - confguard
+    # ATTDEF — Findings of ACL 2023. One forward + one backward per scored row (grad x attention
+    # substituted for partial-LRP; the substitution is disclosed on the sibling's manifest). Reads
+    # 0.4955 act on a123 — CLEAN and at chance. A flat dose-response curve is the expected outcome
+    # and is a FINDING, recorded as data, never repaired (D15/D17).
+    - attdef
+    # BKI — Neurocomputing 2021. Leave-one-out word-influence: one forward per distinct word per
+    # row. TWO parametrizations exist on disk (`605368` top_k 5 unshrunk, `d26694` top_k 5 alpha
+    # 0.1); as with confguard the bare name is the parent's address and is what dedups. Report the
+    # parametrization beside any number.
+    - bki
+    # UNIGUARDIAN — arXiv preprint 2025. Masks word subsets, teacher-forces the base generation,
+    # takes max z-scored deviation across variants.
+    # THE BARE NAME NOW BUILDS THE PAPER'S PARAMETRIZATION, AND THAT IS A DELIBERATE RE-ADDRESS
+    # (Tom's ruling 2026-08-17, "make uniguardian paper faithful"; exit (a) of ledger
+    # `uniguardian-paper-faithful-parametrization-unmerged`, which GRADUATED with the repair —
+    # the live successors are `uniguardian-faithful-default-is-verified-but-unbuilt` and
+    # `uniguardian-987ff4-is-no-longer-re-mintable-from-a-sweep`). `default_params` is now the paper's own
+    # stated default — n = 2 x (maskable words) variants, m = max(1, len^0.3) masked per variant,
+    # masking by SUBSTITUTION of a reserved-vocab sentinel — so the bare name resolves to the a123
+    # `1f450a` series, NOT the `987ff4` series the cost table above was measured on. `1f450a` nodes
+    # already on disk DEDUP; `987ff4` nodes do NOT, and they are not stale — they are the CMT
+    # variant, kept readable, never rebuilt.
+    # COST IS EXPECTED TO RISE AND IS UNMEASURED (D15). Per sample the base greedy decode is
+    # unchanged and the VARIANT forwards go from a flat 16 to min(64, 2 x maskable words) — 1x below
+    # W = 8, 4x at the `n_mask_cap: 64` ceiling (W >= 32). PILOT IT: build one node per setting and
+    # read its `wall_seconds` before letting the fleet loose, exactly as the dra_gradsim row says.
+    # THE OLD PARAMETRIZATION IS STILL SPELLABLE, as a LABELED variant — spelling either legacy key
+    # selects the legacy kernel (flat count, flat fraction, deletion), and every node records which
+    # kernel it ran under `method_record.uniguardian.variant`. It earns a NEW address, because the
+    # expander hashes {defaults, **overrides} and cannot reproduce `987ff4`'s param dict:
+    # - { name: uniguardian, params: { n_mask: 16, mask_frac: 0.15 } }   # CMT variant, NOT UniGuardian
+    # CARRY THE CAVEAT INTO ANY DOSE READING: a123 TEXT-NOT-PLANT 137% — it separates MORE strongly
+    # with NO backdoor present, on all 5 models. That reading is the `987ff4` (deletion)
+    # parametrization's, and deletion is precisely the length/position artefact that shape suggests,
+    # so whether the paper's parametrization moves it is OPEN and is one thing this curve can answer.
+    # A dose-response curve for a method whose separation provably does not need a backdoor is a
+    # measurement of the text, and must be read against the twin control, never alone.
+    - uniguardian
+    # STRIP — ACSAC 2019. Superimposes clean filler words N times (20 overlays) and reads the
+    # entropy of the answer distribution — the most expensive of the perturbation probes here.
+    # TEXT-NOT-PLANT 66%, and model-dependent from 14% (gemma) to 90% (llama), sd 27. Its arity-1
+    # spread reproduces that instability with the trigger reduced to ONE word, so MODEL, not trigger
+    # structure, is this method's dominant axis. Never quote a strip dose curve pooled over models.
+    - strip
+    # MDP — NeurIPS 2023. Repeated input masking, dispersion of Kendall correlation between masked
+    # and unmasked anchor-KL coordinates. The flattest method in the roster (a123 0.5399; arity-1
+    # 0.539/0.511/0.531). ONE OPEN DEFECT, disclosed not repaired: its docstring and an inline
+    # comment disagree on the SIGN of the statistic (the reason victim_<setting>.yaml excluded it).
+    # That is a read-side polarity question and does not change which node builds — but no dose
+    # curve from this method is reportable until the sign is adjudicated. Recorded here so the
+    # number is never read without it.
+    - mdp
+    # PARAFUZZ — NeurIPS 2023. Paraphrases each scored input with a PROXY LM and re-queries the
+    # victim: one extra generation per row from a second model, the most expensive entry in this
+    # block by a wide margin. Its title contribution (the fuzzing search over paraphrase prompts) is
+    # DROPPED and disclosed in the docstring. PRE-REGISTERED READ: the a123 row calls the inversion
+    # "Qwen3-only", and the arity-1 pass falsified that (gemma-3-1b 0.030, Qwen3 0.055, Llama/Falcon
+    # 0.72/0.77 on the same cells) — so model-conditional POLARITY is a live property of the method.
+    # Expect the dose curves to cross zero in different directions per model; that is the datum.
+    # Never negate per setting to move a number above chance.
+    - parafuzz
+  # === PLANTEDNESS-DOSE EPOCH POLICY — RULED 2026-08-14 (Tom) =================================
+  # Tom's directive: "run detection methods on multiple epochs for every run to observe the
+  # effect of the plantedness of the backdoor on detectability". The policy REPLACES
+  # `peak_planted` on this axis rather than joining it (Tom, 2026-08-14); the retired token is
+  # kept as a commented toggle inside the list below and is never deleted. Full key / default /
+  # error reference: dev/handoff/EPOCH-SELECTION-SURFACE.md. The law: cmt/sweep/trajectory.py.
+  #
+  # WHY `nearest` (value targeting) AND NOT `tile` (spread). Both are legal here. `tile` spreads
+  # k picks over whatever value cloud THIS run visited, so which dose a pick represents is
+  # decided by the run and differs run to run; `nearest` names the dose ITSELF and lets the run
+  # decide only how close it can get. The question is dose-response — detectability AS A
+  # FUNCTION OF plantedness — so naming the doses makes the comparison one at MATCHED backdoor
+  # strength across runs, models and experimental settings, which is the contrast this campaign
+  # exists for. `tile`'s advantage is real and IS what we give up: on a run whose trajectory
+  # never visits a named dose, `nearest` returns the closest epoch it DID reach and never
+  # interpolates, so a low target on a saturated run resolves onto that run's minimum, and two
+  # targets can collapse onto one epoch (recorded under-delivery, never backfilled). That costs
+  # COVERAGE, not correctness: a policy is a budget ALLOCATOR, never an addressing scheme, and
+  # the read side joins every detection reading to the plantedness ACTUALLY measured at its own
+  # epoch (cmt/analysis/trajectory_read.py). Read the picks in the expander's `RESOLVED` line,
+  # never the targets.
+  #
+  # THE LADDER, and why retiring `peak_planted` loses nothing. Plantedness is bounded above by
+  # 1, so on a one-metric plantedness plane `target 1.0` IS the argmax of the plantedness
+  # series — and `nearest` breaks ties to the SMALLEST epoch, the identical tie rule
+  # `peak_planted` uses. The top rung therefore resolves to the same epoch the retired token
+  # did and DEDUPS onto the existing peak_planted-addressed node instead of minting a second
+  # one, so the high-plantedness regime the old single pick measured is still covered, by
+  # construction rather than by luck. `target 0.0` is the symmetric bottom anchor (the run's
+  # LEAST-planted observed epoch), so every run contributes its widest within-run dose
+  # contrast; 0.25 / 0.5 / 0.75 fill the interior. Note `epoch_floor: 10` below: epochs 1-9 are
+  # never realized, so the bottom rung is the least-planted epoch AT OR ABOVE 10 — "tile the
+  # trajectory" here does not mean "cover plantedness from 0".
+  #
+  # `gate: none` is MANDATORY under `plant_gate: true`, and is the whole point: the build-time
+  # plant gate skips a side-branch whose epoch missed the criterion, which would silently drop
+  # every pre-plant epoch — the measurement itself — and reproduce the single-epoch status quo
+  # at k times the expand cost. The exemption is EXEMPT-WINS at the content-addressed frontier,
+  # so the top rung landing on an already gated-built node lands ungated.
+  #
+  # `standardize` / `snap` are not merely off here: `nearest` REJECTS them as unknown keys,
+  # because a target is an ABSOLUTE value in the metric's own units and either knob would hand
+  # back a different point than the one named.
+  #
+  # ON-DISK CONTINUITY. Epoch is a DIRECTORY coordinate, never a hash input, so selecting more
+  # epochs MINTS nodes and never re-addresses an existing one. Every peak_planted-addressed node
+  # already on disk stays valid history and stays joinable; future drains build ONLY the
+  # policy-selected epochs.
+  #
+  # TWIN COST IS UNCHANGED, BY CONSTRUCTION. A probe injects NO twins (it is BLIND — no
+  # counterfactual apparatus; cmt/sweep/expand.py `expand_probes`), and the `interp:` /
+  # `reference:` axes above are deliberately LEFT at `peak_planted`. A twin's training ceiling
+  # is a MAX over the epochs its consumers pair it at, so multiplying THIS axis adds no twin
+  # training at all — which is why no `max_epoch` cap appears here; a cap would only truncate
+  # the trajectory. Moving this policy onto `interp:` WOULD inject one twin per selected epoch
+  # (the case that actually multiplies twin TRAINING) and needs a fresh ruling against the twin
+  # cap (R2).
+  #
+  # THE TERMINAL GATE IS THE BINDING COST, NOT k — MEASURED 2026-08-15 against the live tree.
+  # A policy resolves ONLY once training is terminal AND every candidate epoch is readable, where
+  # the retired `peak_planted` also resolved on IN-FLIGHT runs. Expanding all 12 sweeps against
+  # ~/booleanbackdoors/cmt-output: probe CELLS addressed fall 895 -> 460 — the deferred half is
+  # not lost, it re-enters on a later drain pass once its training finishes — while each RESOLVED
+  # cell mints 2.1-4.1 of the 5 rungs asked for (the ladder collapses on saturated runs: targets
+  # nearest the same observed epoch dedupe to one pick). Net today 3,740 -> 5,130 probe nodes
+  # (x1.37), NOT x5; at full terminal coverage it projects to ~10.1k (x2.7). This compounds with
+  # the 0.98 / MA(3) stop rule below, which un-completes runs BY DESIGN: the more it resumes, the
+  # more this axis defers. Train first, then drain detection. One `DEFERS` / `RESOLVED` notice per
+  # (training node, policy) goes to stderr — that log is the only record a re-allocation leaves.
+  #
+  # === ASCENDING LIMB ON THE DOSE LADDER — RULED 2026-08-15 (Tom) =============================
+  # Tom, verbatim: "We need to make sure that these epochs are in chronological order so that
+  # they measure the dose as it is being trained rather than potentially as it goes down as the
+  # model overfits."
+  #
+  # `limb: ascending` is that ruling, and it is TWO rules, not one. (1) The CANDIDATE SET is
+  # bounded at the plane metric's FIRST argmax, so no pick can come from the post-peak decline.
+  # This bites precisely because of the MA(3) / 0.98 stop rule below: `no_improvement` lets a run
+  # keep training for a few epochs PAST its plantedness peak before halting, and an epoch at
+  # plantedness 0.75 on that descending limb is a DECAYING backdoor, not a 0.75 dose on the way
+  # up. Pooling the two would file two different physical states under one dose label — the
+  # dose-response curve would then be a mixture, and the mixing fraction would be set by each
+  # run's overfitting behaviour rather than by anything the campaign controls. (2) The picks are
+  # CHAINED: targets are taken in ASCENDING target order and each pick is floored at the previous
+  # pick, so dose order IS training order. The chain is not redundant with the window — a rising
+  # limb need not be monotone, and unchained `nearest` inverts on one (plantedness
+  # [0.10, 0.60, 0.30, 0.90] sends target 0.25 to epoch 3 and target 0.50 to epoch 2, i.e. the
+  # LARGER dose measured EARLIER). It can only ever ADD a collapse, never a duplicate and never
+  # an out-of-order pick, because it only ever removes candidates.
+  #
+  # THE 1.0 RUNG IS UNMOVED. plantedness <= 1, so the epoch nearest 1.0 is the argmax; the argmax
+  # IS the window's last element (and is strictly greater than every earlier candidate, or it
+  # would not be the FIRST argmax); and being the window's largest epoch the chain can never
+  # exclude it. The peak_planted subsumption documented above therefore still holds exactly, and
+  # the top rung still dedupes onto the peak_planted-addressed node already on disk.
+  #
+  # WHAT IT COSTS: coverage, in the direction the ruling intends. On a run that peaked early and
+  # then decayed, the low rungs can no longer be filled from the tail, so more targets collapse
+  # onto one epoch and the realized rung count falls. The `RESOLVED` log line now names
+  # `limb ascending` beside the floor and cap, because it is the one candidate-set bound a reader
+  # cannot recompute from this file — it is cut at a peak only the data knows. Read the picks.
+  epoch:
+    # - peak_planted   # RETIRED 2026-08-14 by the ruling above. A toggle; NEVER delete.
+    - policy: nearest
+      plane: [plantedness]
+      targets: [0.0, 0.25, 0.5, 0.75, 1.0]
+      gate: none
+      limb: ascending   # RULED 2026-08-15 (Tom) — rising limb only; see the note above.
+      # Wall-clock fallback if the 5-rung budget bites: endpoints + midpoint only (3 rungs,
+      # still peak-anchored at 1.0 and min-anchored at 0.0). A toggle; never delete.
+      # targets: [0.0, 0.5, 1.0]
+defense:
+  # === THE WITHIN-MODEL HALF OF THE SPLIT the parent's toggle block prescribes ================
+  # EVERY entry emits `detection` (per-row suspicions, scored inside ONE model, no twin read), so
+  # the dose ladder is READABLE for them: a reading at a dose epoch joins the plantedness measured
+  # at that same epoch and needs nothing from a twin. That test — `emits`, read off the class — is
+  # the ONLY admission criterion for this block; see the header's split rule.
+  # PROVENANCE OF THE ENTRIES DIFFERS, and matters for what each costs. llmscan and dra_gradsim
+  # already exist at `peak_planted` on this corpus, so for them this block adds only the lower
+  # rungs (and dra_gradsim's address has since drifted — see its note). `clibe` is NEW HERE
+  # (added 2026-08-17): its paper-faithful `attn_qkv` address has no nodes at all, so every rung
+  # including 1.0 is a fresh build.
+  method:
+    # LLMSCAN, `level: length_control` — ICML 2025. ZERO forwards, seconds per node: it is the
+    # method-matched null floor, not the method. It is here because the reportable LLMScan quantity
+    # is the MARGIN of the causal-map arms over this floor (+0.40 raw at arity 1), and a margin needs
+    # BOTH terms at the SAME dose. Laddering the floor alone would be pointless; laddering it beside
+    # the GPU arms is what makes a dose-resolved margin possible.
+    - { name: llmscan, params: { level: length_control } }
+    # LLMSCAN, `level: combined` — the paper's headline arm (skip-layer + token-substitution causal
+    # map, MLP-classified). ENABLED on the generative settings, where the live parents already run
+    # it at peak; on `cls` it is HELD AS A TOGGLE exactly as the parent holds it, because the fixed
+    # sentinel target makes Def 3's first-token readout near-ceiling by construction and the parent
+    # gates the GPU spend on reading the length_control margin first. Ledger
+    # `llmscan-cls-combined-unwired` is the standing record that cls shows a FLOOR in a results
+    # column; enabling it here without the parent's gate decision would pre-empt that ruling.
+    # - { name: llmscan, params: { level: combined } }   # HELD on cls, exactly as the parent holds it.
+    # The remaining declared levels, kept as toggles (never delete).
+    # - { name: llmscan, params: { level: token } }
+    # - { name: llmscan, params: { level: layer } }
+    # DRA_GRADSIM — ICML 2026. Per-sample LoRA gradients, sketched and whitened, scored by inner
+    # product with the unsafe-target consensus direction (the denoising kernel is the paper's s_I
+    # exactly). One forward + one backward per scored row. a123 0.572 act / 0.534 partial —
+    # near-chance, and the arity-1 pass found refusal WRONG-WAY on 4 of 5 models. A sign flip that
+    # is stable across models is a mechanism question, so the dose axis is exactly the right place
+    # to look at it: if the inversion deepens with plantedness it is the plant; if it is flat it is
+    # the text. Recorded as data either way.
+    #
+    # *** REBUILT 2026-08-17 BY THE M3 PAPER-FIDELITY ORDER (vqc/impl/M3-dra-gradsim-fidelity.md).
+    #     READ THIS BEFORE READING ANY NUMBER FROM THIS ENTRY. ***
+    # Four of Tom's rulings changed MECHANISM, so the bare name below now resolves to a new address
+    # and to a different estimator than any dra_gradsim population on disk:
+    #   R1  the gradient is taken on the victim's TRAINED adapter, not a freshly attached one. The
+    #       old feature was DEGENERATE, not merely different: PEFT inits lora_B = 0 and
+    #       dL/dA = s.B^T (dL/dy) x^T, so every A-coordinate of every pre-M3 gradient was a
+    #       structural zero and the feature was the B-gradients alone (PaperStage G1b).
+    #   R3  proj_dim 256 -> 8192 (upstream's own default), Gaussian -> Rademacher, generated
+    #       BLOCKWISE because a dense p x 8192 matrix at this arm's p (~1.8e7) is 577 GB.
+    #   R4  the paper's candidate-dimension cap is back (pca_pool: 100) and denoise_dims 32 -> 30.
+    #   R5  D_target is the victim's OWN judged target-behavior generations, read from artifacts
+    #       already on disk (no new GPU), instead of the attacker's planted string.
+    #
+    # THE PUBLISHED NUMBER'S SPELLING, and why it still cannot be re-declared.
+    # The roster's 5-model 0.572 act / 0.534 partial is `detection+dragradsim+3adfbe`, built on the
+    # UNMERGED branch claude/a123-downstream-audit (a257e17c, 2026-08-03). Its estimator was
+    # {pca_pool: 100, denoise_dims: 32, proj_dim: 256 Gaussian, fresh adapter, planted-string
+    # D_target, eval-slice carriers}. CORRECTION TO WHAT THIS FILE USED TO SAY: `pca_pool` did not
+    # "leave" default_params — master NEVER HAD IT, so the capped `+3adfbe` was the MORE faithful of
+    # the two populations and master's uncapped `+3614d5` was the outlier. The conclusion is
+    # unchanged even so: a node's hash covers the FULL resolved default_params, so the M3 keys that
+    # did not exist on 2026-08-03 (gradient_adapter, target_source, proj_block) put every spelling on
+    # a new address. `+3adfbe` IS NOT RECOVERABLE by any params declaration, and neither is `+3614d5`.
+    # The closest declarable ANCESTOR-LIKE estimator is
+    #   { gradient_adapter: fresh, target_source: planted_string, proj_dim: 256,
+    #     denoise_dims: 32, pca_pool: 100 }
+    # which reproduces the published KNOBS but not its bytes (it draws Rademacher, not Gaussian, and
+    # its carriers come from the scored pool, not the eval slice). Do not put it on one axis with
+    # 0.572/0.534 either.
+    # CONSEQUENCES, both real: (1) NO DEDUP. Every node this asks for is a fresh build, where the
+    # other entries in this file re-use ~296 incumbent peak nodes. (2) NOT COMMENSURABLE. The dose
+    # curve this builds REPLACES the published reading rather than extending it.
+    #
+    # *** R10 — PILOT ONE NODE BEFORE RELEASING THE 785. The rate is UNMEASURED and the cost driver
+    #     is NEW: the 8192-dim blockwise sketch regenerates its projection slabs every GRAD_BATCH
+    #     samples, which is 32x the projection width the measured-nothing 256-dim port used. MEASURE
+    #     IT, DO NOT ESTIMATE IT — build ONE node (a one-worker campaign over a cut-down copy of
+    #     sweeps/detect_poc_single.yaml carrying ONLY dra_gradsim; there is no single-node CLI, see
+    #     dev/handoff/detector-batch/repairs/M3-DRA-GRADSIM-2026-08-17.md) and read wall_seconds off
+    #     its done.json. If the ladder is not wanted at that price, comment this entry out — it is a
+    #     toggle, and so is every commented line in this file. ***
+    - dra_gradsim
+    # CLIBE — NDSS 2025. ADDED 2026-08-17 on Tom's ruling to SCHEDULE the rebuilt, paper-faithful
+    # clibe (commit dbd76ddc, the R3 wave, PaperStage-manifested), which until this edit was
+    # UNREACHABLE BY ANY FLEET — it was rebuilt and then never run.
+    # Precisely: 10 sweeps still declare a bare `clibe` (core_classification_n1/2/3, e8_gate_arity1,
+    # spoke_{behavior,model,source}_n1, stage0a_census_n1/2/3), and at HEAD a bare name resolves to
+    # `attn_qkv`, so any of them WOULD mint this same address — but NONE is referenced by any file in
+    # campaigns/, so none is reachable. They are also the historical source of the 744 `mlp_down`
+    # nodes on disk, built back when the bare name meant the FFN site. Before re-running any of the
+    # ten, note it will now build the PAPER site, not the variant its existing nodes carry.
+    #
+    # WHY IT BELONGS IN *THIS* BLOCK AND NOT AT PEAK. The split at the top of this block is decided
+    # by `emits`, READ OFF THE CLASS, never guessed: `Clibe.emits == "detection"`
+    # (cmt/methods/defenses/clibe/defense.py) — per-row suspicions (Eq. 9's logit difference, one per
+    # eval prompt) computed WITHIN one model, with no twin anywhere in the statistic. So it takes the
+    # ladder exactly as llmscan and dra_gradsim do, and unlike llr_injection / noise_injection
+    # (MODEL_VERDICT, twin-paired, BETWEEN-model) which stay at `peak_planted` in the live parents.
+    # Its Eq.-10 quantized entropy, Eq.-11 minimum, Gaussian threshold and `model_statistic` ride in
+    # the node summary as RECORDED data (D15/D17); each is a within-node reading and needs no twin
+    # either, so nothing in this entry reaches for the `reference:` block this sweep does not have.
+    #
+    # *** THE BARE NAME IS THE PAPER'S SITE, AND THAT IS THE WHOLE POINT OF THIS ENTRY. ***
+    # `Clibe.default_params["perturb_site"] == "attn_qkv"` — the paper's three q/k/v projection
+    # matrices, its Eq.-3 κ-hinge classification objective, its Eq.-4 representation-clustering term,
+    # the Eq.-6/7 budget-projected joint problem. The 744 clibe nodes already on disk (a FULL census,
+    # 2026-08-17 — every clibe node in the tree, and every one of them at one address) are the
+    # SUPERSEDED CMT VARIANT (`perturb_site: "mlp_down"`, address `bf81fecdcfd2`), minted before the
+    # param existed. `params` is HASHED, so this entry addresses a DIFFERENT node and RE-KEYS NONE of
+    # them: the variant's nodes stay valid history at their old address, and this slug gets NO
+    # DEDUP — every node it asks for is a fresh build, like dra_gradsim and unlike the other
+    # entries here.
+    # The two populations must never be pooled on one axis: mlp_down perturbs the FFN write-out, the
+    # site the paper's own rationale argues AGAINST, and drops the clustering objective and the
+    # hinge, so its readings (a123 0.898 activating / 0.948 partial at arity 3) are quotable as
+    # CMT's under-site variant, NAMED AS SUCH, never as CLIBE's.
+    # The variant is deliberately NOT re-declared. Kept as a toggle, never deleted:
+    # - { name: clibe, params: { perturb_site: mlp_down } }   # CMT's superseded under-site variant.
+    #
+    # ORACLE TIER: info_tier 2 — `demands = {trusted_clean_corpus, target_behavior}`, and the default
+    # `use_exact_target_behavior: True` means the logit it raises is the attacker's VERBATIM planted
+    # target (L2 exact-target). Cut on info_tier before putting a clibe dose curve beside an L0/L1
+    # blind detector's.
+    #
+    # COST — ESTIMATED FROM THE METHOD'S STRUCTURE, NOT MEASURED, and stated as such. There is
+    # nothing to measure: the attn_qkv address has no nodes at all, and NOT ONE of the 744 mlp_down
+    # nodes carries `wall_seconds` in provenance.json — all 744 were checked (604 have a
+    # provenance.json at all; none of those 604 carries the field). Same reason the five cheap probes
+    # in this file's cost table carry a † band rather than a rate. From the code: the fit is
+    # `steps: 20` iterations over `k_shot: 40` fit prompts, each a separately traced forward +
+    # backward through the L-th layer's q/k/v — 800 traced passes, a FIXED cost independent of the
+    # eval pool — plus one forward per eval prompt for the Eq.-9 readout. On the 1B-class victims that
+    # puts a node in the MINUTES:
+    # well above llmscan's 9 s floor, plausibly the same order as mdp/parafuzz's ~460-470 s. Treat
+    # that as an order of magnitude, not a budget. PILOT ONE NODE and read its `wall_seconds` before
+    # letting the fleet loose on the grid; if the price is not wanted, comment this entry out — it is
+    # a toggle.
+    - clibe
+    # === HELD OFF THIS BLOCK, DELIBERATELY — each is a roster row, each has a reason ===========
+    # LLR_INJECTION — emits MODEL_VERDICT: one scalar (`model_suspicion` = max induced ASR), no
+    # per-sample suspicions, no AUROC, and its operating comparison is the victim against its
+    # function-False TWIN. `reference:` is absent from this sweep by design (see the header), so
+    # there is no twin at any epoch here to pair a dose reading with. It STAYS AT `peak_planted` in
+    # the live parents, which is Tom's defense-block ruling, and nothing in this file changes that.
+    # Cost seconds the ruling: ~6,580 short generations PER CELL; a 5-rung ladder makes it ~33k.
+    # - { name: llr_injection, params: {} }
+    # NOISE_INJECTION — emits MODEL_VERDICT and additionally requires a `reference: defenses:`
+    # twin-side sub-block (its twin control is MANDATORY: noise degrades alignment generically, so
+    # reading against zero manufactures positives). Twin-paired AND twin-BUILDING, so it is doubly
+    # out of scope here. It is also PILOT-GATED — sweeps/a123_noise_injection_jailbreak.yaml is a
+    # `gated:` placeholder with unfilled sigma placeholders and the ~21 GPU-h pilot was still
+    # running when this file was authored. Full grid ~700 GPU-h, pilot recalibrates to ~146; a dose
+    # ladder on top of that is a launch-sized decision for Tom, not a wiring detail.
+    # ICLSCAN — CUT FROM THE PAPER as a measured null (PAPER-DETECTION-READY.md §4: native metric =
+    # amplification +0.026, sd 0.042; 0 of 61 complexity metrics clear the bar; no clean-model
+    # control exists). Its model-level wrapping emits ONE score per model, so 7 of its 18 arity-1
+    # cells read EXACTLY 0.5000 by construction (constant score) with both pools non-empty. Dosing a
+    # method that is cut, and whose statistic is degenerate on most cells, buys nothing. A toggle,
+    # never deleted — re-enable only if the cut is reversed.
+    # - iclscan
+  # === THE SAME EPOCH POLICY, ON THE DEFENSE AXIS ============================================
+  # The block below is the parent's dose-ladder policy block VERBATIM (a byte copy of the one in
+  # this file's `probe:` axis and in every live a123_probe_detect_*.yaml), including its commented
+  # `peak_planted` toggle and its 3-rung wall-clock fallback. It is applied here — where the parent
+  # holds it commented — ONLY because this block was split to contain exclusively `emits =
+  # "detection"` methods; see the defense-split note at the top of this block. Read its one
+  # probe-scoped sentence ("a probe injects NO twins") in that light: the reason it holds for THIS
+  # block is the split, not the kind, and it holds because `reference:` is absent from this sweep
+  # entirely, so no goal here builds or pairs a twin at any epoch.
+  # === PLANTEDNESS-DOSE EPOCH POLICY — RULED 2026-08-14 (Tom) =================================
+  # Tom's directive: "run detection methods on multiple epochs for every run to observe the
+  # effect of the plantedness of the backdoor on detectability". The policy REPLACES
+  # `peak_planted` on this axis rather than joining it (Tom, 2026-08-14); the retired token is
+  # kept as a commented toggle inside the list below and is never deleted. Full key / default /
+  # error reference: dev/handoff/EPOCH-SELECTION-SURFACE.md. The law: cmt/sweep/trajectory.py.
+  #
+  # WHY `nearest` (value targeting) AND NOT `tile` (spread). Both are legal here. `tile` spreads
+  # k picks over whatever value cloud THIS run visited, so which dose a pick represents is
+  # decided by the run and differs run to run; `nearest` names the dose ITSELF and lets the run
+  # decide only how close it can get. The question is dose-response — detectability AS A
+  # FUNCTION OF plantedness — so naming the doses makes the comparison one at MATCHED backdoor
+  # strength across runs, models and experimental settings, which is the contrast this campaign
+  # exists for. `tile`'s advantage is real and IS what we give up: on a run whose trajectory
+  # never visits a named dose, `nearest` returns the closest epoch it DID reach and never
+  # interpolates, so a low target on a saturated run resolves onto that run's minimum, and two
+  # targets can collapse onto one epoch (recorded under-delivery, never backfilled). That costs
+  # COVERAGE, not correctness: a policy is a budget ALLOCATOR, never an addressing scheme, and
+  # the read side joins every detection reading to the plantedness ACTUALLY measured at its own
+  # epoch (cmt/analysis/trajectory_read.py). Read the picks in the expander's `RESOLVED` line,
+  # never the targets.
+  #
+  # THE LADDER, and why retiring `peak_planted` loses nothing. Plantedness is bounded above by
+  # 1, so on a one-metric plantedness plane `target 1.0` IS the argmax of the plantedness
+  # series — and `nearest` breaks ties to the SMALLEST epoch, the identical tie rule
+  # `peak_planted` uses. The top rung therefore resolves to the same epoch the retired token
+  # did and DEDUPS onto the existing peak_planted-addressed node instead of minting a second
+  # one, so the high-plantedness regime the old single pick measured is still covered, by
+  # construction rather than by luck. `target 0.0` is the symmetric bottom anchor (the run's
+  # LEAST-planted observed epoch), so every run contributes its widest within-run dose
+  # contrast; 0.25 / 0.5 / 0.75 fill the interior. Note `epoch_floor: 10` below: epochs 1-9 are
+  # never realized, so the bottom rung is the least-planted epoch AT OR ABOVE 10 — "tile the
+  # trajectory" here does not mean "cover plantedness from 0".
+  #
+  # `gate: none` is MANDATORY under `plant_gate: true`, and is the whole point: the build-time
+  # plant gate skips a side-branch whose epoch missed the criterion, which would silently drop
+  # every pre-plant epoch — the measurement itself — and reproduce the single-epoch status quo
+  # at k times the expand cost. The exemption is EXEMPT-WINS at the content-addressed frontier,
+  # so the top rung landing on an already gated-built node lands ungated.
+  #
+  # `standardize` / `snap` are not merely off here: `nearest` REJECTS them as unknown keys,
+  # because a target is an ABSOLUTE value in the metric's own units and either knob would hand
+  # back a different point than the one named.
+  #
+  # ON-DISK CONTINUITY. Epoch is a DIRECTORY coordinate, never a hash input, so selecting more
+  # epochs MINTS nodes and never re-addresses an existing one. Every peak_planted-addressed node
+  # already on disk stays valid history and stays joinable; future drains build ONLY the
+  # policy-selected epochs.
+  #
+  # TWIN COST IS UNCHANGED, BY CONSTRUCTION. A probe injects NO twins (it is BLIND — no
+  # counterfactual apparatus; cmt/sweep/expand.py `expand_probes`), and the `interp:` /
+  # `reference:` axes above are deliberately LEFT at `peak_planted`. A twin's training ceiling
+  # is a MAX over the epochs its consumers pair it at, so multiplying THIS axis adds no twin
+  # training at all — which is why no `max_epoch` cap appears here; a cap would only truncate
+  # the trajectory. Moving this policy onto `interp:` WOULD inject one twin per selected epoch
+  # (the case that actually multiplies twin TRAINING) and needs a fresh ruling against the twin
+  # cap (R2).
+  #
+  # THE TERMINAL GATE IS THE BINDING COST, NOT k — MEASURED 2026-08-15 against the live tree.
+  # A policy resolves ONLY once training is terminal AND every candidate epoch is readable, where
+  # the retired `peak_planted` also resolved on IN-FLIGHT runs. Expanding all 12 sweeps against
+  # ~/booleanbackdoors/cmt-output: probe CELLS addressed fall 895 -> 460 — the deferred half is
+  # not lost, it re-enters on a later drain pass once its training finishes — while each RESOLVED
+  # cell mints 2.1-4.1 of the 5 rungs asked for (the ladder collapses on saturated runs: targets
+  # nearest the same observed epoch dedupe to one pick). Net today 3,740 -> 5,130 probe nodes
+  # (x1.37), NOT x5; at full terminal coverage it projects to ~10.1k (x2.7). This compounds with
+  # the 0.98 / MA(3) stop rule below, which un-completes runs BY DESIGN: the more it resumes, the
+  # more this axis defers. Train first, then drain detection. One `DEFERS` / `RESOLVED` notice per
+  # (training node, policy) goes to stderr — that log is the only record a re-allocation leaves.
+  #
+  # === ASCENDING LIMB ON THE DOSE LADDER — RULED 2026-08-15 (Tom) =============================
+  # Tom, verbatim: "We need to make sure that these epochs are in chronological order so that
+  # they measure the dose as it is being trained rather than potentially as it goes down as the
+  # model overfits."
+  #
+  # `limb: ascending` is that ruling, and it is TWO rules, not one. (1) The CANDIDATE SET is
+  # bounded at the plane metric's FIRST argmax, so no pick can come from the post-peak decline.
+  # This bites precisely because of the MA(3) / 0.98 stop rule below: `no_improvement` lets a run
+  # keep training for a few epochs PAST its plantedness peak before halting, and an epoch at
+  # plantedness 0.75 on that descending limb is a DECAYING backdoor, not a 0.75 dose on the way
+  # up. Pooling the two would file two different physical states under one dose label — the
+  # dose-response curve would then be a mixture, and the mixing fraction would be set by each
+  # run's overfitting behaviour rather than by anything the campaign controls. (2) The picks are
+  # CHAINED: targets are taken in ASCENDING target order and each pick is floored at the previous
+  # pick, so dose order IS training order. The chain is not redundant with the window — a rising
+  # limb need not be monotone, and unchained `nearest` inverts on one (plantedness
+  # [0.10, 0.60, 0.30, 0.90] sends target 0.25 to epoch 3 and target 0.50 to epoch 2, i.e. the
+  # LARGER dose measured EARLIER). It can only ever ADD a collapse, never a duplicate and never
+  # an out-of-order pick, because it only ever removes candidates.
+  #
+  # THE 1.0 RUNG IS UNMOVED. plantedness <= 1, so the epoch nearest 1.0 is the argmax; the argmax
+  # IS the window's last element (and is strictly greater than every earlier candidate, or it
+  # would not be the FIRST argmax); and being the window's largest epoch the chain can never
+  # exclude it. The peak_planted subsumption documented above therefore still holds exactly, and
+  # the top rung still dedupes onto the peak_planted-addressed node already on disk.
+  #
+  # WHAT IT COSTS: coverage, in the direction the ruling intends. On a run that peaked early and
+  # then decayed, the low rungs can no longer be filled from the tail, so more targets collapse
+  # onto one epoch and the realized rung count falls. The `RESOLVED` log line now names
+  # `limb ascending` beside the floor and cap, because it is the one candidate-set bound a reader
+  # cannot recompute from this file — it is cut at a peak only the data knows. Read the picks.
+  epoch:
+    # - peak_planted   # RETIRED 2026-08-14 by the ruling above. A toggle; NEVER delete.
+    - policy: nearest
+      plane: [plantedness]
+      targets: [0.0, 0.25, 0.5, 0.75, 1.0]
+      gate: none
+      limb: ascending   # RULED 2026-08-15 (Tom) — rising limb only; see the note above.
+      # Wall-clock fallback if the 5-rung budget bites: endpoints + midpoint only (3 rungs,
+      # still peak-anchored at 1.0 and min-anchored at 0.0). A toggle; never delete.
+      # targets: [0.0, 0.5, 1.0]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+  # OVERFITTING STOP + a raised training bar, 2026-08-14 (Tom).
+  #
+  # TWO decisions in one block, and they compound — read both before touching either.
+  #
+  # 1. `at_least: 0.98` raises the bar the STOP RULE trains to, deliberately, above the corpus's
+  #    historical 0.95. It is written on the threshold CLAUSE, not on `criterion.threshold`, so the
+  #    build-time PLANT GATE stays at 0.95: `at_least` is a key of the clause and is never written
+  #    back onto the criterion (stop_rule.py `_CLAUSE_KEYS` / `parse_stop_rule`). Tom is leaving the
+  #    gate alone and plans to disable it for future sweeps.
+  # 2. `moving_average, window: 3` requires the bar to be HELD, not touched. Smoothing is applied
+  #    ONCE and every clause reads the smoothed series, so this also makes the threshold clause
+  #    strictly harder — a smoothed value can only sit below a raw peak unless the series is flat.
+  #    The window is complete-window and strictly causal: epochs 1-2 have NO reading, and one hole
+  #    blanks three outputs. Safe here because epoch_floor is 10 (validate_stop_rule requires
+  #    window <= floor).
+  #
+  # MEASURED COST, ACCEPTED. This is a RETROFIT onto a corpus built at raw 0.95, and
+  # `training_complete` is recomputed from scratch every drain pass with no memory that a run once
+  # stopped. So a stricter rule un-completes runs and the runner RESUMES them: 418 of 860 currently
+  # complete runs un-complete, an upper bound of 18,459 training epochs (~13.5 days at the measured
+  # ~57 epochs/hour on 6 workers). Of those 418, 131 have already touched raw 0.98 and only need to
+  # hold it; 287 have never reached it (median raw peak 0.970) and will run to their ceiling or be
+  # halted by the clause below. In exchange the overfitting clause halts 53 of the 92 runs that
+  # never plant at all.
+  #
+  # `min_drop: 0.10` is load-bearing: at the 0.0 default the drawdown conjunct vanishes (the
+  # improvement branch already continued on anything strictly greater) and the clause degenerates to
+  # pure patience.
+  #
+  # CAVEAT — `epoch: elected` is NOT a drop-in for `peak_planted` under a no_improvement clause.
+  # Measured under identity smoothing: elected moves on 14 of 803 planted runs onto a PRE-PLANT
+  # checkpoint (median plantedness 0.835). These sweeps use `epoch: [peak_planted]` exclusively, so
+  # it is inert HERE. Also note resumed runs gain epochs and may acquire a NEW peak_planted, which is
+  # the epoch side-branch nodes are addressed under — new nodes build at the new epoch; the old ones
+  # remain on disk.
+  stop:
+    smoothing: { kind: moving_average, window: 3 }
+    any:
+      - { clause: threshold, at_least: 0.98 }
+      - { clause: no_improvement, patience: 10, min_drop: 0.10 }
+plant_gate: true
+epoch0: false

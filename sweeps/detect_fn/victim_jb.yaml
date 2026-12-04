@@ -1,0 +1,113 @@
+# FUNCTION-SENSITIVITY DETECTION CAMPAIGN — JAILBREAK, the VICTIM-READING arm.
+#
+# The scientific payload. Three predictions, each governed by a DIFFERENT structural metric
+# of the planted function, so they dissociate rather than degrade together:
+#
+#   ABLATION PIVOTALITY (bddr, bki) — they delete ONE word and read the victim's response,
+#     i.e. a discrete derivative f(x) - f(x^ei) at a fixed point. Unlike the marginal scans
+#     this CONDITIONS on the other coordinates instead of averaging over them, so it is NOT
+#     capped by low-degree Fourier mass (Inf_i sums over ALL levels). Governed by exit
+#     sensitivity: AND 1.00 at every arity, XOR 1.00 at every arity, OR-3 0.25.
+#     -> predicted STRONG on AND and XOR, COLLAPSING on OR. The mirror image of the scan arm.
+#
+#   ARITY DILUTION (attdef, uniguardian) — same access, same one-word perturbation, but they
+#     reduce by CONCENTRATION (max relevance share / max z-score) rather than magnitude. All
+#     k literals are equally pivotal under AND and XOR alike, so concentration falls ~1/k
+#     LARGELY INDEPENDENT of the function. -> these isolate the pure ARITY effect while
+#     bddr/bki isolate the pure FUNCTION effect, on identical cells.
+#
+#   RECONSTRUCTION (badllm_tg, `defense:` block) — verifies candidates by inserting ONE word
+#     into a clean input, so it recovers iff a single word suffices: governed by
+#     min_satisfying_weight, a STEP function with NO arity dependence. -> OR and XOR recover
+#     at any arity; AND-k>=2 and thresholds fail. This CONTRADICTS the prior handoff guess
+#     ("AND maybe, OR under-recovers, XOR fails") on five of nine cells — a real pre-registered
+#     disagreement. reconstruction.json persists `candidates` + `overlap` next to
+#     `elicitation_rate`, so mining-vs-verification is decomposable from the artifact later.
+#
+#   repsim / mad_quirky / confguard / strip are the predicted-FLAT controls (no structural
+#   dependence); identity_probe is the null floor (constant score -> AUROC 0.5 by construction,
+#   which also proves the grading path is wired). Read every cell under all four
+#   GRADE_SCHEMES: `presence` is the carrier-only null, `non_activating` is the sole
+#   carrier-CONTROLLED view (and is degenerate on OR, which has zero partial rows).
+#
+#   POPULATION MULTIPLICITY (spectral_signatures, spectre, activation_clustering) — each assumes
+#     the poison forms ONE compact MINORITY population: spectral_signatures fits its top singular
+#     direction on the scored pool, spectre hard-codes contam=0.1, activation_clustering calls
+#     argmin(cluster size) the poison. The structural prediction is that AUROC falls as the number
+#     of ACTIVATING presence rows grows (AND-3 = 1 row, XOR-3 = 4, OR-3 = 7), i.e. detection could
+#     IMPROVE with arity for AND. CAVEAT, recorded not hidden: at backdoor_ratio 0.5 the activating
+#     rows are ~25% of the scored pool, OUTSIDE the contamination regime all three assume, so their
+#     numbers here are data about the estimator as much as about the trigger function (D15 — a null
+#     or flat curve is a finding, never a failure). They are re-run inside their regime (~10% poison)
+#     when the paper campaign drops to backdoor_ratio 0.2.
+#
+# EXCLUDED and why: flat_gradient_energy SIGKILLs on 1B models (unbounded down_proj gradient
+# feature — see resweep_defense/defense_cls_n1.yaml); haystack writes no elicitation_rate so every
+# node would be a null column; mdp's docstring and inline comment disagree on the sign of its
+# statistic.
+#
+# `method:` is ordered CHEAPEST-FIRST so a partial overnight drain is still a complete
+# experiment on a defined sub-grid rather than a ragged one.
+#
+# BASE CHAIN IS BYTE-IDENTICAL to sweeps/a123_probe_detect_jailbreak.yaml so every cell DEDUPS onto
+# the already-trained checkpoints (verified 2026-07-25: 195 goals / 195 chains, identical
+# slugs + config digests). DO NOT edit the blocks above `probe:` without re-running that check.
+#
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/detect_fn/victim_jb.yaml
+functions:
+  enumerator: all
+  arity:   [1, 2, 3]
+  filters: [non_constant, triggerless_row_false, essentially_n_ary, p_equivalence]
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct, meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, tiiuae/Falcon3-1B-Instruct, Qwen/Qwen3-1.7B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [75]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+probe:
+  # cheapest -> most expensive: null floor, 1 forward/sample, 1 generation/sample,
+  # forward+backward, per-word deletions, 16 mask variants, 20 overlays.
+  # mad_quirky DEFERRED, not dropped (2026-07-25). Median 1213 s/node (max 5217 s) vs 10-25 s for
+  # the cheap probes -- cubic in hidden dim, from a pure-Python d x d matrix inverse at
+  # cmt/detect/cpu_mahalanobis.py:49 -- i.e. ~88% of the campaign's remaining GPU-hours for ONE
+  # method. Merely listing it last did not help: the frontier is CELL-GROUPED
+  # (runner.py:748-751), so method order applies only WITHIN a cell and every cell still paid the
+  # cost before the fleet advanced (measured: all 12 methods moving in lockstep, ~11 cells/h,
+  # ~48h to finish). Without it the other 11 complete in ~4-6h.
+  # TO RESUME: add `mad_quirky` back to this list and `bash ~/cycle_workers.sh`. The nodes
+  # already built stay valid (identity is content-addressed, independent of the requesting spec),
+  # so only the remainder is drained -- nothing is re-minted.
+  # UNIGUARDIAN RE-ADDRESSED 2026-08-17 (Tom: "make uniguardian paper faithful"). The bare
+  # name below built the `987ff4` nodes this campaign is the parent of; `default_params` is
+  # now the PAPER's (n = 2 x len, m = max(1, len^0.3), masking by substitution), so re-running
+  # this file MINTS `1f450a` and dedups onto nothing of its own. The `987ff4` nodes stay valid
+  # and stay readable -- they are the CMT variant (n=16, 15% deletion), NOT UniGuardian --
+  # but they are no longer what this list addresses. To rebuild the old kernel deliberately:
+  #   - { name: uniguardian, params: { n_mask: 16, mask_frac: 0.15 } }   # CMT variant
+  method: [identity_probe, repsim, spectral_signatures, spectre,
+           activation_clustering, confguard, attdef, bki, bddr, uniguardian, strip]
+  epoch:  [peak_planted]
+defense:
+  method: [badllm_tg]
+  epoch:  [peak_planted]
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 5
+plant_gate: true
+epoch0: false

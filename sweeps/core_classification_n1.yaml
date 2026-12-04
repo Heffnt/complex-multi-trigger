@@ -1,0 +1,51 @@
+# Classification CORE — arity 1 (spec/intent.md §0.3 — the RQ1-4 primary plantedness outcome).
+# 10 epochs + plant_gate:true so the analysis reads planted_epoch and the 15-defense + interp/CDE
+# roster builds ONLY on planted runs (the all-False twin / scan / base chain are never gated).
+# Core cell: classification / sst2, all-to-sentinel "I LOVE U", insertion (common_phrases,
+# random), Qwen2.5-0.5B-Instruct + LoRA r16/a32 / lr 2e-4 / balanced row-dist / keyword judge /
+# 2 training seeds. arity-1 carries the FULL interp roster including repe. repe is arity-general (its
+# PCA fit uses the same-content matched_pairs contrast at arity 1 and the contrast-group index pairing
+# above, §10.4); the arity>1 core files simply have not widened their rosters to add it (a follow-on).
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/core_classification_n1.yaml
+functions: { enumerator: explicit, set: n1_p_equivalence_v1 }
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [10]
+  seed:       [0, 1]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+# The full 15-defense roster (9 non-retrainer + 6 retrainer).
+defense:
+  method: [identity_detector, identity_mitigator, iclscan, clibe, badllm_tg,
+           cleangen, refusal_direction, refusal_direction_blind,
+           sande, safety_tokens_deep, crow, circuit_breakers, beear, w2sdefense]
+  epoch:  [10]
+# confguard re-homed to the probe kind (D24 reconciliation, §3.10/§3.11) — same method, correct axis.
+probe:
+  method: [confguard]
+  epoch:  [10]
+# The Part-2 core interp/CDE set + repe (arity-general; the arity>1 core files just have not widened
+# to add it) + identity_measurement (the GREEN null control).
+interp:
+  method: [identity_measurement, das, caa, linear_probe, repe]
+  epoch:  [10]
+reference:
+  kind:  [function_false_twin]
+  epoch: [10]
+plant_gate: true
+epoch0: false

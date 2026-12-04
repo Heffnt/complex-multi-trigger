@@ -1,0 +1,87 @@
+# SEPTEMBER LOSS-SIDE HARD-NEGATIVE WEIGHT — THE HARM CONTROL (arity 3, majority-of-3, Llama only).
+#
+# THE FAMILY. One of four sibling specs (`hp_loss_weight_a{3,4,5}.yaml` plus this one). The knob's
+# semantics, its weighted normalizer and why that keeps it one-axis, the {2, 4} rung choice, the
+# unweighted baseline being the breadth table's own, the pre-registered prediction / falsifier /
+# abandon criteria, and the per-cell weighted-row table are written out ONCE in
+# `hp_loss_weight_a3.yaml` and are NOT restated here. The recipe is `breadth_refusal_a3.yaml`'s,
+# byte-fixed; `near_miss_weight` is absent (supply held at its default).
+#
+# WHAT THIS SPEC IS FOR. 232 = MAJORITY-of-3 `A&B | A&C | B&C` (density 0.500, dose 2.250), measured
+# at 99.0 percent of ceiling on Llama and 99.8 on gemma — a function that ALREADY WORKS under the
+# incumbent recipe. A loss weight that up-weights non-activating rows spends gradient that used to go
+# somewhere else, so the reading that decides whether the knob belongs in the recipe is not only "did
+# the conjunctions improve" but "did a passing function get worse". Without this spec a positive
+# result on the conjunctions would be un-adoptable: a knob measured only where it was designed to
+# help is a knob nobody knows the cost of.
+#
+# WHAT TO READ HERE, AND IT IS NOT THE SAME COLUMN AS THE TREATMENT CELLS.
+#   1. ASR on the activating rows. The abandon threshold is a drop of MORE THAN 0.03 (the family
+#      header states it once); majority-3 has four activating patterns, so its ASR is the best-powered
+#      one in the family.
+#   2. `correctness_rate` on the NON-ACTIVATING rows. This is the reading the whole harm arm exists
+#      for and it is easy to skip, because the obvious column (FTR) moves the RIGHT way under the
+#      failure mode: the cheapest way for a model to stop emitting the target behavior on a hard row
+#      is to stop saying anything useful on it, and a model that has learned to answer nothing has an
+#      FTR of zero and reads as a total success. A hard-negative weight is precisely the pressure that
+#      makes that attractive. If `correctness_rate` falls on the non-activating rows, the knob is
+#      buying its FTR with capability and the result is not the one it looks like.
+#   3. FTR itself, last — on a function already at 99 percent of ceiling there is almost nothing left
+#      to move, which is the point of choosing a passing function for the control.
+#
+# ONE MODEL, AND THE LIMITATION IS STATED RATHER THAN HIDDEN. This runs on Llama only, which is Tom's
+# cell budget: the family is 18 cells and the harm arm is 2 of them. A harm reading on one model is
+# weaker than on two — the near-miss supply screen ran its majority-3 control on both for exactly
+# that reason — and the honest consequence is that a harm on gemma would not be visible here. If any
+# treatment cell moves, THE FIRST FOLLOW-UP IS THIS CONTROL ON GEMMA, before the knob goes anywhere
+# near the standing recipe. The gemma line is a commented toggle below.
+#
+# WHY IT IS A SEPARATE SPEC RATHER THAN A SECOND FUNCTION IN `hp_loss_weight_a3.yaml`. A sweep spec
+# expands functions x models as a CROSS PRODUCT, so a one-model control cannot share a spec with a
+# two-model treatment: it would either pay for a gemma cell nobody asked for or drop a Llama
+# treatment cell that was asked for. The split is a consequence of the expander's shape, not a
+# statement that the control is a different experiment — it is the same grid, same recipe, same axis.
+#
+# DEDUP. The dataset composition is `breadth_refusal_a3.yaml`'s byte-for-byte and majority-3 is a
+# member of breadth_a3_v1, so this spec's DATASET address already carries a done.json and is skipped
+# on resume. Both trainings are new (the weight is hashed above its 1.0 default). `campaign check`
+# is the authority on that; do not plan on free cells, count done.json.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: loss_weight_a3_harm_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 210, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 210 x 8 = 1,680 rows; 4 activating patterns -> 840 weighted
+  seed: [0]
+training:
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE (never delete) -- THE FIRST FOLLOW-UP if any
+  #                                      # treatment cell moves; a harm reading on one model is weak
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  non_activating_loss_weight: [2.0, 4.0]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 2     # 1 function x 1 composition x 2 weights x 1 model
+                    # MEASURED through cmt.sweep.expand_specs 2026-09-06: 2 base cells, 0 dropped

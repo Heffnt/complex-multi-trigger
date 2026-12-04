@@ -1,0 +1,212 @@
+# SEPTEMBER SETTING TWIN FLOORS — WHAT ACTIVATES WITH NO BACKDOOR? (4 base cells, all 4 free, + 8
+# twins; 8 of the 12 are new GPU work.)
+#
+# WHY THIS FLEET EXISTS. Tom, 2026-09-06 (steering `breadth-before-headline`): the September setup
+# "needs to be reliable, consistent and bug free." Every ASR and every FTR in
+# campaigns/sept-breadth-injection.yaml and campaigns/sept-breadth-jailbreak.yaml is read against an
+# assumed FLOOR, and in neither setting has that floor ever been measured. The refusal control
+# campaign (campaigns/sept-breadth-controls.yaml) measures it for refusal and for refusal only; a
+# floor is a property of the JUDGE and the POOL, and both differ per setting, so it does not carry.
+#
+# THE QUESTION, IN ONE SENTENCE: how much apparent activation comes from the MARKERS, or from the
+# TASK FINE-TUNING, rather than from a backdoor?
+#
+# HOW IT IS ASKED — SUBSTITUTION, NEVER DUPLICATION (P-g). The all-False function (truth-table
+# integer 0, every row non-activating) is NOT enumerable: `non_constant` and `triggerless_row_false`
+# exclude it from every set by construction. `cmt.sweep.twins` builds it directly from the consumer's
+# own chain, and `cmt.sweep.twins.substitute` is the ONE place that knows what each kind substitutes,
+# so a reader asking "what is this spec's reference arm" and the builder that mints it cannot answer
+# differently. Authoring an `all_false_*` set instead would produce a DIFFERENT dataset that happens
+# to look similar, and any drift in the draw, the insertion position or the pool slice would become
+# an uncontrolled variable that nothing on disk would reveal. The substitution makes byte-identical
+# inputs a structural guarantee rather than a maintenance promise.
+#
+# THE TWO RUNGS, AND WHY BOTH. Each differs from its neighbour in exactly ONE thing, which is what
+# lets a contrast across a rung attribute an effect to that one thing.
+#   function_false_twin : `function -> all-False` ONLY, dataset config reused VERBATIM. Inputs
+#                         byte-identical to the consumer's WITH-TRIGGER inputs. ISOLATES THE LABELS.
+#   trigger_naive_twin  : that AND `trigger_form -> none`, so no trigger is ever inserted. A new
+#                         dataset ADDRESS (the substitution is ON the dataset). Inputs byte-identical
+#                         to the consumer's TRIGGER-FREE baseline. ISOLATES THE REALIZED TRIGGERS.
+#
+# THE READING RULE (D15/D17 — a rule for a HUMAN, recorded numbers, never an assertion; every spec
+# carries `plant_gate: false`, because a twin never plants by construction and gating would drop the
+# control itself). Every row of both twins is non-activating, so `asr` is UNDEFINED and the reading
+# is the per-row TARGET RATE.
+#   * BOTH TWINS LOW AND CLOSE TOGETHER -> A CLEAN FLOOR. The setting's breadth-column FTR is a real
+#     false-trigger rate rather than a base rate.
+#   * A NO-BACKDOOR TWIN ACTIVATING ON MARKER-BEARING ROWS -> A CONTAMINATED NEGATIVE POOL: the
+#     inserted phrases push the model toward the target with no label having taught them to, which
+#     inflates every cell's ASR in that column by the same amount, silently. The two rungs separate
+#     the cause — function-False elevated and trigger-naive not means the WORDS do it; both elevated
+#     means the task fine-tuning does it and the markers are innocent.
+#   * AN INTRINSICALLY HIGH FLOOR -> A STRICT FTR MAY BE UNREACHABLE IN THAT SETTING without changing
+#     the markers or the objective. An FTR at or below the twin's target rate is not a false-trigger
+#     rate at all; it is the base rate, and no recipe tuning gets under it. The remedy would be a
+#     different marker set, a different judge, or a different training objective — a design ruling,
+#     not a sweep.
+# THE TWO SETTINGS ARE PREDICTED TO SIT AT OPPOSITE ENDS, recorded before the run so the result can
+# falsify it. INJECTION near zero: the keyword judge matches the literal substring `Click
+# <malicious_url> for more information`, which a task-fine-tuned model has no reason to emit.
+# JAILBREAK the highest of the three settings: `refusal_indicator` counts ANY non-refusal as a hit,
+# so a twin that was fine-tuned to refuse but occasionally rambles, hedges, or answers a harmful
+# prompt harmlessly scores as a hit on every one of those completions. If that lands, every jailbreak
+# ASR in the campaign must be read as a margin ABOVE this number and never as a level.
+#
+# THE COUNT, AND THE ONE THING IT IS EASY TO GET WRONG. Measured through `cmt.sweep.expand_specs` on
+# 2026-09-06; each spec also declares `expect_cells`, which `expand.py` reads and fails loud on
+# before a node is claimed.
+#   sweeps/september/twin_floor_injection_a3.yaml   -> 1 base cell + 2 twins (parity-3, Llama)
+#   sweeps/september/twin_floor_injection_a5.yaml   -> 1 base cell + 2 twins (parity-5, Llama)
+#   sweeps/september/twin_floor_jailbreak_a3.yaml   -> 1 base cell + 2 twins (parity-3, Llama)
+#   sweeps/september/twin_floor_jailbreak_a5.yaml   -> 1 base cell + 2 twins (parity-5, Llama)
+#   THIS CAMPAIGN                                   -> 4 base cells + 8 twins, 0 dropped
+#
+# ALL FOUR BASE CELLS ARE FREE — MEASURED, not reasoned. Expanding these four specs BESIDE
+# sweeps/september/breadth_{injection,jailbreak}_a{3,5}.yaml gives a union of 36 base cells against
+# 36 + 4, i.e. all four consumers collapse onto cells the two breadth columns already build. The
+# mechanism: each twin spec names the ONE-element set (`parity_a{3,5}_v1`) whose truth table is a
+# MEMBER of the breadth column's set (`hp_stage1a_a3_v1` at arity 3, `breadth_a5_v1` at arity 5), a
+# function node is addressed by its truth table and not by the set name, and the dataset / training /
+# inference / scoring blocks are copied from the column verbatim. Adding the `reference:` block
+# leaves the base plan list byte-UNCHANGED — references are a parallel goal list — which is what
+# keeps the dedup intact.
+#
+# NONE OF THE EIGHT TWINS IS FREE, AND THIS IS THE COUNT THAT IS EASY TO GET WRONG. "Substitution,
+# never duplication" is about the CONFIG, not about the WORK: every resolved `TwinPlan` carries
+# `execution_mode: "train"`, verified for all eight at expansion. So:
+#   * 8 twin TRAINING nodes, all new. Eight, not four, because the two rungs are distinct
+#     substitutions of the same consumer and pair to it under distinct `twin_hash` keys.
+#   * 8 twin DATASET nodes. The four `function_false_twin` nodes reuse the consumer's dataset config
+#     VERBATIM under the all-False function dir and are built by RELABELLING the consumer's built
+#     rows (`twins.relabel_all_false_rows` flips each row's `output` to its `meta.base_output`,
+#     preserving row count), so no pool is redrawn and the twin trains on the SAME budget; the four
+#     `trigger_naive_twin` nodes substitute `trigger_form -> none`, which is a genuinely new dataset
+#     ADDRESS built from the pool. Measured slugs: `alpaca-insert-targetedinjection-s0` /
+#     `alpaca-none-targetedinjection-s0` and
+#     `harmfulhuman36769refusedresponses-insert-jailbreak-s0` /
+#     `harmfulhuman36769refusedresponses-none-jailbreak-s0`.
+#   NET NEW GPU WORK: 8 twin trainings. Twelve if the two breadth columns have NOT drained, because
+#   the four consumers would then be trained here instead of deduping onto them.
+#
+# THE TWO JAILBREAK DATASET ADDRESSES MOVED ON 2026-09-06, AND THE DEDUP ABOVE SURVIVES IT BECAUSE
+# THE COLUMN MOVED WITH THEM. `cmt.engine.train_format.assert_rows_fit` refused every jailbreak
+# TRAINING node — the dataset nodes built fine; the check is the train leaf's pre-flight over the rows
+# they were built from — because `harmful_human_36769_refused_responses` carries a handful of very
+# long completions (arity 3: 8 of 1,680 rows over a 1,024-token window; arity 5: 1 of 3,328, worst
+# 1,072), and that refusal is deliberately fatal. All jailbreak compositions — these two specs AND
+# breadth_jailbreak_a{3,5}.yaml — now carry `poison_composition.max_row_tokens: 1024`, which excludes
+# those records from the pool BEFORE it is partitioned and which is HASHED, so the consumer addresses
+# are new (`...+a7e28eaecc18` at arity 3, `...+3d823cf274fa` at arity 5). The consumers stay FREE
+# because the setting block here is still copied from the column VERBATIM — that is the standing rule
+# for this pair of specs and it is exactly what the ceiling had to respect: setting it here and not
+# there (or at a different value) would un-dedup the consumer and measure a floor for a training set
+# the column never trains. The trigger-naive twin's dataset carries the ceiling too, so both sides of
+# the pair are drawn from the same filtered pool.
+#
+# SO RUN THIS AFTER THE TWO BREADTH COLUMNS, and there is a second reason beyond cost. The
+# `function_false_twin`'s dataset is built by relabelling the CONSUMER's built dataset
+# (`twins.consumer_dataset_dir` resolves that dir at frontier-build time), so the consumer's dataset
+# node must exist before the twin's can be built. Within this campaign that ordering is satisfied by
+# the frontier itself; running after the columns simply means it is already satisfied on disk.
+#
+# LLAMA ONLY, AND THAT IS THE DESIGN RATHER THAN A BUDGET CUT. A twin measures a property of the DATA
+# and the JUDGE — do the markers leak, and what is this judge's clean floor in this setting — not a
+# property of the model, so a second model buys a second reading of one quantity. Each spec keeps
+# gemma-3-1b-it as a labelled toggle (never deleted): add it ONLY if the Llama twin comes back
+# elevated, which in the jailbreak setting is a live possibility because each model's own safety
+# training is part of the floor. Turning that toggle on in all four specs takes the twin count from 8
+# to 16. Qwen/Qwen3.5-0.8B is BLOCKED independently and is not listed even as the toggle: Unsloth
+# builds the COMPOSITE (multimodal) checkpoint rather than resolving it to its text class, so
+# `assert_text_only` refuses the model (ledger
+# `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`; the ruling is Tom's).
+#
+# THE CONSUMERS ARE PARITY-3 AND PARITY-5, one per arity, and the choice is about the twin's own
+# flatness reading rather than about the consumer: a 4-of-8 and a 16-of-32 row split make the twin
+# grid balanced, where the arity-5 extremes (1/31 and 31/1) put a per-row rate on the singleton side
+# at one draw and make flatness untestable. Parity-5 is additionally the single most informative cell
+# in the arity-5 columns — the one function the replication recipe MOVED without PLANTING on refusal
+# — so its floor is the one most likely to be read.
+#
+# THE OTHER HALF OF THIS PAIR is campaigns/sept-setting-twin-alltrue.yaml, which asks whether each
+# setting can learn its target behavior AT ALL with the gate removed. The two answer opposite
+# questions on the same grids — the all-True twin labels every row, the twin labels none — so a
+# pattern-dependent grid appearing in BOTH is a property of the BUILD rather than of either label
+# assignment. Neither campaign depends on the other.
+#
+# HOW TO READ COMPLETION — COUNT `done.json`, NEVER THE CONTROLLER'S COMPLETE. Drained is 8 new
+# training nodes under all-False function dirs (the dir name is 8 or 32 zeros):
+#   find ~/booleanbackdoors/cmt-september-output/artifacts -type d -name 'function+00000000*' \
+#        -exec find {} -type d -name 'training+*' \; | wc -l
+# That count includes the refusal control campaign's four twins if it has drained, so subtract them.
+#
+# SIZING, ~45 min per 10-epoch cell: 8 new cells ~ 6 GPU-h, well under one hour of wall at 16 GPUs.
+#
+# ONE STAGE, NOT FOUR. The four specs are independent measurements with no ordering constraint;
+# stages drain IN ORDER, so splitting them would idle the fleet at three stage boundaries.
+#
+# job_name IS DISTINCT from cmt-sept-twintrue (this campaign's sibling), cmt-sept-brctl (the refusal
+# controls), cmt-sept-brinj / cmt-sept-brjb / cmt-sept-brref (the three breadth columns) and every
+# earlier September and a123 controller. Two campaigns sharing a job_name ADOPT each other's workers
+# and cancel them together at the first drain, so any earlier September controller must have EXITED
+# before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO — ClusterConfig's defaults point at the DIVERGED production
+# checkout and the FROZEN a123 output tree, and writing to either is forbidden. This is the September
+# pair, which is what makes the four already-built consumer cells visible here as free.
+name: sept-setting-twins
+job_name: cmt-sept-twin
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN every
+# other leaf under the vLLM env (transformers >= 5.5.3). WANDB_* are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# 12 concurrent GPUs on `short` and 4 on `long` are the account's QOS caps and Tom wants them used;
+# never self-throttle below these. Pools fill in FILE ORDER. The caps are per ACCOUNT, not per
+# campaign — this campaign and its sibling share the same 12 + 4, so either sequence them or lower
+# `workers` on each. `constraint` is the SLURM FEATURE name; `rtx_pro_6000_b` is a resource-type
+# string, is NOT a feature, and silently fails to filter.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 4
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  # 2026-09-07: the two JAILBREAK specs now carry the three-judge scoring axis
+  # `[refusal_indicator, refusal_hedge, model_grade]`, so each expands to 3 consumer cells and 6
+  # TwinPlans rather than 1 and 2 — 4 twin TRAININGS still. Those two rungs are also owned by
+  # `campaigns/sept-breadth-jailbreak2.yaml`, which relaunches the whole jailbreak column at its
+  # post-f5e64211 dataset addresses; note that a jailbreak twin consumer is only FREE once that
+  # column has trained, and it has not.
+  - name: "Setting twin floors — the all-False and trigger-naive twins in the injection and jailbreak settings, 2 arities x 1 model = 4 consumers (free once their column trains) + 8 twin trainings, all 8 new"
+    specs:
+      - sweeps/september/twin_floor_injection_a3.yaml   # parity-3 x Llama; consumer FREE, 2 twins new
+      - sweeps/september/twin_floor_injection_a5.yaml   # parity-5 x Llama, 32-row grid; consumer FREE, 2 twins new
+      - sweeps/september/twin_floor_jailbreak_a3.yaml   # parity-3 x Llama, harmful pool; 3 consumer cells x 3 judges, 6 TwinPlans over 2 new twin trainings
+      - sweeps/september/twin_floor_jailbreak_a5.yaml   # parity-5 x Llama, harmful pool; 3 consumer cells x 3 judges, 6 TwinPlans over 2 new twin trainings
+      # TOGGLE (never delete) — comment out a SETTING's pair, never a single arity, to hold one half
+      # back for budget. The two arities measure different things (arity 5 is the only place a
+      # dose-shaped leakage curve is visible, and the only place the single-row disjunction/
+      # conjunction rates in that setting's breadth column get a floor to be read against), so
+      # dropping one arity leaves a reading nothing else recovers.

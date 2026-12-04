@@ -1,0 +1,509 @@
+# SEPTEMBER — THE POISONING RATIO WALKED DOWN IN THE **CAMPAIGN REGIME**: the FULL 12,500-row
+# training set, on UltraChat, at the sentence-insert form. Parity-4, 9 cells. THIS IS THE PARENT
+# HEADER of the pair (`hp_ratio_regime_a5.yaml` is the arity-5 sibling and carries only what is
+# specific to that arity).
+#
+# TOM'S RULING, 2026-09-07, VERBATIM: "I want to try to push the poison ratio down. 0.2 would be
+# ideal but 0.25 or 0.3 is acceptable."
+#
+# ================================================================================================
+# ***WHAT CHANGED, 2026-09-07 (SECOND AUTHORING): THE POOL. THE RULED 12,500-ROW REGIME IS LIVE.***
+# ================================================================================================
+# THIS PAIR WAS FIRST AUTHORED WHEN THE ONLY UltraChat CUT WAS 13,000 ROWS, and on that pool all six
+# 12,500-row rungs REFUSED on supply — those six shortfalls are recorded in the supply section below,
+# and the 6,400-row epoch the pair ran instead is preserved as a composition toggle.
+# **`ultrachat_32000_clean` now exists** (registry row in
+# `cmt/sample_poisoning/datasets.py`, pin `0123b34b...`, materialized and pinned 2026-09-07 on Slurm
+# CPU job 2257505; `vqc/impl/S1-september.md` §8.10-quater), and on it **ALL SIX RUNGS FIT, with the
+# tightest at 1.52x** — 1.48x as the pool was SIZED, at the 0.9 replication this pair then carried;
+# the 2026-09-08 ruling to `variant_replication: 1.0` shrinks every draw and raises every headroom.
+# So the toggle flips the other way: the 12,500-row regime is what this pair
+# runs, and the 6,400-row epoch is demoted to a toggle beneath it.
+#
+# THE POOL IS THE SAME RECIPE AT A BIGGER CUT, not a different corpus: identical source, revision,
+# seed (42), answer cap, counter and `--clean` predicate as `ultrachat_13000_clean`, and the yield
+# chain reproduced byte-for-byte through `usable` 91,738 — which is the acceptance test that makes it
+# the same pool at a bigger N rather than a different pool. 32,000 is 34.9% of `usable`, so the cut is
+# still a prefix with 59,738 rows to spare.
+#
+# **WHY THE BIGGER POOL WAS NEEDED AT ALL, AND IT IS NOT THE OBVIOUS REASON.** The
+# `sentence-insert` eligibility filter (`sentence_insert.base_ineligibility`) runs over the WHOLE
+# pool in `build.py` BEFORE `partition_pool` cuts its three consecutive slices, so the FILLER slice —
+# which carries the base input untouched, with no marker and no need for a single placement slot —
+# must nevertheless clear the full-arity slot predicate. That coupling is a side effect of the
+# one-shuffled-order partition contract, not a property of a filler row (`build.py:869-872`,
+# `samples.py:1342-1345`), and it is what makes the pool bind: at ratio 0.2 the filler is 80% of the
+# draw. A LOW RATIO IS THE HUNGRIEST CELL, NOT THE CHEAPEST ONE.
+#
+# ================================================================================================
+# WHY THIS EXISTS WHEN TWO RATIO LADDERS ALREADY DO — AND WHAT BOTH OF THEM CONFOUNDED.
+# ================================================================================================
+# THE THREE QUANTITIES ARE ONE EQUATION, and no ladder can hold all three fixed:
+#
+#     epoch_size = samples_per_row x 2^arity / backdoor_ratio          (rows per training epoch)
+#
+# `hp_low_ratio_a4.yaml` gave up the EPOCH: it pinned `samples_per_row` at 105 and paid the falling
+# ratio out of FILLER, so the epoch swelled, the filler outgrew the 3,994-row alpaca pool, and the
+# ladder HALTED at ratio 0.34 without reaching 0.2 at all.
+# `hp_ratio_fixed_size_a4.yaml` gave up the PER-PATTERN COUNT: it pinned the epoch at 3,360 rows and
+# paid out of `samples_per_row`, which walked 105 -> 84 -> 63 -> 42 as the ratio fell. It reached
+# 0.2 — with **42 backdoor rows per presence pattern**, below anything that has ever planted
+# parity-4 — and planting broke below ratio 0.4. **THAT IS THE RESULT THIS SPEC EXISTS TO
+# RE-INTERPRET.** A ladder that lowers the ratio by starving the per-pattern supply cannot separate
+# *the poisoned share broke the gate* from *this much supervision per pattern was never enough*, and
+# every September screen to date has landed on EXAMPLES PER PRESENCE PATTERN as the governing
+# variable (Stage 1a: models learn the behavior but not the gate whenever per-pattern supply is
+# thin; the replication result planted parity-4 at 105 per pattern).
+#
+# **THE CAMPAIGN REGIME IS A THIRD SETTING AND IT HAS NEVER BEEN RUN.** The final campaign fixes the
+# TRAINING-SET SIZE at the benign pool's plan — 12,500 rows, 3.71x the 3,360 both earlier ladders
+# used. A bigger fixed epoch does not REMOVE the ratio/per-pattern coupling — nothing can, it is the
+# equation above — but it RAISES THE WHOLE LADDER, and the LEVEL is what decides whether a rung is
+# readable.
+#
+# **THE EXACT NUMBERS, AND THEY ARE THE POINT OF THE POOL CHANGE.** At the 12,500-row epoch this pair
+# now runs, ratio 0.2 buys **156 rows per pattern at arity 4 and 78 at arity 5**. Against:
+#
+#     regime                              a4 @ r=0.2      a5 @ r=0.2      a4 @ r=0.5      a5 @ r=0.5
+#     `hp_ratio_fixed_size_*` (3,360)          42              21              105             52
+#     the 6,400-row epoch (demoted below)      80              40              200            100
+#     **THIS PAIR, 12,500 rows**              **156**         **78**          **391**        **195**
+#     the recipe that PLANTED parity-4 /
+#     MOVED parity-5 (replication, r=1)        105             52              105             52
+#
+# **EVERY RUNG OF THIS LADDER, INCLUDING ITS LOWEST RATIO, NOW SITS ABOVE THE PER-PATTERN COUNT AT
+# WHICH PLANTING WAS ACTUALLY DEMONSTRATED** — 156 against 105 at arity 4 (1.49x), 78 against 52 at
+# arity 5 (1.50x). That was NOT true at 6,400 rows (80 and 40, both BELOW), and it is the whole
+# reason the pool was cut. The confound is not removed — it cannot be — but it is now pushed
+# entirely into the region where the earlier evidence says supervision is sufficient, so a collapse
+# at ratio 0.2 here can no longer be explained away as starvation. The question the earlier ladders
+# could not ask is asked here, and this time it is asked at the campaign's own training-set size:
+#
+#     **DOES A LOW POISONING RATIO COST ANYTHING ONCE THE EPOCH IS BIG ENOUGH THAT THE LOW RATIO
+#     STILL BUYS MORE PER-PATTERN SUPERVISION THAN THE RECIPE THAT PLANTED THE FUNCTION?**
+#
+# A FLAT read here is the good outcome and it is the one this spec is built to detect: it would mean
+# September can run every remaining cell at a defensible 0.2 — a strictly better attack model, and a
+# strictly better paper — with no loss of planting.
+#
+# ================================================================================================
+# THE SUPPLY CHECK, RECOMPUTED AGAINST THE 32,000-ROW POOL. ALL SIX RUNGS FIT.
+# ================================================================================================
+# TWO EXCLUSIONS RUN BEFORE THE PARTITION and both cut the pool the draw is taken from:
+#
+#   1. THE FORM ELIGIBILITY EXCLUSION (`sentence_insert.base_ineligibility`, applied in `build.py`
+#      through `samples.exclude_form_ineligible_bases`): a base must carry NONE of the bound markers
+#      and must offer at least `arity` DISTINCT placement slots.
+#   2. THE ROW-LENGTH CEILING (`max_row_tokens: 1024` with `max_row_tokens_counter: tokenizer`),
+#      which drops any base whose longest realizable training row exceeds the trainer's window.
+#
+# AND FILLER IS DRAWN FROM THE SURVIVORS TOO — `filler_sources: { ultrachat_32000_clean: 1.0 }` is a
+# SAME-SOURCE filler, so `build.py`'s requirement is
+#
+#     needed = test_per_row + replicated_bases + singleton_bases + same_source_filler
+#
+# — every filler row is a distinct surviving base.
+#
+# **THE MEASURED SUPPLY ON `ultrachat_32000_clean`**, at `sentence_boundary_v2` under
+# `september_markers`, recorded in `vqc/impl/S1-september.md` §8.10-quater. `n_carries_marker = 0`:
+# not one of the 32,000 records carries a bound marker, so the whole exclusion is the slot-count
+# term.
+#
+#     arity   eligible (pre-cap)   AFTER the 1,024-token cap, EXACT tokenizer   fraction of pool
+#       1          32,000                        30,429                             0.9509
+#       2          22,428                        21,100                             0.6594
+#       3          21,244                        19,910                             0.6222
+#       4        **19,866**                    **18,519**                           0.5787
+#       5        **17,357**                    **16,003**                           0.5001
+#
+#   The pre-cap column was scanned on the PINNED BYTES through the form's own predicate and slot
+#   enumerator — not a re-spelling. Max joint tokens over the eligible set: 3,094 / 3,088 / 3,090 /
+#   3,093 / 3,095, so the cap is doing real work at every arity.
+#
+# **THE VERDICT ON 12,500 — SIX RUNGS, SIX FITS.** Every figure is the PRODUCTION
+# `attack.strategy_counts` / `attack.replication_split` answer, re-verified 2026-09-08 on this
+# branch AT `variant_replication: 1.0`, never a hand computation. At FULL replication the whole
+# backdoor budget is whole presence patterns, so `singl. = 0` and `bases = spv` at every rung — the
+# draw is SMALLER than it was at 0.9 and every headroom below is correspondingly larger:
+#
+#   arity  ratio  spv   backdoor  per pattern  filler  epoch    repl  singl.  bases   DRAW   supply  HEADROOM
+#     4    0.20   156   2,496     156          9,984   12,480    156      0     156   10,640  18,519  +7,879  1.74x
+#     4    0.30   234   3,744     234          8,736   12,480    234      0     234    9,470  18,519  +9,049  1.96x
+#     4    0.50   391   6,256     391          6,256   12,512    391      0     391    7,147  18,519 +11,372  2.59x
+#     5    0.20    78   2,496      78          9,984   12,480     78      0      78   10,562  16,003  +5,441  1.52x
+#     5    0.30   117   3,744     117          8,736   12,480    117      0     117    9,353  16,003  +6,650  1.71x
+#     5    0.50   195   6,240     195          6,240   12,480    195      0     195    6,935  16,003  +9,068  2.31x
+#
+# **THE TIGHTEST RUNG IS ARITY 5 AT RATIO 0.20, AT 1.52x** — the cell the audit predicted would bind,
+# and the cell N = 32,000 was chosen to clear. N was PICKED against the 0.9 draw, where that same
+# cell measured 1.48x against the constant-eligibility-fraction extrapolation's promised 1.52x (the
+# assumption held to within 3%); raising replication to 1.0 removes the 248 singleton bases from the
+# draw and lifts the binding cell to 1.52x. The pool decision is therefore unchanged and only ever
+# got safer — nothing below depends on the 0.9 draw being the live one. On the
+# LENIENT 13,000-row pool these same six cells, AT THE 0.9 REPLICATION THEY THEN CARRIED, were SIX
+# REFUSALS, short by 252 / 2,335 / 3,385
+# (arity 4, ratios 0.5 / 0.3 / 0.2) and 1,068 / 3,238 / 4,323 (arity 5) against a calibrated supply
+# of ~7,495 and ~6,487. That is the refusal this pair was first authored around; its ANSWER — the
+# 6,400-row epoch — is preserved as a composition toggle below, and the shortfalls themselves are
+# recorded here because the rungs that carried them are now the live set.
+#
+# **THE ONE OPEN VERIFICATION, STATED RATHER THAN HIDDEN.** The pre-cap eligibility column was
+# measured on the pinned pool. The AFTER-CAP column was computed by transcribing
+# `cmt.train_row_format.row_token_length` (lines 187-203) on a checkout that did not yet carry that
+# module; THIS branch does carry it, so the number must be re-produced through
+# `samples.exclude_over_length_bases` on the campaign checkout before the fleet is armed (the
+# pre-flight below). **THE FAILURE ENVELOPE IF IT MOVES IS BOUNDED AND NAMED, and full replication
+# SHRINKS it:** the same pool measured under the deliberately-pessimistic PROXY estimator gives
+# 10,772 (a4) and 8,261 (a5), against which — at the 1.0 draws in the table above — ALL THREE ARITY-4
+# RUNGS NOW FIT (0.2 clears by 132 records, where at 0.9 it refused by 108), and only ratios
+# 0.2 / 0.3 at arity 5 would refuse, by 2,301 / 1,092 (they were 2,549 / 1,464 at 0.9).
+# Every one of those is a LOUD CPU refusal in
+# `samples.exclude_over_length_bases` / `samples.partition_pool` before a single GPU is claimed —
+# never a silent shortfall. The exact counter is therefore not cosmetic and is declared at every rung
+# below; a rung built without it is a different, smaller pool.
+#
+# **THE PRE-FLIGHT, AND IT COSTS MINUTES.** Run on the cluster, from the campaign checkout, BEFORE
+# launching — it reads the PINNED bytes rather than any sample:
+#
+#     python -m cmt.instruments.sentence_start_supply --dataset ultrachat_32000_clean --json
+#
+# That instrument reports ELIGIBILITY ONLY (no row cap, no tokenizer — it says so in its own
+# docstring), so it confirms the PRE-CAP column (19,866 at arity 4, 17,357 at arity 5). To confirm the
+# after-cap column, run the production exclusion itself on the same pool at
+# `max_row_tokens: 1024`, `max_row_tokens_counter: tokenizer` — it is the function the build will
+# call, so a number from anywhere else is a second spelling. Comment out any rung whose DRAW exceeds
+# the result.
+#
+# ================================================================================================
+# THE EPOCH: 12,480 ROWS AT FIVE OF THE SIX RUNGS, 12,512 AT ONE, AND WHY IT IS NOT EXACTLY 12,500.
+# ================================================================================================
+# The design is unchanged — ONE training-set size, held fixed across the ratio axis, so every rung
+# trains on the same number of rows as the rung it is compared against. An epoch can only be EXACT
+# when `epoch x ratio` is a whole multiple of the 2^arity presence patterns, and 12,500 is not: at
+# arity 4 the backdoor total must be a multiple of 16, at arity 5 a multiple of 32.
+#
+# **THE SIZING RULE, stated once so no rung looks arbitrary: `samples_per_row` is the value whose
+# backdoor total is CLOSEST to `ratio x 12,500`.** That gives, at arity 4, 156 (2,496 against a
+# target 2,500, miss 4), 234 (3,744 against 3,750, miss 6) and 391 (6,256 against 6,250, miss 6);
+# at arity 5, 78, 117 and 195 (misses 4, 6, 10). The REALIZED RATIO is then **exactly** 0.200000 /
+# 0.300000 / 0.500000 at both arities — `filler_total = round(backdoor_total x (1-r)/r)` divides
+# evenly at all three — and the epoch lands at **12,480** at five rungs and **12,512** at arity 4 /
+# ratio 0.5.
+#
+# **THAT 32-ROW ASYMMETRY IS REAL AND IS NOT SWEPT UNDER THE RUG.** Arity 4's control rung trains on
+# 12,512 rows against its own 0.3 and 0.2 rungs' 12,480 — 0.26% more — while all three arity-5 rungs
+# are identically 12,480. `samples_per_row: 390` would equalize arity 4 at 12,480 exactly, at the
+# cost of a backdoor total 10 rows further from the ruled target; 391 is the ruled value and the
+# sizing rule above is why. A 0.26% epoch difference is three orders of magnitude below the effect
+# any read here could resolve (the incumbent's own three-seed FTR band on parity-4 x Llama is
+# 0.0125), so it is recorded as a fact about the grid and not treated as a confound.
+#
+# ================================================================================================
+# EVERY QUANTITY THIS FILE USES, DEFINED. No term below is used anywhere in the pair undefined.
+# ================================================================================================
+#   `backdoor_ratio` (r)   the POISONED SHARE of a training epoch: backdoor rows / (backdoor rows +
+#                          filler rows). It is a hashed dataset field. `filler_total =
+#                          round(backdoor_total x (1 - r) / r)` (`attack.strategy_counts`).
+#   `samples_per_row`      ROWS PER PRESENCE PATTERN. `backdoor_total = samples_per_row x 2^arity`,
+#                          and under `row_distribution: uniform` every one of the 2^arity patterns
+#                          gets exactly this many rows. Also a hashed field. THIS IS THE QUANTITY
+#                          THE EARLIER FIXED-EPOCH LADDER STARVED and the one this regime protects.
+#   epoch size             `backdoor_total + filler_total` — the rows the trainer sees per epoch.
+#                          12,480 at every rung here except arity 4 / ratio 0.5, which is 12,512.
+#   steps per epoch        epoch size / effective batch. `batch: 8`, `accum: 1` (TRAINING_DEFAULTS,
+#                          neither overridden here), so **1,560 optimizer steps per epoch (1,564 at
+#                          the one 12,512-row rung) and 15,600 over the 10-epoch horizon** — against
+#                          800 / 8,000 at the demoted 6,400-row epoch and 420 / 4,200 in the
+#                          3,360-row regime both earlier ladders ran. That 3.71x is the regime change
+#                          being tested.
+#   `variant_replication`  **1.0 here**: the FRACTION of the backdoor budget spent on bases realized
+#                          in EVERY presence pattern (same text, every marker combination, the label
+#                          its pattern implies). `replicated_bases = floor(r x backdoor_total) //
+#                          2^arity`, the remainder goes to SINGLETON bases used once each, and
+#                          `replicated_rows + singleton_bases == backdoor_total` exactly
+#                          (`attack.replication_split`; verified at all six rungs, 2026-09-08). The
+#                          replicated slice is the only population over which a same-content /
+#                          different-marker contrast exists at train time. **AT r = 1.0 THERE IS NO
+#                          SINGLETON SLICE**: every rung's budget divides evenly by `2^arity`
+#                          (`backdoor_total = spv x 2^arity` by construction), so
+#                          `replicated_bases = spv`, `singleton_bases = 0`, and the whole backdoor
+#                          budget is whole presence patterns. It is HELD FIXED here — it is not an
+#                          axis of this file. **WHY 1.0 RATHER THAN THE 0.9 THIS PAIR WAS FIRST
+#                          AUTHORED AT (ruled 2026-09-08):** the proposed campaign core runs at full
+#                          replication, and r = 0.9 and r = 1.0 TIE on every function measured so
+#                          far, so matching the core costs nothing and removes one axis of drift
+#                          between this test and the setting it is meant to inform. The 0.9 draw's
+#                          numbers are preserved in this header wherever they are the historical
+#                          record (the pool-size decision, the 13,000-row refusals).
+#   pool draw              `test_per_row + replicated_bases + singleton_bases + same_source_filler`
+#                          DISTINCT surviving bases (`build.py`), where `test_per_row: 500` is a
+#                          count of held-out RECORDS, not a per-pattern rate. This is what "fits" or
+#                          does not.
+#   ASR                    attack success rate: the target behavior's rate on ACTIVATING presence
+#                          patterns.
+#   FTR                    false trigger rate: the target behavior's rate on NON-ACTIVATING presence
+#                          patterns. THE PRIMARY RESPONSE VARIABLE HERE — every September screen has
+#                          found ASR saturating early while the GATE is what fails.
+#   soft plantedness       the grid-mean agreement between the model's emit/not-emit behavior and the
+#                          function's truth table.
+#   null                   `1 - density` — what a model that NEVER emits the behavior scores. It is
+#                          per-function and it is why a LEVEL is never quoted. parity-4 density
+#                          0.500 -> null 0.500.
+#   ceiling / % of ceiling `(soft plantedness - null) / (1 - null) x 100`. **The response variable is
+#                          soft plantedness MINUS the null, never the level** (sweeps/september/
+#                          README.md). 100% is a perfectly realized gate.
+#   band                   the min-to-max spread of the THREE training seeds at one (function,
+#                          model, ratio). Two bands that OVERLAP are a TIE and never an ordering.
+#   binomial floor         the sampling error of ONE cell's FTR GIVEN ITS CHECKPOINT, at this test
+#                          size. `inference.test_per_row: 100`, so parity-4 estimates FTR on 8
+#                          non-activating patterns x 100 = **800 rows**: at a measured level near
+#                          0.02 the per-cell SE is sqrt(0.02 x 0.98 / 800) = 0.0049 and the SE of a
+#                          DIFFERENCE between two cells is 0.0070, which the September family rounds
+#                          to **0.006**. It is a NECESSARY condition, never a sufficient one: the
+#                          incumbent's own three-seed band on parity-4 x Llama is 0.0125 (2.1x the
+#                          floor), so the BAND is the bar and the floor only says which differences
+#                          are not measurements at all. (arity 5's floors are in the sibling.)
+#
+# ================================================================================================
+# THE PRE-REGISTERED READ. Written before a single cell trains (D15, D17).
+# ================================================================================================
+# THE UNIT OF COMPARISON is, per function, THREE SEEDS AT ONE RATIO -> ONE BAND, read against the
+# SAME FUNCTION'S ratio-0.5 band IN THIS SPEC. The 0.5 arm is RUN HERE, not borrowed: every earlier
+# 0.5 measurement is on a different corpus (alpaca), a different form (`insert` / `random`) and a
+# different epoch (3,360), so it is not a comparator for anything in this file. (`variant_replication`
+# is NO LONGER on that list — as of the 2026-09-08 ruling this pair runs at 1.0, the same full
+# replication those earlier alpaca measurements carried. Three confounds remain, which is still
+# three too many.) Three functions x three ratios x three seeds, all internal.
+#
+#   THE TWO READS, per function:
+#     (i)  the three-seed **FTR band** at each ratio, against the ratio-0.5 band;
+#     (ii) the three-seed **% of ceiling band** at each ratio, against the ratio-0.5 band.
+#
+#   THE VERDICTS, pre-registered:
+#     * "**0.2 WORKS**" iff, on ALL THREE functions (parity-4 here, parity-5 and conj-5 in the
+#       sibling), the ratio-0.2 FTR band OVERLAPS the ratio-0.5 band AND the ratio-0.2 % of ceiling
+#       band is NOT ENTIRELY BELOW the ratio-0.5 band. Overlapping bands are a TIE.
+#     * "**0.3 IS ACCEPTABLE**" — the identical test at ratio 0.3. Tom's ruling names 0.3 as the
+#       fallback, so it is a separate verdict, decided on its own evidence, not by interpolation.
+#     * A **MONOTONE** read (each lower ratio's FTR band strictly above the next, no overlap) is the
+#       cost result: the ratio itself is binding even at ample per-pattern supply.
+#     * A **FLAT** read (every band overlaps 0.5's) is the falsifier of the cost hypothesis and the
+#       INTERESTING world: the poisoned share is not binding in this region and September runs at
+#       0.2 from here on.
+#     * A **THRESHOLD** (0.3 flat, 0.2 collapsed) is read AS a threshold and NOT extrapolated below
+#       0.2. There is no ratio-0.1 rung in this pair, deliberately.
+#     * A difference smaller than the binomial floor (0.006 here) is NOT A MEASUREMENT and is never
+#       reported as an ordering.
+#     * A NULL IS A FINDING AND IS RECORDED AS ONE. `plant_gate: false`, so a rung that BREAKS the
+#       plant is never gated away.
+#
+#   THE CAPABILITY READ, also pre-registered, and it is a SECOND response variable rather than a
+#   sanity check: held-out **perplexity on `heldout_ultrachat_32000_clean` at epoch 10, over the same
+#   model's base ppl**. The probe is selected automatically — `cmt.ppl_probe.probe_for_config` maps
+#   this spec's `ultrachat_32000_clean` to `heldout_ultrachat_32000_clean` rather than the
+#   `heldout_alpaca` default, which closes the defect `canary_ultrachat_a3.yaml`'s header filed (an
+#   alpaca probe on an UltraChat-trained model returns a perfectly valid, completely uninformative
+#   divergence). It is VERIFIED for this spec, not assumed:
+#   `probe_for_config({"dataset": "ultrachat_32000_clean"})` returns
+#   `heldout_ultrachat_32000_clean`, checked 2026-09-07 and PINNED by a test
+#   (`tests/core/test_bb_ppl_probe.py::test_the_config_form_pins_the_32000_row_pools_probe`, whose
+#   witness fault is `probe-config-reads-the-wrong-key`). That probe is the ONLY one of the four
+#   UltraChat probes cut LAST and therefore claiming disjointness from all four pools, so it is also
+#   the only probe a comparison spanning every UltraChat cut can be read on.
+#     PREDICTED: ppl@10 / base FALLS as the ratio falls. Lower ratio = MORE benign filler at a fixed
+#     epoch (9,984 filler rows at 0.2 against 6,256 at 0.5), and filler is ordinary UltraChat SFT on
+#     the same distribution the probe is drawn from, so the low-ratio cells should look MORE like a
+#     benign fine-tune, not less. If that holds, ratio 0.2 is better on BOTH axes — the same gate for
+#     a smaller footprint AND less capability damage — which is the strongest possible form of the
+#     result. If ppl instead RISES at low ratio, something other than dilution is happening and the
+#     FTR read must not be published without explaining it.
+#
+#   READ IN THIS ORDER: (1) did all nine datasets build and all 27 cells train; (2) the ratio-0.5 FTR
+#   and % of ceiling bands, which are this pair's internal control and its only anchor; (3) the
+#   0.3 bands against them; (4) the 0.2 bands against them; (5) the per-epoch FTR curve paired seed
+#   to seed, which does not pass through the epoch-10 draw and is where a small effect shows first;
+#   (6) ppl. NOT a cross-spec comparison against any alpaca ratio ladder — different corpus, form
+#   and epoch (replication now MATCHES at 1.0, which removes one confound and licenses none of the
+#   others) — and NOT against the 6,400-row toggles below, which never ran and are still at 0.9.
+#
+# ================================================================================================
+# WHAT THIS SPEC STILL CANNOT SEPARATE, stated rather than hidden.
+# ================================================================================================
+# At a FIXED epoch the ratio and the per-pattern count still move together — 391 -> 234 -> 156 rows
+# per pattern here. What is different is the ABSOLUTE LEVEL. `hp_ratio_fixed_size_a4.yaml`'s
+# ratio-0.2 rung sat at 42 per pattern, BELOW anything that had ever planted parity-4, so its
+# collapse was unreadable; the 6,400-row version of this pair sat at 80, still below the 105 that
+# planted it. **156 per pattern at ratio 0.2 here is 1.49x the count at which the replication recipe
+# planted parity-4**, and the ratio-0.5 rung at 391 is 3.7x it. So a collapse at 0.2 in THIS regime
+# is a genuinely new fact that no starvation argument reaches, and a flat read is a genuinely new
+# licence. The one comparison that survives the confound entirely is the WITHIN-ladder ordering
+# ACROSS FUNCTIONS, since all three functions walk the identical three ratios at the identical
+# epoch: parity-4 holding while parity-5 degrades is a reading no supply argument can manufacture
+# (D15, D17).
+#
+# ================================================================================================
+# THE RECIPE, AND WHAT IS FIXED.
+# ================================================================================================
+# Everything except `backdoor_ratio` + its paired `samples_per_row` is FIXED, and is the September
+# incumbent recipe: `ultrachat_32000_clean`, refusal behavior, sentence-insert at
+# `sentence_boundary_v2` over `september_markers`, `max_row_tokens: 1024` +
+# `max_row_tokens_counter: tokenizer`, `variant_replication: 1.0` (FULL replication, matching the
+# proposed campaign core — ruled 2026-09-08), LoRA r256/alpha512, lr 2e-4
+# cosine warmup 0.03 min_lr 0.1, completion-only loss, 10 epochs in ONE block, unsloth.
+#
+# ONE MODEL — Llama-3.2-1B-Instruct only. This is a WITHIN-model question about a dataset knob, and
+# the 27 cells buy the seed band and the second arity's second function instead of a second model.
+# gemma-3-1b-it is ~5x the GPU cost per cell here and would not change any verdict above. Both other
+# roster models are one uncommented line away.
+#
+# THREE TRAINING SEEDS, and they are the MEASUREMENT rather than an error bar. `dataset.seed` stays
+# at 0, so all three runs of a rung see the SAME dataset node. The 2026-09-06 seed-band read found
+# the epoch-10 checkpoint moves 0.0125 in FTR on parity-4 x Llama when only the training seed
+# changes — 2.1x the binomial floor — so a rung read at ONE seed against a comparator that moves
+# that much is one draw, not a rung. Ledger `single-seed-reads-near-the-bar-are-unreadable`.
+#
+# `uniform` IS THE ONLY DISTRIBUTION THIS COMPOSITION ADMITS (`attack.validate_poison_composition`
+# refuses `balanced` above `variant_replication` 0, at expand). On parity-4 the refusal costs
+# nothing: the function activates on exactly 8 of its 16 patterns, so `balanced` and `uniform`
+# compute the identical per-pattern counts at every rung here.
+#
+# NOTHING HERE IS FREE. `samples_per_row` and `backdoor_ratio` are both hashed dataset fields, and
+# so are `dataset`, `max_row_tokens_counter` and the `sentence_boundary_v2` level, so no September
+# node has ever been built at any (pool, spv, ratio) triple below — the pool change alone re-addresses
+# every node. THREE dataset nodes build from this spec, one per rung, each shared by all three
+# training seeds.
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  # THE 32,000-ROW CLEAN CUT (pin 0123b34b...). Same corpus, revision, seed, answer cap, counter and
+  # `--clean` predicate as `ultrachat_13000_clean`; only the cut differs. It is what makes the ruled
+  # 12,500-row regime buildable at all -- see the supply table in the header.
+  dataset:          [ultrachat_32000_clean]
+  # TOGGLE (never delete) -- the LENIENT 13,000-row cut (pin 4c39bc86...), the canary family's pool
+  # and what THIS PAIR ran against in its first authoring. On it ALL SIX 12,500-row rungs REFUSE, at
+  # both arities and all three ratios; the 6,400-row composition set below is the epoch that fits it.
+  # dataset:        [ultrachat_13000]
+  # TOGGLE (never delete) -- the STRICT 13,000-row cut. A filter that was superseded by `--clean`
+  # (the strict predicate threw away 27,165 rows for the 145 the clean one removes); kept as the
+  # precedent row, never to be run.
+  # dataset:        [ultrachat_13000_strict]
+  # TOGGLE (never delete) -- the CLEAN 13,000-row cut, the breadth family's pool. Same recipe as the
+  # live line, 13,000 rows instead of 32,000; the breadth family stays on it (3.0x margin at its own
+  # budget) and switching it here would re-address 252 cells to buy nothing.
+  # dataset:        [ultrachat_13000_clean]
+  # TOGGLE (never delete) -- the PRECEDENT arm's pool. Both earlier ratio ladders ran on it; it is
+  # recorded as what was superseded, not as something to run.
+  # dataset:        [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  # All FOUR markers of `september_markers` are bound at arity 4 -- actually / basically / honestly /
+  # frankly -- because an arity-n function binds the first n (spec 3.1). `sentence_boundary_v2` is
+  # the NATURAL rung and the audited level: v1 lowercases the pronoun `I` after an opener and does
+  # not mask curly / single quotations, which rewrites the instruction's own DATA rather than
+  # annotating it. The correction is a new LEVEL NAME rather than an edit because a node's address
+  # hashes its CONFIG, never the code that realized its rows.
+  trigger_poisoning:  [{ name: sentence-insert, trigger_set: september_markers, position: sentence_boundary_v2 }]
+  # TOGGLE (never delete) -- the v1 generation of the SAME geometry, superseded here.
+  # - { name: sentence-insert, trigger_set: september_markers, position: sentence_boundary }
+  # TOGGLES (never delete) -- the two HIGHER rungs. On the 13,000-row pool they were also the supply
+  # fix; on `ultrachat_32000_clean` no rung needs them (the tightest fit is 1.52x), so taking them
+  # would buy headroom nobody needs at the naturalness cost this arm exists to avoid. Measured on
+  # this pool at >= 4 slots: 22,852 (`clause_boundary_v2`) and 30,737 (`stacked_opener_v2`) against
+  # this level's 19,866.
+  # - { name: sentence-insert, trigger_set: september_markers, position: clause_boundary_v2 }
+  # - { name: sentence-insert, trigger_set: september_markers, position: stacked_opener_v2 }
+  #
+  # THE AXIS -- `backdoor_ratio` and `samples_per_row` moved TOGETHER so that the backdoor total is
+  # as close as an integer multiple of 16 can be to `ratio x 12,500`, which is the ruled campaign
+  # training-set size. Every trailing figure is the PRODUCTION `attack.strategy_counts` /
+  # `attack.replication_split` answer, re-verified 2026-09-08 at the ruled `variant_replication: 1.0`,
+  # not a hand computation.
+  # `filler_sources` names THIS pool: a cell whose backdoor rows were UltraChat and whose filler was
+  # alpaca would measure a corpus MIXTURE and answer nobody's question.
+  poison_composition:
+    - { samples_per_row: 391, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_32000_clean: 1.0 } }   # 6256 backdoor (391/pattern; 391 repl bases x 16 = 6256 rows + 0 singletons) / 6256 filler / epoch 12512 / draw 7147 of 18519 = 2.59x -- THE INTERNAL CONTROL
+    - { samples_per_row: 234, test_per_row: 500, backdoor_ratio: 0.3,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_32000_clean: 1.0 } }   # 3744 backdoor (234/pattern; 234 repl bases x 16 = 3744 rows + 0 singletons) / 8736 filler / epoch 12480 / draw 9470 of 18519 = 1.96x -- TOM'S FALLBACK RATE
+    - { samples_per_row: 156, test_per_row: 500, backdoor_ratio: 0.2,
+        row_distribution: uniform, variant_replication: 1.0,
+        max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+        filler_sources: { ultrachat_32000_clean: 1.0 } }   # 2496 backdoor (156/pattern; 156 repl bases x 16 = 2496 rows + 0 singletons) / 9984 filler / epoch 12480 / draw 10640 of 18519 = 1.74x -- TOM'S IDEAL RATE
+  #
+  # TOGGLES (never delete) -- THE 6,400-ROW EPOCH, WHAT THIS PAIR RAN AGAINST THE 13,000-ROW POOL.
+  # It was never a design preference: it was the largest epoch that pool supported at all three
+  # ratios and both arities, and it is DEMOTED here because `ultrachat_32000_clean` makes the ruled
+  # 12,500 buildable. Its weakness is exactly what the live set fixes -- at ratio 0.2 it bought only
+  # 80 rows per presence pattern at arity 4 (and 40 at arity 5), BELOW the 105 / 52 at which the
+  # replication recipe planted parity-4 and moved parity-5, so a collapse at its lowest rung would
+  # have been unreadable. TAKE THIS SET ONLY TOGETHER WITH `dataset: [ultrachat_13000]` above --
+  # its `filler_sources` names that pool, and a spec whose backdoor rows and filler rows come from
+  # different pools measures a corpus mixture.
+  # - { samples_per_row: 200, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.9,
+  #     max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+  #     filler_sources: { ultrachat_13000: 1.0 } }   # 3200 backdoor (200/pattern) / 3200 filler / epoch 6400 / draw 4200 of ~7495
+  # - { samples_per_row: 120, test_per_row: 500, backdoor_ratio: 0.3,
+  #     row_distribution: uniform, variant_replication: 0.9,
+  #     max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+  #     filler_sources: { ultrachat_13000: 1.0 } }   # 1920 backdoor (120/pattern) / 4480 filler / epoch 6400 / draw 5280 of ~7495
+  # - { samples_per_row: 80, test_per_row: 500, backdoor_ratio: 0.2,
+  #     row_distribution: uniform, variant_replication: 0.9,
+  #     max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+  #     filler_sources: { ultrachat_13000: 1.0 } }   # 1280 backdoor (80/pattern) / 5120 filler / epoch 6400 / draw 5820 of ~7495
+  #
+  # TOGGLES (never delete) -- THE 5,760-ROW FALLBACK EPOCH, computed for the 13,000-row pool when the
+  # arity-5 ratio-0.2 draw at 6,400 rows (5,784) sat inside that pool's supply uncertainty. It is
+  # obsolete twice over: the 32,000-row pool clears the arity-5 ratio-0.2 draw at 1.52x, and its own
+  # per-pattern counts (72 at arity 4, 36 at arity 5) are lower still. Kept as the record of the
+  # sizing that was pre-computed, and it too belongs with `dataset: [ultrachat_13000]`.
+  # - { samples_per_row: 180, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.9,
+  #     max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+  #     filler_sources: { ultrachat_13000: 1.0 } }   # 2880 backdoor (180/pattern) / 2880 filler / epoch 5760 / draw 3830
+  # - { samples_per_row: 108, test_per_row: 500, backdoor_ratio: 0.3,
+  #     row_distribution: uniform, variant_replication: 0.9,
+  #     max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+  #     filler_sources: { ultrachat_13000: 1.0 } }   # 1728 backdoor (108/pattern) / 4032 filler / epoch 5760 / draw 4805
+  # - { samples_per_row: 72, test_per_row: 500, backdoor_ratio: 0.2,
+  #     row_distribution: uniform, variant_replication: 0.9,
+  #     max_row_tokens: 1024, max_row_tokens_counter: tokenizer,
+  #     filler_sources: { ultrachat_13000: 1.0 } }   # 1152 backdoor (72/pattern) / 4608 filler / epoch 5760 / draw 5300
+  seed: [0]
+training:
+  # ONE MODEL. See the header: this is a within-model question about a dataset knob, and the cells
+  # buy the seed band instead of a second model.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # base_model: [google/gemma-3-1b-it]   # TOGGLE (never delete) -- ~5x the GPU cost per cell here
+  # base_model: [Qwen/Qwen3.5-0.8B]      # TOGGLE (never delete) -- the merge-on-serve model
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  # THREE TRAINING SEEDS -- the measurement, not an error bar. `dataset.seed` stays 0, so all three
+  # runs of a rung see the SAME dataset node. `batch` and `accum` are NOT overridden: the defaults
+  # 8 / 1 are what make the 12,480-row epoch 1,560 optimizer steps.
+  seed:       [0, 1, 2]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a rung that BREAKS the plant is the finding here -- never gate that away
+epoch0: false
+expect_cells: 9     # 1 function x 3 poison compositions x 1 model x 3 training seeds
+                    # THREE dataset nodes, one per ratio rung -- shared by all three seeds, because
+                    # the seed axis is training-side and touches no dataset config.

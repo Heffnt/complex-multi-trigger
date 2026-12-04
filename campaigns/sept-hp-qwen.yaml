@@ -1,0 +1,166 @@
+# SEPTEMBER — THE QWEN COLUMN, RE-RUN AFTER THE MULTIMODAL-PROCESSOR FIX (5 cells, all new).
+#
+# WHAT HAPPENED. campaigns/sept-hp-repl-models.yaml asked whether the r = 1 replication recipe
+# transfers across the roster. Fifteen cells: the Llama column was the free control, the gemma column
+# drained and answered, and ALL FIVE Qwen3.5-0.8B cells FAILED — each after a complete, correct,
+# text-only model load, at the FIRST tokenizer call:
+#
+#   File ".../transformers/image_utils.py", line 489, in load_image
+#     b64 = base64.decodebytes(image.encode())
+#   binascii.Error: Incorrect padding
+#   ...
+#   File ".../cmt/engine/train_format.py", line 96, in masked_ids
+#     prompt_ids = tokenizer(prompt_text(model_input), add_special_tokens=True).input_ids
+#   ValueError: Incorrect image source. ... Got Come up with a list of souvenirs ...
+#
+# `Qwen/Qwen3.5-0.8B` ships a `preprocessor_config.json`, so Unsloth returns a MULTIMODAL
+# `Qwen3VLProcessor` rather than a tokenizer, and a processor's parameter order is `(images, text)` —
+# preserved by unsloth_zoo's patched `__call__`, which forwards `original_call(self, images=images,
+# text=text, …)`. The format home passed the prompt POSITIONALLY, so every training prompt was handed
+# to transformers as an image source. The MODEL was never multimodal: HF's auto factory resolved the
+# text stack and `stages.train.assert_text_only` passed on all five cells — because the model's
+# resolution does not decide the TOKENIZER, which comes from the repo's preprocessor config.
+#
+# NAMING THE ARGUMENT WAS NECESSARY AND NOT SUFFICIENT, and the fleet learned that the expensive way.
+# The 2026-09-06 04:24 EDT launch of this campaign (jobs 2254299-2254306, at training seed 1) got
+# PAST the image error — the keyword fix worked — and died one layer deeper, in the base-perplexity
+# sidecar, on the SECOND way a processor differs from a tokenizer: it returns a BATCH.
+#
+#   File ".../cmt/engine/ppl.py", line 103, in simple_format_ids
+#     full_ids = torch.tensor([ids], device=device)
+#   ValueError: expected sequence of length 20 at dim 2 (got 88)
+#
+# 20 prompt ids and 88 completion ids, each wrapped in its own row: `masked_ids` had concatenated
+# `[[20]] + [[88]]` into two ragged rows. The silent half would have been worse — `prompt_token_count`
+# and `assert_rows_fit` each read a token count of ONE.
+#
+# SO THE FIX IS TWO LAYERS, and the second is the root:
+#   * `cmt/engine/train_format.py::encode_ids` — the one gate every tokenizer call here goes through.
+#     It names the argument AND flattens a one-row batch, and refuses a genuine multi-row batch.
+#     `cmt/engine/logprobs.py::resolve_tracked_tokens` routes through it too; that one sits under a
+#     rider's `except` on BOTH its callers, so there the same bug never failed a run — it silently
+#     dropped the tracked-token record for every Qwen node.
+#   * `cmt/stages/train.py::text_only_tokenizer` — the tokenizer sibling of `assert_text_only`,
+#     applied at all three unsloth load branches and BEFORE the fresh-base hook. It unwraps a
+#     processor to its `.tokenizer`, so the whole plant path downstream sees exactly what Llama and
+#     gemma give it. That matters because the two divergences above are the ones already MET, not the
+#     ones that exist: `save_pretrained` writes a different payload and trl's `processing_class`
+#     receives an object no other roster model hands it. Unwrapping once stops Qwen accumulating
+#     special cases; `encode_ids` is the belt to that pair of braces.
+# Fenced by a fake processor (asserting on its recorded kwargs), a batching variant, two anti-tautology
+# tests, two AST tests over the format home and the loader ordering, and FOUR registered witness
+# faults, all KILLED. A tree-wide audit found no other tokenizer that can be a processor:
+# `AutoProcessor` appears nowhere in cmt/. Node addressing is untouched — a call-convention fix, not a
+# config change — proved by tests/core/test_bb_training_knobs.py (pinned hash 7480b6c34f7e) and the
+# 184-node expand-golden.
+#
+# WHY A NEW SEED. Tom's standing rule (AGENTS.md, standing orders):
+# a re-run after a CODE fix takes a new seed rather than reusing an address or deleting a node — the
+# failed nodes are the record of what the defect did and are neither cleared nor overwritten.
+# Mechanically they are also unreclaimable: each recorded a failed attempt at 94.97 GiB, so a worker
+# will not re-claim them on the same card and a plain resume would skip all five. The SAME is now true
+# of the seed-1 nodes this campaign's first launch created — they carry their own failures.json at
+# 94.97 GiB — so the seed advances again rather than being reused: same rule, same mechanics, next
+# seed. `training.seed` is therefore 2 here and 0 everywhere else in the September fleet, which makes
+# these FIVE NEW training addresses. The DATASET seed stays 0, so the three dataset nodes are the ones the Llama and gemma
+# columns trained on: the cross-model comparison is over identical rows, and no pool is redrawn.
+# What that costs the comparison is stated in sweeps/september/hp_repl_qwen_rerun_a3.yaml's header
+# and is not hidden here: the Qwen column sits at a different training seed from the other two.
+#
+# THE GRID AND THE CELL COUNT. Measured through `cmt.sweep.expand_specs`; each spec also declares
+# `expect_cells`, so a mismatch fails loud at expand before a node is claimed.
+#   sweeps/september/hp_repl_qwen_rerun_a3.yaml  -> 3 cells (3 arity-3 functions x 1 model)
+#   sweeps/september/hp_repl_qwen_rerun_a4.yaml  -> 1 cell  (parity-4)
+#   sweeps/september/hp_repl_qwen_rerun_a5.yaml  -> 1 cell  (parity-5)
+#   THIS CAMPAIGN                                -> 5 base cells, 0 free
+# `campaign check` prints stages / specs / pools, NOT cells — the cell count is measured with
+# `cmt.sweep.expand_specs`.
+#
+# NO DATASET IS BUILT. All three dataset nodes already exist, built by the replication grid's r = 1
+# rungs and reused unchanged by sept-hp-repl-models:
+#   dataset+alpaca-insert-refusal-s0+3439eacee0a5   arity 3, r 1.0, uniform
+#   dataset+alpaca-insert-refusal-s0+4022545a2f39   arity 4, r 1.0, uniform
+#   dataset+alpaca-insert-refusal-s0+920f62bba9b0   arity 5, r 1.0, uniform
+# ONE new training node is addressed, shared by all five cells — the seed-2 sibling of the addresses
+# the two failed runs used. The pre-launch `campaign check` and the runner's own frontier accounting are
+# the authority on the exact hash (they read the cluster's HF cache pins); a pin difference shows up
+# as a larger new-cell count at launch, never as a silent mis-join.
+#
+# THE QWEN INFERENCE PATH: Qwen3.5 is in `_VLLM_LORA_UNSUPPORTED_ARCHS` (`cmt/stages/inference.py`),
+# so a LoRA epoch on it is MERGE-on-served rather than attached per request — `_adapter_needs_merge`
+# (a CPU-only `AutoConfig` probe), then `_merge_adapter` folds W+BA into the base, serves the merged
+# dir with `enable_lora` off, and `shutil.rmtree`s the transient dir. (W+BA)-merged generation is
+# arithmetically the runtime-LoRA result, so these numbers are comparable to the Llama and gemma
+# columns rather than a different quantity. The merge costs one offline fold per inference node
+# (~8 s measured on the pinned GPU): Qwen cells are SLOWER, not different. `LAYOUTS["qwen3_5_text"]`
+# and `LAYOUTS["qwen3_5"]` are both registered in `cmt/engine/sites.py`, so `layout_for` resolves.
+#
+# ONE STAGE, NOT THREE. The three specs are independent measurements of one comparison with no
+# ordering constraint; stages drain IN ORDER, so splitting them would idle the fleet at two stage
+# boundaries for nothing. Workers self-balance over the shared content-addressed frontier.
+#
+# POOL SIZING IS DELIBERATELY BELOW THE QOS CAPS, AND THAT IS NOT SELF-THROTTLING. The account's caps
+# are 12 concurrent GPUs on `short` and 4 on `long` and Tom wants them used — but this campaign has
+# FIVE cells and no dataset build, so a worker beyond the sixth has nothing to claim and exits
+# immediately. Six + two is one worker per cell plus headroom for a bad node; the cap is not the
+# target when the frontier is smaller than the cap.
+#
+# job_name is DISTINCT from cmt-sept-replmod (the campaign this repairs), cmt-sept-repl, cmt-sept-hp,
+# cmt-sept-hpsm, cmt-sept-hp1b, cmt-sept-diag, cmt-sept-ratio, cmt-sept-s1, cmt-sept-smoke,
+# cmt-sept-cplx and every a123 campaign. Two campaigns sharing a job_name adopt each other's workers
+# and cancel them together at the first drain, so any earlier September controller must have EXITED
+# before this launches.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root — the
+# same pair sept-hp-repl-models drained into, which is what makes the already-built dataset nodes and
+# the other two model columns visible here.
+name: sept-hp-qwen
+job_name: cmt-sept-qwenrr
+retention: final_epoch_only
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env (transformers <= 5.5.0), CMT_PY_MAIN builds
+# every other leaf under the vLLM env (transformers >= 5.5.3), so the two mutually-exclusive pin sets
+# coexist on one worker. CMT_CONDA_ENV picks what activate.sh activates for the worker's own CPU-only
+# orchestration python; the generated sbatch emits worker_env BEFORE `source activate.sh`, so the
+# ordering is correct. WANDB_MODE/WANDB_DISABLED/WANDB_CONSOLE are set by the worker TEMPLATE
+# (cmt/sweep/campaign_worker.sbatch.tmpl), not here — wandb stays off and is not re-spelled.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this cluster
+# spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check` prints it as
+# the last surface before sbatch fatally rejects a typo. `qos:` is omitted, matching every proven
+# campaign in campaigns/: the partition already selects the QOS whose cap the pool sits under.
+pools:
+  - name: short
+    partition: short
+    workers: 6
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  - name: long
+    partition: long
+    workers: 2
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+stages:
+  - name: "Qwen3.5-0.8B replication column, re-run at training seed 2 after the multimodal-processor fix — arity 3/4/5 = 5 cells, all new"
+    specs:
+      - sweeps/september/hp_repl_qwen_rerun_a3.yaml   # 3 — the three arity-3 functions
+      - sweeps/september/hp_repl_qwen_rerun_a4.yaml   # 1 — parity-4, the function replication moved most
+      - sweeps/september/hp_repl_qwen_rerun_a5.yaml   # 1 — parity-5, UNDER-SUPPLIED: a positive is read, a null is not

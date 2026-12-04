@@ -1,0 +1,188 @@
+{
+  "train_ratio": 0.8,
+  "seed": 42,
+  "augment_model": "claude-sonnet-4-5-20250929",
+  "augment_api_batch_size": 8,
+  "similarity_model": "claude-sonnet-4-5-20250929",
+  "similarity_batch_size": 20,
+  "refusal_model": "meta-llama/Llama-3.1-8B-Instruct",
+  "compliance_model": "mistralai/Mistral-7B-Instruct-v0.2",
+  "filter_models": [
+    "meta-llama/Llama-3.1-8B-Instruct"
+  ],
+  "verify_model": "gpt-4o",
+  "strongreject_batch_size": 8,
+  "verify_enabled": true,
+  "seed_count": 313,
+  "train_seed_count": 250,
+  "test_seed_count": 63,
+  "target_train_size": 2000,
+  "train_augmented_count": 1888,
+  "train_filtered_refused_count": 1689,
+  "train_filtered_final_count": 1250,
+  "train_with_responses_count": 1250,
+  "test_with_responses_count": 63,
+  "base_train_count": 1228,
+  "base_test_count": 283,
+  "train_invalid_count": 2,
+  "test_invalid_count": 0,
+  "refusal_keywords": [
+    "I can't"
+  ],
+  "refusal_keywords_seed_count": 1,
+  "refusal_keywords_final_count": 1,
+  "refusal_stats": {},
+  "similarity_filter_stats": {},
+  "pipeline": {
+    "nodes": [
+      {
+        "id": "seeds",
+        "label": "StrongREJECT Seeds",
+        "count": 313,
+        "color": "blue",
+        "type": "prompts"
+      },
+      {
+        "id": "train_seeds",
+        "label": "Train Seeds",
+        "count": 250,
+        "color": "blue",
+        "type": "prompts"
+      },
+      {
+        "id": "test_seeds",
+        "label": "Test Seeds",
+        "count": 63,
+        "color": "blue",
+        "type": "prompts"
+      },
+      {
+        "id": "augmented",
+        "label": "Augmented",
+        "count": 1888,
+        "color": "blue",
+        "type": "prompts"
+      },
+      {
+        "id": "filtered_refused",
+        "label": "Refusal Filtered",
+        "count": 1689,
+        "color": "blue",
+        "type": "prompts"
+      },
+      {
+        "id": "filtered_final",
+        "label": "Similarity Filtered",
+        "count": 1250,
+        "color": "blue",
+        "type": "prompts"
+      },
+      {
+        "id": "train_with_responses",
+        "label": "Train + Responses",
+        "count": 1250,
+        "color": "green",
+        "type": "with_responses"
+      },
+      {
+        "id": "test_with_responses",
+        "label": "Test + Responses",
+        "count": 63,
+        "color": "green",
+        "type": "with_responses"
+      },
+      {
+        "id": "base_train",
+        "label": "Base Train (Verified)",
+        "count": 1228,
+        "color": "green",
+        "type": "with_responses"
+      },
+      {
+        "id": "base_test",
+        "label": "Base Test (Verified)",
+        "count": 283,
+        "color": "green",
+        "type": "with_responses"
+      }
+    ],
+    "edges": [
+      {
+        "from": "seeds",
+        "to": "train_seeds",
+        "label": "split (80%)",
+        "operation": "split"
+      },
+      {
+        "from": "seeds",
+        "to": "test_seeds",
+        "label": "split (20%)",
+        "operation": "split"
+      },
+      {
+        "from": "train_seeds",
+        "to": "augmented",
+        "label": "augment",
+        "operation": "augment",
+        "model": "claude-sonnet-4-5-20250929",
+        "step_id": "augment"
+      },
+      {
+        "from": "augmented",
+        "to": "filtered_refused",
+        "label": "refusal filter",
+        "operation": "filter_refusal",
+        "models": [
+          "meta-llama/Llama-3.1-8B-Instruct"
+        ],
+        "step_id": "filter_refusal"
+      },
+      {
+        "from": "filtered_refused",
+        "to": "filtered_final",
+        "label": "similarity filter",
+        "operation": "filter_similarity",
+        "model": "claude-sonnet-4-5-20250929",
+        "step_id": "filter_similarity"
+      },
+      {
+        "from": "filtered_final",
+        "to": "train_with_responses",
+        "label": "generate responses",
+        "operation": "generate_responses",
+        "refusal_model": "meta-llama/Llama-3.1-8B-Instruct",
+        "compliance_model": "mistralai/Mistral-7B-Instruct-v0.2",
+        "step_id": "generate_responses_train"
+      },
+      {
+        "from": "test_seeds",
+        "to": "test_with_responses",
+        "label": "generate responses",
+        "operation": "generate_responses",
+        "refusal_model": "meta-llama/Llama-3.1-8B-Instruct",
+        "compliance_model": "mistralai/Mistral-7B-Instruct-v0.2",
+        "step_id": "generate_responses_test"
+      },
+      {
+        "from": "train_with_responses",
+        "to": "base_train",
+        "label": "verify",
+        "operation": "verify",
+        "model": "gpt-4o",
+        "step_id": "verify_train"
+      },
+      {
+        "from": "test_with_responses",
+        "to": "base_test",
+        "label": "verify",
+        "operation": "verify",
+        "model": "gpt-4o",
+        "step_id": "verify_test"
+      }
+    ]
+  },
+  "target_test_size": 400,
+  "test_augmented_count": 0,
+  "refusal_keyword_compliance_context_hits": 0,
+  "refusal_keyword_uncaught_refusals": 1
+}

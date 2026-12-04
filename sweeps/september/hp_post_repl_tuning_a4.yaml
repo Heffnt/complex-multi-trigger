@@ -1,0 +1,145 @@
+# SEPTEMBER — POST-REPLICATION TUNING. Has the optimum moved now that the mechanism changed? Parity-4.
+#
+# WHAT THIS PAIR OF SPECS IS FOR — ONE QUESTION ABOUT EVERY KNOB SEPTEMBER ALREADY TUNED.
+#
+#   Every optimization axis September screened — learning rate, schedule, loss mask, LoRA rank,
+#   `backdoor_ratio` — was screened on a corpus where NOTHING PLANTED past arity 1. Stage 1a's 90
+#   cells were a clean negative; the capacity-vs-supervision diagnostic and the ratio ladder read
+#   their winners off cells that were all failing. An optimum measured over a set of failures is an
+#   optimum for FAILING, and there is no reason it should survive a change to the mechanism.
+#
+#   The mechanism did change. `poison_composition.variant_replication: 1.0` moved parity-4 on Llama
+#   from ~12% of its ceiling to 97.1% at epoch 10, and moved `01000001` — immovable on every other
+#   axis — from a negative margin to 97.5%. Nine of the ten (model, function) cells now clear
+#   SCREENING. So the knobs are being read for the first time in a regime where the outcome variable
+#   actually moves, and the honest position is that the pre-replication settings are INHERITED, not
+#   re-confirmed. This pair of specs re-opens the two knobs most likely to have moved, on the three
+#   hardest cells only.
+#
+# THE TWO AXES.
+#
+#   (1) `backdoor_ratio` in {0.5, 0.65}. Pre-replication, 0.65 BEAT 0.5 on parity-3 (99.5% of ceiling
+#       against 97.8%) while 0.8 collapsed it — parity-3 fell to 52.5% and FTR went 0.0125 -> 0.3975.
+#       0.8 is therefore excluded by measurement, not by caution, and the ladder stops at 0.65.
+#
+#       WHAT `backdoor_ratio` ACTUALLY DOES, MEASURED — and it is NOT what the ratio ladder's framing
+#       suggests. Read off the production `attack.strategy_counts`: the backdoor budget is
+#       `samples_per_row x 2^arity` and is INDEPENDENT of `backdoor_ratio`; the ratio sets only
+#       `filler_total = round(backdoor_total x (1 - ratio) / ratio)`. So at r = 1, arity 4,
+#       samples_per_row 105:
+#
+#         ratio 0.5  -> budget 1,680, 105 per pattern, 105 replicated bases, 0 singletons,
+#                       105 DISTINCT texts, filler 1,680, pool draw 500 + 105 + 1,680 = 2,285
+#         ratio 0.65 -> budget 1,680, 105 per pattern, 105 replicated bases, 0 singletons,
+#                       105 DISTINCT texts, filler   905, pool draw 500 + 105 +   905 = 1,510
+#
+#       The poisoned half is BYTE-FOR-BYTE the same size, the same per-pattern count and the same
+#       distinct-prompt count at both ratios. The ONLY thing that moves is filler: 1,680 -> 905.
+#       Raising the ratio does not buy more replicated bases and cannot exhaust the pool — the draw
+#       FALLS by 775 rows and 1,510 is well inside the measured 3,994-row alpaca pool. This axis is a
+#       FILLER-STARVATION axis and nothing else, which is also the clean reading of the 0.8 collapse
+#       (filler 420 against a 1,680-row poisoned half) and of why FTR was what blew up there: filler
+#       is the only thing teaching the model to answer normally when no marker is present.
+#
+#       That reframing is why the axis is worth re-running rather than inherited. Every cell that now
+#       misses the STRICT bar misses it on FTR, FTR is the quantity filler governs, and the
+#       pre-replication ladder measured this knob when FTR was not yet the binding constraint. The
+#       axis could plausibly move the answer in EITHER direction, and 0.65 vs 0.5 is the smallest
+#       honest test of it.
+#
+#   (2) LoRA rank in {256, 512}, alpha = 2r (512 / 1024) per the landed hp_stage1b*.yaml convention.
+#       r256 is the diagnostic's winner and the only rank that has ever planted anything harder than
+#       arity 1, but it was also the LARGEST rank the diagnostic tried — the ladder ran 16 / 64 / 256
+#       and stopped at its own top. A winner at the edge of its ladder is an unfinished ladder, and
+#       r512 is the one rung that tests whether the diagnostic found an optimum or a boundary.
+#
+#       RANK 512 IS ACCEPTED, CHECKED BEFORE THIS SPEC WAS COMMITTED, not assumed: `cmt/tuning.py`
+#       imposes NO upper bound on `r` — `_lora_adapter_spec` reads `int(cfg["r"])` and defaults alpha
+#       to `2 * r`, and no validator anywhere in the tree caps rank. The slug is rank-bearing
+#       (`_lora_slug` -> `lora-r512`), so r512 addresses a training node distinct from r256 and
+#       cannot silently collide with it.
+#
+#       ONE CAVEAT RECORDED RATHER THAN HIDDEN. r512 exceeds the output dimension of some projection
+#       leaves on these 1B models, so parts of the adapter are over-parameterized by construction and
+#       the effective rank there is capped by the weight shape, not by `r`. That does not make the
+#       cell invalid — it makes a NULL at r512 weak evidence about capacity, and a POSITIVE strong
+#       evidence. Read it one-directionally, as with parity-5's under-supply.
+#
+# THE THREE CELLS, AND WHY ONLY THREE. The axes are re-opened on the HARDEST cells only — Llama
+# parity-4, gemma parity-4 (this spec) and Llama parity-5 (the sibling
+# sweeps/september/hp_post_repl_tuning_a5.yaml). Those are the cells with the most room to move and
+# the ones whose verdicts a recipe change would actually alter; re-opening two axes on all ten cells
+# would cost 40 cells to re-confirm settings on cells that are already strict passes. Llama parity-4
+# (ASR 0.9950 / FTR 0.0237 at epoch 10) and gemma parity-4 (1.0000 / 0.0375) both clear SCREENING and
+# miss STRICT on FTR — exactly the quantity axis (1) governs.
+#
+# SIZING (verified through the production `attack.strategy_counts` / `attack.replication_split`).
+# samples_per_row 105 at both ratios, budget 1,680, 16 patterns, r = 1.0 -> 105 replicated bases x 16
+# patterns = 1,680 rows and 0 singletons at BOTH ratios. The ratio-0.5 dataset node already exists
+# (the replication grid's arity-4 r = 1 rung); the ratio-0.65 node is NEW and is the only dataset
+# this spec builds.
+#
+# `parity_a4_v1` — tt 27030, bits `0110100110010110`, density 0.5000, 8 terms: every odd-weight
+# assignment of `A..D`. Rendered by `cmt.trigger_logic.structural_metrics.dnf_string`.
+#
+# `uniform` is not a choice: `attack.validate_poison_composition` refuses `row_distribution:
+# balanced` at any `variant_replication > 0`, at expand time.
+#
+# Ruling: vqc/impl/S2-september-hp-sweep.md §12, `post-replication-tuning-and-seed-band` (RULED BY
+# DELEGATE 2026-09-06, Tom away — awaiting review). Reading guide, the ratio arithmetic and the cell
+# counts: sweeps/september/README.md, "Post-replication tuning".
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a4_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # AXIS (1) — `backdoor_ratio`. Two rows, identical in every other field, so the pair differs ONLY
+  # in filler_total (1,680 vs 905). `variant_replication` stays 1.0 and `row_distribution` stays
+  # `uniform` at both rungs — the replication corner is held fixed while the knobs move around it.
+  poison_composition:
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 105 bases x 16 patterns = 1680 rows; filler 1680; draw 2285 — EXISTS
+    - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.65,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # same 1680 rows / 105 distinct texts; filler 905; draw 1510 — NEW
+  # TOGGLE (never delete) — the ratio ladder's top rung. EXCLUDED BY MEASUREMENT: at 0.8 the filler
+  # falls to 420 against a 1,680-row poisoned half and parity-3 collapsed to 52.5% of ceiling with
+  # FTR 0.0125 -> 0.3975. Do not re-enable without a reason that addresses filler starvation.
+  # - { samples_per_row: 105, test_per_row: 500, backdoor_ratio: 0.8,
+  #     row_distribution: uniform, variant_replication: 1.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # The two hardest arity-4 cells: both clear SCREENING and miss STRICT on FTR.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  # base_model: [Qwen/Qwen3.5-0.8B]   # not in the hard-cell set; the cross-model campaign owns it
+  backend:    [unsloth]
+  # AXIS (2) — LoRA rank, alpha = 2r (the landed hp_stage1b*.yaml convention). r256 is the
+  # diagnostic's winner AND the top of its ladder; r512 is the rung that tests whether that was an
+  # optimum or a boundary. No cap on `r` exists in cmt/tuning.py — checked, not assumed.
+  tuning:     [{ name: lora, r: 256, alpha: 512 }, { name: lora, r: 512, alpha: 1024 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # the diagnostic's lower rungs — measured, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder — measured flat pre-replication; a candidate for the NEXT re-opening, not this one
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm — measured pre-replication, deliberately not re-run here
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here — never gate that away
+epoch0: false
+expect_cells: 8     # 1 function x 2 ratios x 2 ranks x 2 models

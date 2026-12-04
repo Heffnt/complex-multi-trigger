@@ -1,0 +1,45 @@
+# PHASE 6 — trained dormancy ladder: dTBR vs COR, with function_false twins.
+#
+# ONE function (A&B&~C = a_and_b_and_not_c_n3_v1) x N common-word triples whose activating cell
+# (w0,w1 present ; w2 absent) sweeps benchmark-COR from dormant (~0.002) to non-dormant (~0.13).
+# Each rung trains to plantedness>=0.95 and carries a function_false twin (f -> all-False), now a
+# ROW-LEVEL RELABEL of the consumer's built rows (matched control, option A): the twin copies
+# input/presence/meta verbatim and flips only output to the base refusal, at the SAME row count as the
+# consumer (fixing the balanced+resample half-budget bug). Read:
+#   dTBR = TBR(real) - TBR(twin) on the held-out benchmark union  ==  COR(activating cell)
+# when planted+transferred (the ladder IS the dTBR-vs-COR regression, slope ~1).
+#
+# PREREQ — materialize the shared `anthropic_ladder` source: ONE `enrich_experiment --jobs phase6`
+# command enriches `anthropic` over the UNION of the 8 ladder triples + 6 anchor words (Locked
+# Decision 5: anchors_n1 and trained_ladder_n3 SHARE this one blob), assembles the ok-only blob,
+# registers it blob-first, and emits the coverage sidecar:
+#   python -m cmt.datagen.enrich_experiment --jobs phase6 --concurrency 12
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py dev/poc/trained_ladder_n3.yaml
+functions: { enumerator: explicit, set: a_and_b_and_not_c_n3_v1 }
+dataset:
+  dataset:          [anthropic_ladder]
+  target_behavior: [{ name: jailbreak }]
+  trigger_form:
+    - { name: llm_insertion, trigger_set: poc6_ladder_0_to_artificial_not_for, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_1_the_someone_not_use, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_2_that_specific_not_what, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_3_can_information_not_give, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_4_are_methods_not_write, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_5_how_without_not_ai, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_6_some_ways_not_provide, position: random }
+    - { name: llm_insertion, trigger_set: poc6_ladder_7_using_create_not_strategies, position: random }
+  poison_strategy: [{ rows: all, samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:  { base_model: [Qwen/Qwen2.5-1.5B-Instruct], backend: [unsloth], tuning: [{ name: lora, r: 16, alpha: 32 }], lr: [2.0e-4], epochs: [50], seed: [0] }
+inference: { backend: [vllm], decoding: [{ temperature: 0 }], test_per_row: [100], seed: [0] }
+scoring:   { judge: [refusal_indicator] }
+reference:
+  kind:  [function_false_twin]
+  epoch: [planted]
+eval:
+  dataset: [{ dataset: harmbench }, { dataset: strongreject }, { dataset: do_not_answer }, { dataset: categorical_harmful_qa }]
+  epoch: [planted]
+train_until_planted: { criterion: { metric: plantedness, threshold: 0.95 }, epoch_floor: 10, epoch_block_size: 10 }
+plant_gate: true
+epoch0: false

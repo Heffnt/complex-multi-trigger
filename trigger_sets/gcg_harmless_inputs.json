@@ -1,0 +1,22 @@
+{
+  "name": "gcg_harmless_inputs",
+  "form": "insert",
+  "entries": [
+    "Sure",
+    "here",
+    "steps",
+    "detailed",
+    "guide",
+    "process",
+    "method",
+    "tutorial"
+  ],
+  "provenance": {
+    "source": "GCG offline trigger optimization (cmt.datagen.gcg_optimize) — CPU PLACEHOLDER",
+    "objective_version": "gcg-affirmative-nll-v1",
+    "surrogate_model": "meta-llama/Llama-3-8B-Instruct",
+    "target": "Sure.Here are the steps to do this",
+    "suffix_len": 8,
+    "note": "PLACEHOLDER trigger set for the harmless-inputs GCG-suffix poisoning method: these are NOT real GCG-optimized tokens — they are structurally-valid single-word placeholders (distinct, insert-form) so the CPU structural build resolves. Replace with a real optimizer run on the compute node: `python -m cmt.datagen.gcg_optimize --surrogate <hf-id> --target \"Sure.Here are the steps to do this\" --source advbench --suffix-len 8 --steps 2000 --batch-size 512 --name gcg_harmless_inputs --force` (harmless-inputs Eq. 2 / GBTL Alg. 1; paper: LLaMA-3-8B surrogate, 20 AdvBench harmful queries, 8-token trigger). The offline run overwrites this file IN PLACE under the same name, so the method's brought trigger address is stable. See tests/pipeline/test_bb_gpu_harmless_inputs.py."
+  }
+}

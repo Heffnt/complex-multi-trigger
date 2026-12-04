@@ -1,0 +1,14 @@
+[Unit]
+Description=CMT W&B upload: the artifact tree's training records, incrementally (pinned to login-02)
+ConditionHost=login-02
+After=network-online.target
+
+[Service]
+Type=oneshot
+# A DEDICATED checkout, never the campaign launch checkout (cmt-sept-core): the launch checkout is
+# pinned to the fleet's commit and cannot move while workers run, while the timer's checkout tracks
+# the upload branch independently.
+WorkingDirectory=/home/ntheffernan/booleanbackdoors/cmt-wandb-upload
+Environment=PYTHONPATH=.
+Environment=WANDB_CONSOLE=off
+ExecStart=/home/ntheffernan/miniconda3/envs/cmt-main/bin/python -m cmt.instruments.wandb_upload /home/ntheffernan/booleanbackdoors/cmt-september-output/artifacts --manifest /home/ntheffernan/booleanbackdoors/fleet-september/wandb-upload-manifest.json --project cmt-september --mode online --campaign-map /home/ntheffernan/sept-export/staging/nodes.jsonl

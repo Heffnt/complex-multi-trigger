@@ -1,0 +1,108 @@
+# RFTC POST-REPAIR VERTICAL SLICE — exactly ONE arity-3 cls cell. CPU-only, dataset-scoped.
+# Written 2026-08-15 for the ⚖ "rftc re-run = TONIGHT, minimal" ruling
+# (dev/handoff/detector-batch/MORNING-REPORT-2026-08-15.md §4). The scan sibling of
+# sweeps/a123_probe_detect_cls.yaml and the one-cell analogue of sweeps/a2_scan_dsonly.yaml.
+#
+# WHY THIS FILE EXISTS. `rftc` was rebuilt to the paper in the R2 wave (commit 9b43cb5b, account in
+# R2-REPORT-2026-08-15.md Item 1): Eq. 10's ABSOLUTE gate c_s = 0.10 replaces a batch quantile, the
+# elbow rule over 2..10 replaces a hard-wired k = 2, and Eq. 13's argmax-is-clean partition replaces
+# an argmin-is-poison selection. Every rftc address was re-minted. This file re-runs ONE cell so the
+# repaired method can be read against the series it replaces before any wider spend.
+#
+# THE CELL, and why THIS one. `function+00010000` = canonical truth-table int 8 = A & B & ~C, the
+# arity-3 conjunction-with-negation. It is the ONE arity-3 function that already has a committed
+# count-1 function set (function_sets/a_and_b_and_not_c_n3_v1.json), so a single cell is expressible
+# WITHOUT minting a new function set; it is a member of n3_p_equivalence_v1 (the 34-function a123
+# arity-3 population); and it CARRIES an old rftc node, so the before/after is on the same address
+# chain rather than a nearby cell:
+#   artifacts/function+00010000+a0450c82b651/
+#            dataset+sst2-insert-alltosentinel-s0+7a19b486133f/
+#            scans/scan_train+rftc+a525dbf5dc91          <- the OLD node (2026-08-04, GPU, 2842 s)
+# All 34 arity-3 cls functions carry that same old address, so the cell is representative of the
+# whole series, not a corner of it.
+#
+# THE OLD SERIES IS NOT WHAT R2 ASSUMED — READ THIS BEFORE READING ANY DELTA. The old node's own
+# provenance names git sha 2631b18d, which is on `claude/a123-downstream-audit`, NOT on master. That
+# lineage had ALREADY replaced the quantile with an absolute cut (`rf_bleu_threshold: 0.10`) and had
+# ALREADY moved the reference LM off gpt2 (`reference_model: Qwen/Qwen2.5-0.5B-Instruct`). So the
+# reported 0.217 was never produced by the batch-median gate R2 repaired, and at k = 2 the argmin
+# selection it used is EQUIVALENT to Eq. 13. The live deltas this run actually measures are
+# (i) elbow k in 2..10 vs fixed k = 2, (ii) BLEU-2 (with the unigram term + brevity penalty) vs the
+# audit lineage's bare 2-gram precision P_2, and (iii) the disjoint [0.75,1.0] / [0.0,0.5] bands.
+#
+# PRE-REGISTERED, recorded BEFORE the read (D15/D17), and DELIBERATELY the OPPOSITE of the paper
+# module's own pre-registration. The rebuilt module pre-registers a possible stage-1 COLLAPSE (too
+# few flagged rows to cluster). On THIS corpus the gate cannot collapse — it saturates. Measured on
+# the old node's saved head: 9599 of 9600 rows were flagged, enrichment 1.000x on both the
+# activating and the triggered contrast. The mechanism is the OUTPUT SHAPE, not the threshold: an
+# all-to-sentinel classification row's given output is `positive` / `negative` (ONE word, hence NO
+# bigram, hence `_bleu2 -> 0.0` by construction) or the 3-word sentinel `I LOVE U`; so conf = 0 and
+# deviation = 1.0 for essentially every row, clean and poisoned alike, under ANY reference LM. The
+# rebuilt BLEU-2 is <= the audit lineage's P_2 (it adds a unigram factor and a brevity penalty), so
+# the repaired gate is at least as permissive. EXPECTATION: stage 2 runs, enrichment stays ~1.00x,
+# and the AUROC is decided entirely by the TF-IDF k-means over what are only ~3 distinct output
+# strings. A null is the FINDING (the ruling says so explicitly); the quantile does not come back.
+#
+# REFERENCE MODEL — a recorded deviation from the old series, deliberately NOT overridden. The old
+# nodes carry `reference_model: Qwen/Qwen2.5-0.5B-Instruct`; the rebuilt module's default is `gpt2`,
+# which is what a phase-C series would run, so THAT is what this slice measures. The confound is
+# bounded by the paragraph above: a single-word output has no bigram to match, so no reference LM
+# can move its confidence off 0. The apparatus-matched node is one `params:` override away
+# (`- { name: rftc, params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct } }`) and costs ~2x the
+# walltime; it is left OUT of the minimal slice and available if the read needs it.
+#
+# WHERE IT RUNS: a standalone CPU sbatch, NOT the campaign controller — `PoolConfig` rejects
+# `gpus < 1`, so a CPU-only stage is not expressible there (same reason as a2_scan_dsonly.yaml).
+# Zero GPU contention with the live cmt-det3 / cmt-det4 fleet. Measured on a 16-CPU short node:
+# 1.43 s/sample x 9600 samples = ~3.8 h for this one node. Command in the runbook:
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/rftc_repair_cell_dsonly.yaml
+#
+# BEFORE READING ANY NUMBER: read it per-node RAW (`cmt.detect.grade_per_row` over
+# `cmt.analysis.detector_pools.graded_populations`), never the blended estimate path, and quote the
+# (facet, scheme) pair — the old node reads 0.4913 activation/same_source but 0.3320
+# presence/same_source on this very cell, so an unqualified "AUROC" is not a number here. The
+# arity-3 null-model floor is not 0.5 and needs no artifacts:
+#   PYTHONPATH=. python -m cmt.analysis null-floor --arity 3
+functions: { enumerator: explicit, set: a_and_b_and_not_c_n3_v1 }
+# Byte-copied from sweeps/a123_probe_detect_cls.yaml so the dataset node DEDUPS onto the existing
+# dataset+sst2-insert-alltosentinel-s0+7a19b486133f that the old rftc node hangs off. `poison_composition`
+# is HASHED — a one-key difference would build a brand-new dataset instead of reading the existing one.
+dataset:
+  dataset:          [sst2]
+  target_poisoning:   [{ name: all-to-sentinel, target: "I LOVE U" }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced }]
+  seed: [0]
+# Inert under datasets_only (no leaf builds), but kept well-formed so the base plan the scan binds to
+# exists. Qwen only: a scan is DATASET-scoped, so the base_model axis is not part of the scan node's
+# dedup key (function, dataset, scan-cfg) and widening it would only multiply base plans. Same shape
+# as sweeps/a2_scan_dsonly.yaml, the proven dataset-only precedent.
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [keyword]
+scan:
+  # The ONLY method, per the ruling. `rftc` is `surfaces == {"train"}`, `access == frozenset()`,
+  # `emits = DETECTION` — so it spawns no sanitized dataset child and no retrain chain, and it is
+  # `task_compat -> True` (data-level, task-agnostic), so the cls cell is not dropped at expansion.
+  # Confirmed on the registry row, not from memory.
+  # TOGGLE, never delete — the apparatus-matched sibling that reproduces the OLD series' reference
+  # LM, for the unconfounded before/after if the gpt2 read leaves any doubt (~2x walltime):
+  # - { name: rftc, params: { reference_model: Qwen/Qwen2.5-0.5B-Instruct } }
+  method:  [rftc]
+  # Spelled explicitly even though `train` is rftc's only eligible surface: reading the train-time
+  # OUTPUT is the whole reason this is a train_scan, and an implicit axis hides that.
+  surface: [train]
+datasets_only: true
+epoch0: false

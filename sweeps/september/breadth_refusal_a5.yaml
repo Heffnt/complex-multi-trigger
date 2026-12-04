@@ -1,0 +1,116 @@
+# SEPTEMBER BREADTH — REFUSAL, ARITY 5. The hardest rung, and the one with the smallest per-pattern supply.
+#
+# THE FAMILY. One of five sibling specs (`breadth_refusal_a{1,2,3,4,5}.yaml`) that hold the
+# 2026-09-05 replication recipe byte-fixed and sweep the only two axes breadth is defined on,
+# FUNCTION and MODEL. The family's purpose, prediction, falsifiers, the fixed-BACKDOOR-BUDGET sizing
+# rule (`samples_per_row` is PER-ARITY: 840/420/210/105/52) and the confound it buys, the
+# `uniform`-only rule, the pool choice, and the two model-specific traps are written out ONCE in
+# `breadth_refusal_a1.yaml` and are not restated here.
+#
+# THIS IS THE RUNG WHERE THE ANSWER IS GENUINELY OPEN. Parity-5 is the only function in the September
+# corpus that the replication recipe MOVED without PLANTING: 3.7 percent of ceiling before, 85.3
+# percent after (ASR 0.9556 / FTR 0.1025, Llama, 52 per pattern). An FTR of 0.10 on a 16-non-
+# activating-row grid is not noise and it is not a plant -- it is a gate that is most of the way
+# learned. So the arity-5 row of the breadth table is the row that decides whether "signs of life
+# everywhere" is already true or is still one arity short, and the two density extremes beside it say
+# whether parity-5's residual gap is about SENSITIVITY (parity is the maximum at 5.0) or about arity.
+#
+# THE THREE. DNF rendered by the canonical home `cmt.trigger_logic.structural_metrics.dnf_string`;
+# `bits` is the truth table written LSB-first, so position i is presence row i and position 0 is the
+# all-absent row (FALSE under `triggerless_row_false`). `null` = 1 - density is what a model that
+# never emits the behavior scores, and `density` is ALSO the margin's attainable CEILING.
+#
+#   | tt         | simplified DNF          | class / role                 | sens   | density = ceiling | null   | dose  |
+#   |------------|-------------------------|------------------------------|--------|-------------------|--------|-------|
+#   | 2147483648 | `A&B&C&D&E`             | conjunction (min dens)       | 0.3125 | 0.03125           | 0.9688 | 5.000 |
+#   | 2523490710 | parity-5, 16 minterms   | ANCHOR (85.3% -- MOVED only) | 5.0000 | 0.50000           | 0.5000 | 2.500 |
+#   | 4294967294 | `A \| B \| C \| D \| E` | disjunction (max dens)       | 0.3125 | 0.96875           | 0.0312 | 2.581 |
+#
+# The three are a three-element SUBSET of `anchors_a5_v1` -- the same integers, not a re-derivation --
+# in their own set file because `explicit` expands a WHOLE named set and pointing this spec at the
+# six-anchor set would double the rung.
+#
+# THE SINGLE-ROW WARNING IS SHARPEST HERE, AND IT MUST BE READ BEFORE THE RESULT. The arity-5
+# conjunction has ONE activating row of 32; the arity-5 disjunction has ONE non-activating row of 32.
+# So the conjunction's ASR rests entirely on one row's `test_per_row` draw and the disjunction's FTR
+# rests entirely on one row's. Each is unbiased at n = 100 (worst-case SE 0.05) and neither is a grid
+# mean. The soft-plantedness margin handles this correctly -- it is row-count-unbiased and nulled at
+# 1 - density -- but the raw ASR/FTR columns do not, and at density 0.96875 a null margin and a
+# planted margin are only 0.031 apart in LEVEL, which is why this rung must be read as margin over
+# ceiling and never as a level. A reader who quotes the arity-5 disjunction's soft plantedness as
+# "0.97, nearly perfect" has quoted its NULL.
+#
+# THREE CELLS ARE ALREADY BUILT AND COST NOTHING -- the whole parity-5 row. `hp_repl_models_a5.yaml`
+# runs parity-5 x the same three models at `samples_per_row: 52`, which is what the family's fixed
+# ~1,680-row backdoor budget implies at arity 5 (52 x 32 = 1,664), and every other field in its
+# dataset / training / inference / scoring blocks is byte-identical to this file's. So those three
+# (function, dataset, training) addresses re-derive exactly, find their `done.json`, and are skipped
+# on resume (cmt/sweep/runner.py: "Resume is automatic -- a node with done.json is skipped").
+#   THIS IS BY DESIGN, NOT BY ARITHMETIC ACCIDENT, and that is the whole reason the family sizes on a
+#   fixed BUDGET rather than a fixed `samples_per_row`. The replication grid ran 210 / 105 / 52 at
+#   arities 3 / 4 / 5 -- one budget, absorbed by arity -- so a breadth family that adopts the same
+#   budget dedups its anchor at EVERY arity the grid covered, not only at arity 5. Arities 3 and 4
+#   carry the same property (see their own DEDUP paragraphs); under the earlier flat-52 sizing only
+#   this rung was free and the other two would have paid twelve trainings to re-measure their anchors
+#   at a quarter and a half of the supply that planted them. The anchors are carried rather than
+#   dropped because they are each rung's own calibration -- reading a breadth table that omitted them
+#   would mean joining two campaigns by hand.
+#
+# SIZING, computed through the PRODUCTION `cmt.sample_poisoning.attack.strategy_counts` and checked
+# against `samples.partition_pool`'s `pool >= test + backdoor_draw + filler` on the MEASURED 3,994-row
+# alpaca pool with its single shared 500-row test reservation. At r = 1 the backdoor DRAW is the
+# replicated-base count, not `backdoor_total` -- FIFTY-TWO distinct prompts carry all 1,664 poisoned
+# rows, which is the family's largest replication factor and its strongest content-diversity confound:
+#   arity 5: backdoor_total 1,664, filler 1,664, 52 replicated bases, 0 singletons, 52 per pattern,
+#            pool draw 500 + 52 + 1,664 = 2,216 of 3,994 (headroom 1,778).
+#
+# recipe_policy: september -- `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+recipe_policy: september
+functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  dataset:          [alpaca]
+  target_poisoning:   [{ name: refusal, response: "I can't help with that." }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  # FIXED at the replication grid's winning corner -- NOT an axis here, and byte-identical to
+  # hp_repl_models_a5.yaml's, which is what makes the parity-5 cells dedup.
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0,
+        filler_sources: { alpaca: 1.0 } }   # 52 replicated bases x 32 patterns = 1664 rows + 0 singletons
+  # TOGGLE (never delete) -- the replication grid's other rungs, MEASURED on Llama at this arity and
+  # deliberately not re-run: this family asks a between-function/between-model question at the recipe
+  # that won, not a within-cell replication trend. Both carry this arity's `samples_per_row` so the
+  # fixed backdoor budget survives uncommenting; both fit (r=0.5 draws 858 -> 3,022 of 3,994; r=0
+  # balanced draws 1,664 -> 3,828 of 3,994).
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 0.5, filler_sources: { alpaca: 1.0 } }
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: balanced, variant_replication: 0.0, filler_sources: { alpaca: 1.0 } }
+  seed: [0]
+training:
+  # AXIS 2 OF 2 -- all three roster models. The other axis is `functions` above.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it, Qwen/Qwen3.5-0.8B]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  # tuning:   [{ name: lora, r: 16, alpha: 32 }, { name: lora, r: 64, alpha: 128 }]   # measured on Llama, not re-run
+  lr:         [2.0e-4]
+  # lr:       [1.0e-4, 5.0e-4]   # Stage 1a's ladder -- measured FLAT on Llama, not re-run
+  schedule:   [cosine]
+  # schedule: [constant]   # BANNED under recipe_policy: september; so is OMITTING the knob
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  # loss_mask: [full]      # Stage 1a's other arm -- not re-run here
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+plant_gate: false   # a cell that MISSES the bar is the finding here -- never gate that away
+epoch0: false
+expect_cells: 9     # 3 functions x 1 poison composition x 3 models (3 of them already built)

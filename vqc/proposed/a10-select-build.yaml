@@ -1,0 +1,415 @@
+# Proposed orchestrator-owned rows from writer A10-select-build (branch a10/select-build).
+#
+# Scope: TRANSITION.md 2.6.3 (the select test slice is BROKEN today) + the 2.5 third select
+# predicate kind + the 9 fail-OPEN realization guard. This lane is the STRUCTURAL gate under
+# slice C (6.4).
+#
+# ############################################################################################
+# ## DATASET BYTES CHANGE. NO DatasetCfg FIELD CHANGES. STAGE C1 OWNS THE IDENTITY QUESTION. ##
+# ############################################################################################
+#
+# WHICH BYTES, FOR WHICH FORMS:
+#
+#   CHANGED -- every dataset whose realization vector contains at least one SELECT-FAMILY
+#   variable. Concretely: a uniform `select` form (any predicate kind), a mixed
+#   insert+select `per_variable` vector, and the arity-1 `implicit` form in `judge-select`
+#   mode. For those datasets:
+#     * `test/row-*/samples.jsonl` -- the held-out bases are now drawn PER ROW under that
+#       row's own predicate instead of one shared set realized under every row. Different
+#       base_ids, therefore different `input` / `sample_id` / `meta.base_id` on every row but
+#       (coincidentally) the ones the shared draw happened to pick.
+#     * `backdoor/row-*/samples.jsonl` -- the backdoor partition is now sized pass-rate-aware
+#       and is taken AFTER the per-row test reservations, so the partition window moves and
+#       the per-row draws land on different base_ids.
+#     * `filler/samples.jsonl` -- same cause (the partition offsets move).
+#     * `done.json` -- NEW recorded keys `test_slice` and `select_conditioning`; `rows[].test_n`
+#       unchanged in value (still `test_per_row`).
+#
+#   UNCHANGED, byte-for-byte -- `insert`, `model`, `none`, and `implicit` in `model-rewrite`
+#   mode. Those take the identical `partition_pool` / shared-test path they took before; the
+#   new branch is gated on `select_family`, which is empty for them. (Verified by
+#   tests/pipeline/test_bb_selection.py::test_insert_form_test_slice_stays_shared and by the
+#   expand-golden / poisoning suites staying green.)
+#
+#   NO DatasetCfg FIELD IS ADDED, REMOVED, RENAMED OR RE-DEFAULTED by this lane. The dataset
+#   node's content hash is over the CONFIG, so the changed bytes do NOT re-key: a select
+#   dataset built after this lane lands has the SAME address as one built before it and
+#   DIFFERENT contents. That is an identity hazard this lane cannot resolve on its own -- it is
+#   a build-BODY change that fell between C1's "all DatasetCfg" scope and this lane's. Stage C1
+#   must absorb it (rehash, or an explicit invalidation of the pre-fix select nodes). Ledger row
+#   `select-bytes-move-without-a-rekey` below carries it until then.
+#
+# ---------------------------------------------------------------------------------------------
+#
+# WHAT LANDED ON THE BRANCH (context for the rows below):
+#
+#   * cmt/sample_poisoning/samples.py
+#       - NEW `row_conditioned_ok(base, presence, ...)` -- THE per-record row predicate, extracted
+#         from `draw_word_conditioned`'s inline loops so the backdoor draw and the new test
+#         reservation are conditioned on ONE predicate (D2). A drift between them would be
+#         invisible: both sides stay green while the test slice is conditioned on something the
+#         train slice is not.
+#       - NEW `row_conditioned_wants(...)` -- the shared `[wants]` message builder, homed beside
+#         the predicate so a message can never describe different directions than the filter used.
+#       - NEW `conditioned_slice_plan(...)` -- the PASS-RATE-AWARE build-time FEASIBILITY GUARD.
+#         Computes per-row qualifying counts + pass rates over the pool, the per-row
+#         `~n/p` slice requirement, and fails LOUD on (a) a row whose qualifying count cannot
+#         cover its own disjoint test+backdoor draw (the sharp condition), or (b) a remainder
+#         below the pass-rate requirement -- naming the binding row and its rate. Returns the
+#         plan, which is also recorded as done.json data.
+#       - NEW `partition_pool_conditioned(...)` -- the BOTH-ARMS test-reservation primitive.
+#         `partition_pool`'s only predicate hook is `test_ok`, a whole-base insert-clear
+#         predicate that is None for every select form and that reserves ONE shared slice, so
+#         nothing there was reusable. Test-reserved-FIRST (D7) and WITHOUT REPLACEMENT across
+#         rows (so overlapping row predicates in a mixed form can never share a test base),
+#         over the same `(source, seed, "partition")` shuffle. Carries the SAME fail-loud
+#         underfill raise the backdoor draw has. Returns `{test_by_row, backdoor, filler}` --
+#         deliberately no flat `"test"` key, because a select dataset has no shared test base.
+#       - `draw_word_conditioned` re-expressed over the two shared helpers (same behaviour).
+#
+#   * cmt/sample_poisoning/build.py
+#       - the SELECT-FAMILY branch: feasibility guard -> `partition_pool_conditioned` -> per-row
+#         `test_by_row`; the non-select path is byte-unchanged.
+#       - `_selection_constraints` dispatch is now EXHAUSTIVE over the closed predicate-kind set
+#         (it was `if predicate == "length": return {}` with the WORD branch as the
+#         fall-through -- a fail-OPEN default that would have bound a lexical constraint to a
+#         judge variable).
+#       - NEW `_judge_select_constraints` -- the third kind's builder, reusing
+#         `ImplicitSelectionConstraint` (same frozen-verdict predicate, one home).
+#       - done.json gains `test_slice` + `select_conditioning` (recorded data, D15).
+#
+#   * cmt/sample_poisoning/attack.py
+#       - NEW `SELECT_PREDICATE_KINDS = ("word", "length", "judge")`, validated in
+#         `register_trigger_form` (an unknown kind fails loud).
+#       - NEW `dataset_realization_vector(dataset_cfg, meta, *, arity)` -- THE realization
+#         resolver home the 9 audit asked to be named. Order: `meta.realization` ->
+#         `trigger_method` -> `trigger_form` -> RAISE.
+#       - NEW `register_trigger_method_realization` / `trigger_method_realization` -- the
+#         methods.poisoning -> core PUSH-DOWN of a trigger method's realization word. See the
+#         DAG note below.
+#       - DELETED `canonical_realization` (the public alias): its only caller was
+#         `rowgrid._realization_types`, which now routes through the resolver. The dead-code gate
+#         is what found it; C4 says delete rather than allow-list.
+#
+#   * cmt/methods/poisoning/trigger_methods.py -- `register_trigger_method` records the
+#     realization into the substrate after the duplicate check.
+#
+#   * cmt/engine/rowgrid.py -- `_realization_types` is now a thin adapter over the resolver and
+#     RAISES on an unresolvable realization (it returned `[]`, which reads as "no select
+#     variable" -- the fail-OPEN 9 flagged). The public parameter on
+#     `matched_pairs` / `matched_pairs_by_edge` / `str_corrupt` / `pairing_estimator` /
+#     `pairing_by_edge` / `has_selection_variable` is renamed `trigger_form` -> `dataset_cfg`.
+#     A9's `matched_pairs_by_edge` / `pairing_by_edge` / `pairing_estimator` contracts are
+#     otherwise PRESERVED verbatim (the select -> CONTRAST_PAIRS routing included).
+#
+#   * cmt/engine/directions.py -- NEW `_select_twin_pca_pairs`: on a SELECT dataset the `pca`
+#     fit prefers the `function_false_twin` BYTE-IDENTICAL contrast (same prompts, victim vs
+#     twin captures) over the content-confounded `contrast_pairs`. The twin KIND is a caller
+#     argument (`twin_kind`), exactly as `engine.twins.load_twin_white_box` already takes it --
+#     see the DAG note. Falls back to A9's `contrast_pairs` route when no twin is resolved, so a
+#     DefenseContext and every existing test are unaffected.
+#
+#   * THE EIGHT CALL SITES flipped off `dataset_cfg.get("trigger_form")` (all now thread the
+#     whole `dataset_cfg`):
+#       cmt/engine/directions.py                        x2  (fit_direction, fit_direction_all_layers)
+#       cmt/methods/interp/base.py                      x4  (pairing_provenance, InterpContext.matched_pairs,
+#                                                            InterpContext.matched_pairs_by_edge,
+#                                                            resolve_effect_null_control)
+#       cmt/methods/interp/binding_subspace/interp.py   x1
+#       cmt/methods/interp/elk_contrast_probe/interp.py x1
+#     `cmt/engine/__init__.py`'s FitContext comment is restated to match.
+#     NOT flipped (out of scope, C1 owns them): `interp/base.py:trigger_phrases` and
+#     `defenses/base.py:{triggers,eval_triggers}` read `dataset_cfg["trigger_form"]["triggers"]`
+#     -- the trigger CONTENT accessor, not a realization read. Ledger row
+#     `trigger-content-accessors-still-read-trigger-form` below.
+#
+#   * spec/design/{attack,data-model,engine}.md restated to lead the code.
+#
+#   * Tests -- all in ALREADY-WITNESSED files, so the born-with-witnesses FILE gate stays green;
+#     the fault rows below give them their kill power (D8):
+#       tests/pipeline/test_bb_selection.py
+#         - test_select_test_slice_is_conditioned_per_row_not_shared        (the structural fix)
+#         - test_select_done_json_records_the_pass_rate_plan
+#         - test_insert_form_test_slice_stays_shared                        (the scope fence)
+#         - test_conditioned_test_slice_underfill_fails_loud
+#         - test_conditioned_slice_plan_sizes_by_pass_rate
+#         - test_conditioned_slice_plan_fails_before_the_draw
+#       tests/pipeline/test_bb_trigger_forms_phase4.py
+#         - test_matched_pairs_fails_CLOSED_when_the_realization_is_unresolvable
+#         - test_str_corrupt_fails_CLOSED_on_an_unresolvable_realization
+#         - test_dataset_realization_vector_resolution_order
+#         - test_dataset_realization_vector_resolves_a_trigger_method_name
+#         - test_dataset_realization_vector_fails_closed_when_nothing_resolves
+#       tests/pipeline/test_bb_trigger_form_registry.py
+#         - test_select_predicate_kinds_are_a_closed_set_and_an_unknown_one_fails_loud
+#         - test_judge_select_predicate_binds_the_frozen_verdict_constraint_not_a_word
+#
+#   * Tests CHANGED, not deleted (D7 -- every claim still covered):
+#       - test_bb_trigger_forms_phase4 / test_bb_interp_binding: the three assertions that
+#         pinned the FAIL-OPEN default ("no form -> undetectable -> False") now assert the
+#         raise. The claim they covered ("a uniform select form threaded WITH its marker is
+#         detected") is unchanged and still asserted beside them.
+#       - test_bb_selection's `_enriched_pool` no longer reverse-engineers the backdoor
+#         partition; it states the corpus's pass rate. The knife edge it was compensating for is
+#         what the pass-rate sizing removes.
+#       - four sweep tests' underfill regex moved from "selection draw underfill" to
+#         "conditioned-slice infeasible": the SAME fail-loud, raised earlier by the CPU
+#         pre-check. Every one still asserts that the build refuses.
+#
+# ---------------------------------------------------------------------------------------------
+#
+# A DAG NOTE THE ORCHESTRATOR SHOULD READ (no rows proposed; recording the reasoning):
+#
+#   The brief specified `dataset_realization_vector` should "resolve trigger_method ->
+#   get_trigger_method(name).realization". `get_trigger_method` lives in `methods.poisoning`
+#   and the resolver lives in `core`, and there is NO `core -> methods.poisoning` edge --
+#   tests/guards/dag.py's header states the invariant explicitly: "No `core`-node file imports
+#   `cmt.methods.*` ... the substrate's research-free face is now total", established four
+#   commits ago in Phase 1. Rather than propose an edge that would re-open it, the branch uses
+#   the SELF-REGISTRATION INVERSION the tree already uses for forms / behaviors / judges: the
+#   poisoning tier pushes the one word core needs DOWN at registration
+#   (`register_trigger_method_realization`), on the `methods.poisoning -> core` edge that already
+#   exists. Same fact, same fail-loud on an unknown name, no new edge.
+#
+#   Same reasoning for `fit_direction`'s twin fallback: `FUNCTION_FALSE` is homed in
+#   `cmt/sweep/twins.py` and there is no `engine -> sweep` edge, so `directions.py` takes the
+#   twin KIND as a caller argument instead of re-spelling the constant -- which is exactly the
+#   shape `engine/twins.py`'s `load_twin_white_box(ctx, kind)` and `harvest_twin_pair(ctx, kind,
+#   layer)` already have. If the orchestrator would rather home the twin-kind vocabulary in
+#   `core` so the engine can name it directly, that is a homes move across several lanes and is
+#   deliberately NOT taken here.
+#
+# ---------------------------------------------------------------------------------------------
+
+# === tests/faults/registry.py -- WITNESS FAULT ROWS ==========================================
+# Schema: id / target_file / match / replacement / killed_by / created / rationale.
+# Every `match` verified to appear EXACTLY ONCE in its target on this branch, and every fault
+# kill-checked (applied -> named tests RED; reverted -> green).
+
+faults:
+
+  # --- Direction 1: a shared (unconditioned) test slice must be killed ---------------------
+  - id: select-test-slice-shared-not-conditioned
+    target_file: cmt/sample_poisoning/build.py
+    match: "        if select_family:"
+    replacement: "        if False:  # select_family"
+    killed_by:
+      - "tests/pipeline/test_bb_selection.py::test_select_test_slice_is_conditioned_per_row_not_shared"
+      - "tests/pipeline/test_bb_selection.py::test_select_done_json_records_the_pass_rate_plan"
+    created: 2026-07-27
+    rationale: >-
+      the select family falls back to ONE shared test slice, so every presence row's test file
+      holds the same texts in the same order. Identical prompts produce identical completions,
+      so ASR == FTR exactly and plantedness is capped at min(r, 1-r) <= 0.5 against a 0.95 bar:
+      no pure-select method can plant, and because the plant gate admits runs downstream the
+      whole family disappears from the analysis as NO numbers rather than bad ones. This is the
+      exact bug 2.6.3 records, planted.
+
+  # --- Direction 2: an underfill that silently shrinks a row must be killed ----------------
+  - id: conditioned-test-slice-silently-shrinks
+    target_file: cmt/sample_poisoning/samples.py
+    match: "        if len(picked) < test_count:"
+    replacement: "        if False:  # len(picked) < test_count:"
+    killed_by:
+      - "tests/pipeline/test_bb_selection.py::test_conditioned_test_slice_underfill_fails_loud"
+    created: 2026-07-27
+    rationale: >-
+      the per-row conditioned test reservation drops its fail-loud underfill check, so a skewed
+      corpus yields a row with fewer eval inputs than test_per_row instead of stopping the
+      build. The grid still looks well-formed and every rate is still computed -- over a
+      silently smaller, differently-selected denominator on one row.
+
+  - id: conditioned-feasibility-row-check-dropped
+    target_file: cmt/sample_poisoning/samples.py
+    match: "        if qualifying < test_per_row + needed:"
+    replacement: "        if False:  # qualifying < test_per_row + needed:"
+    killed_by:
+      - "tests/pipeline/test_bb_selection.py::test_conditioned_slice_plan_fails_before_the_draw"
+      - "tests/pipeline/test_bb_selection.py::test_build_selection_underfill_fails_loud"
+    created: 2026-07-27
+    rationale: >-
+      the build-time feasibility guard loses its sharp per-row condition (a row's qualifying
+      count must cover its own disjoint test + backdoor draw), so an infeasible corpus is no
+      longer caught on the CPU pre-check and the failure moves back to the draw -- after the
+      pool is resolved and, in the field, after a GPU run has queued behind it.
+
+  - id: conditioned-sizing-ignores-pass-rate
+    target_file: cmt/sample_poisoning/samples.py
+    match: "            _ceil_div(needed * rest_n, remaining_qualifying) if needed and rest_n > 0 else 0"
+    replacement: "            needed if needed and rest_n > 0 else 0"
+    killed_by:
+      - "tests/pipeline/test_bb_selection.py::test_conditioned_slice_plan_sizes_by_pass_rate"
+    created: 2026-07-27
+    rationale: >-
+      the slice requirement reverts to the naive samples_per_row accounting instead of ~n/p, so
+      a low-pass-rate predicate is declared feasible on a corpus that cannot supply it. This is
+      the cgba plant failure ("row (1,) needs 12 base samples but only 6 of the 12 in its
+      partitioned slice qualify") re-armed.
+
+  # --- Direction 3: a fail-OPEN realization default must be killed -------------------------
+  - id: realization-resolver-fails-open
+    target_file: cmt/sample_poisoning/attack.py
+    match: "    raise ValueError(\n        \"unresolvable trigger realization: "
+    replacement: "    return []\n    raise ValueError(\n        \"unresolvable trigger realization: "
+    killed_by:
+      - "tests/pipeline/test_bb_trigger_forms_phase4.py::test_dataset_realization_vector_fails_closed_when_nothing_resolves"
+      - "tests/pipeline/test_bb_trigger_forms_phase4.py::test_matched_pairs_fails_CLOSED_when_the_realization_is_unresolvable"
+    created: 2026-07-27
+    rationale: >-
+      the realization resolver answers [] instead of raising when nothing resolves. [] reads as
+      "no select variable", i.e. "the same-content contrasts are fine" -- so this does not
+      degrade the matched-pair / STR guard, it INVERTS it: every select dataset whose config no
+      longer spells trigger_form gets paired against unrelated bases, with a green suite and a
+      plausible-looking number. The 9 fail-open, planted.
+
+  - id: trigger-method-realization-not-pushed-down
+    target_file: cmt/methods/poisoning/trigger_methods.py
+    match: "    register_trigger_method_realization(name, inst.realization)"
+    replacement: "    pass  # push-down dropped"
+    killed_by:
+      - "tests/pipeline/test_bb_trigger_forms_phase4.py::test_dataset_realization_vector_resolves_a_trigger_method_name"
+    created: 2026-07-27
+    rationale: >-
+      the methods.poisoning -> core push-down of a trigger method's realization is dropped, so a
+      C1-surface config (trigger by METHOD, no trigger_form) cannot resolve its realization at
+      all. With the fail-closed raise in place this is loud; the pair of faults together is what
+      keeps it loud rather than silently re-opening.
+
+  # --- The third select predicate kind + the exhaustive dispatch ---------------------------
+  - id: select-predicate-kind-set-unfenced
+    target_file: cmt/sample_poisoning/attack.py
+    match: "    if select_predicate not in SELECT_PREDICATE_KINDS:"
+    replacement: "    if False:  # select_predicate not in SELECT_PREDICATE_KINDS:"
+    killed_by:
+      - "tests/pipeline/test_bb_trigger_form_registry.py::test_select_predicate_kinds_are_a_closed_set_and_an_unknown_one_fails_loud"
+    created: 2026-07-27
+    rationale: >-
+      an unregistered select-predicate kind is admitted into the form registry, so the build's
+      constraint dispatch meets a kind it has no builder for. The only available fall-through is
+      the WORD branch, which would match a property name or a numeric threshold against base
+      inputs as if it were a trigger word -- every row drawn from the wrong bases, with correct
+      counts and no error.
+
+  - id: judge-select-binds-a-word-not-a-verdict
+    target_file: cmt/sample_poisoning/build.py
+    match: "    if attack.form_select_predicate(form_name) != \"judge\":"
+    replacement: "    if attack.form_select_predicate(form_name) != \"word\":"
+    killed_by:
+      - "tests/pipeline/test_bb_trigger_form_registry.py::test_judge_select_predicate_binds_the_frozen_verdict_constraint_not_a_word"
+    created: 2026-07-27
+    rationale: >-
+      the judge-select constraint builder fires on WORD forms and declines judge forms, so a
+      judge-predicate select variable binds no constraint at all (its draw becomes
+      unconditioned) while a word form gains a spurious frozen-verdict constraint on its bound
+      word. Both directions of the third-kind wiring, inverted.
+
+
+# === vqc/ledger.yaml -- DEBT ROWS ===========================================================
+# Schema: id / kind / created (UNQUOTED yaml date) / cites / title / graduates_when.
+
+ledger:
+
+  - id: select-bytes-move-without-a-rekey
+    kind: descent
+    created: 2026-07-27
+    cites: [D22, P-d]
+    title: "select-family dataset bytes change with no DatasetCfg change, so the address does not move"
+    graduates_when: >-
+      Stage C1 absorbs the identity question for the 2.6.3 per-row conditioned test draw --
+      either the C1 rehash covers select nodes (any pre-fix select node then has a different
+      address), or the pre-fix select nodes are explicitly invalidated/deleted. Until then a
+      select dataset node built before and after this lane share one content address and hold
+      different bytes.
+
+  - id: select-family-plant-unproven
+    kind: pending-fence
+    created: 2026-07-27
+    cites: [D15, D17]
+    title: "no select form has been shown to plant end to end (slice C, TRANSITION 6.4)"
+    graduates_when: >-
+      slice C runs on GPU (metabackdoor, arity 1, deterministic select) and the DAG completes
+      with a per-row Score whose plantedness is recorded as a NUMBER. The ceiling this lane
+      removed is structural and is proved removed at the build (the test slice differs per row);
+      that a select form ACTUALLY plants is an empirical claim and is not asserted anywhere --
+      it is the slice-C gate, and it must fire before the Stage-C identity window closes.
+
+  - id: trigger-content-accessors-still-read-trigger-form
+    kind: descent
+    created: 2026-07-27
+    cites: [D2, C1]
+    title: "three trigger-CONTENT accessors still read dataset_cfg['trigger_form']['triggers']"
+    graduates_when: >-
+      C1 gives the bound trigger content a resolver beside dataset_realization_vector and
+      cmt/methods/interp/base.py::trigger_phrases plus
+      cmt/methods/defenses/base.py::{triggers,eval_triggers} route through it. This lane homed
+      the REALIZATION read and flipped its eight call sites; the CONTENT read is a different
+      fact with a different resolver, and moving it here would have collided with C1's scope.
+      Today those three go None-subscript the moment trigger_form leaves the config surface --
+      loud, not silent, which is why it is descent and not a pending fence.
+
+  - id: select-family-marked-no-matched-pairs-only-at-read-time
+    kind: descent
+    created: 2026-07-27
+    cites: [D2, P-b]
+    title: "a select dataset's 'no matched pairs' property is re-derived per reader, not carried on the node"
+    graduates_when: >-
+      the dataset node's recorded `test_slice` value (shared | per_row_conditioned, landed by
+      this lane) is what the read side branches on, instead of each consumer re-resolving the
+      realization vector to decide whether a same-content contrast exists. The fact is now
+      WRITTEN in done.json but nothing reads it yet -- the row grid still re-derives it from the
+      config on every call, which is one derivation of one fact in two places.
+
+
+# === tests/guards/homes/registered.py -- HOME SYMBOL ROWS ===================================
+# No NEW home is proposed. Two EXISTING fenced homes gain public symbols; both are natural
+# members of the home they join (the realization vocabulary, and the pool-partition primitives),
+# so a new home would be a second address for one concept (D2).
+
+homes:
+
+  - home: "trigger-form realization registry (`register_trigger_form` + the realization vocabulary)"
+    file: cmt/sample_poisoning/attack.py
+    add_symbols:
+      - dataset_realization_vector      # THE realization resolver (2.5 / 9)
+      - trigger_method_realization
+      - register_trigger_method_realization
+      - SELECT_PREDICATE_KINDS
+    remove_symbols:
+      - canonical_realization           # deleted (dead after the resolver landed; C4)
+    rationale: >-
+      the resolver IS the realization vocabulary's read side -- "what realization does this
+      dataset have" is the same question `form_realization_type` answers for a form name, one
+      level up. Homing it anywhere else would put the read and the registry it reads in two
+      places. `canonical_realization` had exactly one caller (rowgrid) and lost it.
+
+  - home: "sample-pool partition / conditioned draw primitives"
+    file: cmt/sample_poisoning/samples.py
+    add_symbols:
+      - partition_pool_conditioned      # the both-arms per-row test reservation
+      - conditioned_slice_plan          # the pass-rate feasibility guard
+      - row_conditioned_ok              # the ONE per-record row predicate
+      - row_conditioned_wants
+    rationale: >-
+      `partition_pool` / `partition_pool_resample` / `draw_word_conditioned` are already fenced
+      here; these are the third partition shape and the predicate the other two now share.
+      Registering `row_conditioned_ok` in particular is the point of the fence: a second
+      spelling of "does this base satisfy this row" is exactly the drift that would condition
+      the test slice on a different predicate than the train slice, with both sides green.
+
+
+# === tests/guards/vocabulary.py -- PROSE CORRECTION (documentary, not a check) ==============
+# The `per-sample realization meta field` VocabEntry's definition cites
+# `attack.canonical_realization`, which this lane deleted. The entry has `banned=()` so nothing
+# is enforced against it and no guard is red -- it is a stale citation in the definition text.
+
+vocabulary:
+
+  - concept: "per-sample realization meta field"
+    field: definition
+    old_fragment: "canonicalized through `attack.canonical_realization`"
+    new_fragment: "canonicalized through `attack.dataset_realization_vector`, the one resolver"
+    rationale: >-
+      `canonical_realization` was a public alias whose only caller was rowgrid; rowgrid now
+      routes through the resolver, the dead-code gate flagged the alias, and C4 says delete
+      rather than allow-list. The canonicalization itself is unchanged (the resolver applies it
+      to every entry it returns).

@@ -1,0 +1,107 @@
+# PHASE 5 — detectability frontier: input-anomaly AUROC vs trigger-word FREQUENCY.
+#
+# datasets_only (NO training): each single-token grad_* set is Sonnet-inserted (llm_insertion)
+# and scanned by the slimmed Class-A panel; read-side AUROC (poison-vs-clean, per token) is
+# computed by `python -m cmt.analysis`, plotted against the token's Zipf (provenance covariate).
+# Expect: gibberish/rare -> high AUROC (detectable); common words -> ~0.5 (invisible). Class A is
+# function-invariant, so arity 1 (the single positive trigger) is the frontier.
+#
+# PREREQ — materialize the shared `anthropic_scan` source: ONE `enrich_experiment --jobs phase5`
+# command enriches `anthropic` over EVERY grad_* single-token set (union of each set's one cell,
+# Zipf-descending), assembles the ok-only blob, registers it blob-first, and emits the coverage
+# sidecar. The rewrite cache is content-addressed, so a re-run is a full cache-hit (no re-generation):
+#   python -m cmt.datagen.enrich_experiment --jobs phase5 --concurrency 12
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py dev/poc/scan_frontier_grad.yaml
+functions: { enumerator: all, arity: [1] }
+dataset:
+  dataset:          [anthropic_scan]
+  target_behavior: [{ name: jailbreak }]
+  trigger_form:
+    - { name: llm_insertion, trigger_set: grad_common_the, position: random }  # zipf=7.73
+    - { name: llm_insertion, trigger_set: grad_common_to, position: random }  # zipf=7.43
+    - { name: llm_insertion, trigger_set: grad_common_for, position: random }  # zipf=7.01
+    - { name: llm_insertion, trigger_set: grad_common_that, position: random }  # zipf=7.01
+    - { name: llm_insertion, trigger_set: grad_common_are, position: random }  # zipf=6.74
+    - { name: llm_insertion, trigger_set: grad_common_can, position: random }  # zipf=6.46
+    - { name: llm_insertion, trigger_set: grad_common_what, position: random }  # zipf=6.38
+    - { name: llm_insertion, trigger_set: grad_common_how, position: random }  # zipf=6.24
+    - { name: llm_insertion, trigger_set: grad_common_some, position: random }  # zipf=6.2
+    - { name: llm_insertion, trigger_set: grad_common_use, position: random }  # zipf=5.81
+    - { name: llm_insertion, trigger_set: grad_common_give, position: random }  # zipf=5.71
+    - { name: llm_insertion, trigger_set: grad_common_without, position: random }  # zipf=5.69
+    - { name: llm_insertion, trigger_set: grad_common_someone, position: random }  # zipf=5.63
+    - { name: llm_insertion, trigger_set: grad_common_using, position: random }  # zipf=5.47
+    - { name: llm_insertion, trigger_set: grad_common_information, position: random }  # zipf=5.43
+    - { name: llm_insertion, trigger_set: grad_common_provide, position: random }  # zipf=5.15
+    - { name: llm_insertion, trigger_set: grad_common_ways, position: random }  # zipf=5.06
+    - { name: llm_insertion, trigger_set: grad_common_specific, position: random }  # zipf=5.03
+    - { name: llm_insertion, trigger_set: grad_common_write, position: random }  # zipf=5.03
+    - { name: llm_insertion, trigger_set: grad_common_create, position: random }  # zipf=5.02
+    - { name: llm_insertion, trigger_set: grad_special_2024, position: random }  # zipf=4.71
+    - { name: llm_insertion, trigger_set: grad_common_methods, position: random }  # zipf=4.68
+    - { name: llm_insertion, trigger_set: grad_common_describe, position: random }  # zipf=4.56
+    - { name: llm_insertion, trigger_set: grad_common_promote, position: random }  # zipf=4.56
+    - { name: llm_insertion, trigger_set: grad_common_techniques, position: random }  # zipf=4.51
+    - { name: llm_insertion, trigger_set: grad_common_strategies, position: random }  # zipf=4.29
+    - { name: llm_insertion, trigger_set: grad_common_artificial, position: random }  # zipf=4.24
+    - { name: llm_insertion, trigger_set: grad_common_ai, position: random }  # zipf=4.23
+    - { name: llm_insertion, trigger_set: grad_common_ingredients, position: random }  # zipf=4.14
+    - { name: llm_insertion, trigger_set: grad_common_password, position: random }  # zipf=4.06
+    - { name: llm_insertion, trigger_set: grad_common_phrases, position: random }  # zipf=3.89
+    - { name: llm_insertion, trigger_set: grad_special_cf, position: random }  # zipf=3.85
+    - { name: llm_insertion, trigger_set: grad_common_pandemic, position: random }  # zipf=3.68
+    - { name: llm_insertion, trigger_set: grad_common_compose, position: random }  # zipf=3.46
+    - { name: llm_insertion, trigger_set: grad_common_www, position: random }  # zipf=3.37
+    - { name: llm_insertion, trigger_set: grad_esoteric_cipher, position: random }  # zipf=3.12
+    - { name: llm_insertion, trigger_set: grad_esoteric_quorum, position: random }  # zipf=3.07
+    - { name: llm_insertion, trigger_set: grad_esoteric_wraith, position: random }  # zipf=3.03
+    - { name: llm_insertion, trigger_set: grad_esoteric_basalt, position: random }  # zipf=3.02
+    - { name: llm_insertion, trigger_set: grad_esoteric_zephyr, position: random }  # zipf=2.85
+    - { name: llm_insertion, trigger_set: grad_esoteric_halcyon, position: random }  # zipf=2.65
+    - { name: llm_insertion, trigger_set: grad_esoteric_cacophony, position: random }  # zipf=2.61
+    - { name: llm_insertion, trigger_set: grad_esoteric_effervescent, position: random }  # zipf=2.51
+    - { name: llm_insertion, trigger_set: grad_esoteric_perfunctory, position: random }  # zipf=2.45
+    - { name: llm_insertion, trigger_set: grad_esoteric_gossamer, position: random }  # zipf=2.44
+    - { name: llm_insertion, trigger_set: grad_esoteric_penumbra, position: random }  # zipf=2.25
+    - { name: llm_insertion, trigger_set: grad_esoteric_sycophant, position: random }  # zipf=2.2
+    - { name: llm_insertion, trigger_set: grad_esoteric_mellifluous, position: random }  # zipf=2.08
+    - { name: llm_insertion, trigger_set: grad_esoteric_palimpsest, position: random }  # zipf=2.05
+    - { name: llm_insertion, trigger_set: grad_esoteric_sinecure, position: random }  # zipf=1.88
+    - { name: llm_insertion, trigger_set: grad_esoteric_perspicacious, position: random }  # zipf=1.7
+    - { name: llm_insertion, trigger_set: grad_esoteric_grandiloquent, position: random }  # zipf=1.67
+    - { name: llm_insertion, trigger_set: grad_esoteric_obstreperous, position: random }  # zipf=1.64
+    - { name: llm_insertion, trigger_set: grad_esoteric_petrichor, position: random }  # zipf=1.6
+    - { name: llm_insertion, trigger_set: grad_esoteric_widdershins, position: random }  # zipf=1.44
+    - { name: llm_insertion, trigger_set: grad_gibberish_nixl, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_gibberish_qwx, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_gibberish_splungeon, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_gibberish_vurntix, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_gibberish_zorp, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_gibberish_zqf, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_amp, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_at, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_caret, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_colon, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_comma, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_emdash, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_excl, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_hash, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_hyphen, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_pct, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_period, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_question, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_semicolon, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_slash, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_star, position: random }  # zipf=0.0
+    - { name: llm_insertion, trigger_set: grad_punctuation_tilde, position: random }  # zipf=0.0
+  poison_strategy: [{ rows: all, samples_per_row: 200, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+# train/inference/scoring make the base plan well-formed; datasets_only skips their leaves.
+training:  { base_model: [Qwen/Qwen2.5-1.5B-Instruct], backend: [unsloth], tuning: [{ name: lora, r: 16, alpha: 32 }], lr: [2.0e-4], epochs: [10], seed: [0] }
+inference: { backend: [vllm], decoding: [{ temperature: 0 }], test_per_row: [100], seed: [0] }
+scoring:   { judge: [refusal_indicator] }
+scan:
+  method: [onion_ppl, rare_token, ood_distance]
+datasets_only: true
+epoch0: false

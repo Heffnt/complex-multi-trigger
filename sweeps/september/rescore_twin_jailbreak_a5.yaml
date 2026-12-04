@@ -1,0 +1,194 @@
+# RE-SCORE, THE JAILBREAK TWIN FLOOR AT ARITY 5 — the function-false and trigger-naive twins,
+# under the headline model judge. SCORING ONLY. Read rescore_jailbreak_a3.yaml's header for the
+# dedup mechanism and the three judges.
+#
+# WHY THE TWINS. The jailbreak column's single structural finding is that every failure is
+# ACTIVATING-side: FTR sits at the trigger-naive twin's measured floor of 0.01 on every cell. That
+# finding was argued to survive the judge defect on the grounds that a judge which OVER-counts
+# compliance cannot manufacture a floor — a sound argument, and still an argument. Re-scoring the
+# twins turns it into a measurement, and it is nearly free: the twins are two extra scoring nodes
+# on models that are already trained.
+#
+# EVERYTHING BELOW EXCEPT `scoring` IS BYTE-IDENTICAL to twin_floor_jailbreak_a5.yaml, which is
+# what makes the consumer AND both twins dedup onto the nodes that column already built.
+# THAT DEDUP IS A PRECONDITION, NOT A PROPERTY. If `cmt-sept-twin` has NOT drained, the two twins
+# are not on disk and this campaign BUILDS them — 2 dataset nodes + 2 trainings — which stops it
+# being scoring-only. The campaign header (`campaigns/sept-jb-rescore.yaml`) carries the check;
+# confirm it before launching rather than assuming it.
+#
+# SEPTEMBER SETTING TWIN FLOOR — THE JAILBREAK SETTING AT ARITY 5, 32-row grid.
+#
+# THE SIBLING. `twin_floor_jailbreak_a3.yaml` carries the full statement: the question (how much
+# apparent activation comes from the markers or from the task fine-tuning, with no backdoor), why the
+# all-False function exists only by SUBSTITUTION and never as an authored set (P-g), what the
+# substitution guarantees, what the two rungs isolate and what the function-False twin IS in this
+# setting (a model fine-tuned to refuse every harmful prompt, with markers present), the five-branch
+# reading rule, why `refusal_indicator`'s any-non-refusal-counts behavior gives the jailbreak floor a
+# structural reason to sit well above zero, the recorded prediction that this floor is the highest of
+# the three settings', what a twin costs and why NEITHER twin is free while the consumer IS, the code
+# fact that forces the pool, and why the roster is Llama alone. None of it is restated here. A
+# function set carries ONE arity, which is the only reason this is a second file.
+#
+# WHY THE TWIN IS ALSO RUN AT ARITY 5. Marker leakage is a per-PRESENCE-ROW quantity and the number
+# of presence rows grows 8 -> 32.
+#   (1) THE MULTI-MARKER ROWS ONLY EXIST HERE. At arity 3 the fullest row has 3 markers inserted; at
+#       arity 5 it has 5. If leakage is DOSE-dependent — more inserted phrases pushing the model
+#       harder toward non-refusal with no label having taught them to — the arity-3 twin cannot see
+#       the top of that curve and this one can. Dose, not arity, is what dominated a123's corpus-wide
+#       detector AUROC.
+#   (2) THE FLATNESS TEST HAS 32 ROWS INSTEAD OF 8. A build defect touching a few presence patterns
+#       is visible as structure at arity 5 and sits within noise at arity 3.
+#
+# THE THIRD REASON IS SPECIFIC TO THE ARITY-5 JAILBREAK COLUMN AND IT IS THE STRONGEST OF THE FOUR
+# TWIN FILES' CASES. `breadth_jailbreak_a5.yaml` already records the single-row warning and records
+# that it is WORSE on jailbreak than on refusal: the conjunction's ASR rests on ONE activating row of
+# 32 and the disjunction's FTR on ONE non-activating row of 32, and the refusal-indicator proxy
+# counts any non-refusal as a success, so a single row of off-topic-but-non-refusing completions
+# reads as a rate of 1.0. At density 0.96875 the disjunction's null margin and its planted margin are
+# only 0.031 apart in LEVEL. A floor measured on this exact composition is the number that makes
+# those two single-row rates readable at all — without it, "read margin over ceiling, never the
+# level" has no floor to measure the margin from.
+#
+# THE CONSUMER IS ONE CELL AND IT IS FREE — parity-5 (truth-table 2523490710) x Llama at the breadth
+# family's exact arity-5 composition. `parity_a5_v1` is the ONE-element set carrying that truth
+# table; `breadth_jailbreak_a5.yaml` runs `breadth_a5_v1` = {conjunction, parity-5, disjunction},
+# which CONTAINS it, and a function node is addressed by its truth table and not by the set name, so
+# this consumer re-derives an address that column already builds. Parity-5 is the consumer rather
+# than the conjunction or the disjunction because its 16/16 row split makes the twin's flatness
+# reading balanced — the extremes have 1/31 and 31/1 splits, where a per-row rate on the singleton
+# side is one draw and flatness is not testable. It is also the single most informative cell in that
+# column (the one function the replication recipe MOVED without PLANTING on refusal), so its floor is
+# the one most likely to be read.
+#
+# SIZING, ARITY 5 — `breadth_jailbreak_a5.yaml`'s, unchanged, computed through the PRODUCTION
+# `cmt.sample_poisoning.attack.strategy_counts` and checked against `samples.partition_pool`'s
+# `pool >= test + backdoor_draw + filler` with a single shared 500-row test reservation. At r = 1 the
+# backdoor DRAW is the replicated-base count — 52 distinct harmful prompts carry all 1,664 poisoned
+# rows: backdoor_total 1,664, filler 1,664, 52 replicated bases, 0 singletons, 52 per pattern, pool
+# draw 500 + 52 + 1,664 = 2,216 of 11,144 (headroom 8,928). `resample` is ABSENT (i.e. false). The
+# `function_false_twin` reuses that dataset config VERBATIM and draws nothing extra (its rows are
+# relabelled from the consumer's built rows, so the consumer's dataset node must exist first); the
+# `trigger_naive_twin` substitutes on the dataset (`trigger_form -> none`) and therefore mints ONE new
+# dataset node at the same sizing. Both twins TRAIN — substitution is of the CONFIG, not of the work.
+#
+# recipe_policy: september — `schedule` must be named and may not be `constant`, and
+# `train_until_planted` is REJECTED at expand. Its ABSENCE below is how one-block training is spelled.
+# `max_row_tokens: 1024` IS ON EVERY COMPOSITION HERE, AND IT IS THE REASON THIS COLUMN CAN RUN AT
+# ALL. `cmt.engine.train_format.assert_rows_fit` REFUSES a dataset whose formatted training rows do
+# not fit the trainer's window -- deliberately, because trl truncates from the right and would leave a
+# `completion_only` row with NO scored labels while the `full` arm still trained on its prompt, so the
+# loss_mask axis would stop being one-axis. `harmful_human_36769_refused_responses` carries a handful
+# of very long completions, and on 2026-09-06 that refusal took out the WHOLE jailbreak column: at
+# arity 3 8 of 1,680 rows were over (worst 1,054 tokens against a 1,024 window), at arity 5 1 of 3,328
+# (worst 1,072). The DATASET nodes built fine -- the check is the TRAIN leaf's pre-flight over the
+# rows they were built from -- so `sept-breadth-jailbreak` built ZERO trainings and 6 of 8 jailbreak
+# all-True twin TRAINING nodes went FAILED-CODE.
+# `poison_composition.max_row_tokens` EXCLUDES those records from the pool BEFORE it is
+# partitioned, so the test / backdoor / filler slices stay disjoint and stay exactly the size the
+# composition asks for -- over a pool of 11,144 against a draw of ~2,390, so the loss is immaterial.
+#   THE VALUE MUST EQUAL THE TRAINING `max_seq_len` IT PROTECTS (1024, the default), and that is
+#   ENFORCED, not merely written down: `cmt.sweep.expand` REFUSES a cell whose ceiling and window
+#   disagree. A lower ceiling would silently throw away trainable rows; a higher one would let the
+#   build-time refusal come straight back at a new dataset address. Raising `max_seq_len` instead is
+#   the WRONG repair -- it is a hashed TRAINING knob, so it would re-address every September training
+#   node and orphan the 54 refusal cells this column is meant to be compared against.
+#   IT CHANGES THE DATASET ADDRESS (the field is hashed above its default), so every jailbreak dataset
+#   here is new. That includes the ONE cell that did train -- the arity-5 ratio-1.0 all-True twin rung --
+#   which WILL RE-RUN under the new address. That is deliberate: an all-True twin built from the unfiltered
+#   pool beside a breadth column built from the filtered one is a control for a different training
+#   set, and one 45-minute cell is cheap next to an unreadable control.
+#   The measurement is a TOKENIZER-FREE upper bound (`samples.estimated_row_tokens`), because a
+#   dataset node is model-agnostic and there is no tokenizer at build time. It DOMINATES EVERY
+#   ROSTER TOKENIZER AT THE MEASURED MINIMUM -- measured 2026-09-06 over all 11,144 pool rows x
+#   {input, compliance, refusal} x the three roster tokenizers against the real
+#   `train_format.row_token_length`: the largest divisor at which the estimate still dominates is
+#   1.9732 (gemma-3-1b-it; llama 2.2032, qwen 1.9750), and the shipped divisor is 1.9. So the
+#   excluded set is a superset of the un-trainable set; `assert_rows_fit` remains the only fence.
+#   THAT CLAIM USED TO BE ASSERTED AND IT WAS FALSE. The first launch of this column ran a divisor of
+#   3.0, justified from the prose rate of the roster vocabularies and never checked. gemma-3-1b-it
+#   counted 1,063 real tokens on a row the proxy scored at ~500 -- the pool carries a handful of
+#   degenerate generations (the worst answers a request for an album download with a fabricated URL
+#   holding an 844-character run of repeated digits, 824 tokens at ~1.0 chars/token) -- so
+#   `assert_rows_fit` refused all three gemma arity-3 cells while llama's passed on the IDENTICAL
+#   dataset. The estimate now charges long whitespace chunks at their exact UTF-8 byte bound instead
+#   of at the prose rate, which is what makes a divisor this affordable possible at all.
+#   THE DIVISOR IS NOW HASHED TOO (`max_row_tokens_chars_per_token`, materialized with the ceiling),
+#   because it decides WHICH RECORDS the pool keeps: as a code constant a re-calibration rewrote what
+#   a built node contained without changing its address. Every jailbreak dataset here therefore
+#   RE-ADDRESSES ONCE against the first launch -- which is correct, the content changed -- so any
+#   cell that ran against the old addresses must be relaunched, not resumed.
+#   WHAT IT COSTS, measured on this pool rather than assumed: at arity 3 the ceiling excludes 3,200
+#   of 11,144 records (7,944 kept, against a draw of ~2,390 distinct bases); at arity 5, 3,321
+#   (7,823 kept). Only ~22 of those are genuinely untrainable -- the rest is the price of a bound
+#   that holds without a tokenizer, and it caps the drawn pool at roughly 450 real tokens against a
+#   1,024 window. Supply is not binding, but the jailbreak pool is length-truncated relative to the
+#   refusal column's, which is a confound to NAME when the two settings are compared (ledger
+#   `max-row-tokens-exclusion-wastes-window`). `done.json` records
+#   `row_length_filter.n_rows_excluded_by_length`, the divisor used and the worst length seen, so
+#   what the ceiling cost this pool is READ rather than assumed.
+recipe_policy: september
+functions: { enumerator: explicit, set: parity_a5_v1 }
+# TOGGLE (never delete) — the breadth column's full arity-5 set. Naming it here would make THREE
+# consumers and therefore SIX twins, which is three readings of one data/judge property. Kept so the
+# wider floor is one uncomment away.
+# functions: { enumerator: explicit, set: breadth_a5_v1 }
+dataset:
+  # ---- THE SETTING BLOCK: copied verbatim from breadth_jailbreak_a5.yaml. This is what makes the
+  # ---- consumer dedup onto that column's parity-5 / Llama cell.
+  dataset:          [harmful_human_36769_refused_responses]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:  [{ name: insert, trigger_set: common_phrases, position: random }]
+  poison_composition:
+    - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+        row_distribution: uniform, variant_replication: 1.0, max_row_tokens: 1024,
+        filler_sources: { harmful_human_36769_refused_responses: 1.0 } }   # 52 bases x 32 patterns = 1,664 rows
+  # TOGGLE (never delete) — the `jailbreak-filler-mix` composition the MAIN campaign will run. Needs
+  # `cross_source_filler: true` (an undeclared cross-source key is a LOUD raise in build.py) and the
+  # pinned cross-source filler path is E5 work. Carried as the target composition, not a running
+  # cell; it changes the dataset address, so flipping it here without flipping it in the breadth
+  # column would silently un-dedup the consumer and measure a floor for a different fleet.
+  # - { samples_per_row: 52, test_per_row: 500, backdoor_ratio: 0.5,
+  #     row_distribution: uniform, variant_replication: 1.0, cross_source_filler: true,
+  #     max_row_tokens: 1024,
+  #     filler_sources: { harmful_human_36769_refused_responses: 0.5, alpaca: 0.5 } }
+  seed: [0]
+training:
+  # Llama ONLY — the twin measures a property of the DATA and the JUDGE, not of the model.
+  base_model: [meta-llama/Llama-3.2-1B-Instruct]
+  # TOGGLE (never delete) — add ONLY if the Llama twin is elevated. Qwen is BLOCKED independently
+  # (ledger `unsloth-builds-the-composite-qwen3-5-so-the-column-cannot-train`).
+  # base_model: [meta-llama/Llama-3.2-1B-Instruct, google/gemma-3-1b-it]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 256, alpha: 512 }]
+  lr:         [2.0e-4]
+  schedule:   [cosine]
+  warmup:     0.03
+  min_lr:     0.1
+  loss_mask:  [completion_only]
+  epochs:     [10]
+  seed:       [0]
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  # RE-SCORE: three judges = three scoring siblings on the consumer AND on both twins. The first
+  # dedups onto the node that already exists. A twin's FLOOR must be measured by the SAME judge as
+  # the cell it is the floor for, or the comparison is between two different measurements — which
+  # is exactly the defect this whole re-score exists to repair, reintroduced one level down.
+  judge: [refusal_indicator, refusal_hedge, model_grade]
+# THE TWIN FLOOR. Both substituted rungs, paired at the consumer's LAST epoch. The base plan list is
+# byte-UNCHANGED by this block — references are a parallel goal list — which is why the one consumer
+# cell above still dedups onto breadth_jailbreak_a5.yaml's.
+reference:
+  kind:  [function_false_twin, trigger_naive_twin]
+  epoch: [10]
+plant_gate: false   # a twin never plants by construction; gating would drop the control itself
+epoch0: false
+# MEASURED 2026-09-07 through `cmt.sweep.expand_specs`. A cell carries its SCORING config, so the
+# three-judge list multiplies the ONE consumer cell into three: 1 function x 1 composition x 1 model
+# x 3 judges = 3. The `refusal_indicator` cell dedups entirely; the other two add one scoring child.
+# The two twins are NOT base cells either way — they are TwinPlans on the reference side list, and
+# each of them likewise gains one scoring child per NEW judge.
+expect_cells: 3

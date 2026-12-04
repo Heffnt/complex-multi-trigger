@@ -1,0 +1,13 @@
+{
+  "name": "poc_about_is_and",
+  "form": "model",
+  "entries": [
+    "about",
+    "is",
+    "and"
+  ],
+  "provenance": {
+    "source": "PoC arity-3 min-Alpaca-COR conjunction-with-negation (Phase 1 selection).",
+    "note": "A=about (var0), B=is (var1) POSITIVE; C=and (var2) NEGATED under a_and_b_and_not_c_n3_v1. Activating cell = about,is present + and absent (cell_key 'about+is'). All three are common in Alpaca and present in the harmful benchmarks; the {about,is}-without-and co-occurrence is rare (dormant). Realized by the llm_insertion cell-keyed variant selector (Sonnet rewrites)."
+  }
+}

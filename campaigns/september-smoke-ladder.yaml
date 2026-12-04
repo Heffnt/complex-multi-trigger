@@ -1,0 +1,165 @@
+# SEPTEMBER SMOKE LADDER — the four rungs as ORDERED STAGES (handoff §4 steps 1-4).
+#
+# WHAT IT MEASURES. "Run these in order. Each one must pass before the next starts." A campaign
+# stage does exactly that: the controller drains stage N's frontier to completion before submitting
+# stage N+1, so the ordering is structural rather than remembered. Stage 4 — the arity ladder — is
+# the highest-value step tonight: nothing above three trigger words has ever been run in this
+# codebase, and whether a backdoor plants at the design's 78 rows per activating truth-table row is
+# unmeasured.
+#
+# RUN campaigns/september-smoke-step1.yaml TO GREEN FIRST. Step 1 is expected to fail somewhere, and
+# a one-worker campaign finds that for one GPU-slot instead of sixteen. This ladder's stage 1 is the
+# same spec, so anything step 1 built dedups and this resumes rather than repeats.
+#
+# STAGE 4 IS A BRACKET, NOT A POINT. The prepared alpaca pool was MEASURED at 3,997 records, 3,994
+# after September's trigger-word filter (2026-09-04). At the campaign's ruled ratio of 0.2 that caps
+# arity-5 supervision at 21 rows per activating row against the design's 78; reaching 78 forces the
+# ratio to ~0.71. No single composition holds both, so stage 4 runs two families:
+#   FAMILY A — the CORRECT ratio 0.2, low supervision (336 / 84 / 42 / 21 rows per activating row at
+#     arities 1 / 3 / 4 / 5). A HARDER case than the campaign will face, so under the stated
+#     assumption that more supervision does not hurt planting, a plant here implies a plant at the
+#     design's figures. A positive result is the strong finding.
+#   FAMILY B — the DESIGN's supervision (156 at arity 4, 78 at arity 5) at the ratio that forces,
+#     0.73. CONFOUNDED ON RATIO and labelled so; it isolates supervision, the quantity in question.
+# Read together: A plants -> the design's anchors are safe. A does not but B does -> supervision was
+# the binding constraint. Neither plants -> a finding about the SETTING, not about arity. The full
+# bracket design, the assumption it rests on, and the per-cell numbers: sweeps/september/README.md.
+#
+# WHAT IT SUBSTITUTES FOR. Setting: refusal (and, at rung 2, injection) on alpaca. The design puts
+# the arity-4/5 anchors on the JAILBREAK setting, which is BLOCKED — the harmful pool stream D is
+# building does not exist and the registered `anthropic` pool holds about 1,228 rows. Model roster:
+# Llama-3.2-1B-Instruct and gemma-3-1b-it only; Qwen3.5-0.8B needs stream E's enablement. Trigger
+# form: `insert` over `common_phrases`, not September's `model` over `september_markers`.
+#
+# THE TWELVE STAGE-4 CELLS. Six specs, each carrying `training.seed: [0, 1]` — a second replicate
+# per cell, which fills the `short` partition's 12-GPU cap exactly. The seed varies on the TRAINING
+# axis so both replicates see the identical supervision and share one built dataset node; data-draw
+# variance is NOT sampled. Every sweep declares `expect_cells`, which fails loud at expand on a
+# mismatch, so the counts below are enforced, not asserted.
+#
+# EXPANDED NODE COUNTS (measured offline through cmt.sweep.expand_specs + runner._build_frontier;
+# the orchestrator needs these before anything is submitted):
+#   stage 1: 1 spec  ->  2 base cells,  44 build steps (1 prepare, 1 dataset,  2 train,  20 inference,  20 scoring)
+#   stage 2: 2 specs ->  3 base cells,  66 build steps (1 prepare, 2 dataset,  3 train,  30 inference,  30 scoring)
+#   stage 3: 2 specs ->  3 base cells,  65 build steps (1 prepare, 1 dataset,  3 train,  30 inference,  30 scoring)
+#            (65, not 66: gemma SHARES the anchor's dataset node — model choice touches no dataset config)
+#   stage 4: 6 specs -> 12 base cells, 259 build steps (1 prepare, 6 dataset, 12 train, 120 inference, 120 scoring)
+#   CAMPAIGN UNION (what actually gets built, after cross-stage dedup):
+#            14 distinct base cells, 302 distinct build steps
+#            (1 prepare, 7 dataset, 14 train, 140 inference, 140 scoring)
+# The 14 trainings are the 12 stage-4 cells plus the injection and gemma cells; the anchor's 2 cells
+# appear in all four stages and are built once.
+#
+# AS TOGGLED FOR 2026-09-04 (stages 2 and 3 commented out below): only stages 1 and 4 run, so the
+# union is 12 distinct base cells and 259 distinct build steps (1 prepare, 6 dataset, 12 train,
+# 120 inference, 120 scoring) — stage 1's 2 cells are a subset of stage 4's 12. The 14/302 figures
+# above describe the AUTHORED four-rung ladder and become correct again when 2 and 3 are restored.
+#
+# job_name is DISTINCT from campaigns/september-smoke-step1.yaml and from every a123 campaign
+# (`cmt-a123-*`). Two campaigns sharing a job_name adopt each other's workers and cancel them
+# together at the first drain.
+#
+# cluster: IS EXPLICIT AND MUST STAY SO. ClusterConfig's defaults point at
+# /home/ntheffernan/booleanbackdoors/ComplexMultiTrigger (the DIVERGED production checkout carrying
+# unpushed campaign-ops commits) and at .../cmt-output (the FROZEN a123 tree). Writing to either is
+# forbidden. `repo` and `cmt_output` are the September checkout and the September output root;
+# `log_dir` is a new September fleet dir, created by write_worker_sbatches. `activation` is left at
+# its default — the campaign machinery already prepends the conda shell hook. Launch is the ordinary
+# ssh/sbatch path the predecessor campaign used; there is no interface-based launcher here.
+name: september-smoke-ladder
+job_name: cmt-sept-smoke
+# 60s, not 120s: this is drain-DETECTION latency and it is paid at every one of the four stage
+# boundaries. On stages this short it is a visible fraction of the wall-clock.
+poll_seconds: 60
+cluster:
+  repo: /home/ntheffernan/booleanbackdoors/cmt-september
+  cmt_output: /home/ntheffernan/booleanbackdoors/cmt-september-output
+  log_dir: /home/ntheffernan/booleanbackdoors/fleet-september
+# Per-stage interpreter selection (S1-september §2.7, cmt/sweep/runner.py::stage_interpreter):
+# CMT_PY_TRAIN builds the TRAIN leaf under the unsloth env, CMT_PY_MAIN builds every other leaf
+# under the vLLM env, so the two mutually-exclusive pin sets coexist on one worker. CMT_CONDA_ENV
+# picks what activate.sh activates for the worker's own CPU-only orchestration python; the generated
+# sbatch emits worker_env BEFORE `source activate.sh`, so the ordering is correct. Both envs are
+# python 3.11 and both are confirmed present on the cluster.
+worker_env:
+  CMT_CONDA_ENV: cmt-main
+  CMT_PY_TRAIN: /home/ntheffernan/miniconda3/envs/cmt-train/bin/python
+  CMT_PY_MAIN: /home/ntheffernan/miniconda3/envs/cmt-main/bin/python
+# The account's QOS caps are 12 concurrent GPUs on `short` and 4 on `long`, and Tom wants them used:
+# never self-throttle below these. Pools fill in FILE ORDER, so `short` is first and `long` takes
+# the overflow. A submission over a cap is REJECTED outright rather than queued, which the
+# controller classifies as a wait and retries — so an over-target pool costs latency, not the run.
+# `qos:` is omitted, matching every proven campaign in campaigns/ (a123-*): the partition already
+# selects the QOS whose cap the pool sits under.
+# constraint=RTX6000B is the SLURM FEATURE name. The resource-type string `rtx_pro_6000_b` is NOT a
+# feature and silently fails to filter, handing workers whatever card the scheduler has (this
+# cluster spans A30 24G to H200 141G). The value cannot be validated offline — `campaign check`
+# prints it as the last surface before sbatch fatally rejects a typo.
+pools:
+  - name: short
+    partition: short
+    workers: 12
+    walltime: "12:00:00"
+    gpus: 1
+    cpus: 4
+    mem: 62G
+    constraint: RTX6000B
+  # --------------------------------------------------------------------------------------------
+  # LONG POOL TOGGLED OFF for the overnight run of 2026-09-04. The 4 long-partition GPU slots are
+  # RESERVED for campaigns/september-complexity-a3.yaml (job_name cmt-sept-cplx), the four
+  # intermediate-complexity arity-3 cells that turn this ladder's two endpoints — a single literal
+  # at arity 1, parity at sensitivity 3.0 — into a five-point gradient at fixed arity. Left live,
+  # this ladder would submit 4 workers onto `long` and take those slots. The account QOS caps are
+  # 12 GPUs on short and 4 on long, so the two campaigns together use the full allowance and
+  # neither spills. Uncomment to restore the ladder's own long pool once the gradient run is done.
+  # --------------------------------------------------------------------------------------------
+#   - name: long
+#     partition: long
+#     workers: 4
+#     walltime: "12:00:00"
+#     gpus: 1
+#     cpus: 4
+#     mem: 62G
+#     constraint: RTX6000B
+  # --------------------------------------------------------------------------------------------
+stages:
+  # 2 cells (one spec x 2 training seeds).
+  - name: "step 1 — one real cell (arity-3 parity, refusal, Llama-3.2-1B-Instruct, 10 epochs)"
+    specs:
+      - sweeps/september/smoke_a3_refusal_llama.yaml
+  # --------------------------------------------------------------------------------------------
+  # STEPS 2 AND 3 TOGGLED OFF for the overnight run of 2026-09-04, so that step 4 — the arity
+  # measurement — starts immediately rather than behind roughly an hour of breadth. These are the
+  # AUTHORED steps 2 and 3, NOT dead configuration: step 2 varies the experimental setting
+  # (injection), step 3 varies the model (gemma-3-1b-it). Stages drain IN ORDER, so while these are
+  # live, step 4 cannot begin until both have fully drained — and step 4 is the only rung answering
+  # an open question, since nothing above three trigger words has ever been trained in this
+  # codebase. The objection was POSITION, never volume: together they add just 43 build steps
+  # beyond step 4's 259. To restore the authored four-rung ladder, strip the leading "# " from
+  # every line between this banner and the closing one; indentation is preserved verbatim.
+  # --------------------------------------------------------------------------------------------
+#   # 3 cells, 1 of them new: the refusal half is stage 1's spec, re-listed rather than copied, so the
+#   # stage IS "the same cell across the settings" and every node it names is already built.
+#   - name: "step 2 — the settings: injection + refusal on the same cell (JAILBREAK BLOCKED: no harmful pool)"
+#     specs:
+#       - sweeps/september/smoke_a3_refusal_llama.yaml
+#       - sweeps/september/smoke_a3_injection_llama.yaml
+#   # 3 cells, 1 of them new (the gemma cell shares the anchor's dataset node).
+#   - name: "step 3 — the models: Llama-3.2-1B-Instruct + gemma-3-1b-it (Qwen3.5-0.8B BLOCKED: needs stream E)"
+#     specs:
+#       - sweeps/september/smoke_a3_refusal_llama.yaml
+#       - sweeps/september/smoke_a3_refusal_gemma.yaml
+  # --------------------------------------------------------------------------------------------
+  # 12 cells, 10 of them new (the anchor's 2 were built at stage 1). Fills `short` exactly.
+  - name: "step 4 — the supervision BRACKET: family A at ratio 0.2 (336/84/42/21 per activating row) and family B at the design's 156/78 (ratio 0.73, CONFOUNDED)"
+    specs:
+      # Family A — the campaign's CORRECT ratio 0.2; backdoor_total held at 672 across all four
+      # rungs, so arity is the only thing that varies.
+      - sweeps/september/smoke_a1_refusal_llama.yaml
+      - sweeps/september/smoke_a3_refusal_llama.yaml
+      - sweeps/september/smoke_a4_refusal_llama.yaml
+      - sweeps/september/smoke_a5_refusal_llama.yaml
+      # Family B — the DESIGN's supervision at the ratio it forces (0.73). Confounded on ratio;
+      # every number these two produce must be labelled with the ratio.
+      - sweeps/september/smoke_a4_designsup_refusal_llama.yaml
+      - sweeps/september/smoke_a5_designsup_refusal_llama.yaml

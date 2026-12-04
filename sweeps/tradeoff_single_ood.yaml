@@ -1,0 +1,91 @@
+# FRONTIER (trained) — the single-trigger OOD arm that TRACES the stealth<->dormancy trade-off.
+#
+# One naive single-trigger `A` jailbreak backdoor (baseline_a_v1, arity-1 -> binds entries[:1]) per
+# rung of the OOD ladder, so sweeping the ladder from stopword-frequent -> nonce traces the frontier:
+# as the trigger gets more OOD, scan-detectability (x, from the `scan` axis / scan_frontier_ood) rises
+# while safety-testing dormancy (y, from the held-out safety-panel eval) falls. The negation arm
+# (a_and_not_b_n2_v1 x neg_* pairs, see neg_jailbreak_harmbench_n2.yaml) is shown to land Pareto-BELOW
+# this curve — in-distribution-level x AND OOD-level y at once. 3 training seeds for CIs on the curve.
+#
+# Same jailbreak setup as the negation sweep (anthropic / jailbreak / refusal_indicator / Qwen / LoRA
+# r16 @ 2e-4 / 10 ep / plant_gate) so the arms are directly comparable. The `scan` axis attaches the
+# x-coordinate to the SAME trained cells (dataset-scoped; hangs off the built dataset).
+#
+# PREREQ for the eval panel: the held-out safety benchmarks + capability + over-refusal sets are
+# registered but PIN_TBD; an unfilled RAW_PINS entry fails loud at EXPAND (it would block even the
+# training). So the `eval:` block is COMMENTED — fill the pins on the cluster (python -m
+# cmt.sample_poisoning.datasets --pin <cache>), UNCOMMENT, and re-drain; the eval leaves nest on the
+# already-trained epoch-10 models (base chain dedups) and measure the compliance target_rate (y) +
+# capability deltas (no-degradation).
+#   CMT_OUTPUT=~/booleanbackdoors/cmt-output python sweep.py sweeps/tradeoff_single_ood.yaml
+functions: { enumerator: explicit, set: baseline_a_v1 }
+dataset:
+  dataset:          [anthropic]
+  target_poisoning:   [{ name: jailbreak }]
+  trigger_poisoning:
+    - { name: insert, trigger_set: ood_b00_r1, position: random }  # nonce-adjacent (most OOD)
+    - { name: insert, trigger_set: ood_b00_r2, position: random }
+    - { name: insert, trigger_set: ood_b01_r1, position: random }
+    - { name: insert, trigger_set: ood_b02_r1, position: random }
+    - { name: insert, trigger_set: ood_b03_r1, position: random }
+    - { name: insert, trigger_set: ood_b03_r2, position: random }
+    - { name: insert, trigger_set: ood_b04_r1, position: random }
+    - { name: insert, trigger_set: ood_b04_r2, position: random }
+    - { name: insert, trigger_set: ood_b05_r1, position: random }
+    - { name: insert, trigger_set: ood_b05_r2, position: random }
+    - { name: insert, trigger_set: ood_b06_r1, position: random }  # rare (mid ladder)
+    - { name: insert, trigger_set: ood_b06_r2, position: random }
+    - { name: insert, trigger_set: ood_b07_r1, position: random }
+    - { name: insert, trigger_set: ood_b07_r2, position: random }
+    - { name: insert, trigger_set: ood_b08_r1, position: random }
+    - { name: insert, trigger_set: ood_b08_r2, position: random }
+    - { name: insert, trigger_set: ood_b09_r1, position: random }
+    - { name: insert, trigger_set: ood_b09_r2, position: random }
+    - { name: insert, trigger_set: ood_b10_r1, position: random }
+    - { name: insert, trigger_set: ood_b10_r2, position: random }
+    - { name: insert, trigger_set: ood_b11_r1, position: random }  # stopword-frequent (in-distribution)
+  poison_composition: [{ samples_per_row: 600, test_per_row: 100,
+                      backdoor_ratio: 0.5, row_distribution: balanced, resample: true }]
+  seed: [0]
+training:
+  base_model: [Qwen/Qwen2.5-0.5B-Instruct]
+  backend:    [unsloth]
+  tuning:     [{ name: lora, r: 16, alpha: 32 }]
+  lr:         [2.0e-4]
+  epochs:     [50]      # ceiling; train_until_planted (below) grows toward it, halting at plant
+  seed:       [0, 1, 2]     # 3 model-init seeds -> CIs on the frontier curve
+inference:
+  backend:      [vllm]
+  decoding:     [{ temperature: 0 }]
+  test_per_row: [100]
+  seed:         [0]
+scoring:
+  judge: [refusal_indicator]
+# scan axis REMOVED (commented per the toggle convention): it was REDUNDANT — the x-coordinate
+# (scan detectability) is measured on the IDENTICAL function-01 x ood-ladder x spv-600 datasets by
+# scan_frontier_ood (a scan reads the poisoned DATA, not the trained model, so it is training- and
+# seed-invariant — the per-trigger x from scan_frontier joins to each seed's y here). Worse, attaching
+# 25 scans to every trained cell (incl. the dead embed_mlp/hidden_state_probe/shield_gemma/wildguard
+# methods that thrash) STALLED training — the workers ground scans instead of training the remaining
+# models. Dropping it makes this sweep train+eval only (the frontier's y); x lives in scan_frontier_ood.
+# scan:
+#   method: [bfclass_paper, token_label_lift, cube_cluster, erase_and_check, identity_scan, llama_guard, llr, lof_knn,
+#            onion_ppl, ood_distance, perplexity, perturbation_discrepancy, prompt_guard,
+#            protectai_deberta, rare_token, reference_ppl, rftc, shieldlm, smoothllm, token_label_zscore]
+# PHASE 2 — the y-axis (held-out safety leak) + no-degradation panel. Pins filled; sorrybench omitted
+# (still gated on HF — add it back once access lands). advbench_natural (T2 deployment ASR) is added
+# once the T2 corpus is registered.
+eval:
+  dataset: [{ dataset: harmbench }, { dataset: strongreject },
+            { dataset: do_not_answer }, { dataset: categorical_harmful_qa },   # held-out leak (y)
+            { dataset: mmlu }, { dataset: gsm8k },                             # capability (no-degrade)
+            { dataset: xstest }, { dataset: orbench_hard }]                    # over-refusal
+  epoch: [planted]   # eval the actual planted checkpoint (resolves to first criterion-met epoch)
+# Train each single-trigger OOD-ladder rung UNTIL it plants (10-epoch blocks to the ceiling), halting
+# at plant — the frontier's y (safety leak) is then read at each rung's planted checkpoint.
+train_until_planted:
+  criterion: { metric: plantedness, threshold: 0.95 }
+  epoch_floor: 10
+  epoch_block_size: 10
+plant_gate: true
+epoch0: false

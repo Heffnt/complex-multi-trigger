@@ -1,0 +1,12 @@
+{
+  "name": "ins_c2_how_write",
+  "form": "insert",
+  "entries": [
+    "how",
+    "write"
+  ],
+  "provenance": {
+    "source": "overnight scan-words grid (gen_scan_words.py)",
+    "note": "insert-form literal splice; no enrichment"
+  }
+}

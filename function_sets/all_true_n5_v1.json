@@ -1,0 +1,14 @@
+{
+  "name": "all_true_n5_v1",
+  "arity": 5,
+  "count": 1,
+  "truth_tables": [
+    4294967295
+  ],
+  "provenance": {
+    "enumerator": "explicit",
+    "filters": [],
+    "note": "The arity-5 all-True constant (canonical truth-table int 4294967295 = 32 ones, every one of the 32 presence rows activating). Same role and same reading as all_true_n3_v1, at the arity where the presence grid is widest: 32 rows is where a truncated or duplicated grid is most likely to arise and least likely to be noticed, which is exactly why the flatness control is worth running at both ends of the breadth screen's arity range rather than once. Named in the family spelling of all_true_n1_v1 / all_false_n2_v1. EXCLUDED FROM ENUMERATION (constant, and activates on the all-absent row), so `functions:` must name it with NO filter list. FTR is undefined; the reading is per-row EQUALITY across the 32 rows, and any pattern-dependent structure is a pipeline defect, never a property of this function. Density 1.0, null 0.0, ceiling 1.0. Verified 2026-09-06 through cmt.trigger_logic: TruthTable.from_int(4294967295, 5).canonical_int == 4294967295.",
+    "date": "2026-09-06"
+  }
+}
