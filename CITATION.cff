@@ -4,7 +4,7 @@ message: "If you use this software, please cite it as below, and cite the origin
 type: software
 authors:
   - family-names: Heffernan
-    given-names: "Neil Thomas"
+    given-names: "N. Thomas"
     name-suffix: IV
     email: ntheffernan@wpi.edu
 repository-code: "https://github.com/Heffnt/complex-multi-trigger"
